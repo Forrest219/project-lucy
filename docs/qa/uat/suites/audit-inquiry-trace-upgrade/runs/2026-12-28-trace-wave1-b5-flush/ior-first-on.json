@@ -1,0 +1,497 @@
+{
+  "manifestSha256": "8bd35e1d7ba99871bca5ed209122576fc31ce798444508faa213ad764d77c612",
+  "stage": "on",
+  "image": "sha256:c9e99aa26478ccc4d35b85b45047caf421135c61dd43d534c3535cab59e625fc",
+  "volume": "lucy-ior-trace-b5r-1228_lucy-demo-data",
+  "route": 200,
+  "checks": [],
+  "cases": [
+    {
+      "id": "ior04",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "ok_client_received_result",
+          "status": "PASS"
+        },
+        {
+          "name": "ok_row_count_equals_client",
+          "status": "PASS"
+        },
+        {
+          "name": "ok_column_count_equals_client",
+          "status": "PASS"
+        },
+        {
+          "name": "ok_response_bytes_equals_client_body",
+          "status": "PASS"
+        },
+        {
+          "name": "ok_truncated_flag_equals_client",
+          "status": "PASS"
+        },
+        {
+          "name": "ok_column_names_and_types_recorded",
+          "status": "PASS"
+        },
+        {
+          "name": "ok_av_source_identity_equals_client",
+          "status": "PASS"
+        },
+        {
+          "name": "ok_av_cutoff_status_enum_equals_client",
+          "status": "PASS"
+        },
+        {
+          "name": "ok_av_has_no_cutoff_values",
+          "status": "PASS"
+        },
+        {
+          "name": "bad_client_received_error",
+          "status": "PASS"
+        },
+        {
+          "name": "bad_outcome_not_ok",
+          "status": "PASS"
+        },
+        {
+          "name": "bad_error_code_equals_client",
+          "status": "PASS"
+        },
+        {
+          "name": "bad_next_step_kind_not_lucy_generated",
+          "status": "PASS"
+        },
+        {
+          "name": "oversize_fault_injected",
+          "status": "PASS"
+        },
+        {
+          "name": "oversize_client_got_error_not_prepared_content",
+          "status": "PASS"
+        },
+        {
+          "name": "oversize_summary_keeps_prepared_content",
+          "status": "PASS"
+        },
+        {
+          "name": "oversize_delivery_terminal_failed_with_actual_reason",
+          "status": "PASS"
+        }
+      ],
+      "calls": 5,
+      "responses": 5,
+      "idleAfterRunner": true,
+      "cleared": true,
+      "control": {
+        "http": 200,
+        "rows": 4,
+        "access": 1,
+        "ledger": "response_delivered",
+        "projection": "delivered"
+      }
+    },
+    {
+      "id": "ior06",
+      "status": "FAIL",
+      "checks": [
+        {
+          "name": "buffer_overflow",
+          "status": "BLOCKED",
+          "reason": "fixture_X_buffer_overflow_unconfigured"
+        },
+        {
+          "name": "upstream_timeout",
+          "status": "BLOCKED",
+          "reason": "fixture_X_upstream_pause_unconfigured"
+        },
+        {
+          "name": "tools_call:exactly_one_ledger_ingress",
+          "status": "PASS"
+        },
+        {
+          "name": "tools_call:exactly_one_projection_row",
+          "status": "PASS"
+        },
+        {
+          "name": "tools_call:ingress_kind",
+          "status": "PASS"
+        },
+        {
+          "name": "tools_call:has_operation_id",
+          "status": "PASS"
+        },
+        {
+          "name": "protocol:exactly_one_ledger_ingress",
+          "status": "PASS"
+        },
+        {
+          "name": "protocol:exactly_one_projection_row",
+          "status": "PASS"
+        },
+        {
+          "name": "protocol:ingress_kind",
+          "status": "PASS"
+        },
+        {
+          "name": "protocol:has_operation_id",
+          "status": "PASS"
+        },
+        {
+          "name": "notification:exactly_one_ledger_ingress",
+          "status": "PASS"
+        },
+        {
+          "name": "notification:exactly_one_projection_row",
+          "status": "PASS"
+        },
+        {
+          "name": "notification:ingress_kind",
+          "status": "PASS"
+        },
+        {
+          "name": "notification:has_operation_id",
+          "status": "PASS"
+        },
+        {
+          "name": "sse_stream:exactly_one_ledger_ingress",
+          "status": "PASS"
+        },
+        {
+          "name": "sse_stream:exactly_one_projection_row",
+          "status": "PASS"
+        },
+        {
+          "name": "sse_stream:ingress_kind",
+          "status": "PASS"
+        },
+        {
+          "name": "sse_stream:has_operation_id",
+          "status": "PASS"
+        },
+        {
+          "name": "batch_envelope_rejected:exactly_one_ledger_ingress",
+          "status": "PASS"
+        },
+        {
+          "name": "batch_envelope_rejected:exactly_one_projection_row",
+          "status": "PASS"
+        },
+        {
+          "name": "batch_envelope_rejected:ingress_kind",
+          "status": "PASS"
+        },
+        {
+          "name": "batch_envelope_rejected:has_operation_id",
+          "status": "PASS"
+        },
+        {
+          "name": "body_parse_failure:exactly_one_ledger_ingress",
+          "status": "PASS"
+        },
+        {
+          "name": "body_parse_failure:exactly_one_projection_row",
+          "status": "PASS"
+        },
+        {
+          "name": "body_parse_failure:ingress_kind",
+          "status": "PASS"
+        },
+        {
+          "name": "body_parse_failure:has_operation_id",
+          "status": "PASS"
+        },
+        {
+          "name": "body_read_interrupted:exactly_one_ledger_ingress",
+          "status": "FAIL",
+          "reason": "ledger_ingress_missing"
+        },
+        {
+          "name": "body_read_interrupted:exactly_one_projection_row",
+          "status": "FAIL",
+          "reason": "projection_row_missing"
+        },
+        {
+          "name": "client_disconnect_before_response:exactly_one_ledger_ingress",
+          "status": "PASS"
+        },
+        {
+          "name": "client_disconnect_before_response:exactly_one_projection_row",
+          "status": "PASS"
+        },
+        {
+          "name": "client_disconnect_before_response:ingress_kind",
+          "status": "PASS"
+        },
+        {
+          "name": "client_disconnect_before_response:has_operation_id",
+          "status": "PASS"
+        },
+        {
+          "name": "ledger_admit_failure_post:exactly_one_ledger_ingress",
+          "status": "PASS"
+        },
+        {
+          "name": "ledger_admit_failure_post:exactly_one_projection_row",
+          "status": "PASS"
+        },
+        {
+          "name": "ledger_admit_failure_post:ingress_kind",
+          "status": "PASS"
+        },
+        {
+          "name": "ledger_admit_failure_post:has_operation_id",
+          "status": "PASS"
+        },
+        {
+          "name": "ledger_admit_failure_post:row_keyed_by_injected_operation_id",
+          "status": "PASS"
+        },
+        {
+          "name": "ledger_admit_failure_sse:exactly_one_ledger_ingress",
+          "status": "PASS"
+        },
+        {
+          "name": "ledger_admit_failure_sse:exactly_one_projection_row",
+          "status": "PASS"
+        },
+        {
+          "name": "ledger_admit_failure_sse:ingress_kind",
+          "status": "PASS"
+        },
+        {
+          "name": "ledger_admit_failure_sse:has_operation_id",
+          "status": "PASS"
+        },
+        {
+          "name": "ledger_admit_failure_sse:row_keyed_by_injected_operation_id",
+          "status": "PASS"
+        },
+        {
+          "name": "sse_frames_do_not_form_rows",
+          "status": "PASS"
+        },
+        {
+          "name": "sse_at_least_3_frames_observed",
+          "status": "BLOCKED",
+          "reason": "fixture_X_sse_fewer_than_3_frames"
+        },
+        {
+          "name": "kinds_distinguishable",
+          "status": "PASS"
+        },
+        {
+          "name": "no_unmapped_ledger_ingress_in_window",
+          "status": "FAIL",
+          "reason": "ledger_ingress_not_in_M"
+        },
+        {
+          "name": "M_list",
+          "status": "INFO"
+        }
+      ],
+      "calls": 12,
+      "responses": 9,
+      "idleAfterRunner": true,
+      "cleared": true,
+      "control": {
+        "http": 200,
+        "rows": 4,
+        "access": 1,
+        "ledger": "response_delivered",
+        "projection": "delivered"
+      }
+    },
+    {
+      "id": "ior08",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "a_normal_delivered",
+          "status": "PASS"
+        },
+        {
+          "name": "b_client_closed_before_send_failed",
+          "status": "PASS"
+        },
+        {
+          "name": "c_natural_mid_send_abort_not_reproducible",
+          "status": "INFO"
+        },
+        {
+          "name": "c_client_closed_mid_send_failed",
+          "status": "PASS"
+        },
+        {
+          "name": "d_response_prepare_failed_with_actual_reason",
+          "status": "PASS"
+        },
+        {
+          "name": "j_both_write_orders_display_same",
+          "status": "PASS"
+        },
+        {
+          "name": "g_pending_cursor_lag",
+          "status": "PASS"
+        },
+        {
+          "name": "e_sse_closed_midway_failed",
+          "status": "PASS"
+        },
+        {
+          "name": "h_admission_reject_unknown_direct_write",
+          "status": "PASS"
+        },
+        {
+          "name": "h_not_counted_as_no_terminal",
+          "status": "PASS"
+        },
+        {
+          "name": "i_legacy_row_unknown_legacy",
+          "status": "BLOCKED",
+          "reason": "no_pre_change_rows_in_audit_db"
+        },
+        {
+          "name": "f_restart_before_response_interrupted",
+          "status": "BLOCKED",
+          "reason": "kill_not_authorized"
+        },
+        {
+          "name": "in_flight_pending_reason",
+          "status": "INFO"
+        },
+        {
+          "name": "product_delivery_readout_vs_derived",
+          "status": "INFO"
+        },
+        {
+          "name": "M_received_vs_delivered",
+          "status": "INFO"
+        }
+      ],
+      "calls": 11,
+      "responses": 9,
+      "idleAfterRunner": true,
+      "cleared": true,
+      "control": {
+        "http": 200,
+        "rows": 4,
+        "access": 1,
+        "ledger": "response_delivered",
+        "projection": "delivered"
+      }
+    },
+    {
+      "id": "ior07",
+      "status": "BLOCKED",
+      "checks": [
+        {
+          "name": "A_all_queries_succeeded",
+          "status": "PASS"
+        },
+        {
+          "name": "A_budget_normal",
+          "status": "PASS"
+        },
+        {
+          "name": "A_injected_count_equals_N",
+          "status": "PASS"
+        },
+        {
+          "name": "A_current_health_shows_N_in_15min",
+          "status": "PASS"
+        },
+        {
+          "name": "A_missing_keys_equal_injected_list",
+          "status": "PASS"
+        },
+        {
+          "name": "A_product_window_missing_keys",
+          "status": "PASS"
+        },
+        {
+          "name": "A_manual_backfill_counts_metadata_only",
+          "status": "PASS"
+        },
+        {
+          "name": "B_paused_cursor_lags_and_delivery_pending",
+          "status": "PASS"
+        },
+        {
+          "name": "B_window_pending_cursor_lag",
+          "status": "PASS"
+        },
+        {
+          "name": "B_resume_catches_up",
+          "status": "PASS"
+        },
+        {
+          "name": "D_injected_no_terminal_key_detected",
+          "status": "PASS"
+        },
+        {
+          "name": "D_connection_closed_after_complete_exchange",
+          "status": "PASS"
+        },
+        {
+          "name": "D_client_received_response",
+          "status": "INFO"
+        },
+        {
+          "name": "D_delivery_unknown_no_terminal_after_settle",
+          "status": "PASS"
+        },
+        {
+          "name": "G_admission_reject_both_missing_and_no_terminal",
+          "status": "PASS"
+        },
+        {
+          "name": "G_after_backfill_delivery_unknown_no_terminal",
+          "status": "PASS"
+        },
+        {
+          "name": "C_kill_at_handoff_stop_point",
+          "status": "BLOCKED",
+          "reason": "kill_not_authorized"
+        },
+        {
+          "name": "E_sse_spans_two_windows_pending_in_flight",
+          "status": "BLOCKED",
+          "reason": "cross_hour_wait_not_configured"
+        },
+        {
+          "name": "F_backfilled_inquiry_not_counted_missing",
+          "status": "BLOCKED",
+          "reason": "needs_T_fixture"
+        }
+      ],
+      "calls": 11,
+      "responses": 11,
+      "idleAfterRunner": true,
+      "cleared": true,
+      "control": {
+        "http": 200,
+        "rows": 4,
+        "access": 1,
+        "ledger": "response_delivered",
+        "projection": "delivered"
+      }
+    }
+  ],
+  "cleared": true,
+  "legal": true,
+  "operations": [
+    {
+      "request": "normal",
+      "operation": "mcp_49a60afa-3ea1-4863-b1c4-43445ea67d30",
+      "client": 200,
+      "received": true,
+      "outcome": "ok",
+      "preparedRows": 4,
+      "ledger": "response_delivered",
+      "reason": null,
+      "projection": "delivered",
+      "rows": 1
+    }
+  ]
+}

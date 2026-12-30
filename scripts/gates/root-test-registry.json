@@ -1284,6 +1284,16 @@
       "reason": null
     },
     {
+      "path": "scripts/runtime/patch-ktx-source-read.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory",
+      "command": "node --test scripts/runtime/patch-ktx-source-read.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/runtime/patch-ktx-sqlite-read-ipc.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -1717,8 +1727,18 @@
       "path": "scripts/e2e/__tests__/mcp-inquiry-performance-agent.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
-      "sideEffects": "writes only under a temporary directory",
+      "sideEffects": "spawns a synthetic local CLI and writes only under a temporary directory",
       "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-agent.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-performance-agent-oracle.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads the question bank and runs fixed demo aggregates in memory",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-agent-oracle.test.mjs",
       "gate": "k8s-static",
       "gateCommand": "npm run test:e2e-harness",
       "reason": null
@@ -1984,6 +2004,16 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/__tests__/trace-wave1-b4.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "replays Wave 1 batch 4 evidence JSON under docs/qa/uat; pure functions; no Docker, network or writes",
+      "command": "node --test scripts/uat/__tests__/trace-wave1-b4.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/check-503-registry.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -2009,6 +2039,26 @@
       "environment": "deterministic",
       "sideEffects": "writes only to temporary fixtures; uses synthetic browser and MCP receipts",
       "command": "node --test scripts/uat/__tests__/admin-list-first-page.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/trace-wave1-b5.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "checks pure oracles with synthetic samples and replays Wave 1 batch 5 evidence JSON under docs/qa/uat; no Docker, network or writes",
+      "command": "node --test scripts/uat/__tests__/trace-wave1-b5.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/trace-wave1.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "replays Wave 1 batch 2 evidence JSON under docs/qa/uat; pure functions; no Docker, network or writes",
+      "command": "node --test scripts/uat/__tests__/trace-wave1.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
@@ -2089,6 +2139,16 @@
       "environment": "deterministic",
       "sideEffects": "writes access configuration only under a temporary directory",
       "command": "node --test scripts/upgrade/migrate-implicit-sensitive-prefix.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/mip-pressure-fixtures.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses a temporary directory and mocked MCP responses for restricted roles",
+      "command": "node --test scripts/uat/__tests__/mip-pressure-fixtures.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
@@ -2242,6 +2302,16 @@
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
+    },
+    {
+      "path": "scripts/authoring-skills/author-quality.test.mjs",
+      "runner": "node --test",
+      "environment": "python3-pyyaml-and-webui-node-dependencies",
+      "sideEffects": "Reads local authoring assets, writes synthetic fixtures in temporary directories and invokes the offline reviewer and WebUI loaders.",
+      "command": "node --test scripts/authoring-skills/author-quality.test.mjs",
+      "gate": null,
+      "gateCommand": null,
+      "reason": "REQ-0360 uses Python 3 with PyYAML and the WebUI tsx loader. The workflow-contracts job does not provision PyYAML. Run this check locally with the authoring suite and record the result separately."
     },
     {
       "path": "scripts/authoring-skills/partition-detail-compatibility.test.mjs",

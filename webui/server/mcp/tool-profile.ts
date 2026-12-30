@@ -5,6 +5,8 @@
 
 import {
   TOOL_REGISTRY,
+  VALUE_LOOKUP_GUIDE,
+  VALUE_LOOKUP_STOP_GUIDE,
   isToolVisibleInRegistry,
   normalizeWhitelistedToolArgs,
   resolveToolOrAlias,
@@ -119,6 +121,39 @@ const REGISTRY_BY_CANONICAL = new Map<string, ToolRegistryEntry>(
   TOOL_REGISTRY.map((entry) => [entry.canonicalName, entry])
 );
 
+// Canonical calls dispatch to the single-source reader or freshness handler.
+// An upstream entity_details schema (entities[]) cannot describe either.
+function projectSchemaReader(tools: readonly WireToolDef[]): WireToolDef | undefined {
+  const reader = tools.find(tool => tool.name === "lucy_read_source");
+  const freshness = tools.find(tool => tool.name === "lucy_freshness");
+  const handler = reader ?? freshness;
+  if (!handler) return tools.find(tool => tool.name === "data_schema_get");
+  const schema = handler.inputSchema;
+  const projected = {
+    ...handler,
+    name: "data_schema_get",
+    description: reader
+      ? VALUE_LOOKUP_STOP_GUIDE
+        + "读取当前 agent 已授权来源的语义定义。使用目录中的 connectionId 和 sourceName。"
+        + (freshness ? "只查新鲜度时设置 view=freshness_only，不传 nameKind 或 schema。" : "")
+        + VALUE_LOOKUP_GUIDE
+      : "读取一个已授权来源的新鲜度。view 必须为 freshness_only。"
+  };
+  if (!freshness || !schema) return projected;
+  return {
+    ...projected,
+    inputSchema: {
+      ...schema,
+      properties: {
+        ...(schema.properties as Record<string, unknown>),
+        view: { type: "string", enum: ["freshness_only"] }
+      },
+      ...(reader ? { not: { required: ["view"], anyOf: [{ required: ["nameKind"] }, { required: ["schema"] }] } } : {}),
+      ...(!reader ? { required: [...(Array.isArray(schema.required) ? schema.required : []), "view"] } : {})
+    }
+  };
+}
+
 /**
  * Projects a session's authorized tool definitions to the requested wire profile.
  * - `legacy`: preserves legacy names untouched (R1 frozen compatibility).
@@ -150,6 +185,11 @@ export function projectToolsListForProfile(
     const entry = resolved.entry;
     if (!isToolVisibleInRegistry(entry)) continue;
     if (!byCanonical.has(entry.canonicalName)) {
+      if (entry.canonicalName === "data_schema_get") {
+        const reader = projectSchemaReader(tools);
+        if (reader) byCanonical.set(entry.canonicalName, reader);
+        continue;
+      }
       const fields = tool.inputSchema?.properties as Record<string, unknown> | undefined;
       const segments = fields?.segments;
       const projected = {
@@ -272,7 +312,27 @@ export function translateIncomingToolCall(
   const args = normalized.args;
   const canonicalName = resolved.entry.canonicalName;
 
-  // Validate data_schema_get sources[] batch size (1..4)
+  // Keep legacy entity_details independent. A canonical single-source call
+  // cannot silently ignore a second target or read the wrong view.
+  if (incomingName === "data_schema_get") {
+    const fresh = args.view === "freshness_only";
+    const invalidFresh = fresh && (
+      typeof args.connection_id !== "string" || !args.connection_id.trim() ||
+      typeof args.source !== "string" || !args.source.trim() ||
+      args.name_kind !== undefined || args.schema !== undefined
+    );
+    if ((args.view !== undefined && !fresh) || invalidFresh ||
+        args.entities !== undefined || (args.sources !== undefined && args.source !== undefined)) {
+      return {
+        ok: false,
+        reason: "invalid_arguments",
+        auditReasonParam: "invalid_arguments:data_schema_get:single_source",
+        message: "Use connectionId and sourceName for one source. For freshness, add only view=freshness_only."
+      };
+    }
+  }
+  // Retain the existing normalization range check. A sources-only shape
+  // still fails the single-source handler's required sourceName validation.
   if (canonicalName === "data_schema_get" && args.sources !== undefined) {
     if (!Array.isArray(args.sources) || args.sources.length < 1 || args.sources.length > 4) {
       return {
@@ -339,12 +399,6 @@ export function translateIncomingToolCall(
     case "data_handoff_prepare":
       executionToolName = "data_handoff_prepare";
       break;
-    case "data_modeling_status":
-      executionToolName = "data_modeling_status";
-      break;
-    case "data_modeling_preview":
-      executionToolName = "data_modeling_preview";
-      break;
     case "metric_search":
       executionToolName = "metric_search";
       break;
@@ -404,9 +458,6 @@ export function translateIncomingToolCall(
       break;
     case "gov_source_semantic_get":
       executionToolName = "gov_source_semantic_get";
-      break;
-    case "gov_staging_submit":
-      executionToolName = "gov_staging_submit";
       break;
     case "obs_status_get":
       if (args.scope === "publish") {

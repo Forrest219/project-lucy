@@ -18,6 +18,7 @@ import {
   ingressReconcileWindowStart,
   readIngressReconcileWindow
 } from "../proxy/ingress-reconcile.js";
+import { markIngressLive, markIngressSettled } from "../proxy/audit.js";
 import { AUDIT_PROJECTOR_NAME } from "../security/projector.js";
 import { openSecurityStore, type SecurityStore } from "../security/store.js";
 
@@ -85,6 +86,19 @@ describe("REQ-0219 IOR-07 reconcile / backfill control", () => {
     store.close();
     database.close();
     await rm(root, { recursive: true, force: true });
+  });
+
+  it("uses the live process set until the connection closes without injecting operation IDs", async () => {
+    const input = { windowStartMs: WINDOW_START, nowMs: SETTLED_NOW };
+    markIngressLive("op-b");
+    try {
+      const result = await reconcileWindowForTest(database, store, input);
+      expect(result.ok && result.summary).toMatchObject({ state: "pending", pendingReasons: ["in_flight"] });
+    } finally {
+      markIngressSettled("op-b");
+    }
+    const result = await reconcileWindowForTest(database, store, input);
+    expect(result.ok && result.summary.state).toBe("settled");
   });
 
   it("keeps an unfinished hour pending on the real clock and settles it on the overridden settle clock", async () => {

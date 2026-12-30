@@ -84,7 +84,7 @@ export function registerDutyHooks(app: FastifyInstance) {
     const e = dutyEndpoints.get(routeKey(req));
     if (!["GET","HEAD"].includes(req.method) && e?.scope_kind !== "runtime") return payload;
     const prior = admitted.get(req)!;
-    const aggregate = e?.route.startsWith("/api/admin/data-modeling/observe/") || e?.scope_kind === "metric" || e?.route === "/api/wiki"
+    const aggregate = e?.scope_kind === "metric" || e?.route === "/api/wiki"
       || e?.route === "/api/admin/mcp-runtime/status" && projected.has(req);
     try {
       const current = await check(req);

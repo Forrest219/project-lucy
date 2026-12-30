@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiGet, ApiError } from "../lib/apiClient";
 import { copyTextWithToast } from "../lib/clipboard";
 import {
@@ -515,7 +515,7 @@ function facetQueryString(
 
 /**
  * Bounded facet reads bound to one list watermark. Stale responses are dropped
- * by generation; a 409 conflict triggers at most ONE whole-round refresh, after
+ * on cancellation; a 409 conflict triggers at most ONE whole-round refresh, after
  * which counts stay stale/not-updated with an explicit manual refresh.
  */
 export function useTraceFacets(args: {
@@ -523,11 +523,10 @@ export function useTraceFacets(args: {
   traceRead: TraceReadBlock | null | undefined;
   filterSignature: string;
   requestListRefresh: () => void;
+  onConflictLimit: () => void;
 }) {
   const { view, traceRead, filterSignature } = args;
   const [facets, setFacets] = useState<TraceFacetMap>({});
-  const [stale, setStale] = useState(false);
-  const generationRef = useRef(0);
   const recoveryRef = useRef(0);
   const refreshRef = useRef(args.requestListRefresh);
   refreshRef.current = args.requestListRefresh;
@@ -535,7 +534,6 @@ export function useTraceFacets(args: {
   // New filter round: reset the single automatic-recovery allowance.
   useEffect(() => {
     recoveryRef.current = 0;
-    setStale(false);
   }, [filterSignature]);
 
   const token = traceRead?.readToken ?? null;
@@ -546,25 +544,23 @@ export function useTraceFacets(args: {
       setFacets({});
       return;
     }
-    const generation = ++generationRef.current;
-    const active: Array<{ gen: number; cancelled: boolean }> = [{ gen: generation, cancelled: false }];
-    const cancelled = () => active[0]!.cancelled || generation !== generationRef.current;
+    const controller = new AbortController();
+    const { signal } = controller;
     const initial: TraceFacetMap = {};
     for (const facet of TRACE_FACET_NAMES) initial[facet] = { status: "loading" };
     setFacets(initial);
 
     const queue: TraceFacetName[] = [...TRACE_FACET_NAMES];
-    let conflictSeen = false;
 
     async function worker() {
       while (queue.length > 0) {
-        if (cancelled()) return;
+        if (signal.aborted) return;
         const facet = queue.shift()!;
         try {
           const data = await apiGet<TraceReadFacetResponse>(
-            `/api/admin/audit/facets?${facetQueryString(view!, facet, traceRead!)}`
+            `/api/admin/audit/facets?${facetQueryString(view!, facet, traceRead!)}`, { signal }
           );
-          if (cancelled()) return;
+          if (signal.aborted) return;
           setFacets((prev) => ({
             ...prev,
             [facet]: data.status === "ready"
@@ -572,24 +568,20 @@ export function useTraceFacets(args: {
               : { status: "unavailable", reason: data.reason ?? "unavailable" }
           }));
         } catch (error) {
-          if (cancelled()) return;
+          if (signal.aborted) return;
           if (error instanceof ApiError && (error.code === TRACE_ERROR_CODES.VIEW_EXPIRED || error.code === TRACE_ERROR_CODES.VIEW_INVALIDATED)) {
-            if (!conflictSeen) {
-              conflictSeen = true;
-              if (recoveryRef.current < 1) {
-                recoveryRef.current += 1;
-                refreshRef.current();
-                return;
+            // Cancel the sibling request before it can update counts or start another read.
+            controller.abort();
+            if (recoveryRef.current === 0) {
+              recoveryRef.current = 1;
+              refreshRef.current();
+            } else {
+              args.onConflictLimit();
+              const unavailable: TraceFacetMap = {};
+              for (const name of TRACE_FACET_NAMES) {
+                unavailable[name] = { status: "unavailable", reason: "view_invalidated" };
               }
-              setStale(true);
-              setFacets((prev) => {
-                const next: TraceFacetMap = { ...prev };
-                for (const name of TRACE_FACET_NAMES) {
-                  next[name] = { status: "unavailable", reason: "view_invalidated" };
-                }
-                return next;
-              });
-              return;
+              setFacets(unavailable);
             }
             return;
           }
@@ -606,20 +598,11 @@ export function useTraceFacets(args: {
 
     // Client concurrency cap: at most two facet requests per round.
     void Promise.all([worker(), worker()]);
-    return () => {
-      active[0]!.cancelled = true;
-      generationRef.current += 1;
-    };
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, token, issuedAt]);
+  }, [view, token, issuedAt, filterSignature]);
 
-  const manualRefresh = useCallback(() => {
-    recoveryRef.current = 0;
-    setStale(false);
-    refreshRef.current();
-  }, []);
-
-  return { facets, stale, manualRefresh };
+  return facets;
 }
 
 export function TraceFacetPanel({

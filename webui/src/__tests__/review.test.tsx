@@ -1090,9 +1090,7 @@ describe("PublishWorkbench", () => {
       renderWorkbench();
 
       await act(async () => {
-        // Flush the diff result and the subsequent React Query notification
-        // for the automatic validation before measuring its pending duration.
-        await vi.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(0);
       });
 
       const validateButton = screen.getByTestId("workbench-validate");

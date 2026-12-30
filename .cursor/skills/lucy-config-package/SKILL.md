@@ -1,28 +1,27 @@
 ---
 name: lucy-config-package
 description: >-
-  Orchestrates Lucy upload-package authoring for analysts: runs semantic YAML,
-  Wiki Markdown, and Eval YAML generation from a DB connection, then writes a
-  ready-to-import folder. Use when the user asks to 配置 Lucy、生成上传包、
-  从数据库生成语义/Wiki/Eval、一键导入包, or mentions lucy-config-package /
-  lucy-semantic-author / lucy-wiki-author / lucy-eval-author together.
+  编排 Lucy 配置作者工具，从数据库结构或已有资料按需生成语义 YAML、Wiki、业务 Skill 和 Eval 草稿，
+  并审查新旧定义。适用于生成上传候选、语义配置升级、跨资产核对和 Ops 离线治理。
 metadata:
-  authoring_revision: "20261212.2"
-  lucy_target: "0.42.x"
+  authoring_revision: "20261229.1"
+  lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
 
 # Lucy 配置包编排（分析师作者 Skill）
 
-依据数据库结构和业务材料编排必要作者，产出可审阅的 Lucy 候选文件夹。按用户任务选择语义、Wiki、Eval；已有资产继续复用，不将全套齐备变成简单问数前置。
+依据数据库结构和业务材料编排必要作者，产出可审阅的 Lucy 候选文件夹。按用户任务选择语义、Wiki、业务 Skill、Eval；已有资产继续复用，不将全套齐备变成简单问数前置。
 
 ## 必读规范
 
 1. [中文文案硬性要求](references/chinese-copy-rules.md) — **全程强制**
 2. [上传包目录约定](references/package-layout.md)
-3. 子 Skill（按序执行并读取其 `SKILL.md`）：
+3. 子 Skill（按需执行并读取其 `SKILL.md`）：
    - [lucy-semantic-author](../lucy-semantic-author/SKILL.md)
    - [lucy-wiki-author](../lucy-wiki-author/SKILL.md)
+   - [lucy-business-skill-author](../lucy-business-skill-author/SKILL.md)
+   - [lucy-semantic-reviewer](../lucy-semantic-reviewer/SKILL.md)
    - [lucy-eval-author](../lucy-eval-author/SKILL.md)
 
 ## 输入（先复用已有上下文，只补缺失且影响生成的项）
@@ -36,6 +35,12 @@ metadata:
 | output_dir | 默认 `~/Desktop/lucy_upload_<domain>` |
 | 业务材料 | 可选：问答样例 docx/md、Owner 口径说明 |
 
+## 从原问题确定范围
+
+- 先区分新建与存量排查。已有 YAML 先运行[只读审查](../lucy-semantic-reviewer/SKILL.md)，再给最小差异与复验记录。只生成首次上传候选。维护包往返和工程直接部署返回 unsupported_mode，指向实例既有维护流程。
+- 按原问、追问和用户给来源后恢复三个阶段记录。先确定哪些业务判断需要负责人确认，按 A/B/C/D 分级。证据规则单独存放在语义目录外。不得从生成稿反推依据。
+- Ops 使用者只读取本次获准材料，客户自助可用本地脱敏定义。两者都输出独立草稿，不自动发布或改授权。实际兼容性、可见工具和版本待目标实例核验。
+
 ## 执行顺序
 
 复制清单并按所需资产勾选；未选的作者标为不适用：
@@ -43,13 +48,15 @@ metadata:
 ```text
 - [ ] 读中文规范与包布局
 - [ ] 复用已有物理材料；需补证且已授权时才连库读取所选表结构和限定范围画像，无实例时输出待绑定候选
-- [ ] 跑 semantic-author → Manifest + overlays（含 JOIN 决策：禁止 many_to_many）
-- [ ] 跑 semantic lint：python3 <semantic-author目录>/scripts/lint-semantic-yaml.py <output_dir>
+- [ ] 需要语义时跑 semantic-author → Manifest + overlays（含 JOIN 决策：禁止 many_to_many）
+- [ ] 含语义产物时跑 semantic lint：python3 <semantic-author目录>/scripts/lint-semantic-yaml.py <output_dir>
 - [ ] 任务需要 Wiki 时跑 wiki-author → playbook.md（sl_refs 对齐已确认来源）；否则标不适用
+- [ ] 复杂选源、分支或核对任务用 business-skill-author 起草业务 Skill
 - [ ] 需要回归题时跑 eval-author → eval-cases.yaml；只引用题目确实依赖的 Wiki／业务定义
-- [ ] 写中文 README（导入步骤）
+- [ ] 有语义时用 semantic-reviewer 对照独立规则和本次所需草稿。无依据时明确 REVIEW；Wiki-only 不要求语义或无关产物
+- [ ] 写中文 README（导入步骤、每项依据、未确认事项、版本及还原方式）
 - [ ] 中文自检清单全部通过
-- [ ] 向用户汇报：输出路径 + 导入顺序 + lint 已通过
+- [ ] 向用户汇报：输出路径 + 导入顺序 + 各项实际状态（含不适用、未测与未通过）
 ```
 
 分区明细或取全任务先读 [分区明细合同](../lucy-semantic-author/references/partition-detail-contract.md)，分清业务语义与运维固定视图资产。候选不代签 Owner 口径、不自动发布或改权限；保留原请求、原失败及最小 diff。
@@ -60,13 +67,13 @@ metadata:
 
 - **逻辑随数据而动**：不把样本日期写死进口径；公式用字段名。
 - **用户可见文案中文**：见中文规范；术语关键词可英文。
-- **语义契约**：`joins[].relationship` 仅 `many_to_one|one_to_many|one_to_one`；事实↔事实期间对齐不写 joins。完整规则见 [lucy-semantic-author/references/schema-lint-rules.md](../lucy-semantic-author/references/schema-lint-rules.md)。交付前 **必须** 跑 `lint-semantic-yaml.py`，失败不得交付。
+- **语义契约**（仅生成语义时）：`joins[].relationship` 仅 `many_to_one|one_to_many|one_to_one`；事实↔事实期间对齐不写 joins。完整规则见 [lucy-semantic-author/references/schema-lint-rules.md](../lucy-semantic-author/references/schema-lint-rules.md)。交付前 **必须** 跑 `lint-semantic-yaml.py`，失败不得交付。
 - **不写 secrets**：不把密码、token 写入任何产出文件。
-- **不直接改生产 PVC**：默认只写 `output_dir`；用户确认后再说如何在 WebUI 导入。
+- **不直接改生产 PVC**：默认只写新的候选目录，报告与依据另置；用户确认后再说如何在 WebUI 导入。
 
 ## 完成时回复用户（中文）
 
 1. 产出目录路径  
-2. 文件清单（语义 / Wiki / Eval）  
+2. 文件清单（语义 / Wiki / 业务 Skill / Eval / 审查报告）
 3. 按实际选定资产说明导入顺序；未选 Wiki／Eval 不新增步骤，无实例则标待绑定／待验证
 4. 已知假设与待 Owner 确认的口径点  

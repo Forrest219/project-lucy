@@ -199,7 +199,10 @@ export function computeTurnMilestones({
     (e) => RESPONSE_EVENT_TYPES.has(String(e.type)) && !NON_RESPONSE_EVENT_TYPES.has(String(e.type))
   );
   const first = observed[0] ?? null;
-  const content = observed.find((e) => CONTENT_EVENT_TYPES.has(String(e.type))) ?? null;
+  // A preamble followed by another tool call is an observable response,
+  // not the first token of the final answer (§4.2).
+  const lastTool = observed.findLastIndex((e) => TOOL_EVENT_TYPES.has(String(e.type)));
+  const content = observed.find((e, i) => i > lastTool && CONTENT_EVENT_TYPES.has(String(e.type))) ?? null;
 
   const finalEvent = observed.find((e) => String(e.type) === "final") ?? null;
   const answerAt = finiteOrNull(finalAnswerAt) ?? (finalEvent ? finalEvent.atMs : null);
@@ -891,21 +894,25 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
       },
       Math.max(1_000, timeoutMs ?? 180_000)
     );
+    // Decode across pipe reads and wait for close (exit can precede the
+    // last result frame). The final JSON line need not have a newline.
+    const observe = (line) => {
+      if (!line.trim()) return;
+      try {
+        onLine?.(line);
+      } catch {
+        /* an adapter event hook must never break the run */
+      }
+    };
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
     child.stdout.on("data", (chunk) => {
       stdout += chunk;
       buffer += chunk;
-      let index = buffer.indexOf("\n");
-      while (index >= 0) {
-        const line = buffer.slice(0, index);
+      let index;
+      while ((index = buffer.indexOf("\n")) >= 0) {
+        observe(buffer.slice(0, index));
         buffer = buffer.slice(index + 1);
-        if (line.trim() !== "") {
-          try {
-            onLine?.(line);
-          } catch {
-            /* an adapter event hook must never break the run */
-          }
-        }
-        index = buffer.indexOf("\n");
       }
     });
     child.stderr.on("data", (chunk) => {
@@ -922,10 +929,12 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
         timedOut
       });
     });
-    child.once("exit", (code) => {
+    child.once("close", (code) => {
       clearTimeout(timer);
+      observe(buffer);
       resolve({
         completed: !timedOut,
+        processId: child.pid ?? null,
         reason: timedOut ? "timed_out" : undefined,
         exitCode: code ?? -1,
         stdout,
@@ -971,7 +980,7 @@ async function defaultRunTurn({
   const events = [];
   const result = await defaultRunProcess({
     ...invocation,
-    env: { ...invocation.env, [TOKEN_ENV]: token, ...(env ?? {}) },
+    env: { ...(env ?? {}), ...invocation.env, [TOKEN_ENV]: token },
     timeoutMs,
     onLine: (line) => {
       if (observation !== "detailed") return;
@@ -1015,7 +1024,7 @@ async function defaultRunTurn({
     events: observation === "detailed" ? events : [],
     finalAnswerAt: parsed.finalAnswer ? finalAnswerAt : null,
     providerReceipt: parsed.providerReceipt ?? null,
-    processId: null
+    processId: result.processId
   };
 }
 
@@ -1124,6 +1133,7 @@ function buildAttemptRecord({
     outcome: outcomeValue,
     correctness: correctnessValue,
     errorClass: errorClass ?? null,
+    lucySideError: errorClass === "lucy_error",
     timeoutMs: timeoutMs ?? null,
     expectedOutcome,
     firstAttempt: Boolean(firstAttempt),
@@ -1213,7 +1223,7 @@ export async function runAgentPerformanceJourneys(options = {}) {
   const utcNow = deps.utcNow ?? defaultUtcNow;
   const auditLookup = deps.auditLookup ?? null;
   const oracleChecker = deps.oracleChecker ?? createExactOracleChecker();
-  const resultOracleChecker = deps.resultOracleChecker ?? createExactResultOracleChecker();
+  const resultOracleChecker = deps.resultOracleChecker ?? oracleChecker.result ?? createExactResultOracleChecker();
   const observationMode = OBSERVATION_MODES.includes(observation) ? observation : OBSERVATION_MODES[0];
 
   const base = {
@@ -1306,7 +1316,8 @@ export async function runAgentPerformanceJourneys(options = {}) {
     const plan = planScenarioAttempts({ scenario, samples: samplesPerScenario, tier });
     const testCase = resolveScenarioCase(scenario, questionBank);
     const scenarioId = scenario?.scenarioId ?? "(unknown)";
-    const roleClass = identities?.[0]?.role ?? testCase?.identities?.[0]?.role ?? "unknown";
+    const roleClass = testCase?.identities?.find((i) => i.expect?.outcome === "allow")?.role ??
+      testCase?.identities?.[0]?.role ?? identities?.[0]?.role ?? "unknown";
 
     const blockedScenario = (blockedReason, reasonText) => {
       const stubs = plan.planItemIds.map((planItemId) =>
@@ -1393,6 +1404,7 @@ export async function runAgentPerformanceJourneys(options = {}) {
         continue;
       }
       const concurrent = await runConcurrentScenario({
+        tier,
         scenario,
         testCase,
         plan,
@@ -1663,7 +1675,7 @@ async function runOneAttempt({
   let providerReceipt = null;
   let audit = { reconciled: false, failedCallsThisTurn: null };
   let firstTurnStart = null;
-  let lastTurnEnd = null;
+  let processId = null;
   let firstCorrectResultMs = NOT_AVAILABLE;
   let firstTurnMilestones = null;
   let lastTurnMilestones = null;
@@ -1672,6 +1684,7 @@ async function runOneAttempt({
   for (let turnIndex = 0; turnIndex < turns.length; turnIndex += 1) {
     const question = String(turns[turnIndex]?.text ?? "");
     const continueSession = sameSession && turnIndex > 0 && Boolean(sessionId);
+    const oracleContext = oracleChecker.prepare?.({ testCase, turnIndex });
     const startedAt = now();
     const startedAtUtc = utcNow();
     if (firstTurnStart == null) firstTurnStart = startedAt;
@@ -1708,7 +1721,7 @@ async function runOneAttempt({
       };
     }
     const endedAt = now();
-    lastTurnEnd = endedAt;
+    processId ??= turnResult.processId ?? null;
 
     const answerText = String(turnResult.finalAnswer ?? "");
     // A host that does not report an answer timestamp still completed its
@@ -1726,7 +1739,7 @@ async function runOneAttempt({
       sessionId = turnResult.sessionId;
       if (turnIndex === 0) hostSessionId = turnResult.sessionId;
     }
-    if (sameSession && turnIndex > 0 && hostSessionId && sessionId !== hostSessionId) {
+    if (sameSession && turns.length > 1 && (!hostSessionId || turnResult.sessionId !== hostSessionId)) {
       sessionBroken = true;
     }
 
@@ -1741,11 +1754,21 @@ async function runOneAttempt({
     lastTurnMilestones = milestones;
 
     const turnToolEvents = events.filter((e) => TOOL_EVENT_TYPES.has(String(e.type)));
+    // Claude tool_use_id correlates the host's call and response only. It
+    // must never be presented as the underlying MCP JSON-RPC request ID.
+    const hostTools = new Map(turnToolEvents
+      .filter((event) => event.type === "tool" && event.hostToolId)
+      .map((event) => [event.hostToolId, event.name]));
     for (const event of turnToolEvents) {
-      toolTrace.push({ turnIndex, type: String(event.type), name: event.name ?? null, atMs: event.atMs, rpcRequestId: event.rpcRequestId ?? null });
+      const hostToolId = event.hostToolId ?? null;
+      const name = event.name ?? hostTools.get(hostToolId) ?? null;
+      const isError = event.isError === true;
+      toolTrace.push({ turnIndex, type: String(event.type), name, hostToolId, isError, atMs: event.atMs, rpcRequestId: event.rpcRequestId ?? null });
       mcpCalls.push({
         turnIndex,
-        name: event.name ?? null,
+        name,
+        hostToolId,
+        isError,
         kind: String(event.type),
         rpcRequestId: event.rpcRequestId ?? null,
         rpcRequestIdMissingReason: event.rpcRequestId ? null : "host adapter did not expose an RPC request id",
@@ -1753,7 +1776,9 @@ async function runOneAttempt({
         rttMs: finiteOrNull(event.rttMs)
       });
       stages.push({
-        name: event.name ?? "tool",
+        name: name ?? "tool",
+        hostToolId,
+        isError,
         kind: String(event.type) === "tool" ? "tool_call" : "tool_result",
         startMs: event.atMs,
         endMs: event.atMs,
@@ -1761,21 +1786,23 @@ async function runOneAttempt({
       });
     }
 
-    const toolResults = events
-      .filter((e) => String(e.type) === "tool_result")
+    const resultEvents = events.filter((e) => e.type === "tool_result" && !e.isError &&
+      (!e.hostToolId || hostTools.has(e.hostToolId)));
+    const toolResults = resultEvents
       .map((e) => e.result ?? e.payload ?? e.data ?? null);
     const oracle = oracleChecker({
       testCase,
       turnIndex,
       finalAnswer: turnResult.finalAnswer ?? "",
-      toolResults
+      toolResults,
+      oracleContext
     });
     const oracleVerdict = oracle?.verdict ?? "unknown";
 
     if (firstCorrectResultMs === NOT_AVAILABLE) {
-      for (const event of events.filter((e) => String(e.type) === "tool_result")) {
+      for (const event of resultEvents) {
         const payload = event.result ?? event.payload ?? event.data ?? null;
-        const matched = resultOracleChecker({ testCase, toolResult: payload });
+        const matched = resultOracleChecker({ testCase, turnIndex, toolResult: payload });
         if (matched === true) {
           firstCorrectResultMs = event.atMs - startedAt;
           break;
@@ -1795,7 +1822,8 @@ async function runOneAttempt({
       firstObservableQuality: milestones.firstObservableQuality,
       firstTokenMs: milestones.firstTokenMs,
       finalAnswerMs: milestones.finalAnswerMs,
-      sessionId: turnResult.sessionId ?? sessionId,
+      sessionId: turnResult.sessionId ?? null,
+      processId: turnResult.processId ?? null,
       model: turnResult.model ?? null,
       ok: Boolean(turnResult.ok),
       timedOut: Boolean(turnResult.timedOut),
@@ -1853,10 +1881,11 @@ async function runOneAttempt({
     providerReceipt.timestamp != null &&
     providerReceipt.timestamp !== "" &&
     (providerReceipt.statusCode != null || TRANSIENT_ERROR_KINDS.includes(providerReceipt.errorKind));
-  // The claim is deliberately optimistic: the shared judge re-checks it
-  // against the Lucy audit and rejects a relabel of a Lucy-side error (D21④).
-  const claimedClass =
-    transient && receiptComplete && audit.reconciled === true ? "providerError" : null;
+  // A later successful answer cannot erase a Lucy-side tool error (D21④).
+  // Keep all receipts but do not trigger a supplier retry on that branch.
+  const lucySideError = mcpCalls.some((call) => call.isError) || audit.failedCallsThisTurn > 0;
+  const claimedClass = !lucySideError && transient && receiptComplete &&
+    audit.reconciled && audit.failedCallsThisTurn === 0 ? "providerError" : null;
 
   // ---- outcome / correctness --------------------------------------------
   const hasFinalAnswer = turnRecords.some((t) => String(t.finalAnswer ?? "").trim() !== "");
@@ -1870,7 +1899,11 @@ async function runOneAttempt({
   let errorClass = null;
   let attemptTimeoutMs = null;
 
-  if (modelSwitchTo) {
+  if (lucySideError) {
+    outcome = "error";
+    correctness = "incorrect";
+    errorClass = "lucy_error";
+  } else if (modelSwitchTo) {
     outcome = "missing_evidence";
     correctness = "unknown";
     errorClass = "model_fingerprint_switched";
@@ -1883,11 +1916,15 @@ async function runOneAttempt({
     correctness = "incorrect";
     errorClass = "host_timeout";
     attemptTimeoutMs = Math.max(...turnRecords.map((t) => finiteOrNull(t.turnWallClockMs) ?? 0));
-  } else if (!hasFinalAnswer) {
+  } else if (anyMissingAnswer) {
     // D3: a tool result without a final answer is not a finished answer.
     outcome = "error";
     correctness = "incorrect";
     errorClass = "no_final_answer";
+  } else if (turnRecords.some((t) => !t.ok || (t.exitCode != null && t.exitCode !== 0))) {
+    outcome = "error";
+    correctness = "incorrect";
+    errorClass = "host_error";
   } else if (anyWrong) {
     outcome = "wrong_answer";
     correctness = "incorrect";
@@ -1959,8 +1996,9 @@ async function runOneAttempt({
     hardLimitExceeded,
     sameSession,
     hostSessionId,
+    processId,
     journeyWallClockMs: totalWallClock,
-    finalAnswerReceived: hasFinalAnswer
+    finalAnswerReceived: hasFinalAnswer && !anyMissingAnswer
   });
 }
 
@@ -1976,14 +2014,15 @@ function summarizeScenario({
   tier = "formal"
 }) {
   const scenarioId = scenario?.scenarioId ?? "(unknown)";
-  const latencies = scenarioAttempts
+  const classified = classifyProviderErrors(scenarioAttempts);
+  const judgment = classified.attempts.filter((a) => a.judgmentSample);
+  const latencies = judgment
     .map((a) => finiteOrNull(a.finalCorrectAnswerMs))
     .filter((v) => v != null);
-  const firstTokenSamples = scenarioAttempts
+  const firstTokenSamples = judgment
     .map((a) => finiteOrNull(a.firstTokenMs))
     .filter((v) => v != null);
 
-  const classified = classifyProviderErrors(scenarioAttempts);
   const providerScenario = classified.scenarios[scenarioId] ?? null;
 
   const correctness = checkAttemptOutcomes(scenarioAttempts, {
@@ -1999,7 +2038,7 @@ function summarizeScenario({
     ownerBudgetClass: scenario?.ownerBudgetClass,
     cacheState: scenario?.cacheState ?? "warm",
     latencies,
-    turns: scenarioAttempts,
+    turns: judgment,
     firstTokenSamples: firstTokenSamples.length ? firstTokenSamples : NOT_AVAILABLE
   });
 
@@ -2050,10 +2089,10 @@ function summarizeScenario({
     environment,
     plannedCount: plan.plannedCount,
     sampleCount: latencies.length,
-    correctCount: scenarioAttempts.filter((a) => a.outcome === "correct").length,
-    failedCount: scenarioAttempts.filter((a) => a.outcome !== "correct" && a.outcome !== "missing_evidence").length,
-    timeoutCount: scenarioAttempts.filter((a) => a.outcome === "timeout").length,
-    missingEvidenceCount: scenarioAttempts.filter((a) => a.outcome === "missing_evidence").length,
+    correctCount: judgment.filter((a) => a.outcome === "correct").length,
+    failedCount: judgment.filter((a) => a.outcome !== "correct" && a.outcome !== "missing_evidence").length,
+    timeoutCount: judgment.filter((a) => a.outcome === "timeout").length,
+    missingEvidenceCount: judgment.filter((a) => a.outcome === "missing_evidence").length,
     providerErrorCount: providerScenario?.providerErrorCount ?? 0,
     retryCount: providerScenario?.retryCount ?? 0,
     firstTokenSamples: firstTokenSamples.length ? firstTokenSamples : NOT_AVAILABLE,
@@ -2074,6 +2113,7 @@ function summarizeScenario({
  * fairness line is judged per role group.
  */
 async function runConcurrentScenario({
+  tier,
   scenario,
   testCase,
   plan,
@@ -2143,139 +2183,54 @@ async function runConcurrentScenario({
     waveSpacingMs: 0
   });
 
-  const question = String(testCase?.turns?.[0]?.text ?? "");
+  // Dispatch the same measured journey as the serial lane. Fairness is
+  // additive: it must not bypass host, session, model or oracle checks.
   const runJob = async (job) => {
-    const startedAt = now();
-    const startedAtUtc = utcNow();
-    let turnResult;
-    try {
-      turnResult = await runTurn({
-        adapterMod,
-        probeInfo,
-        question,
-        workDir: path.join(workDir ?? process.cwd(), String(scenarioId), String(job.jobId)),
-        mcpUrl,
-        token: tokenForIdentity ? tokenForIdentity(job.identityId) : token,
-        env,
-        secrets,
-        sessionId: null,
-        continueSession: false,
-        timeoutMs,
-        caseId: testCase?.id ?? null,
-        attempt: 1,
-        attemptId: job.jobId,
-        turnIndex: 0,
-        observation: observationMode
-      });
-    } catch (error) {
-      turnResult = { ok: false, finalAnswer: "", model: probeInfo?.model ?? "default", error: error?.message ?? String(error), events: [] };
-    }
-    const endedAt = now();
-    const events = observationMode === "detailed" && Array.isArray(turnResult.events) ? turnResult.events : [];
-    const answerText = String(turnResult.finalAnswer ?? "");
-    const answerAt =
-      finiteOrNull(turnResult.finalAnswerAt) ?? (answerText.trim() !== "" ? endedAt : null);
-    const milestones = computeTurnMilestones({
-      questionStartedAt: startedAt,
-      events,
-      finalAnswerAt: answerAt,
-      turnEndedAt: endedAt
+    let observedRole;
+    let observedIdentityId;
+    const chain = await runPlanItemWithRetries({
+      scenario, testCase, planItemId: job.jobId, planIndex: job.waveIndex,
+      roleClass: job.role, runId, digests, clientFingerprint, modelFingerprint,
+      environmentFingerprint, environment, observationMode, now, utcNow,
+      async runTurn(args) {
+        const result = await runTurn(args);
+        if (result.role != null && result.role !== job.role) observedRole = result.role;
+        if (result.identityId != null && result.identityId !== job.identityId) observedIdentityId = result.identityId;
+        return result;
+      },
+      adapterMod, probeInfo, mcpUrl,
+      token: tokenForIdentity ? tokenForIdentity(job.identityId) : token,
+      env, secrets, timeoutMs, workDir, oracleChecker, resultOracleChecker, auditLookup
     });
-    const oracle = oracleChecker({
-      testCase,
-      turnIndex: 0,
-      finalAnswer: turnResult.finalAnswer ?? "",
-      toolResults: events.filter((e) => String(e.type) === "tool_result").map((e) => e.result ?? null)
-    });
-    const verdict = oracle?.verdict ?? "unknown";
-    const outcome = verdict === "correct" ? "correct" : verdict === "wrong" ? "wrong_answer" : "missing_evidence";
+    const last = chain.attempts.at(-1);
     return {
-      ok: Boolean(turnResult.ok) && outcome === "correct",
-      outcome,
-      latencyMs: milestones.turnWallClockMs,
-      observedRole: turnResult.role ?? job.role,
-      observedIdentityId: turnResult.identityId ?? job.identityId,
-      startedAtUtc,
-      milestones
+      attempts: chain.attempts, ok: last.outcome === "correct",
+      outcome: last.outcome, latencyMs: last.turnWallClockMs, observedRole, observedIdentityId
     };
   };
 
   const { executions } = await executeConcurrentPlan(plan20, { runJob, now });
   const summary = summarizeConcurrency(plan20, executions);
   const fairness = judgeRoleFairness(summary, { targetConcurrency: plan20.targetConcurrency });
-
-  const attempts = executions.map((execution, index) => {
-    const result = execution.result ?? {};
-    const latencyMs = finiteOrNull(result.latencyMs);
-    const milestones = result.milestones ?? {};
-    const outcome = result.outcome ?? "missing_evidence";
-    const correctness = outcome === "correct" ? "correct" : outcome === "wrong_answer" ? "incorrect" : "unknown";
-    return buildAttemptRecord({
-      runId,
-      scenario,
-      testCase,
-      attemptId: `${runId ?? "run"}#${execution.jobId ?? index}#1`,
-      planItemId: execution.jobId ?? `job-${index}`,
-      lane: "agent",
-      roleClass: execution.role ?? "unknown",
-      outcome,
-      correctness,
-      errorClass: outcome === "correct" ? null : outcome,
-      milestones: {
-        questionStartedAt: milestones.questionStartedAt ?? NOT_AVAILABLE,
-        firstObservableMs: milestones.firstObservableMs ?? NOT_AVAILABLE,
-        firstObservableQuality: milestones.firstObservableQuality ?? NOT_AVAILABLE,
-        firstObservableKind: milestones.firstObservableKind ?? null,
-        firstTokenMs: milestones.firstTokenMs ?? FIRST_TOKEN_NOT_AVAILABLE,
-        firstCorrectResultMs: NOT_AVAILABLE,
-        finalAnswerMs: milestones.finalAnswerMs ?? NOT_AVAILABLE,
-        finalCorrectAnswerMs: outcome === "correct" && latencyMs != null ? latencyMs : NOT_AVAILABLE,
-        turnWallClockMs: latencyMs ?? NOT_AVAILABLE,
-        unattributedMs: milestones.unattributedMs ?? NOT_AVAILABLE
-      },
-      digests,
-      clientFingerprint,
-      modelFingerprint,
-      environmentFingerprint,
-      environment,
-      questionStartedAtUtc: result.startedAtUtc ?? null,
-      observation: observationMode,
-      finalAnswerReceived: outcome === "correct"
-    });
+  const attempts = executions.flatMap(({ result, jobId, role }) => result?.attempts ?? [
+    buildAttemptRecord({
+      runId, scenario, testCase, attemptId: `${runId ?? "run"}#${jobId}#1`, planItemId: jobId,
+      roleClass: role, outcome: "error", correctness: "incorrect", errorClass: "dispatch_error",
+      digests, clientFingerprint, modelFingerprint, environmentFingerprint, environment
+    })
+  ]);
+  const scenarioSummary = summarizeScenario({
+    scenario, scenarioAttempts: attempts,
+    plan: { plannedCount: plan20.targetConcurrency * plan20.waves.length },
+    roleClass, clientFingerprint, modelFingerprint, environment, tier
   });
-
-  const scenarioSummary = {
-    scenarioId,
-    lane: "agent",
-    caseId: scenario?.questionRef ?? null,
-    budgetClass: scenario?.budgetClass ?? null,
-    ownerBudgetClass: scenario?.ownerBudgetClass ?? null,
-    cacheState: scenario?.cacheState ?? null,
-    concurrencyGroup: scenario?.concurrencyGroup ?? null,
-    roleClass,
-    clientFingerprint,
-    modelFingerprint,
-    environment,
-    plannedCount: plan20.targetConcurrency * plan20.waves.length,
-    sampleCount: attempts.filter((a) => a.outcome === "correct").length,
-    correctCount: attempts.filter((a) => a.outcome === "correct").length,
-    failedCount: attempts.filter((a) => a.outcome !== "correct").length,
-    timeoutCount: attempts.filter((a) => a.outcome === "timeout").length,
-    firstTokenSamples: NOT_AVAILABLE,
-    fairness: {
-      verdict: fairness.verdict,
-      reasons: fairness.reasons,
-      inFlightPeak: fairness.inFlightPeak,
-      targetConcurrency: fairness.targetConcurrency
-    },
-    verdict: fairness.verdict,
-    reasons: fairness.reasons
-  };
-
+  scenarioSummary.fairness = fairness;
+  scenarioSummary.verdict = worstVerdict(scenarioSummary.verdict, fairness.verdict);
+  scenarioSummary.reasons.push(...fairness.reasons);
   return {
     attempts,
     summary: scenarioSummary,
-    reasons: fairness.reasons.map((reason) => `${scenarioId}: ${reason}`),
+    reasons: scenarioSummary.reasons.map((reason) => `${scenarioId}: ${reason}`),
     fairness
   };
 }

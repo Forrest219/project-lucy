@@ -64,7 +64,12 @@ function prepareProjection(database) {
   const existing = database.prepare("SELECT id FROM access_log WHERE operation_id = ?");
   const span = database.prepare(workerData.span);
   const inquiry = database.prepare(workerData.inquiry);
-  return database.transaction(({ row, spans, inquiryTurnId, abortBeforeCommit }) => {
+  const snapshot = database.prepare("SELECT 1 FROM permission_snapshots WHERE hash = ?");
+  return database.transaction(({ row, spans, inquiryTurnId, abortBeforeCommit, reusedSnapshotHash }, attempt) => {
+    attempt.entered = true;
+    // A retention run can remove an unreferenced snapshot after the owner reads it.
+    // Only this path, before any mutation and inside BEGIN IMMEDIATE, can request a refill.
+    if (reusedSnapshotHash && !snapshot.get(reusedSnapshotHash)) return null;
     const result = insert.run(row);
     if (result.changes === 0) {
       // A replay may have raced the owner-side lookup. Do not duplicate spans.
@@ -80,6 +85,31 @@ function prepareProjection(database) {
     }
     return accessLogId;
   });
+}
+
+// Only the worker may use SQLite's native busy handler. Multiple jobs
+// queued behind one lock share elapsed wall time, not 5s per queued job.
+// Never retry a transaction whose body ran, even if COMMIT reported BUSY.
+function projectWithinBudget(msg) {
+  const attempt = { entered: false };
+  const saved = db.pragma("busy_timeout", { simple: true });
+  try {
+    for (;;) {
+      const remaining = Number((msg.deadline - process.hrtime.bigint()) / 1_000_000n);
+      if (remaining <= 0) {
+        throw Object.assign(new Error("audit projection reservation unavailable"), { code: "SQLITE_BUSY" });
+      }
+      if (remaining < saved) db.pragma(`busy_timeout = ${remaining}`);
+      try {
+        return projectAccess.immediate(msg.projection, attempt);
+      } catch (error) {
+        if (attempt.entered || db.inTransaction || error?.code !== "SQLITE_BUSY") throw error;
+        if (fileIdentity(msg.dbPath) !== openIdentity) throw new Error("audit database replaced before write");
+      }
+    }
+  } finally {
+    db.pragma(`busy_timeout = ${saved}`);
+  }
 }
 
 function bumpMembership(target) {
@@ -118,13 +148,17 @@ parentPort.on("message", (msg) => {
     if (msg?.type === "access_log") {
       openDb(msg.dbPath, msg.identity);
       projectAccess ??= prepareProjection(db);
-      const accessLogId = projectAccess.immediate(msg.projection);
+      const accessLogId = projectWithinBudget(msg);
       // Check again after a possibly contended transaction. Never acknowledge
       // a commit to a detached file as a row in the replacement database.
       let current;
       try { current = fileIdentity(msg.dbPath); } catch { current = null; }
       if (current !== openIdentity) {
         parentPort.postMessage({ id, ok: false, code: "AUDIT_PROJECTION_OUTCOME_UNKNOWN" });
+        return;
+      }
+      if (accessLogId === null) {
+        parentPort.postMessage({ id, ok: false, code: "AUDIT_SNAPSHOT_MISSING" });
         return;
       }
       parentPort.postMessage({ id, ok: true, accessLogId });

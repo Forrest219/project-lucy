@@ -20,14 +20,12 @@ function writeModule(dir, name, code) {
   writeFileSync(path.join(dir, name), code, "utf8");
 }
 
-test("SC-02 sidebarNavTos：导入 navigation.ts，含 topLevelEntry 的 /overview，共 30 个且无重复", async () => {
+test("SC-02 sidebarNavTos：导入 navigation.ts，含 topLevelEntry 的 /overview，共 28 个且无重复", async () => {
   const tos = await sidebarNavTos();
   assert.ok(tos.includes("/overview"), "topLevelEntry 的 /overview 必须在认领清单里");
   assert.ok(tos.includes("/admin/version"), "spa-return 中转 /admin/version 必须在认领清单里");
   assert.ok(tos.includes("/metrics"), "指标页必须在认领清单里");
-  assert.ok(tos.includes("/modeling/products"), "数据产品必须在认领清单里");
-  assert.ok(tos.includes("/modeling/runs"), "加工运行必须在认领清单里");
-  assert.equal(tos.length, 30, `navigation.ts 侧栏入口应为 30 个，实际 ${tos.length}`);
+  assert.equal(tos.length, 28, `navigation.ts 侧栏入口应为 28 个，实际 ${tos.length}`);
   assert.equal(new Set(tos).size, tos.length, "侧栏 to 不应重复");
 });
 

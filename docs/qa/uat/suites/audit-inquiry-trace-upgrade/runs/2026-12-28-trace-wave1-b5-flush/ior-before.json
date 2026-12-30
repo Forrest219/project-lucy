@@ -1,0 +1,23 @@
+{
+  "manifestSha256": "8bd35e1d7ba99871bca5ed209122576fc31ce798444508faa213ad764d77c612",
+  "stage": "before",
+  "image": "sha256:c9e99aa26478ccc4d35b85b45047caf421135c61dd43d534c3535cab59e625fc",
+  "volume": "lucy-ior-trace-b5r-1228_lucy-demo-data",
+  "route": 404,
+  "checks": [],
+  "legal": true,
+  "operations": [
+    {
+      "request": "normal",
+      "operation": "mcp_d200b159-c1cf-4185-8e5e-6a0bb1635507",
+      "client": 200,
+      "received": true,
+      "outcome": "ok",
+      "preparedRows": 4,
+      "ledger": "response_delivered",
+      "reason": null,
+      "projection": "delivered",
+      "rows": 1
+    }
+  ]
+}

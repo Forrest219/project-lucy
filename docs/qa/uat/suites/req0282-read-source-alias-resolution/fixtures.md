@@ -13,3 +13,9 @@
 ## 未覆盖
 
 - 多连接/多 Schema/overlay-only/组合撞名/KTX/Hive/SQL Server 三段名/`row_access: scoped` 的专属合成夹具：SC-01～SC-05 已由定向单测覆盖；SC-09 联合臂另用合成夹具：KTX 栈 `lucy-uat-req0282-s5`（`project-lucy:demo`，`row_access: scoped`）与 Hive 栈 `lucy-hive-demo-s5`（HS2 4.0.0），见 [sc-09-joint.md](sc-09-joint.md)。
+
+<a id="upgrade-0451"></a>
+
+## v0.45.1 · LUCY-044 · SRC-10～12
+
+合成 orders 与同名异库表，映射一个可见逻辑名、一个物理名及一个隐藏列。按 reader、freshness 两项权限的四种组合建独立角色，另配仅 entity_details 和旧别名角色。固定同一上游，注入顺序反转及重复声明。原 R0 的 lucy_read_source 检查限定 legacy，canonical 用 data_schema_get。不得用管理员替代业务角色。

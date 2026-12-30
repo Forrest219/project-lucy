@@ -6,8 +6,8 @@ description: >-
   when the user asks to 生成 eval、评测集、回归 case、quiz cases, or turn a
   business Q&A doc into Lucy evals paired with semantic/wiki assets.
 metadata:
-  authoring_revision: "20261212.2"
-  lucy_target: "0.42.x"
+  authoring_revision: "20261229.1"
+  lucy_target: "instance-verification-required"
   runtime_compatibility: "pending-verification"
 ---
 
@@ -37,7 +37,7 @@ metadata:
 ```text
 - [ ] 读中文规范与 case 模板
 - [ ] 从 Wiki/语义列出必测逻辑点（单位、双口径、留存定义、JOIN、去重、脏数）
-- [ ] 将样例题改写为「参数化」问法（日期/国家用占位或「任取有数日」）
+- [ ] 保留脱敏原题与追问，另写「参数化」问法（日期/国家用占位或「任取有数日」）
 - [ ] 编写 cases（中文 question/explanation）+ 必要 tool_assertions
 - [ ] 可选 quiz_cases（中文）
 - [ ] 中文自检 + YAML parse
@@ -52,6 +52,12 @@ metadata:
 ```text
 <output_dir>/evals/<domain>/eval/<domain>-eval-cases.yaml
 ```
+
+## 选源与恢复回归
+
+参考[八个合成单轮用例](../lucy-semantic-reviewer/assets/demo/cases.yaml)。另保留原始多轮顺序，首问和质疑阶段不泄漏用户最后给的表名。记录首次独立命中、追问恢复、给表后恢复。单轮模拟题不能代替真实会话。
+
+有多口径风险时覆盖指定来源直达、非空漏组合、零行、截断、权限受限及合法对照、同名多码、版本与时窗。对照值相同但来源或单位错误的反例。分别核对来源、对象、原值及单位、推断边界、返回依据。缺独立真值时只标候选，不让生成者自证。报告调用次数与返回量，不推算未采集成本。
 
 ## 命题原则
 

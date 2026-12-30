@@ -1,18 +1,52 @@
-# 升级/重启后明细主路径就绪自检与恢复引导 Plan
+# REQ-0286 升级后多源明细恢复与就绪状态校准 Plan
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v1.2 |
-| 日期 | 2026-12-18（2026-12-19 v1.0 S2/S3；2026-12-22 v1.2 热修 S2 评审通过并推进 S3） |
+| 文档类型 / 版本 | Plan / v1.3 |
+| 修订日期 | 2026-12-30 |
 | 稳定 ID | REQ-0286 |
-| 目标版本 | v0.44.0（v1.1 已合入）；v0.44.1（v1.2 体验优化与 `LUCY-041` 时间戳热修） |
-| 本次优化计划版本 | v0.44.1 |
-| 优先级 | P0（主路径可用性缺口；不入既有核心分母） |
-| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S5｜配对 Spec v1.2（v1.1 已合入 v0.44.0 且 Wave 1/2 UAT PASS）；v1.2 热修（v0.44.1）已完成编码实施、单测、静态门禁与真实前台 Chrome 1440×900 隔离 Docker lean UAT（URD-R0/01–10 全 PASS，候选 `668370b2`）；≠ 可上线 |
-| 授权边界 | v1.1 运行代码已合入 `main`（PR #156 `be296f84` + PR #160 `3a048cae`）；2026-12-22 委托人批准 v1.2 评审修复并授予 S3 运行代码开发授权（[v1.2 S2/S3 记录](../reviews/2026-12-22-req0286-v1p2-s2-review-and-s3-auth.md)）；≠ 可上线 |
-| 验收 | [Spec v1.2](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) SC-01–SC-07（v1.1 Wave 1/2 PASS）＋ SC-08–SC-10（v1.2 后端/前端单测＋真实 Chrome 前台 1440×900 截图与分列计时） |
-| 测试台 | [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [cases](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md) · [fixtures](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md)（v1.1 PASS；v1.2 URD-08–10 已 PASS：[跑次](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-22-req0286-v1p2-hotfix/report.md)） |
+| 台账号 | 无 |
+| 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-027 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.3 代码已交付，待同一候选整套验收 |
+| 适用域 | 产品取舍、架构、WebUI |
+| 对齐依据 | [配对 Spec](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) |
+| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AR-02 · AR-05 |
+| 设计章节 | [状态呈现](../../webui/docs/design-system/16-patterns-states.md) · [页面布局](../../webui/docs/design-system/20-patterns-page-layout.md) |
+| 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
+| 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
+| 关联 | [需求正文](../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md) · [Spec](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) |
+| 验收 | [套件](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [用例](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md#upgrade-0451) · v1.3 · URD-R0、01～10 + URD-11～13 · NOT RUN |
+| 历史判定 | v1.2 · v0.44.1 · S5，原 URD-R0、01～10 PASS，历史浏览器及复测报告保留 |
+
+
+## 产品取舍
+
+任务：升级、索引同步及重启后，获授权用户能以原参数读到真实明细。管理员能识别阻塞所在阶段并执行正确恢复动作。
+
+取舍：本条统筹原请求验收。0308、0309 分别约束连接选项与就绪快照，0236、0255 约束 Hive 和 Doris 路由，0299 约束重复行。0363 的逐源确认只证明装载，不能代替真实执行。
+
+可验证结果：全部合成请求和独立对照逐源通过。若某组原配置非法，保留原拒绝，单列治理纠正后的原请求复测。缺配置等价证明或缺任一组恢复证据时阻断。
+
+<a id="upgrade-0451"></a>
+
+## v0.45.1 增量 · LUCY-027
+
+已发布、连接已加载和真实明细成功是三个不同事实。分别验证配置、真实行粒度、分区和执行结果。
+
+本次沿用原需求和套件。下文旧版日期、版本、授权、跑次和排期仅作历史记录，未变的功能、约束与负控继续执行。当前范围以本节及头表为准。URD-R0、01～10 与 URD-11～13 均须在同一候选验收，旧版通过不能抵扣；单项失败即阻断升级。
+
+### 本版施工顺序与停止条件
+
+开工前核实单项开发授权、实际主干与联调差异。在独立工作树先写失败断言，保留上一版本的对照。首败若不能定位，补受控取证，禁止猜测性放宽。旧分支与授权不直接沿用。
+
+1. 问数负责人先按引擎与拒绝原因建立失败矩阵，在 proxy/plain-mysql-detail-connection.ts、published-plain-mysql-detail.ts 和 detail-execution-diagnostics.ts 核对受控选项缺口与漂移。先保留首次拒绝，再只改有等价证明的兼容分支。若属于非法配置，提供受控修正说明，禁止修改客户配置。
+2. 数据源负责人逐条查 detail-grain.ts、字段暴露、实际方言与分区证明，核对 0236/0255 的真实行路径。把同步前后原因分账，复用 0309 同代刷新与 0363 逐源确认。切换时撤权或旧代复用须在下发前阻断。
+3. 管理端负责人按现有聚合报告及执行观测调整两个状态标题，保留原 RBAC、入口及确认。执行 lint:design-system、真实 Chrome 1440×900，owner、operator 分列前台即时耗时与 API 耗时，留截图。无导航变更。回退须保留发布记录和拒绝证据，不回写旧配置或复活旧授权。
+
+### 本版验收与完成定义
+
+QA 先做隔离 Day-0 正反对照，再跑 lean 及对应引擎隔离栈，真实前台 + API + 纯 MCP。mip linked。按实际改动核验。本项含共享准入、执行或全局热路径，须关联受影响的专项 MIP 实测。逐项归档 URD-R0、01～10 与 URD-11～13，首败、修复及同条件复验分开。缺证据不得收口，触及 WebUI 须前台浏览器即时计时与 API 分列。发布负责人另核版本组合与回退，不把功能通过写成上线批准。
 
 ## 目标
 
@@ -29,7 +63,7 @@
 - **共享热点文件**：`webui/server/publish-authority.ts`、`webui/server/proxy/detail-grain.ts`、`webui/server/index.ts`、`webui/src/` 发布与健康状态组件（与 `REQ-0212`、`REQ-0284` 重叠）。
 - **建议合入波次**：紧随 `REQ-0212` 串行合入，直接复用其落盘的 31 proof reasons + 9 stages 映射函数与来源级状态结构。
 
-## 实施任务拆分（待 S2 确权与 S3 开发授权后执行）
+## 实施任务拆分（旧版拆分，本版按增量授权执行）
 
 1. **Task 1：统一只读明细就绪自检聚合器与启动期钩子**
    - 位置：`webui/server/publish-authority.ts`、新增只读聚合模块（建议 `webui/server/detail-readiness.ts`）、`webui/server/index.ts`。

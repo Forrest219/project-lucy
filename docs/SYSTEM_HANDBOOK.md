@@ -14,9 +14,9 @@
 
 | 字段 | 当前值 | 来源 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 0.45.0 | `VERSION` |
-| 产品版本标签 | 0.45.0 | `webui/src/lib/lucyVersion.ts` FALLBACK |
-| Helm `appVersion` | 0.45.0 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
+| 产品版本（`VERSION`） | 0.45.1 | `VERSION` |
+| 产品版本标签 | 0.45.1 | `webui/src/lib/lucyVersion.ts` FALLBACK |
+| Helm `appVersion` | 0.45.1 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
 | 捆绑 KTX 版本 | 0.16.0 | `Dockerfile` `LUCY_BUNDLED_KTX_VERSION` |
 | 上次更新 | 2026-12-28 | 随版本发布同步更新 |
 | 版本号规则 | `X.Y.Z` 语义化递增（纯数字，不带 `v` 前缀） | 发布基线 |
@@ -27,13 +27,13 @@ Lucy 的产品版本与部署制品版本各自独立编号、互不推导，同
 
 | 标识 | 含义与变更时机 | 当前值 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 产品线换代 | `0.45.0`（主干 `main`，开发中） |
-| Helm Chart 包版本 | Kubernetes 安装模板或探针行为变化时递增 | `0.2.10`（存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）；产品版本是 `0.45.0` |
+| 产品版本（`VERSION`） | 产品线换代 | `0.45.1`（主干 `main`，开发中） |
+| Helm Chart 包版本 | Kubernetes 安装模板或探针行为变化时递增 | `0.2.10`（存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）；产品版本是 `0.45.1` |
 | 捆绑 KTX 版本 | 随包语义引擎升级时变化 | `0.16.0` |
-| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | `0.45.0` 尚无交付包。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
-| 补丁段 | 对应维护线发补丁时递增 | 主干开发版为 `0.45.0` |
+| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | `0.45.1` 尚无交付包。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
+| 补丁段 | 对应维护线发补丁时递增 | 主干开发版为 `0.45.1` |
 
-**客户镜像 tag 形式**：`customer-amd64-0.45.0-YYYYMMDD-<gitSha>`。
+**客户镜像 tag 形式**：`customer-amd64-0.45.1-YYYYMMDD-<gitSha>`。
 
 **在界面中查看版本与构建信息**
 
@@ -214,8 +214,6 @@ KTX CLI / MCP daemon
 | 运行状态 | 运维步骤 | `/admin/ops-steps` | 按操作号查看进行中、已结束的运维步骤及写入降级。 |
 | 数据接入 | 连接概览 | `/connections` | 管理数据库连接、`Schema` 与 `Schema Manifest`，并查看连通性和本地目录同步状态。 |
 | 数据接入 | 启用表范围 | `/connections/enabled-tables` | 配置各连接进入语义层的表范围，并审阅保存前变更。 |
-| 数据加工 | 数据产品 | `/modeling/products` | 查看数据产品、发布状态和数据时效。 |
-| 数据加工 | 加工运行 | `/modeling/runs` | 追踪加工进度，定位失败步骤和日志。 |
 | 业务上下文 | 语义资产 | `/catalog` | 管理表、字段、指标、分群与关联等结构化语义资产。 |
 | 业务上下文 | 业务 Wiki | `/wiki` | 管理业务口径、指标说明与分析指引等业务文档。 |
 | 业务上下文 | 业务 Skill | `/skills` | 查看受治理的业务 `Skill` 资产及其发布状态与角色授权。 |
@@ -596,8 +594,6 @@ curl -s -X POST http://127.0.0.1:5174/api/catalog/reload \
 ## 3. 功能模块操作指南
 
 ### 3.1 运行状态 · 系统概览与上线检查
-
-开启数据加工且获权后，从「数据产品」`/modeling/products` 核对版本、质量检查和数据截至时间。沿「加工运行」`/modeling/runs` 进入失败步骤，按尝试查看安全日志。检查时间与最近生产成功时间均不能替代数据水位。日志权限单独授予。权限变化后重新核验，来源不可用时可回到概览继续操作。发布仍在原工作台审核。
 
 入口：`/overview`
 
@@ -3867,7 +3863,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 #### 工具全集
 
-下表是运行时**可授予**的全部工具（78 个：含规范工具名 41 个与兼容工具名 37 个），按类别分组。
+下表是运行时**可授予**的全部工具（75 个：含规范工具名 38 个与兼容工具名 37 个），按类别分组。
 
 **两轴授权（现行运行时）：**
 
@@ -3896,8 +3892,6 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `data_session_begin` | 元信息面 | 规范名（兼容别名 `lucy_begin_question`）：记录一次业务问题，用于审计链路关联 |
 | `data_session_continue` | 元信息面 | 规范名（兼容别名 `lucy_continue_question`）：问询预算用尽后继续同一问询，再开一档数据额度 |
 | `data_handoff_prepare` | 元信息面 | 规范名（受 `modules.data_modeling.enabled` 开关门控）：导出已通过 ACL 校验的源表坐标、语义层裁剪视图、关联 Wiki 摘要与行级策略键，供外部数据加工模块立项消费 |
-| `data_modeling_status` | 元信息面 | 开启数据加工后，按交接单号只读查询入队与立项进度，或按产品查询同步状态与最近门禁结果 |
-| `data_modeling_preview` | 元信息面 | 开启数据加工后，只读核对沙箱列、估算行数、指标变化和脱敏样本，预览结果仍须审批才能上线 |
 | `lucy_catalog` | 元信息面 | 列出当前 `token` 可见的 connection / source 与安全示例；取数前首选 |
 | `lucy_begin_question` | 元信息面 | 上报一次自然语言问询，用于审计关联；可用 `LUCY_ENABLE_QUESTION_TOOL=false` 关闭 |
 | `lucy_continue_question` | 元信息面 | 问询预算用尽后凭 `continueToken` 续查；默认未显式 begin 可续至多 5 次、begin active 可续 3 次；是否继续／重开以响应的 `continuable` 和 `next_step` 为准 |
@@ -3922,7 +3916,6 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `gov_connection_tables_apply` | 控制面·连接配置 | 规范名（兼容别名 `lucy_ops_connection_tables`）：批量维护连接的启用表范围；`allow.ops`＋精确连接 |
 | `gov_source_semantic_apply` | 控制面·连接配置 | 规范名（兼容别名 `lucy_ops_source_import`）：批量导入源表语义；`allow.ops`＋精确连接 |
 | `gov_semantic_publish` | 控制面·语义发布 | 规范名（兼容别名 `ops_semantic_publish`）：整批发布已交接的语义资产（先预演再整批确认，保持原幂等键） |
-| `gov_staging_submit` | 控制面·数据加工 | 开启数据加工并显式授予发布权限后，幂等提交加工成品和语义、Wiki 草稿至待审区，管理员批准后生效 |
 | `gov_concept_get` | 控制面·概念只读 | 规范名（兼容别名 `lucy_ops_concept_list` / `lucy_ops_concept_show` / `lucy_ops_concept_summary`）：只读查看概念列表、详情或统计汇总；实例级 |
 | `gov_concept_scan` | 控制面·概念写入 | 规范名（兼容别名 `lucy_ops_concept_scan`）：预览→提交扫描概念候选绑定；实例级 |
 | `gov_concept_binding_apply` | 控制面·概念写入 | 规范名（兼容别名 `lucy_ops_concept_set_canonical` / `lucy_ops_concept_reject`）：设定概念权威绑定或拒绝概念绑定；实例级 |
@@ -3963,7 +3956,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 #### 选工具时最容易踩的三条
 
-不要一上来就把 78 个全开。三个最容易踩的点：
+不要一上来就把 75 个全开。三个最容易踩的点：
 
 1. **上下文面必须显式授予。** `wiki_search` / `wiki_read` / `lucy_skill_search` / `lucy_skill_read`（及规范名 `wiki_get` / `skill_search` / `skill_get`）不在角色里显式列出就没有——业务 `Skill` 明明已发布，`Agent` 却查不到。这是「配置了也不生效」的头号原因。
 2. **按任务补上下文通道。** 引用 Wiki 业务定义或 Skill 规程时，需要相应工具通道与对象 ACL；简单语义事实题不强制额外检索。`lucy_begin_question` 是可选问询上报，漏调不阻止查数；预算及推断关联仍按运行时规则处理，不应宣称未勾 begin 就没有审计。详见 [意图识别](#mcp-technical-intent) 与 [审计边界](#mcp-technical-audit)。

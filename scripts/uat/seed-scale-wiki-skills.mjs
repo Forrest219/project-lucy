@@ -13,7 +13,7 @@
  *       UAT_TARGET_SKILLS（100）、LUCY_DEMO_WEBUI_HOST_PORT（55176）
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -157,6 +157,8 @@ function main() {
   const wikiPages = Array.from({ length: TARGET_WIKI }, (_, i) => wikiPage(i + 1));
   for (const p of wikiPages) {
     writeFileSync(path.join(tmp, p.name), p.body);
+    // docker cp preserves a restrictive host umask. Only this generated fixture is shared with container UID 10001.
+    chmodSync(path.join(tmp, p.name), 0o644);
   }
   for (const p of wikiPages) {
     docker("cp", path.join(tmp, p.name), `${LUCY}:${WIKI_DIR}/global/${p.name}`);
@@ -168,6 +170,8 @@ function main() {
   const skillFiles = Array.from({ length: TARGET_SKILLS }, (_, i) => skillFile(i + 1));
   for (const s of skillFiles) {
     writeFileSync(path.join(tmp, s.name), s.body);
+    // docker cp preserves a restrictive host umask. Only this generated fixture is shared with container UID 10001.
+    chmodSync(path.join(tmp, s.name), 0o644);
     docker("cp", path.join(tmp, s.name), `${LUCY}:${SKILLS_DIR}/uat_skills/${s.name}`);
   }
   console.log(`[seed-wiki-skills] 已写入 ${skillFiles.length} 个 Skill 至 ${SKILLS_DIR}/uat_skills/`);

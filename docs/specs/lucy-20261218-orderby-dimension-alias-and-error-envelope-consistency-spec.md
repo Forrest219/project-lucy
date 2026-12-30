@@ -1,34 +1,65 @@
-# `lucy_query` 排序维度别名支持与 MCP 错误信封一致性 Spec
+# REQ-0284 财务分组聚合排序与可恢复错误回执 Spec
 
 | 元数据 | 内容 |
 |---|---|
-| 文档名称 | `lucy_query` 排序维度别名支持与 MCP 错误信封一致性 Spec |
-| 文档类型 | Spec |
-| 版本 | v0.6-draft |
-| 本次优化计划版本 | v0.44.0（2026-12-18 委托人批准新立项并挂入 v0.44.0，推进至 S1） |
-| 撰写日期 | 2026-12-18 |
-| 撰写人 | Gemini Agent（v0.2-draft 按 R1 修订；v0.3-draft 按 R2 修订；v0.4-draft 按 R3 修订；v0.5-draft 按 R4 修订；v0.6-draft 按 R5 Codex CLI 9 P0 与 tl 8 P0 联合评审逐项清零修订） |
-| 委托人 | xingchen |
-| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · ADJ-004 |
-| 基于材料 | [REQ-0284 需求正文](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md)；[REQ-0259 失败解释与恢复指引 Spec](lucy-20261212-inquiry-failure-feedback-spec.md)；[REQ-0252 单一工具注册表与无感去代号 Spec](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)；[REQ-030-113 查询参数推断与歧义修复 Spec](lucy-20261214-query-argument-normalization-spec.md)；[REQ-0212 纯明细同步索引引导 Spec](lucy-20261218-detail-query-sync-index-guidance-spec.md)；[REQ-0286 升级重启明细就绪自检 Spec](lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md)；[REQ-0235 语义执行世代观测与 ops-evidence 就绪态修复 Spec](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)；[REQ-0236 Hive 分区明细查询恢复 Spec](lucy-20261210-hive-partition-detail-recovery-spec.md)；[REQ-0263 schema 前缀钉选字段引用 Spec](lucy-20261213-schema-prefixed-field-reference-spec.md)；[REQ-0205 双 Profile 校验 Spec](lucy-20261212-mcp-contract-profile-validation-spec.md)；[REQ-0200 鉴权顺序一致性 Spec](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md)；[R5 Codex 评审](../reviews/2026-12-18-req0284-spec-adversarial-review-r5-codex.md) · [R5 tl 评审](../reviews/2026-12-18-req0284-spec-adversarial-review-r5-tl.md)；2026-12-18 Comate × Lucy 调用日志复盘（会话 `2b3d1e67`） |
-| 适用范围 | MCP Proxy 查询参数规划（`lucy_query`、`lucy_explain_query` 及 `REQ-0252` 规范名 `data_query_run`、`data_query_explain`）、Tool Schema 描述及统一失败信封的增量补齐 |
-| 输出位置 | `docs/specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md` |
+| 文档类型 / 版本 | Spec / v1.0 |
+| 修订日期 | 2026-12-30 |
+| 稳定 ID | REQ-0284 |
 | 台账号 | 无 |
-
-| 字段 | 内容 |
-|---|---|
+| 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-058 |
 | 阶段 | S4.1 |
-| 状态 | S4.1｜v0.6-draft（2026-12-19 PR #160 `c4cca01f` 已合入 `main`：`order-by-alias.ts`、单测及错误信封映射代码落地；独立 S2 终审签字记录待补录；UAT：NOT RUN；≠ 可上线）。 |
-| 关联需求 | [REQ-0284](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) |
-| 关联 Plan | [实施计划](../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) |
+| 状态 | S4.1｜v1.0 代码已交付，待同一候选整套验收 |
+| 适用域 | 产品取舍、架构 |
+| 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 |
+| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · ADJ-004 · AR-02 · AR-05 |
+| 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
+| 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
+| 关联 | [需求正文](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) · [Plan](../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) |
+| 验收 | [套件](../qa/uat/suites/orderby-alias-error-envelope/suite.md) · [用例](../qa/uat/suites/orderby-alias-error-envelope/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/orderby-alias-error-envelope/fixtures.md#upgrade-0451) · v1.0 · OAE-R0、01～10 + OAE-11～13 · NOT RUN |
+| 历史判定 | v0.6-draft · v0.44.0 · S4.1，PR #160 已合入，原 UAT NOT RUN，原独立签字缺口保留，本次不追认旧跑次 |
+| 原版撰写人 | Gemini Agent（v0.2-draft 按 R1 修订；v0.3-draft 按 R2 修订；v0.4-draft 按 R3 修订；v0.5-draft 按 R4 修订；v0.6-draft 按 R5 Codex CLI 9 P0 与 tl 8 P0 联合评审逐项清零修订） |
+| 原版材料 | 见主干原版合同及其历史修订。 |
+| 输出位置 | `docs/specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md` |
 | 关联合同 | [REQ-0259](lucy-20261212-inquiry-failure-feedback-spec.md) · [REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [REQ-030-113](lucy-20261214-query-argument-normalization-spec.md) · [REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md) · [REQ-0235](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md) / [REQ-0236](lucy-20261210-hive-partition-detail-recovery-spec.md) · [REQ-0263](lucy-20261213-schema-prefixed-field-reference-spec.md) · [REQ-0205](lucy-20261212-mcp-contract-profile-validation-spec.md) · [REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) |
-| 测试台 | [UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE](../qa/uat/suites/orderby-alias-error-envelope/suite.md)（NOT RUN）· [cases](../qa/uat/suites/orderby-alias-error-envelope/cases.md) · [fixtures](../qa/uat/suites/orderby-alias-error-envelope/fixtures.md) |
+
+## 产品取舍
+
+任务：按资产负债项目汇总金额并按业务顺序读取前 N 项，保持分组、金额及行列权限。
+
+取舍：沿原维度别名与统一失败投影补充真实排序列的分组校验。禁止静默删除排序、自动扩充分组、任取 MIN/MAX 或改变用户度量。
+
+可验证结果：可合法执行的排序按独立真值返回原粒度有序 Top N。语义不确定时给出可执行修正并由原身份完成，禁止循环重试。若固定 limit 后无排序也失败，转查公共执行链并保留原阻断。
+
+<a id="upgrade-0451"></a>
+
+## v0.45.1 增量 · LUCY-058
+
+分组结果按未分组裸列排序时缺少确定性。用固定限制和数据快照验证获准排序、不确定排序及合法修正。
+
+本次沿用原需求和套件。下文旧版日期、版本、授权、跑次和排期仅作历史记录，未变的功能、约束与负控继续执行。当前范围以本节及头表为准。OAE-R0、01～10 与 OAE-11～13 均须在同一候选验收，旧版通过不能抵扣；单项失败即阻断升级。
+
+- **SC-11 原任务**。先完成 §2.1 的别名绑定、安全复验、对象授权、可见列正向证明及粒度规划。之后只对聚合执行此判定。已分组的授权维度、等价规范字段、已允许的度量结果别名按原方向与键序执行，排序在 limit 前，明细与原有合法方言路径不受误伤。真实列与结果别名分开解析，解释与执行共享计划。
+- **SC-12 非分组真实列**。仅当同代受治理语义及受支持方言已证明每个结果组有唯一、确定的合法排序值并可保粒度执行时沿原路径放行。本版只认同代发布定义与当前授权计划共同给出的显式聚合结果别名或既有分组键等价绑定。没有已实现的函数依赖证明器时拒绝裸列。不得由抽样值、同名或历史成功推定。已知不能唯一确定的情况在派发前使用既有 invalid_arguments，内部 order_by_grouping_unproven，按 §2.5 输入错误映射，retryable=false，提示改用已声明且获准的分组维度或显式声明合法排序口径。未声明且无证明的普通裸列走此分支。不得自动补维度或代选聚合。若原任务需要新增排序口径，由治理方确认唯一性和可执行定义后再验，未能按业务顺序交付不得通过。
+- **SC-13 兼容与诊断**。旧名与规范名、orderBy 与 order_by 同义。无权限或不可见先按原统一口径拒绝，不披露字段存在性。可信分类缺失的引擎错误原样归入既有上游类别，不以文本猜测分组错误。审计记录分支、trace、实际派发与终态，公开回执沿唯一反馈生产者，不回传 SQL 和驱动原文。授权或代际变化从原参数重验，未知执行结果不重放。
+
+### 增量判定流程
+
+```text
+plan = authorizedPlanAfterVisibilityAndGrain(originalArgs)
+for key in plan.aggregateOrderKeys:
+    if !groupedOrApprovedResultAlias(key) && !provenOrderAtSameGrain(plan,key):
+        return existingInputFailure(order_by_grouping_unproven)
+if explain: return planWithoutDispatch()
+return executeOnceAfterBarrier(plan)
+```
+
+**验收映射**　SC-11～13 依次对应 [OAE-11～13](../qa/uat/suites/orderby-alias-error-envelope/cases.md#upgrade-0451)。mip linked。按实际改动核验。局部对照按相同问题、角色与快照交替各 10 轮。本版涉及共享授权或执行路径，另须关联专项实测。
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：包含两个可独立验收、共享同一依赖编排的子合同（任一子合同未通过不得宣告整条 S5）。子合同 A（§2.1–§2.4；SC-01～SC-05、SC-08、SC-10）：`lucy_query`/`lucy_explain_query`（含规范名 `data_query_run`/`data_query_explain`）支持在 `order_by`/`orderBy` 中引用当前查询已声明且唯一的 `dimensions[].name` 别名，以冻结的纯规划函数输出确定性绑定、类型化字段引用、可见列正向证明与单一执行计划（含阶段 5.5 最终安全复验），覆盖全部引擎入口与恢复重验，并补全双 Profile Tool Schema 描述。子合同 B（§2.5；SC-06、SC-07、SC-09、SC-10）：以 `REQ-0259` 为唯一生产者，按逐生产者/载体/可信度的确定 JSON 路径增量补齐统一失败信封字段、值校验与六项映射，冻结可信适配器分类优先级（禁止文本/上游自报提升分类），并与 `REQ-0212` 以 `REQ-0235`/`REQ-0236` 为基线完成穷举映射的联合合同。
-- 本条出口：SC-01～SC-10
+- 本条出口：新增 SC-11～13 及 OAE-11～13，与以下基线同验。SC-01～SC-10
 - 不在本条出口：单来源上下文下未限定裸字段的自动补全（归同列车 `REQ-030-113`）；下游 KTX/Hive 查询引擎语法修改；放宽任何表/列 ACL、行权限、字段暴露或明细发布代次检查；纯明细拒绝的业务语义枚举映射、文案、WebUI 同步引导（由同列车 `REQ-0212` 持有，联合合同见 §2.6）；工具注册表/规范名切换/`originLayer` 输出值本身（归同列车 `REQ-0252`）；关闭或裁定 `REQ-0233`（本条只遵守最小披露原则）；修改 `REQ-0235`/`REQ-0236` 已收口恢复语义（除 §2.6 显式受控修订外）。
 - 上线关系：本条收口不表示可上线。
 

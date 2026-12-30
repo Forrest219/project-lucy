@@ -1,0 +1,418 @@
+{
+  "manifestSha256": "931dc63fc02a9236cdc5ae262614eda20025e347c7e2a8d13f471e9fe2c9829e",
+  "stage": "green",
+  "image": "sha256:8b65bdc56132cfca28c14ea53b4c727d69d94169133a1cada5c71f0f2d4fcf63",
+  "volume": "lucy-ior-trace-b5-1228_lucy-demo-data",
+  "route": 404,
+  "checks": [],
+  "disconnects": [
+    {
+      "group": "partial",
+      "details": [
+        {
+          "op": "mcp_f8449cf1-6c0d-4240-b278-fe9d9d726243",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_2c879429-a63b-42dc-806c-fd2862581f04",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_a8a0bc74-aba5-41db-a54e-249b893c73cd",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_ac71f1f7-079d-421c-968b-679cf7c540ad",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_53cc473c-c32a-4859-b305-cfa8945700b4",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_4019f995-4901-4830-8316-d79309448116",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_89117ef6-8261-45a0-b456-4d8ddb625866",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_90bb1bf4-d3be-4e84-8d7e-824ed3ca130f",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_206da06b-d3fb-4342-8aec-218a02f87cf2",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_b4681ff2-bcfc-4b9a-8feb-fbfb3d21eab4",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        }
+      ]
+    },
+    {
+      "group": "full",
+      "details": [
+        {
+          "op": "mcp_47d62b27-830f-4ebe-84ca-25fef0872ce2",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_72eaeeb2-a339-4f84-9525-af3e2e6267f7",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_ea7398ae-31fc-4016-8982-9a7db25fd42f",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_aa3e9502-dccf-41ec-a3ed-85ab1198d16e",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_048714a4-9e12-438f-a695-a4ce0b05f1ca",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_4778ef8c-47ae-42b3-ab31-75ac42d2256c",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_1981cc98-60a5-4ece-830e-e92c4a37f450",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_becb7c13-1324-4833-9654-fe83f4794edc",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_28f98406-68a9-43ef-9146-7f6529cb3770",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_03c27b2b-14b5-494e-aed6-c7a873dcc0de",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        }
+      ]
+    },
+    {
+      "group": "partial-delay",
+      "details": [
+        {
+          "op": "mcp_bdb0e547-3b71-4f00-9956-fe5287a31964",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_f7dd9a20-dd2b-40d2-a1a2-9bdca0ef7062",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_78d8ed0d-daad-4fc6-9331-06d6c9ef7406",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_7fb86d09-163c-4d22-af9f-b08d8add3d51",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_5480b03a-63ef-4029-83b8-6a5292b35248",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_f46df074-a5aa-4fd0-9e62-302d9d61e4ec",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_c461a903-80e6-4ac1-9f9e-574795864a86",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_c0cdf3d9-7f8e-423c-8e96-52c2d601eef9",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_c41b97af-4047-4d39-896d-975d62e7d1e9",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        },
+        {
+          "op": "mcp_17a21543-5b85-4a25-9a5a-de2ab0cb77bc",
+          "phases": [
+            "received",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed_before_send"
+        }
+      ]
+    },
+    {
+      "group": "full-delay",
+      "details": [
+        {
+          "op": "mcp_c7f97fe8-16d1-4ffe-96ac-f044b963f9fd",
+          "phases": [
+            "received",
+            "request_admitted",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed"
+        },
+        {
+          "op": "mcp_e0fc9e4b-8589-4ad3-bd65-8a18c62e245d",
+          "phases": [
+            "received",
+            "request_admitted",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed"
+        },
+        {
+          "op": "mcp_8c6df3b6-959d-4097-8ae9-b98018cdc6db",
+          "phases": [
+            "received",
+            "request_admitted",
+            "response_prepared",
+            "response_failed"
+          ],
+          "access": 0,
+          "detail": "client_closed_before_finish"
+        },
+        {
+          "op": "mcp_f258cd63-aaa8-4d9b-ac1c-228605c638fa",
+          "phases": [
+            "received",
+            "request_admitted",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed"
+        },
+        {
+          "op": "mcp_efd58019-ec05-4ba1-a29e-b57624fb82d5",
+          "phases": [
+            "received",
+            "request_admitted",
+            "response_prepared",
+            "response_delivered"
+          ],
+          "access": 1,
+          "detail": ""
+        },
+        {
+          "op": "mcp_a3830e03-b61d-4dce-96d1-ae802975e32a",
+          "phases": [
+            "received",
+            "request_admitted",
+            "response_prepared",
+            "response_failed"
+          ],
+          "access": 0,
+          "detail": "client_closed_before_finish"
+        },
+        {
+          "op": "mcp_51d75ce6-ea71-4691-b9fd-a17c8ea91ff8",
+          "phases": [
+            "received",
+            "request_admitted",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed"
+        },
+        {
+          "op": "mcp_44f033b8-2e4e-444f-bed1-e9f9c3978acb",
+          "phases": [
+            "received",
+            "request_admitted",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed"
+        },
+        {
+          "op": "mcp_dc5e84a9-af36-49d9-81e4-71d59c950108",
+          "phases": [
+            "received",
+            "request_admitted",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed"
+        },
+        {
+          "op": "mcp_0b96236c-26b6-4eb4-b486-a00f7d28fd4a",
+          "phases": [
+            "received",
+            "request_admitted",
+            "response_failed"
+          ],
+          "access": 1,
+          "detail": "client_closed"
+        }
+      ]
+    }
+  ],
+  "legal": true,
+  "operations": [
+    {
+      "request": "normal",
+      "operation": "mcp_4adde750-998f-4421-bf0b-5cc844d8eb62",
+      "client": 200,
+      "received": true,
+      "outcome": "ok",
+      "preparedRows": 4,
+      "ledger": "response_delivered",
+      "reason": null,
+      "projection": "delivered",
+      "rows": 1
+    }
+  ]
+}

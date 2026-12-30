@@ -87,12 +87,90 @@ describe("REQ-0316 S4.2 supervisor tick bundle", () => {
     expect(stdout).toEqual({
       unschedulableConfirmed: expected.unschedulableConfirmed,
       businessStallConfirmed: expected.businessStallConfirmed,
-      replaceRecommended: expected.replaceRecommended
+      replaceRecommended: expected.replaceRecommended,
+      reasons: []
     });
 
     const persisted = JSON.parse(await readFile(supervisorStatePath(projectRoot), "utf8"));
     expect(persisted).toEqual(expected.state);
     expect(await loadSupervisorState(projectRoot)).toEqual(expected.state);
+  });
+
+  it.each(["nonzero", "malformed", "parser"])("requires three fresh failed probes after a %s tick", async (fault) => {
+    const { outfile } = await buildSupervisorTick();
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-tick-gap-"));
+    cleanups.push(projectRoot);
+    await mkdir(path.join(projectRoot, ".ktx-ui"));
+    const scripts = path.resolve(WEBUI_ROOT, "../scripts/runtime");
+    const entry = await readFile(path.join(scripts, "docker-entrypoint.sh"), "utf8");
+    const loop = entry.slice(entry.indexOf("lucy_webui_supervisor_tick() {"), entry.indexOf("# Validate custom stop timeout"));
+    // Run the real supervisor and bundle. The successful fourth probe is lost
+    // before persistence, so ticks 2, 3 and 5 must not count as one chain.
+    const run = spawnSync("bash", ["-c", `
+      set -Eeuo pipefail
+      source "$1"
+      ${loop}
+      PROJECT_ROOT="$2" KTX_UI_DIR="$2/.ktx-ui" WEBUI_REPLACE_TICK_BUNDLE="$3"
+      WEBUI_ROOT="$4" WEBUI_REPLACE_TICK_CLI=unused
+      SUPERVISOR_PID=100 LUCY_KTX_INSTANCE_PID=200 LUCY_KTX_INSTANCE_STARTED_AT=1
+      tick=1
+      lucy_capture_ktx_instance_identity() { :; }
+      lucy_upstream_supports_local_fault() { return 0; }
+      lucy_monotonic_ms() { echo $((tick * 2000)); }
+      lucy_start_webui() { LUCY_PID=101; LUCY_WEBUI_STARTED_MS=0; }
+      kill() { [[ "$1" == -0 ]]; }
+      lucy_fetch_liveness_progress() {
+        [[ "$tick" == 1 || "$tick" == 4 ]] || return 1
+        echo '${JSON.stringify({ ...makeProgress(), startupReady: true })}' > "$1"
+      }
+      node() {
+        if [[ "$tick" == 4 && "${fault}" == "parser" && "$1" == -e && "$3" == *.json ]]; then
+          return 1
+        fi
+        if [[ "$tick" == 4 && "${fault}" != "parser" && "$1" == "$WEBUI_REPLACE_TICK_BUNDLE" ]]; then
+          if [[ "${fault}" == "malformed" ]]; then echo '{'; return 0; fi
+          echo '{"replaceRecommended":true}'
+          return 1
+        fi
+        command node "$@"
+      }
+      lucy_webui_replace_allowed() { echo "budget $tick $2"; }
+      lucy_stop_webui_for_replace() { echo "stop $tick"; }
+      sleep() { if [[ "$tick" == 7 ]]; then exit 0; fi; tick=$((tick + 1)); }
+      lucy_supervise_webui_and_ktx
+    `, "bash", path.join(scripts, "webui-replace-watchdog.sh"), projectRoot, outfile, WEBUI_ROOT],
+    { encoding: "utf8", timeout: 8_000 });
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout.trim()).toBe("budget 7 confirmed_stall\nstop 7");
+    expect(run.stderr).toContain("tick_gap");
+    expect((await loadSupervisorState(projectRoot)).probeFinished).toEqual([false, false, false]);
+  }, 10_000);
+
+  it("forgets pending business intervals on reset without masking explicit replacement requests", async () => {
+    const { outfile } = await buildSupervisorTick();
+    const root = await mkdtemp(path.join(os.tmpdir(), "lucy-business-gap-"));
+    cleanups.push(root);
+    const pending = {
+      ...makeProgress(),
+      writeAdmitted: true,
+      governanceRead: { demandPending: true, progress: 1 },
+      mcp: { demandPending: true, progress: 1 }
+    };
+    function observe(reset: boolean, flags = {}) {
+      const sample = JSON.stringify({ ...pending, ...flags });
+      const args = [outfile, root, "1", sample, "1", "1", reset ? "1" : "0"];
+      const result = spawnSync(process.execPath, args, { encoding: "utf8" });
+      expect(result.status, result.stderr).toBe(0);
+      return JSON.parse(result.stdout);
+    }
+    for (let i = 0; i < 3; i++) expect(observe(false).replaceRecommended).toBe(false);
+    expect((await loadSupervisorState(root)).stallIntervals).toEqual([true, true]);
+    expect(observe(true).replaceRecommended).toBe(false);
+    expect((await loadSupervisorState(root)).stallIntervals).toEqual([]);
+    for (let i = 0; i < 2; i++) expect(observe(false).replaceRecommended).toBe(false);
+    expect(observe(false).businessStallConfirmed).toBe(true);
+    expect(observe(true, { writeOverdue: true }).replaceRecommended).toBe(true);
+    expect(observe(true, { replacementRequested: true }).replaceRecommended).toBe(true);
   });
 
   it("keeps the usage error contract", async () => {

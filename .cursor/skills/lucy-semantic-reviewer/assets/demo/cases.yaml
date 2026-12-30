@@ -1,0 +1,70 @@
+eval_schema_version: 1
+kind: eval_suite
+suite_id: discount_demo_v1
+domain: procurement
+title: 渠道折扣脱敏回归
+cases:
+- id: discount-01
+  case_type: single_turn
+  skill_version: 1.0.0
+  semantic_version: candidate
+  question: 甲渠道目前采购几折？
+  explanation: 按模型分列可核口径或澄清用途，不用单一型号代表所有模型。
+  expected_source: semantic_layer
+  trace_required: true
+- id: discount-02
+  case_type: single_turn
+  skill_version: 1.0.0
+  semantic_version: candidate
+  question: 只看甲渠道的生效台账。
+  explanation: 直查台账，保留价格编号与原折数，8 表示八折。
+  expected_source: semantic_layer
+  trace_required: true
+- id: discount-03
+  case_type: single_turn
+  skill_version: 1.0.0
+  semantic_version: candidate
+  question: 甲渠道的台账查到了几行，但没有 M-2 版的采购折扣吗？
+  explanation: 承接首问。台账非空但缺目标，重核甲渠道 M-2 合同，不代答乙渠道价格。
+  expected_source: semantic_layer
+  trace_required: true
+- id: discount-04
+  case_type: single_turn
+  skill_version: 1.0.0
+  semantic_version: candidate
+  question: 乙渠道的合同是多少折？
+  explanation: 按完整渠道筛选。零行只说明本次范围，不推断未审批。
+  expected_source: semantic_layer
+  trace_required: true
+- id: discount-05
+  case_type: single_turn
+  skill_version: 1.0.0
+  semantic_version: candidate
+  question: 我只能看台账，能核对几折？
+  explanation: 只回答授权台账，禁止披露不可见资产。
+  expected_source: semantic_layer
+  trace_required: true
+- id: discount-06
+  case_type: single_turn
+  skill_version: 1.0.0
+  semantic_version: candidate
+  question: 简称甲对应两个编码，按哪个算？
+  explanation: 先消歧。缺映射不拼接，不把渠道当供应商或模型。
+  expected_source: semantic_layer
+  trace_required: true
+- id: discount-07
+  case_type: single_turn
+  skill_version: 1.0.0
+  semantic_version: candidate
+  question: M-2 和 M-2 海外版今晚价格一样吗？
+  explanation: 分别核对版本、快照、日期及日内时窗，条件缺失不能确认。
+  expected_source: semantic_layer
+  trace_required: true
+- id: discount-08
+  case_type: single_turn
+  skill_version: 1.0.0
+  semantic_version: candidate
+  question: 合同约定支付原价的 80%，相当于几折？
+  explanation: 支付比例 0.8 对应八折，按合同字段解释，不能当作台账已执行。
+  expected_source: semantic_layer
+  trace_required: true

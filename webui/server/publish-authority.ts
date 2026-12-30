@@ -1,3 +1,4 @@
+import { managedExecution } from "./semantic-execution-root.js";
 /**
  * REQ-0172 B-2 / REQ-0173 T01 — publish authority proof (read/compare provider).
  *
@@ -191,6 +192,7 @@ export type PublishAuthorityUnavailableReason =
 export interface PublishAuthorityProof {
   state: "proven";
   /** Optional single-source execution proof. Never admissible for a whole-catalog shared hit. */
+  executionRevision?: string;
   executionScope?: string;
   /** Current baseline generation (CAS key of the evidence chain). */
   generation: number;
@@ -435,10 +437,8 @@ export async function readPublishAuthority(
   }
 }
 
-async function readPublishAuthorityChain(
-  projectRoot: string,
-  options?: PublishAuthorityReadOptions
-): Promise<PublishAuthorityVerdict> {
+/** Steps 1–7 alone identify the committed input for recovery. This is never a query proof. */
+export async function readCommittedExecutionInput(projectRoot: string, options?: PublishAuthorityReadOptions) {
   // 1. Fresh raw baseline read; the SAME raw string is re-verified at the end.
   const baselineRead = await readOwnedStateFile(path.resolve(projectRoot, PUBLISH_BASELINE_REL));
   if (baselineRead.state === "missing") return unavailable("baseline_missing");
@@ -584,6 +584,25 @@ async function readPublishAuthorityChain(
   }
   if (serving.admissionMode !== "OPEN") return unavailable("serving_view_not_open", generation);
 
+  return { state: "committed" as const, baselineRead, baseline: { ...baseline, attemptId: baseline.attemptId,
+    releaseId: baseline.releaseId }, generation, attempt, expectedServingGeneration, release };
+}
+
+async function readPublishAuthorityChain(
+  projectRoot: string,
+  options?: PublishAuthorityReadOptions
+): Promise<PublishAuthorityVerdict> {
+  const input = await readCommittedExecutionInput(projectRoot, options);
+  if (input.state === "unavailable") return input;
+  const { baselineRead, baseline, generation, attempt, expectedServingGeneration, release } = input;
+  let executionRevision:string|undefined;
+  if (managedExecution()) {
+    const {executionRevision: verify}=await import("./semantic-execution-proof.js");
+    const scoped=options?.executionSource;
+    const key=scoped ? scoped.connectionId+"/"+scoped.sourceName : undefined;
+    executionRevision=await verify(projectRoot,input,key) ?? undefined;
+    if (!executionRevision) return unavailable("execution_view_unconfirmed",generation);
+  }
   // 8. REQ-0148 execution read view (data-plane coverage of the activation).
   // A defined settlement status is only accepted as "confirmed". A
   // semantic-touching release with no settlement status is indistinguishable
@@ -591,7 +610,8 @@ async function readPublishAuthorityChain(
   // releases without semantic-layer targets carry no settlement obligation.)
   if (
     release.semanticExecutionStatus !== undefined &&
-    release.semanticExecutionStatus !== "confirmed"
+    release.semanticExecutionStatus !== "confirmed" &&
+    !(release.semanticExecutionStatus==="failed" && executionRevision && options?.executionSource)
   ) {
     return unavailable("execution_view_unconfirmed", generation);
   }
@@ -620,7 +640,15 @@ async function readPublishAuthorityChain(
       if (!scope.connectionId || !scope.sourceName || scope.connectionId.includes("/") || scope.sourceName.includes("/")) {
         return unavailable("execution_gate_unreadable", generation);
       }
-      if (Object.prototype.hasOwnProperty.call(gate.sources, `${scope.connectionId}/${scope.sourceName}`)) {
+      const key = `${scope.connectionId}/${scope.sourceName}`;
+      if (executionRevision && Object.keys(gate.sources).length) {
+        const { readSettlement } = await import("./semantic-execution-proof.js");
+        const deps = (await readSettlement(projectRoot))?.results[key]?.dependencies;
+        if (!deps || deps.some(ref => Object.hasOwn(gate.sources, ref))) {
+          return unavailable("execution_gate_armed", generation);
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(gate.sources, key)) {
         return unavailable("execution_gate_armed", generation);
       }
     } else if (Object.keys(gate.sources).length > 0) return unavailable("execution_gate_armed", generation);
@@ -632,10 +660,18 @@ async function readPublishAuthorityChain(
     return unavailable("baseline_changed_during_read", generation);
   }
 
+  if (executionRevision) {
+    const {readView}=await import("./semantic-execution-root.js");
+    const {readSettlement}=await import("./semantic-execution-proof.js");
+    const live=await readSettlement(projectRoot);
+    if (live?.phase!=="settled" || live.revision+":"+(await readView(projectRoot)).boot!==executionRevision)
+      return unavailable("execution_view_unconfirmed",generation);
+  }
   const files = strictParseCoveredFiles(baseline.files);
   if (files === null) return unavailable("baseline_unreadable", generation);
   return {
     state: "proven",
+    ...(executionRevision ? {executionRevision} : {}),
     ...(options?.executionSource ? {
       executionScope: `${options.executionSource.connectionId}/${options.executionSource.sourceName}`
     } : {}),
@@ -658,6 +694,7 @@ async function readPublishAuthorityChain(
  * REQ-0173 共享键绑定项目、内容根、发布代次与清单摘要。
  */
 export interface PublishAuthorityExpectation {
+  executionRevision?: string;
   executionScope?: string;
   instanceId: string;
   contentRootId: string;
@@ -668,6 +705,7 @@ export interface PublishAuthorityExpectation {
 export function expectationFromProof(proof: PublishAuthorityProof): PublishAuthorityExpectation {
   const { instanceId, contentRootId, generation, manifestDigest } = proof;
   return { instanceId, contentRootId, generation, manifestDigest,
+    ...(proof.executionRevision ? {executionRevision:proof.executionRevision} : {}),
     ...(proof.executionScope ? { executionScope: proof.executionScope } : {}) };
 }
 
@@ -687,6 +725,7 @@ export function comparePublishAuthority(
   expectation: PublishAuthorityExpectation
 ): PublishAuthorityComparison {
   if (verdict.state !== "proven") return "unavailable";
+  if (verdict.executionRevision!==expectation.executionRevision) return "changed";
   if (verdict.executionScope !== expectation.executionScope) return "changed";
   if (verdict.instanceId !== expectation.instanceId || verdict.contentRootId !== expectation.contentRootId) {
     return "changed";

@@ -1,18 +1,51 @@
-# `lucy_query` 排序维度别名支持与 MCP 错误信封一致性 Plan
+# REQ-0284 财务分组聚合排序与可恢复错误回执 Plan
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.6-draft |
-| 日期 | 2026-12-18 |
+| 文档类型 / 版本 | Plan / v1.0 |
+| 修订日期 | 2026-12-30 |
 | 稳定 ID | REQ-0284 |
-| 目标版本 | v0.44.0（2026-12-18 委托人批准立项挂入 v0.44.0，推进至 S1） |
-| 本次优化计划版本 | v0.44.0 |
-| 优先级 | P1（`v0.44.0` 同列车非核心；不入既有核心分母） |
-| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · ADJ-004 |
-| 状态 | S4.1｜配对 Spec v0.6-draft（2026-12-19 PR #160 `c4cca01f` 已合入 `main`：`order-by-alias.ts`、单测与错误信封代码落地；独立 S2 终审签字记录待补录；UAT：NOT RUN；≠ 可上线） |
-| 授权边界 | 运行代码已随 PR #160（`c4cca01f`）合入 `main`；须补录独立 S2 终审签字并完成 UAT 后方可宣告 S5；≠ 可上线 |
-| 验收 | [Spec](../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) SC-01–SC-10；全部未执行 |
-| 测试台 | [UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE](../qa/uat/suites/orderby-alias-error-envelope/suite.md) · [cases](../qa/uat/suites/orderby-alias-error-envelope/cases.md) · [fixtures](../qa/uat/suites/orderby-alias-error-envelope/fixtures.md)（NOT RUN） |
+| 台账号 | 无 |
+| 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-058 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.0 代码已交付，待同一候选整套验收 |
+| 适用域 | 产品取舍、架构 |
+| 对齐依据 | [配对 Spec](../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) |
+| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · ADJ-004 · AR-02 · AR-05 |
+| 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
+| 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
+| 关联 | [需求正文](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) · [Spec](../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) |
+| 验收 | [套件](../qa/uat/suites/orderby-alias-error-envelope/suite.md) · [用例](../qa/uat/suites/orderby-alias-error-envelope/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/orderby-alias-error-envelope/fixtures.md#upgrade-0451) · v1.0 · OAE-R0、01～10 + OAE-11～13 · NOT RUN |
+| 历史判定 | v0.6-draft · v0.44.0 · S4.1，PR #160 已合入，原 UAT NOT RUN，原独立签字缺口保留，本次不追认旧跑次 |
+
+
+## 产品取舍
+
+任务：按资产负债项目汇总金额并按业务顺序读取前 N 项，保持分组、金额及行列权限。
+
+取舍：沿原维度别名与统一失败投影补充真实排序列的分组校验。禁止静默删除排序、自动扩充分组、任取 MIN/MAX 或改变用户度量。
+
+可验证结果：可合法执行的排序按独立真值返回原粒度有序 Top N。语义不确定时给出可执行修正并由原身份完成，禁止循环重试。若固定 limit 后无排序也失败，转查公共执行链并保留原阻断。
+
+<a id="upgrade-0451"></a>
+
+## v0.45.1 增量 · LUCY-058
+
+分组结果按未分组裸列排序时缺少确定性。用固定限制和数据快照验证获准排序、不确定排序及合法修正。
+
+本次沿用原需求和套件。下文旧版日期、版本、授权、跑次和排期仅作历史记录，未变的功能、约束与负控继续执行。当前范围以本节及头表为准。OAE-R0、01～10 与 OAE-11～13 均须在同一候选验收，旧版通过不能抵扣；单项失败即阻断升级。
+
+### 本版施工顺序与停止条件
+
+开工前核实单项开发授权、实际主干与联调差异。在独立工作树先写失败断言，保留上一版本的对照。首败若不能定位，补受控取证，禁止猜测性放宽。旧分支与授权不直接沿用。
+
+1. 问数负责人固定角色、数据快照、方言、过滤、度量、分组与 limit，用原请求复放再单改排序。按 trace 对齐执行侧分类，先排除限额、权限或上游不可用，不能把脱敏错误摘要当数据库语法证明。
+2. 在 webui/server/proxy/order-by-alias.ts 和 mcp-proxy.ts 的授权后规划点复用原类型与绑定结果，核对 query、explain 和等待恢复，从原参数重建。只在已证实的场景修查询计划或通过 inquiry-feedback.ts 返回修正指引。旧引擎成功路径若与新判定冲突，保留真值并停止扩大拒绝范围。
+3. QA 对照独立有序真值、同分第二键、分页截断与多行同组。先验证原失败，再验证修正和原合法路径。回退仅撤销新判定，维持 ACL 和可见性约束，重测旧别名与错误信封。原 A、B 子合同与本版新增判据各自出具结论。
+
+### 本版验收与完成定义
+
+QA 先做隔离 Day-0 正反对照，再跑 lean 纯 MCP 双 Profile，目标方言与原多引擎回归。mip linked。按实际改动核验。局部对照按相同问题、角色与快照交替各 10 轮。本版涉及共享授权或执行路径，另须关联专项实测。逐项归档 OAE-R0、01～10 与 OAE-11～13，首败、修复及同条件复验分开。缺证据不得收口，触及 WebUI 须前台浏览器即时计时与 API 分列。发布负责人另核版本组合与回退，不把功能通过写成上线批准。
 
 ## 目标
 
@@ -44,7 +77,7 @@
 - **共享热点文件**：`webui/server/proxy/mcp-proxy.ts`、`lucy-query-normalization.ts`、`query-guardrails.ts`、`inquiry-feedback.ts`、`audit-classification.ts`、`audit-trace-span.ts`、`source-ambiguity-gate.ts`、`acl.ts`、`field-exposure.ts`、`detail-recovery.ts`、`question-experience.ts`、`schema-prefixed-field-reference.ts`、`webui/server/hive/*`、`plain-mysql-detail-compile.ts`（与同列车 `REQ-030-113`、`REQ-0252`、`REQ-0212` 及既有 `REQ-0263`/`REQ-0235`/`REQ-0236` 重叠）。
 - **建议合入波次**：`REQ-0200`／`REQ-0205` → `REQ-030-113` → `REQ-0252 Step A` → **本条内部能力（参数对象/类型化引用/别名绑定/安全复验/新码登记/受控修订）** → `REQ-0252 Step B`（默认 canonical 与 `originLayer` 中性化）→ 本条 SC-07/SC-08 对外验收；`REQ-0212` 与子合同 B 共用同一信封载体同批或紧邻串行合入。每波合入后同步基线再推进下一条，禁止一次 PR 混入多条。
 
-## 实施任务拆分（待 S2 确权与 S3 开发授权后执行）
+## 实施任务拆分（旧版拆分，本版按增量授权执行）
 
 1. **Task 0：参数对象、纯规划/单次执行分离与执行计划收口（子合同 A 前置）**
    - 位置：`lucy-query-normalization.ts`、`mcp-proxy.ts`、`schema-prefixed-field-reference.ts`。

@@ -45,6 +45,7 @@ import {
 } from "../e2e/run-mcp-inquiry-performance.mjs";
 import { judgeAbsolute, MCP_RELATIVE, SAMPLE_FLOORS } from "../e2e/lib/mcp-inquiry-performance.mjs";
 import { checkPrSample, loadPrBaseline } from "./lib/mcp-inquiry-performance-pr-baseline.mjs";
+import { isPressureProject, requiresPressureFixtures } from "./lib/mip-pressure-fixtures.mjs";
 import { RUN_ID_RE } from "../e2e/lib/common.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -107,7 +108,7 @@ function runStep(name, cmd, args, env, { optional = false } = {}) {
 }
 
 /** R0 测程自检：已知正常请求通过＋已知错误被检出。 */
-async function r0SelfCheck(stack, tokenFile) {
+export async function r0SelfCheck(stack, tokenFile, pressureTokens = null) {
   console.log("\n[mip-uat] ▶ R0 测程自检");
   const mcpUrl = `http://127.0.0.1:${stack.proxyPort}/mcp`;
   const tokens = JSON.parse((await import("node:fs")).readFileSync(tokenFile, "utf8")).tokens;
@@ -132,7 +133,8 @@ async function r0SelfCheck(stack, tokenFile) {
     });
     const j = await r.json();
     const res = j.result;
-    return { isError: res?.isError === true, text: res?.content?.[0]?.text ?? "", status: r.status };
+    return { isError: res?.isError === true, text: res?.content?.[0]?.text ?? "", status: r.status,
+      reason: res?.data?.reason ?? null };
   }
 
   // ① 已知正常请求通过：superstore total_sales 对 _baseline.json
@@ -157,6 +159,29 @@ async function r0SelfCheck(stack, tokenFile) {
   const deny = await callAs(adminToken, "lucy_query", { connectionId: "no-such-conn-perf", measures: ["x.y"] });
   const denyOk = deny.isError || /forbidden|denied|unknown/i.test(deny.text);
   results.push({ check: "已知错误被检出（未知连接拒绝）", ok: denyOk, detail: deny.text.slice(0, 80) });
+
+  if (pressureTokens) {
+    // Check both the permitted query and the specific refusal. A timeout,
+    // invalid token, or unrelated permission failure is not evidence.
+    const a = pressureTokens.COMPAT_TOKEN_CHAIN_A;
+    const b = pressureTokens.COMPAT_TOKEN_CHAIN_B;
+    if (!a || !b || a === b) throw new Error("P1-79 missing independent restricted users");
+    const cases = loadQuestionBank().cases;
+    const probe = (token, id) => callAs(token, "lucy_query", cases.find(c => c.id === id).mcpControls[0].query);
+    for (const [who, token, id, rows, refusal] of [
+      ["A", a, "QB-BIZ-01", 1], ["A", a, "QB-JOIN-01", 0, "table_forbidden"],
+      ["B", b, "QB-JOIN-01", 4], ["B", b, "QB-ACL-03c", 0, "field_not_exposed"]
+    ]) {
+      const result = await probe(token, id);
+      let count = null;
+      try { const payload = JSON.parse(result.text); count = (payload.data?.rows ?? payload.rows)?.length; }
+      catch { /* a denial can carry plain text */ }
+      const passed = result.status === 200 && (refusal
+        ? result.isError && result.reason === refusal
+        : !result.isError && count === rows);
+      results.push({ check: `P1-79 ${who} ${id}`, ok: passed, detail: refusal ? `expected=${refusal}, matched=${passed}` : `rows=${count ?? "n/a"}` });
+    }
+  }
 
   let failed = 0;
   for (const r of results) {
@@ -356,7 +381,8 @@ async function seed(options) {
   const reference = options.ciBaseline ? loadPrBaseline() : null;
   if (reference) console.log("[mip-uat] PR baseline", reference.baseline.runId, reference.pointer.baselineDigest);
   const stack = stackFromEnv();
-  const pair = process.env.UAT_COMPAT_P154_READONLY === "1";
+  const pressure = requiresPressureFixtures({ ...options, project: stack.project });
+  const pair = !pressure && process.env.UAT_COMPAT_P154_READONLY === "1";
   if (pair && (!options.lite || options.trigger !== "pr" ||
       !/^lucy-ops-accept-mip[a-z0-9-]+$/.test(process.env.MIP_STACK_PROJECT ?? "") ||
       !process.env.UAT_COMPAT_TOKEN_FILE)) {
@@ -393,6 +419,8 @@ async function seed(options) {
       "node", ["scripts/uat/seed-scale-compat-identities.mjs"], seedEnv(stack, {
         UAT_COMPAT_TOKEN_FILE: compatTokenFile,
         UAT_COMPAT_P154_LITE: pair ? "1" : "0",
+        MIP_STACK_PROJECT: stack.project,
+        UAT_MIP_PRESSURE_FIXTURES: isPressureProject(stack.project) ? "0" : "",
       }));
   } else {
     runStep("大 Schema 夹具（P1-34，mysql 档）",
@@ -404,6 +432,11 @@ async function seed(options) {
     runStep("P1-54 题库 compat 专用身份＋Token 文件",
       "node", ["scripts/uat/seed-scale-compat-identities.mjs"], seedEnv(stack, {
         UAT_COMPAT_TOKEN_FILE: compatTokenFile,
+        MIP_STACK_PROJECT: stack.project,
+        UAT_COMPAT_P154_READONLY: pressure ? "1" : "0",
+        UAT_COMPAT_P154_LITE: "0",
+        UAT_MIP_PRESSURE_FIXTURES: pressure ? "1" :
+          isPressureProject(stack.project) ? "0" : "",
       }));
     runStep("Wiki 300 页＋Skill 100 个",
       "node", ["scripts/uat/seed-scale-wiki-skills.mjs"], env);
@@ -429,7 +462,7 @@ async function seed(options) {
   // 4) R0 自检
   // Identity seed scripts restart the service; HTTP 200 alone is insufficient.
   await waitHealthy(stack, { log: console.log });
-  await r0SelfCheck(stack, tokenFile);
+  await r0SelfCheck(stack, tokenFile, pressure ? readJsonTokens(compatTokenFile) : null);
 
   // 5) baseline-seed 跑次
   if (!options.skipRunner) {
@@ -443,10 +476,18 @@ async function seed(options) {
       const pool = Object.entries(perfTokens)
         .filter(([id]) => id !== "uat_perf_050")
         .map(([, plain]) => plain);
+      if (pressure) {
+        const independent = readJsonTokens(compatTokenFile).COMPAT_TOKEN_QUERY_ONLY;
+        if (!independent || pool.length !== 49 || new Set([...pool, independent]).size !== 50) {
+          throw new Error("the formal C50 pool requires 50 independent eligible identities");
+        }
+        pool.push(independent);
+      }
       writeFileSync(poolFile, JSON.stringify(pool, null, 2) + "\n", { mode: 0o600 });
       chmodSync(poolFile, 0o600);
       console.log(`[mip-uat] 并发身份池已写 ${poolFile}（${pool.length} token，0600）`);
     } catch (e) {
+      if (pressure) throw new Error("formal C50 identity pool unavailable");
       console.warn(`[mip-uat] 警告：并发池生成失败（${e?.message || e}），并发档将退回单 token`);
     }
     const runnerEnv = seedEnv(stack, {

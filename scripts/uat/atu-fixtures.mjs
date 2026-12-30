@@ -561,6 +561,7 @@ export async function runFixturesCli(argv = process.argv.slice(2)) {
     }
     const expCheck = validateExpectedManifest(expectedFile.json);
     const errors = [...prepCheck.errors, ...expCheck.errors];
+    if (manifestFile.json.runId !== expectedFile.json.runId) errors.push("seed runId mismatch");
     if (errors.length > 0) {
       console.error(`seed validation failed: ${errors.join("; ")}`);
       return 2;
@@ -590,6 +591,43 @@ export async function runFixturesCli(argv = process.argv.slice(2)) {
       )
     };
     const objectBindingsPath = path.join(outDir, "object-bindings.json");
+    // 真实写入审计库（仅当提供隔离 AUDIT_DB 时）；否则保持纯文件落盘（向后兼容）。
+    const auditDb = process.env.AUDIT_DB || process.env.LUCY_AUDIT_DB || "";
+    if (auditDb) {
+      const { seedDatabase, buildScenarioPlan, cleanupSeededRows, probeLiveStack } = await import("./atu-seed.mjs");
+      const { default: Database } = await import("better-sqlite3");
+      const db = new Database(auditDb, { fileMustExist: true });
+      try {
+        const scenarioPlan = buildScenarioPlan({
+          seedPrefix: manifestFile.json.scenarioPlan.seedPrefix,
+          runId: manifestFile.json.runId
+        });
+        await writeJson(path.join(outDir, "scenario-plan.json"), scenarioPlan);
+        const probe = flags["skip-network-probes"] ? null : await probeLiveStack(manifestFile.json.environment);
+        if (probe) await writeJson(path.join(outDir, "live-probe.json"), probe);
+        const { removedBefore, seedResult } = db.transaction(() => ({
+          removedBefore: cleanupSeededRows(db, scenarioPlan),
+          seedResult: seedDatabase(db, { scenarioPlan, expected: expectedFile.json, probe })
+        }))();
+        objectBindings.composeProject = seedPlan.composeProject;
+        objectBindings.since = new Date(Date.parse(scenarioPlan.generatedAt) - 30 * 86400000).toISOString();
+        Object.assign(objectBindings.bindings, seedResult.bindings);
+        await writeJson(path.join(outDir, "real-seed-receipt.json"), {
+          schema_version: ATU_SCHEMA_VERSION,
+          slot: ATU_RESULT_SLOT,
+          runId: manifestFile.json.runId,
+          seedPrefix: scenarioPlan.seedPrefix,
+          removedBefore,
+          seeded: seedResult.seeded,
+          live: seedResult.live,
+          blocked: seedResult.blocked,
+          liveScenarios: seedResult.liveScenarios,
+          seededAt: new Date().toISOString()
+        });
+      } finally {
+        db.close();
+      }
+    }
     await writeJson(objectBindingsPath, objectBindings);
     await writeJson(path.join(outDir, "seed-receipt.json"), {
       schema_version: ATU_SCHEMA_VERSION,
@@ -603,36 +641,6 @@ export async function runFixturesCli(argv = process.argv.slice(2)) {
       objectBindingsSha256: sha256Hex(await readFile(objectBindingsPath, "utf8")),
       seededAt: new Date().toISOString()
     });
-    // 真实写入审计库（仅当提供隔离 AUDIT_DB 时）；否则保持纯文件落盘（向后兼容）。
-    const auditDb = process.env.AUDIT_DB || process.env.LUCY_AUDIT_DB || "";
-    if (auditDb) {
-      const { seedDatabase, buildScenarioPlan, cleanupSeededRows } = await import("./atu-seed.mjs");
-      const { default: Database } = await import("better-sqlite3");
-      const db = new Database(auditDb, { fileMustExist: true });
-      try {
-        // Idempotent re-seed: remove this fixture's own atu-atu- rows before writing.
-        const removedBefore = cleanupSeededRows(db);
-        const scenarioPlan = buildScenarioPlan({
-          seedPrefix: manifestFile.json.scenarioPlan.seedPrefix,
-          runId: manifestFile.json.runId
-        });
-        const seedResult = seedDatabase(db, { scenarioPlan, expected: expectedFile.json, probe: null });
-        await writeJson(path.join(outDir, "scenario-plan.json"), scenarioPlan);
-        await writeJson(path.join(outDir, "real-seed-receipt.json"), {
-          schema_version: ATU_SCHEMA_VERSION,
-          slot: ATU_RESULT_SLOT,
-          runId: manifestFile.json.runId,
-          seedPrefix: scenarioPlan.seedPrefix,
-          removedBefore,
-          seeded: seedResult.seeded,
-          live: seedResult.live,
-          blocked: seedResult.blocked,
-          seededAt: new Date().toISOString()
-        });
-      } finally {
-        db.close();
-      }
-    }
     return 0;
   }
 
@@ -737,7 +745,27 @@ export async function runFixturesCli(argv = process.argv.slice(2)) {
       console.error(`cleanup validation failed: ${errors.join("; ")}`);
       return 2;
     }
+    const auditDb = process.env.AUDIT_DB || process.env.LUCY_AUDIT_DB;
+    let removed = null;
+    if (auditDb) {
+      if (manifestFile.json.fixtures.expectedSha256 !== expectedFile.sha256) {
+        console.error("cleanup expected.json hash mismatch");
+        return 2;
+      }
+      const { cleanupSeededRows } = await import("./atu-seed.mjs");
+      const { default: Database } = await import("better-sqlite3");
+      const db = new Database(auditDb, { fileMustExist: true });
+      try {
+        removed = cleanupSeededRows(db, {
+          runId: manifestFile.json.runId, seedPrefix: manifestFile.json.fixtures.seedPrefix
+        });
+      } finally {
+        db.close();
+      }
+    }
     await writeJson(path.join(outDir, "cleanup-receipt.json"), {
+      removed,
+      scope: auditDb ? "run_seed" : "files_only",
       schema_version: ATU_SCHEMA_VERSION,
       slot: ATU_RESULT_SLOT,
       runId: manifestFile.json.runId,

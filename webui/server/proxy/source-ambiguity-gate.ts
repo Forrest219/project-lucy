@@ -9,7 +9,7 @@
  */
 
 import path from "node:path";
-import { readCatalogYaml } from "../catalog-yaml-cache.js";
+import { readCatalogYaml, type OverlayScan } from "../catalog-yaml-cache.js";
 import { loadContentPaths } from "../paths.js";
 import {
   canonicalSourceKeyEquals,
@@ -91,7 +91,7 @@ export const ASK_FIRST_SECTION = `## 问询范围确认／多表命中先问
 
 - 问询**原文**里出现指代（"这个""上次那个""它"）或一句包含两个意图时，先复述账户、月份和产品线，等用户确认后再发 \`lucy_query\`。
 - 没有用户原文的推断问询（例如从历史日志或工具报错反推出来的需求）跳过复述，直接按已确认范围查数。
-- 当多个可见来源表都可能回答同一业务词时，优先向用户澄清选哪张表，再发 \`lucy_query\`／\`lucy_explain_query\`；用户无法即时确认时，按最贴近问题的来源直接查，并在答复里说明所用来源。
+- 当多个可见来源表都可能回答同一业务词时，优先向用户澄清选哪张表，再发 \`lucy_query\`／\`lucy_explain_query\`。找值时若来源或维度未明确，先向用户澄清，只读目录与定义，不猜测字段，确认前不查业务行。其他任务中，用户无法即时确认时可按最贴近问题的来源直接查，并在答复里说明所用来源。
 - Proxy 对选表歧义采用「放行并披露」：单来源、或经语义层已声明 join 连通的同连接多来源（至多 ${SOURCE_COUNT_CAP} 个）直接放行；集外钉选或未连通的多来源同样放行，但 \`answer_verifiability.sourceSelection\` 会标注 \`tolerated\`——此时你**必须**在答复里如实告知所用来源，并说明该选表未经用户确认。
 - 仍会拦截（\`source_ambiguity_gate\`）：无法解析的引用、目录健康失败、跨连接多来源、来源数超过 ${SOURCE_COUNT_CAP}、ACL／行权限限制；以及请求里**没有任何带来源限定的引用**（如度量只写 \`order_count\`、没有 \`source.\` 前缀）而业务词命中多个来源时——此时改用 \`source.measure\` 形式钉选单一来源再重试。被拦后按返回的 \`usableTargets\` 改写为**单来源查询**重试；跨连接则按连接分别查。
 - 宿主 person＋attestation 确认仍可用于 WebUI；Agent 不得伪造宿主 confirm HTTP。
@@ -573,7 +573,8 @@ type OverlayNameBag = {
 
 async function loadOverlayNamesForSource(
   semanticLayerRoot: string,
-  source: EffectiveSource
+  source: EffectiveSource,
+  overlayScan: OverlayScan
 ): Promise<OverlayNameBag> {
   const overlayPath = path.join(
     semanticLayerRoot,
@@ -584,7 +585,7 @@ async function loadOverlayNamesForSource(
   // 并发问数时线程池排队、解析占用事件循环（f5e4b14d 复盘：ACL 后到上游发送前最长等待 512 秒）。
   let yaml: unknown;
   try {
-    yaml = await readCatalogYaml(overlayPath);
+    yaml = await readCatalogYaml(overlayPath, { overlayScan });
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") {
       return { measureNames: [], dimensionNames: [], readPartial: false };
@@ -674,7 +675,10 @@ export async function buildMatchableSourcesForGate(
     ])
   );
 
-  const namesBySource = await mapInBatches(sources, OVERLAY_NAME_BATCH, (source) => loadOverlayNamesForSource(semanticLayerRoot, source));
+  let paths: Set<string> | undefined;
+  const scan = () => paths ??= new Set(sources.map(s => path.join(semanticLayerRoot, s.connectionId, s.sourceName + ".yaml")));
+  const namesBySource = await mapInBatches(sources, OVERLAY_NAME_BATCH, (source) =>
+    loadOverlayNamesForSource(semanticLayerRoot, source, scan));
   const matchableSources: MatchableSource[] = [];
   for (const [index, source] of sources.entries()) {
     const key = descriptionIndexKey(source.connectionId, source.schema, source.sourceName);
@@ -798,7 +802,9 @@ export type CheckSourceAmbiguityGateInput = {
   repairEvidenceByName?: ReadonlyMap<string, Omit<RepairTargetEvidence, "target">>;
   /** 与 repairEvidenceByName 联用：sourceMap 不可靠时 schemaExists=null。 */
   sourceMapReliable?: boolean;
-  /** 生产须传入按完整身份的 schema／completion 探测（P1-35 D5）。 */
+  /** Current schema evidence for repair suggestions only, scoped to this request. */
+  loadRepairProbes?: () => Promise<ReadonlyMap<string, GateSchemaProbe>>;
+  /** Precomputed evidence for callers with an existing probe. */
   schemaProbeByIdentity?: ReadonlyMap<string, GateSchemaProbe>;
   fieldAmbiguity?: { field: string; repair: string } | null;
 };
@@ -967,6 +973,17 @@ async function denyWithCandidates(
   detail: string | undefined
 ): Promise<SourceAmbiguityGateOutcome> {
   const { input } = ctx;
+  let { sourceMapReliable, schemaProbeByIdentity } = input;
+  if (!input.repairEvidenceByName && input.loadRepairProbes) {
+    try {
+      schemaProbeByIdentity = await input.loadRepairProbes();
+      sourceMapReliable = true;
+    } catch {
+      // A partial scan cannot turn an ambiguous request into an allow.
+      schemaProbeByIdentity = undefined;
+      sourceMapReliable = false;
+    }
+  }
   const evidenceMap =
     input.repairEvidenceByName
     ?? buildRepairEvidenceForGate({
@@ -976,14 +993,14 @@ async function denyWithCandidates(
         tools: input.permissions.tools ?? [input.toolName]
       },
       toolName: input.toolName,
-      sourceMapReliable: input.sourceMapReliable,
-      schemaProbeByIdentity: input.schemaProbeByIdentity,
+      sourceMapReliable,
+      schemaProbeByIdentity,
       args: input.args
     });
   let closure = buildAmbiguityRepairClosure(toRepairTargetEvidence(rows, evidenceMap));
   // SC-E09 F1：探测整体不可用时给探测失败类说明（允许空 usable），不把「缺少真实 Schema 证据」当唯一原因，
   // 也不暗示钉选即可越过目录健康门。
-  if (input.sourceMapReliable === false && !input.repairEvidenceByName && closure.usableTargets.length === 0) {
+  if (sourceMapReliable === false && !input.repairEvidenceByName && closure.usableTargets.length === 0) {
     closure = { ...closure, factualError: PROBE_FAILURE_TEXT, text: PROBE_FAILURE_TEXT };
   }
   await persistAmbiguityCandidateSnapshot({

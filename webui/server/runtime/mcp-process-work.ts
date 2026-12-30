@@ -25,6 +25,12 @@ export type ReloadAdmissionOutcome = "ready" | "timeout" | "aborted" | "reload_f
 let reloadWindow: ReloadWindow | null = null;
 let reloadWindowWithGeneration: ReloadWindowWithGeneration | null = null;
 let reloadGenerationCounter = 0;
+// A shared-index switch spans STOP, alignment and (when needed) a nested
+// execution reload. It owns no RPC ticket. Never put its waiters in rpcSettles.
+let indexSwitch: { started: number; queued: number } | undefined;
+// Two serial barriers took up to 36s together on the 2-CPU fixture. The
+// ordinary reload contract and explicit operator limit take precedence.
+const INDEX_SWITCH_HOLD_MS = 40_000;
 
 function instanceIsStopping(): boolean {
   return ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase());
@@ -37,7 +43,7 @@ export function currentMcpReloadWindow(): ReloadWindow | null {
 export function mcpRpcInFlightCount(): number { return rpcSettles.size; }
 
 export function mcpReloadAdmissionError(): McpReloadInProgressError | null {
-  return reloadWindow && !instanceIsStopping() ? new McpReloadInProgressError() : null;
+  return (reloadWindow || indexSwitch) && !instanceIsStopping() ? new McpReloadInProgressError() : null;
 }
 
 export const RELOAD_HOLD_TIMEOUT_DEFAULT_MS = 4_000;
@@ -68,24 +74,64 @@ export function reloadInflightGraceMs(): number {
 
 // Keep listeners off rpcSettles: the reload itself waits for that set to drain.
 const waitingAdmissions = new Map<number, (outcome: ReloadAdmissionOutcome) => void>();
+// Avoid a burst of identical cold reads after a switch. Only the backlog
+// is paced. Ongoing traffic and ordinary reloads keep their existing limits.
+const RECOVERY_CONCURRENCY = 2;
+let recovering = false;
+const recoveringPosts = new Set<ServerResponse>();
 let waitingAdmissionSeq = 0;
 let bufferedRequestsReleased = 0;
 let rejected503Count = 0;
 const sseSubscriptions = new Map<ServerResponse, (() => void) | undefined>();
 
 /**
- * REQ-0319 §2 — bounded generic admission wait for every reload window
- * (POST and GET /mcp, all reload sources). Returns undefined when the request
- * must be refused immediately (no active reload, stopping, queue full or
- * no remaining window budget) or the response is already gone.
+ * The publish coordinator serializes shared-index writers. Pause new ingress
+ * before STOP so a request will perform authentication and ACL lookup only
+ * after the new generation is usable. An inner reload cannot reopen this gate.
  */
+export function beginSharedIndexSwitch() {
+  if (indexSwitch) throw new Error("Shared index switch already active");
+  if (instanceIsStopping()) throw new Error("Shared index switch during shutdown");
+  registerDrainingSyncListener(wakeAdmissionsOnProcessDrain);
+  const mine = { started: performance.now(), queued: 0 };
+  indexSwitch = mine;
+  return {
+    get queued() { return mine.queued; },
+    async drain() {
+      // Let requests already admitted finish their preflight on the old snapshot.
+      // The durable field-exposure STOP/DRAIN still runs before every mutation.
+      const end = performance.now() + reloadInflightGraceMs();
+      while (rpcSettles.size && performance.now() < end) {
+        if (instanceIsStopping()) throw new Error("Shared index switch interrupted");
+        await new Promise<void>(resolve => setTimeout(resolve, 20));
+      }
+    },
+    finish(outcome: "ready" | "failed") {
+      if (indexSwitch !== mine) return;
+      indexSwitch = undefined;
+      recovering = outcome === "ready" && waitingAdmissions.size > 0;
+      releaseWaitingAdmissions(outcome === "ready" ? "ready" : "reload_failed");
+      console.info("[lucy-switch]", JSON.stringify({
+        outcome, queued: mine.queued, elapsedMs: Math.round(performance.now() - mine.started)
+      }));
+    }
+  };
+}
+
+/** One queue, one timeout per request even when the two gates overlap. */
 export function waitForReloadAdmission(res: ServerResponse): Promise<ReloadAdmissionOutcome> | undefined {
-  if (!reloadWindow || instanceIsStopping() || res.destroyed) return undefined;
-  if (waitingAdmissions.size >= reloadHoldMaxQueue()) return undefined;
-  const ms = Math.min(reloadHoldTimeoutMs(), reloadWindow.deadlineAt - Date.now());
-  if (ms <= 0) return undefined;
+  if ((!reloadWindow && !indexSwitch && !recovering) || instanceIsStopping() || res.destroyed || res.writableEnded) return undefined;
+  if (waitingAdmissions.size >= reloadHoldMaxQueue()) {
+    return indexSwitch || recovering ? Promise.resolve("reload_failed") : undefined;
+  }
+  const configured = process.env.LUCY_RELOAD_HOLD_TIMEOUT_MS?.trim();
+  const budget = (indexSwitch || recovering) && !configured ? INDEX_SWITCH_HOLD_MS : reloadHoldTimeoutMs();
+  const ms = reloadWindow ? Math.min(budget, reloadWindow.deadlineAt - Date.now()) : budget;
+  if (ms <= 0) return indexSwitch || recovering ? Promise.resolve("reload_failed") : undefined;
+  if (indexSwitch) indexSwitch.queued++;
   return new Promise<ReloadAdmissionOutcome>((resolve) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = performance.now() + ms;
     const entryId = ++waitingAdmissionSeq;
     let settled = false;
     const finish = (outcome: ReloadAdmissionOutcome): void => {
@@ -94,13 +140,24 @@ export function waitForReloadAdmission(res: ServerResponse): Promise<ReloadAdmis
       if (timer) clearTimeout(timer);
       offResponseCleanup(res, onCleanup);
       waitingAdmissions.delete(entryId);
-      if (outcome === "ready") bufferedRequestsReleased += 1;
+      if (outcome === "ready" && performance.now() >= deadline) outcome = "timeout";
+      if (outcome === "ready") {
+        bufferedRequestsReleased += 1;
+        // A GET subscription may stay open indefinitely. Only POSTs use slots.
+        if (recovering && res.req?.method === "POST") {
+          recoveringPosts.add(res);
+          onResponseCleanup(res, () => {
+            if (recoveringPosts.delete(res) && recovering) queueMicrotask(resumeBacklog);
+          });
+        }
+      }
+      if (!waitingAdmissions.size) recovering = false;
       resolve(outcome);
     };
     const onCleanup = (): void => finish("aborted");
     timer = setTimeout(() => finish("timeout"), ms);
-    onResponseCleanup(res, onCleanup);
     waitingAdmissions.set(entryId, finish);
+    onResponseCleanup(res, onCleanup);
   });
 }
 
@@ -109,7 +166,20 @@ export function waitForTableReload(res: ServerResponse): Promise<ReloadAdmission
   return waitForReloadAdmission(res);
 }
 
+function resumeBacklog(): void {
+  if (!recovering || indexSwitch || reloadWindow || instanceIsStopping()) return;
+  while (waitingAdmissions.size > 0 && recoveringPosts.size < RECOVERY_CONCURRENCY) {
+    // Map insertion order preserves FIFO. finish() removes the entry synchronously.
+    const next = waitingAdmissions.values().next().value;
+    if (!next) break;
+    next("ready");
+  }
+}
+
 function releaseWaitingAdmissions(outcome: "ready" | "reload_failed" | "draining"): void {
+  if (outcome === "ready" && (indexSwitch || reloadWindow)) return;
+  if (outcome === "ready" && recovering) return resumeBacklog();
+  recovering = false;
   const entries = [...waitingAdmissions.values()];
   for (const entry of entries) entry(outcome);
 }
@@ -199,7 +269,7 @@ export function notifyReloadSseSubscriptions(input: ReloadSseNoticeInput): numbe
 /** Re-check one stream after its handshake: a reload may have started while
  * headers were not sent yet and the bulk notify could not write the frame. */
 export function notifyReloadSseSubscription(res: ServerResponse, input: ReloadSseNoticeInput): boolean {
-  if (!sseSubscriptions.has(res)) return false;
+  if (!sseSubscriptions.has(res) || (reloadWindow && !reloadWindowWithGeneration)) return false;
   return writeReloadSseNotice(res, sseSubscriptions.get(res), input);
 }
 
@@ -233,17 +303,29 @@ export function currentMcpReloadGeneration(): number {
 export type McpReloadLease = ReturnType<typeof acquireMcpReloadWindow>;
 
 export function acquireMcpReloadWindow(requestId: string, deadlineAt: number, enabledTables = false) {
+  return acquireExecutionWindow(requestId, deadlineAt, enabledTables, false);
+}
+
+// A manual index switch already owns the admission barrier. Pin the same
+// daemon against competing reloads without publishing an SSE drain notice
+// or inventing a reload generation. Never pass this lease to a restarter.
+export function acquireIndexReconfirmation(requestId: string, deadlineAt: number, generation: number) {
+  if (!indexSwitch || generation !== reloadGenerationCounter) throw new Error("execution_window_changed");
+  return acquireExecutionWindow(requestId, deadlineAt, false, true);
+}
+
+function acquireExecutionWindow(requestId: string, deadlineAt: number, enabledTables: boolean, reconfirm: boolean) {
   if (instanceIsStopping()) throw new Error("服务正在停止，不能重载执行层");
   if (reloadWindow) throw new McpReloadInProgressError();
   registerDrainingSyncListener(wakeAdmissionsOnProcessDrain);
   const deadlineMonoMs = performance.now() + Math.max(0, deadlineAt - Date.now());
   const mine: ReloadWindow = { requestId, deadlineAt, deadlineMonoMs, acquiredAt: new Date().toISOString() };
-  const generation = ++reloadGenerationCounter;
+  const generation = reconfirm ? reloadGenerationCounter : ++reloadGenerationCounter;
   reloadWindow = mine;
-  reloadWindowWithGeneration = { ...mine, generation };
-  console.info("[lucy-reload]", JSON.stringify({ event: "acquire", ...mine, generation, enabledTables, activeRpcCount: rpcSettles.size }));
+  reloadWindowWithGeneration = reconfirm ? null : { ...mine, generation };
+  console.info("[lucy-reload]", JSON.stringify({ event: "acquire", ...mine, generation, reconfirm, enabledTables, activeRpcCount: rpcSettles.size }));
   try {
-    notifyReloadSseSubscriptions({
+    if (!reconfirm) notifyReloadSseSubscriptions({
       reason: EXECUTION_RUNTIME_RELOADING,
       retryAfterMs: computeRetryAfterMs(deadlineAt),
       generation
@@ -269,9 +351,9 @@ export function acquireMcpReloadWindow(requestId: string, deadlineAt: number, en
     release(outcome: "ok" | "failed" = "ok") {
       if (reloadWindow !== mine) return;
       console.info("[lucy-reload]", JSON.stringify({ event: "release", ...mine, generation, releasedAt: new Date().toISOString(), activeRpcCount: rpcSettles.size }));
-      releaseWaitingAdmissions(outcome === "ok" ? "ready" : "reload_failed");
       reloadWindow = null; // Never changes the irreversible whole-instance phase.
       reloadWindowWithGeneration = null;
+      releaseWaitingAdmissions(outcome === "ok" ? "ready" : "reload_failed");
     }
   };
 }
@@ -279,10 +361,13 @@ export function acquireMcpReloadWindow(requestId: string, deadlineAt: number, en
 export function resetMcpReloadWorkForTests(): void {
   for (const entry of [...waitingAdmissions.values()]) entry("aborted");
   waitingAdmissions.clear();
+  recoveringPosts.clear();
+  recovering = false;
   sseSubscriptions.clear();
   pendingReloadSseNotices.clear();
   bufferedRequestsReleased = 0;
   rejected503Count = 0;
+  indexSwitch = undefined;
   reloadGenerationCounter = 0;
   reloadWindowWithGeneration = null;
   reloadWindow = null;

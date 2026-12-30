@@ -1,0 +1,307 @@
+{
+  "phases": [
+    {
+      "phase": "budget-off",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "begin_http_200",
+          "ok": true
+        },
+        {
+          "name": "question_stored",
+          "ok": true
+        },
+        {
+          "name": "original_length_recorded",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "phase": "legacy",
+      "status": "PASS",
+      "checks": [
+        {
+          "name": "begin_http_200",
+          "ok": true
+        },
+        {
+          "name": "question_stored",
+          "ok": true
+        },
+        {
+          "name": "original_length_recorded",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "phase": "budget-threshold",
+      "status": "FAIL",
+      "checks": [
+        {
+          "name": "budget_scope_continuous",
+          "ok": true
+        },
+        {
+          "name": "third_call_budget_stop",
+          "ok": false
+        },
+        {
+          "name": "inactive_continue_restores_query",
+          "ok": true
+        }
+      ],
+      "sample": {
+        "scope": "stable",
+        "keyKind": "bq",
+        "warm": 57,
+        "attempts": [
+          {
+            "calls": 58,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "nextMode": "continue",
+        "declaration": true,
+        "declarationError": null,
+        "retry": true,
+        "after": 1,
+        "windowChanged": true,
+        "continuous": true,
+        "stopOrdinal": 4,
+        "thirdStopped": false,
+        "recovered": true
+      }
+    },
+    {
+      "phase": "legacy-threshold",
+      "status": "FAIL",
+      "checks": [
+        {
+          "name": "budget_scope_continuous",
+          "ok": true
+        },
+        {
+          "name": "third_call_budget_stop",
+          "ok": false
+        },
+        {
+          "name": "inactive_continue_restores_query",
+          "ok": false
+        }
+      ],
+      "sample": {
+        "scope": "legacy",
+        "keyKind": "scope",
+        "warm": 57,
+        "attempts": [
+          {
+            "calls": 58,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 59,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": true,
+            "exhausted": false
+          },
+          {
+            "calls": 60,
+            "success": false,
+            "exhausted": true
+          }
+        ],
+        "nextMode": "continue",
+        "declaration": false,
+        "declarationError": "not_exhausted",
+        "retry": false,
+        "after": 60,
+        "windowChanged": false,
+        "continuous": true,
+        "stopOrdinal": 4,
+        "thirdStopped": false,
+        "recovered": false
+      }
+    }
+  ],
+  "autoDefault": {
+    "n": 61,
+    "successful": 61,
+    "observations": [
+      {
+        "i": 1,
+        "status": 200,
+        "ok": true,
+        "stop": false,
+        "state": [
+          {
+            "calls": 1,
+            "window_id": 0,
+            "continuations": 0,
+            "round": 0,
+            "continuation_policy": "inactive"
+          }
+        ]
+      },
+      {
+        "i": 57,
+        "status": 200,
+        "ok": true,
+        "stop": false,
+        "state": [
+          {
+            "calls": 57,
+            "window_id": 0,
+            "continuations": 0,
+            "round": 0,
+            "continuation_policy": "inactive"
+          }
+        ]
+      },
+      {
+        "i": 58,
+        "status": 200,
+        "ok": true,
+        "stop": false,
+        "state": [
+          {
+            "calls": 58,
+            "window_id": 0,
+            "continuations": 0,
+            "round": 0,
+            "continuation_policy": "inactive"
+          }
+        ]
+      },
+      {
+        "i": 59,
+        "status": 200,
+        "ok": true,
+        "stop": false,
+        "state": [
+          {
+            "calls": 59,
+            "window_id": 0,
+            "continuations": 0,
+            "round": 0,
+            "continuation_policy": "inactive"
+          }
+        ]
+      },
+      {
+        "i": 60,
+        "status": 200,
+        "ok": true,
+        "stop": false,
+        "state": [
+          {
+            "calls": 60,
+            "window_id": 0,
+            "continuations": 0,
+            "round": 0,
+            "continuation_policy": "inactive"
+          }
+        ]
+      },
+      {
+        "i": 61,
+        "status": 200,
+        "ok": true,
+        "stop": false,
+        "state": [
+          {
+            "calls": 1,
+            "window_id": 1,
+            "continuations": 1,
+            "round": 0,
+            "continuation_policy": "inactive"
+          }
+        ]
+      }
+    ]
+  },
+  "firstTrialWrongParameter": {
+    "scope": "stable",
+    "warm": 57,
+    "attempts": [
+      {
+        "calls": 58,
+        "success": true,
+        "exhausted": false
+      },
+      {
+        "calls": 59,
+        "success": true,
+        "exhausted": false
+      },
+      {
+        "calls": 60,
+        "success": true,
+        "exhausted": false
+      },
+      {
+        "calls": 60,
+        "success": false,
+        "exhausted": true
+      }
+    ],
+    "nextMode": "continue",
+    "declaration": false,
+    "retry": false,
+    "after": 60,
+    "windowChanged": false,
+    "continuous": true,
+    "stopOrdinal": 4,
+    "thirdStopped": false,
+    "recovered": false
+  },
+  "linkedAuditWithUniqueRetryId": [
+    {
+      "stopped": "budget_stop",
+      "stopReason": "question_budget_exhausted",
+      "declaration": "error",
+      "declarationReason": "not_exhausted",
+      "retry": "budget_stop",
+      "retryReason": "question_budget_exhausted"
+    },
+    {
+      "stopped": "budget_stop",
+      "stopReason": "question_budget_exhausted",
+      "declaration": "error",
+      "declarationReason": "not_exhausted",
+      "retry": "budget_stop",
+      "retryReason": "question_budget_exhausted"
+    },
+    {
+      "stopped": "budget_stop",
+      "stopReason": "question_budget_exhausted",
+      "declaration": "ok",
+      "declarationReason": "budget_continuation_declared",
+      "retry": "ok",
+      "retryReason": "allowed"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import path from "node:path";
 import { types } from "node:util";
 import type Database from "better-sqlite3";
 import type { FastifyInstance } from "fastify";
+import { withAuditWriter } from "../audit/write-admission.js";
 
 type Route = "gateway" | "direct-http" | "direct-mcp" | "background";
 type Writer = { root: string; route: Route };
@@ -119,7 +120,10 @@ export async function dailySqlite<T>(
 ): Promise<T> {
   // The scheduler may have inherited an HTTP async context from its first trigger.
   const source = operation === "projection" || operation === "projection-cursor" ? undefined : context.getStore();
-  if (!source && !dailyWriterEnabled()) return body();
+  // REQ-0310: these handlers share the audit WAL even when the writer relay
+  // is disabled. Yield while reserving it, never inside the transaction.
+  // A managed write must retain its own ticket, receipt and rollback proof.
+  if (!source && !dailyWriterEnabled()) return withAuditWriter<T>(db, body);
   if (types.isAsyncFunction(body)) throw new WriteUnavailable();
   const target = source ?? writer("background");
   const match = /^\{"ticket":"([a-f0-9]{64})"\}\n$/.exec(await exchange(target, { op: "begin" }));

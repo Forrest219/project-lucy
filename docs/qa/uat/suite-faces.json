@@ -3,11 +3,59 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时按风险登记 local 局部计时、linked 专项关联或 exempt 免测）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-REQ0363-SEMANTIC-SOURCE-RECOVERY": {
+      "dir": "req0363-semantic-source-recovery",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": {"status": "linked", "reason": "执行层重载、逐源确认与明细权威影响共享查询路径，需验证读源、查询及故障恢复的专项性能。"}
+    },
+    "UAT-SUITE-REQ0362-ENTERPRISE-OAUTH": {
+      "dir": "req0362-enterprise-oauth",
+      "faces": ["webui", "mcp", "api"],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "企业 OAuth 涉及 MCP 请求准入、权限重验与撤权。验收须关联专项 MIP，同栈同用户同题对照静态凭据与 OAuth 的握手、问询和换钥耗时。"
+      }
+    },
+    "UAT-SUITE-REQ0252-CATALOG-FILTER-AND-CURSOR": {
+      "dir": "req0252-catalog-filter-and-cursor",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "目录筛选和游标续页涉及共享目录缓存、授权快照与跨请求放大风险，须验证受影响的目录发现和合法问数路径。"
+      }
+    },
+    "UAT-SUITE-REQ0356-EMPTY-RESULT-FIELD-GUIDANCE": {
+      "dir": "req0356-empty-result-field-guidance",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {"status": "local", "reason": "拟对照普通空查提示与范围冲突分流，同栈同身份记录真实 MCP 耗时、次数、拒绝与合法恢复。涉及共享执行机制或权限热路径时升级专项。"}
+    },
+    "UAT-SUITE-REQ0357-BUSINESS-SOURCE-DISCOVERY": {
+      "dir": "req0357-business-source-discovery",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {"status": "local", "reason": "拟对照定向目录候选的可见性与预算，同栈同身份记录真实 MCP 耗时、次数、拒绝与合法恢复。涉及共享执行机制或权限热路径时升级专项。"}
+    },
+    "UAT-SUITE-REQ0358-NONEMPTY-RESULT-COVERAGE": {
+      "dir": "req0358-nonempty-result-coverage",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {"status": "local", "reason": "拟对照非空查询回执的范围披露，同栈同身份记录真实 MCP 耗时、次数、拒绝与合法恢复。涉及共享执行机制或权限热路径时升级专项。"}
+    },
+    "UAT-SUITE-REQ0359-DIMENSION-VALUE-DISCOVERY": {
+      "dir": "req0359-dimension-value-discovery",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {"status": "local", "reason": "拟对照已有查询上的维度值筛选与候选展示，同栈同身份记录真实 MCP 耗时、次数、拒绝与合法恢复。涉及共享执行机制或权限热路径时升级专项。"}
+    },
     "UAT-SUITE-LUS001-DAILY-ANALYSIS": {
       "dir": "lus001-daily-analysis",
       "faces": ["webui", "api", "mcp"],
       "tier": "strict",
-      "mip": {"status": "local", "reason": "登记联合正确性与真实入口计时对照。实施涉及共享缓存、权限或调度热路径时按实际差异升级专项。"}
+      "mip": {"status": "linked", "reason": "第一轮按 mip linked 关联 UAT-MIP 专项；覆盖共享缓存、权限或调度热路径与真实入口计时对照，局部结果不替代专项跑次。"}
     },
     "UAT-SUITE-REQ0342-MODELING-OBSERVATION": {
       "dir": "req0342-modeling-observation",

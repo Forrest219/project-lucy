@@ -17,7 +17,7 @@
  *     [--out-dir inbox/mcp-inquiry-performance-release] [--status <S>] [--exit <n>]
  */
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { gzipSync, gunzipSync } from "node:zlib";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -35,70 +35,73 @@ function parseArgv(argv) {
     else if (a === "--run-id") out.runId = argv[++i];
     else if (a === "--trigger") out.trigger = argv[++i] ?? "release";
     else if (a === "--out-dir") out.outDir = argv[++i];
-    else if (a == "--status") out.status = argv[++i];
-    else if (a == "--exit") out.exit = Number(argv[++i]);
+    else if (a === "--status") out.status = argv[++i];
+    else if (a === "--exit") out.exit = Number(argv[++i]);
     else if (a === "--help") out.help = true;
+    else throw new Error("unknown option " + a);
   }
   return out;
 }
 
 function latestRunId() {
   const entries = readdirSync(EVIDENCE_ROOT)
-    .filter((d) => d.startsWith("mip-") && existsSync(path.join(EVIDENCE_ROOT, d, "attempts.ndjson")))
+    .filter((d) => d.startsWith("mip-") && existsSync(path.join(EVIDENCE_ROOT, d, "formal.json")) &&
+      JSON.parse(readFileSync(path.join(EVIDENCE_ROOT, d, "formal.json"))).trigger === "release")
     .sort();
   if (entries.length === 0) throw new Error("no performance evidence runs found");
   return entries[entries.length - 1];
 }
 
-const args = parseArgv(process.argv.slice(2));
-if (args.help || !args.candidateDigest) {
-  console.log("用法：--candidate-digest <sha256:...> [--run-id <id>] [--trigger release] [--out-dir <dir>] [--status S] [--exit n]");
-  process.exit(args.help ? 0 : 2);
+const hash = (body) => "sha256:" + createHash("sha256").update(body).digest("hex");
+
+export function writeReleaseInput({ runId, outDir, candidateDigest, trigger = "release", status, exit }, evidenceRoot = EVIDENCE_ROOT) {
+  if (!/^mip-[a-zA-Z0-9_-]+$/.test(runId) || !/^sha256:[a-f0-9]{64}$/.test(candidateDigest) || trigger !== "release") {
+    throw new Error("expected release run ID and image digest");
+  }
+  const runDir = path.join(evidenceRoot, runId);
+  const plain = path.join(runDir, "attempts.ndjson");
+  const body = existsSync(plain) ? readFileSync(plain) : gunzipSync(readFileSync(plain + ".gz"));
+  const formal = readFileSync(path.join(runDir, "formal.json"));
+  const controls = readFileSync(path.join(runDir, "negative-controls.json"));
+  const report = JSON.parse(formal);
+  const rows = body.toString().split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line));
+  const attemptsDigest = hash(body);
+  if (report.runId !== runId || report.trigger !== trigger || report.candidateFingerprint !== candidateDigest ||
+      report.attemptsDigest !== attemptsDigest || JSON.parse(controls).runId !== runId || (status && report.status !== status) ||
+      (report.status === "PASS" && (exit !== 0 || report.releaseReady !== true || !report.baselineDigest || !report.baselineRunId)) ||
+      !rows.length || rows.some((row) => row.runId !== runId || row.candidateFingerprint !== candidateDigest)) {
+    throw new Error("inconsistent formal release report, exit code, run ID or candidate");
+  }
+  // Always compress the bytes actually verified. A stale adjacent gzip file
+  // must never silently replace the declared source evidence.
+  const gz = gzipSync(body);
+  const { environmentFingerprint, questionSetDigest, configDigest, budgetDigest } = report.fingerprints;
+  const input = {
+    contract: CONTRACT, runId, trigger, tier: "formal", status: report.status, exitCode: exit ?? null,
+    candidateDigest, candidateFingerprint: report.candidateFingerprint, environmentFingerprint,
+    questionSetDigest, configDigest, budgetDigest, attemptsDigest, attemptCount: rows.length,
+    baselineRunId: report.baselineRunId, baselineDigest: report.baselineDigest,
+    formalDigest: hash(formal), negativeControlsDigest: hash(controls), attemptsGzDigest: hash(gz),
+    evidenceDir: path.join("perf-evidence", runId), generatedAt: new Date().toISOString()
+  };
+  const dir = path.resolve(REPO_ROOT, outDir ?? "inbox/mcp-inquiry-performance-release");
+  const archive = path.join(dir, input.evidenceDir);
+  mkdirSync(path.join(dir, "results"), { recursive: true });
+  mkdirSync(archive, { recursive: true });
+  writeFileSync(path.join(archive, "attempts.ndjson.gz"), gz);
+  writeFileSync(path.join(archive, "formal.json"), formal);
+  writeFileSync(path.join(archive, "negative-controls.json"), controls);
+  writeFileSync(path.join(dir, "results", "mcp-inquiry-performance.json"), JSON.stringify(input, null, 2) + "\n");
+  return input;
 }
-const runId = args.runId ?? latestRunId();
-const runDir = path.join(EVIDENCE_ROOT, runId);
-const attemptsPath = path.join(runDir, "attempts.ndjson");
-if (!existsSync(attemptsPath)) throw new Error(`missing ${attemptsPath}`);
 
-const body = readFileSync(attemptsPath);
-const attemptsDigest = "sha256:" + createHash("sha256").update(body).digest("hex");
-
-// attempts 的第一条携带 runner 的候选与环境指纹。
-const first = JSON.parse(body.toString("utf8").split("\n")[0]);
-
-const input = {
-  contract: CONTRACT,
-  runId,
-  trigger: args.trigger ?? "release",
-  tier: "formal",
-  status: args.status ?? "NOT RUN",
-  exitCode: Number.isFinite(args.exit) ? args.exit : null,
-  candidateDigest: args.candidateDigest,
-  candidateFingerprint: first.candidateFingerprint ?? null,
-  environmentFingerprint: first.environmentFingerprint ?? null,
-  questionSetDigest: first.questionSetDigest ?? null,
-  configDigest: first.configDigest ?? null,
-  budgetDigest: first.budgetDigest ?? null,
-  attemptsDigest,
-  attemptCount: body.toString("utf8").split("\n").filter((l) => l.trim()).length,
-  evidenceDir: path.join("perf-evidence", runId),
-  generatedAt: new Date().toISOString()
-};
-
-const outDir = path.resolve(REPO_ROOT, args.outDir ?? "inbox/mcp-inquiry-performance-release");
-mkdirSync(path.join(outDir, "results"), { recursive: true });
-mkdirSync(path.join(outDir, "perf-evidence", runId), { recursive: true });
-
-// 原始尝试入包（gzip；聚合器侧解压复算）。优先复用既有 .gz（同正文）。
-const gzTarget = path.join(outDir, "perf-evidence", runId, "attempts.ndjson.gz");
-const existingGz = path.join(runDir, "attempts.ndjson.gz");
-if (existsSync(existingGz)) {
-  execFileSync("cp", [existingGz, gzTarget]);
-} else {
-  execFileSync("bash", ["-c", `gzip -c '${attemptsPath}' > '${gzTarget}'`]);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = parseArgv(process.argv.slice(2));
+  if (args.help || !args.candidateDigest) {
+    console.log("用法：--candidate-digest <sha256:...> [--run-id <id>] [--trigger release] [--out-dir <dir>] [--status S] [--exit n]");
+    process.exit(args.help ? 0 : 2);
+  }
+  const input = writeReleaseInput({ ...args, runId: args.runId ?? latestRunId() });
+  console.log(JSON.stringify({ written: "results/mcp-inquiry-performance.json", runId: input.runId,
+    status: input.status, attemptsDigest: input.attemptsDigest.slice(0, 19), candidateDigest: input.candidateDigest }));
 }
-const gzBody = readFileSync(gzTarget);
-input.attemptsGzDigest = "sha256:" + createHash("sha256").update(gzBody).digest("hex");
-
-writeFileSync(path.join(outDir, "results", "mcp-inquiry-performance.json"), `${JSON.stringify(input, null, 2)}\n`);
-process.stdout.write(`${JSON.stringify({ written: "results/mcp-inquiry-performance.json", runId, status: input.status, attemptsDigest: input.attemptsDigest.slice(0, 19), candidateDigest: input.candidateDigest })}\n`);

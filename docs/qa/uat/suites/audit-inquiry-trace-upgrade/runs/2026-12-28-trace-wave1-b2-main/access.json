@@ -1,0 +1,612 @@
+{
+  "joint": {
+    "status": "BLOCKED",
+    "reason": "identity_change_and_response_buffer_fixture_missing:IQC-10",
+    "evidence": {
+      "checks": [
+        {
+          "name": "ID-G_call_class_integration",
+          "ok": true,
+          "observed": {
+            "callAccessClass": "integration",
+            "evalMark": 0
+          }
+        },
+        {
+          "name": "ID-G_inquiry_base_and_current_integration",
+          "ok": true,
+          "observed": {
+            "baseAccessClass": "integration",
+            "accessClass": "integration"
+          }
+        },
+        {
+          "name": "ID-P_call_class_probe",
+          "ok": true,
+          "observed": {
+            "callAccessClass": "probe",
+            "evalMark": 1
+          }
+        },
+        {
+          "name": "ID-P_inquiry_base_interactive_current_probe",
+          "ok": true,
+          "observed": {
+            "baseAccessClass": "interactive",
+            "accessClass": "probe"
+          }
+        },
+        {
+          "name": "client_reported_name_does_not_change_class",
+          "ok": true,
+          "observed": {
+            "callAccessClass": "interactive"
+          }
+        },
+        {
+          "name": "wm_begin",
+          "ok": true,
+          "observed": null
+        },
+        {
+          "name": "wm_real_probe_linked",
+          "ok": true,
+          "observed": null
+        },
+        {
+          "name": "legacy_null_and_paged_counts",
+          "ok": true,
+          "observed": {
+            "legacyBase": null,
+            "total": 60
+          }
+        },
+        {
+          "name": "src_call_and_turn_classes",
+          "ok": true,
+          "observed": {
+            "count": 101,
+            "hiddenCounts": {
+              "interactive": 52,
+              "integration": 5,
+              "probe": 2,
+              "unclassified": 1
+            },
+            "facets": {
+              "interactive": 52,
+              "integration": 5,
+              "probe": 2,
+              "unclassified": 1
+            }
+          }
+        },
+        {
+          "name": "fail_then_ok",
+          "ok": true,
+          "observed": {
+            "total": 2,
+            "expected": 2
+          }
+        },
+        {
+          "name": "all_failed",
+          "ok": true,
+          "observed": {
+            "total": 9,
+            "expected": 9
+          }
+        },
+        {
+          "name": "budget_stop",
+          "ok": true,
+          "observed": {
+            "total": 2,
+            "expected": 2
+          }
+        },
+        {
+          "name": "immutable_base",
+          "ok": true,
+          "observed": {
+            "original": "interactive",
+            "current": "interactive"
+          }
+        },
+        {
+          "name": "probe_append_pinned_and_refresh",
+          "ok": true,
+          "observed": {
+            "before": {
+              "interactive": 1,
+              "integration": 0,
+              "probe": 0,
+              "unclassified": 0
+            },
+            "pinned": {
+              "interactive": 1,
+              "integration": 0,
+              "probe": 0,
+              "unclassified": 0
+            },
+            "fresh": {
+              "interactive": 0,
+              "integration": 0,
+              "probe": 1,
+              "unclassified": 0
+            },
+            "freshFacets": {
+              "interactive": 0,
+              "integration": 0,
+              "probe": 1,
+              "unclassified": 0
+            },
+            "total": 1,
+            "maxCallIds": [
+              3008395,
+              3008395,
+              3008398
+            ],
+            "appendId": 3008397
+          }
+        },
+        {
+          "name": "begin_interactive_probe",
+          "ok": true,
+          "observed": {
+            "started": true,
+            "facts": [
+              {
+                "ok": true,
+                "rejected": false,
+                "linked": true,
+                "marked": true,
+                "callClass": "interactive",
+                "base": "interactive",
+                "current": "interactive"
+              },
+              {
+                "ok": true,
+                "rejected": false,
+                "linked": true,
+                "marked": true,
+                "callClass": "probe",
+                "base": "interactive",
+                "current": "probe"
+              }
+            ]
+          }
+        },
+        {
+          "name": "begin_probe_interactive",
+          "ok": true,
+          "observed": {
+            "started": true,
+            "facts": [
+              {
+                "ok": true,
+                "rejected": false,
+                "linked": true,
+                "marked": true,
+                "callClass": "probe",
+                "base": "interactive",
+                "current": "probe"
+              },
+              {
+                "ok": true,
+                "rejected": false,
+                "linked": true,
+                "marked": true,
+                "callClass": "interactive",
+                "base": "interactive",
+                "current": "probe"
+              }
+            ]
+          }
+        },
+        {
+          "name": "handshake_then_probe",
+          "ok": true,
+          "observed": {
+            "handshakeClass": "interactive",
+            "after": {
+              "ok": true,
+              "rejected": false,
+              "linked": true,
+              "marked": true,
+              "callClass": "probe",
+              "base": "interactive",
+              "current": "probe"
+            }
+          }
+        },
+        {
+          "name": "denied_call",
+          "ok": true,
+          "observed": {
+            "ok": false,
+            "rejected": true,
+            "linked": true,
+            "marked": false,
+            "callClass": "interactive",
+            "base": "interactive",
+            "current": "interactive"
+          }
+        },
+        {
+          "name": "request_buffer_limit",
+          "ok": true,
+          "observed": {
+            "status": 413,
+            "rows": [
+              {
+                "cls": "interactive",
+                "unlinked": 1,
+                "direct_write": 1
+              }
+            ]
+          }
+        },
+        {
+          "name": "legal_query_after_rejection",
+          "ok": true,
+          "observed": {
+            "ok": true,
+            "rejected": false,
+            "linked": true,
+            "marked": true,
+            "callClass": "interactive",
+            "base": "interactive",
+            "current": "interactive"
+          }
+        }
+      ],
+      "missingFixtures": [
+        "identity_change_and_response_buffer_fixture_missing:IQC-10"
+      ],
+      "atuRunId": "trace-b2-1228-r1",
+      "objectBindingsSha256": "e1abc66aab2b4793d691009d37a04aa9594a064000245e97766915be58daefa4"
+    }
+  },
+  "separateControls": {
+    "flip": {
+      "before": {
+        "call": "integration",
+        "base": "integration",
+        "current": "integration"
+      },
+      "after": {
+        "call": "interactive",
+        "base": "interactive",
+        "current": "interactive"
+      },
+      "previous": [
+        {
+          "call": "integration",
+          "base": "integration",
+          "current": "integration"
+        }
+      ],
+      "restored": {
+        "call": "integration",
+        "base": "integration",
+        "current": "integration"
+      },
+      "originalRestored": true
+    },
+    "before": [
+      {
+        "label": "ID-I",
+        "limit": 1000,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 1000,
+        "bytes": 226721,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "interactive",
+            "marked": 0,
+            "limited": null,
+            "base": "interactive",
+            "current": "interactive"
+          }
+        ]
+      },
+      {
+        "label": "ID-I",
+        "limit": 5,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 5,
+        "bytes": 6911,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "interactive",
+            "marked": 0,
+            "limited": null,
+            "base": "interactive",
+            "current": "interactive"
+          }
+        ]
+      },
+      {
+        "label": "ID-P",
+        "limit": 1000,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 1000,
+        "bytes": 226721,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "probe",
+            "marked": 1,
+            "limited": null,
+            "base": "interactive",
+            "current": "probe"
+          }
+        ]
+      },
+      {
+        "label": "ID-P",
+        "limit": 5,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 5,
+        "bytes": 6911,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "probe",
+            "marked": 1,
+            "limited": null,
+            "base": "interactive",
+            "current": "probe"
+          }
+        ]
+      }
+    ],
+    "capped": [
+      {
+        "label": "ID-I",
+        "limit": 1000,
+        "http": 200,
+        "isError": true,
+        "oversize": true,
+        "bytes": 1022,
+        "row": [
+          {
+            "outcome": "error",
+            "cls": "interactive",
+            "marked": 0,
+            "limited": 1,
+            "base": "interactive",
+            "current": "interactive"
+          }
+        ]
+      },
+      {
+        "label": "ID-I",
+        "limit": 5,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 5,
+        "bytes": 6911,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "interactive",
+            "marked": 0,
+            "limited": null,
+            "base": "interactive",
+            "current": "interactive"
+          }
+        ]
+      },
+      {
+        "label": "ID-P",
+        "limit": 1000,
+        "http": 200,
+        "isError": true,
+        "oversize": true,
+        "bytes": 1022,
+        "row": [
+          {
+            "outcome": "error",
+            "cls": "probe",
+            "marked": 1,
+            "limited": 1,
+            "base": "interactive",
+            "current": "probe"
+          }
+        ]
+      },
+      {
+        "label": "ID-P",
+        "limit": 5,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 5,
+        "bytes": 6911,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "probe",
+            "marked": 1,
+            "limited": null,
+            "base": "interactive",
+            "current": "probe"
+          }
+        ]
+      }
+    ],
+    "restored": [
+      {
+        "label": "ID-I",
+        "limit": 1000,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 1000,
+        "bytes": 226721,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "interactive",
+            "marked": 0,
+            "limited": null,
+            "base": "interactive",
+            "current": "interactive"
+          }
+        ]
+      },
+      {
+        "label": "ID-I",
+        "limit": 5,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 5,
+        "bytes": 6911,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "interactive",
+            "marked": 0,
+            "limited": null,
+            "base": "interactive",
+            "current": "interactive"
+          }
+        ]
+      },
+      {
+        "label": "ID-P",
+        "limit": 1000,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 1000,
+        "bytes": 226721,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "probe",
+            "marked": 1,
+            "limited": null,
+            "base": "interactive",
+            "current": "probe"
+          }
+        ]
+      },
+      {
+        "label": "ID-P",
+        "limit": 5,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 5,
+        "bytes": 6911,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "probe",
+            "marked": 1,
+            "limited": null,
+            "base": "interactive",
+            "current": "probe"
+          }
+        ]
+      }
+    ],
+    "capBytes": 131072,
+    "identityCheck": true,
+    "responseBufferCheck": true
+  },
+  "initialCap": {
+    "capBytes": 16384,
+    "mcpAuthenticated": false,
+    "samples": [
+      {
+        "label": "ID-I",
+        "limit": 1000,
+        "http": 200,
+        "isError": true,
+        "oversize": true,
+        "bytes": 1022,
+        "row": [
+          {
+            "outcome": "error",
+            "cls": "interactive",
+            "marked": 0,
+            "limited": 1,
+            "base": "interactive",
+            "current": "interactive"
+          }
+        ]
+      },
+      {
+        "label": "ID-I",
+        "limit": 5,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 5,
+        "bytes": 4175,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "interactive",
+            "marked": 0,
+            "limited": null,
+            "base": "interactive",
+            "current": "interactive"
+          }
+        ]
+      },
+      {
+        "label": "ID-P",
+        "limit": 1000,
+        "http": 200,
+        "isError": true,
+        "oversize": true,
+        "bytes": 1022,
+        "row": [
+          {
+            "outcome": "error",
+            "cls": "probe",
+            "marked": 1,
+            "limited": 1,
+            "base": "interactive",
+            "current": "probe"
+          }
+        ]
+      },
+      {
+        "label": "ID-P",
+        "limit": 5,
+        "http": 200,
+        "isError": false,
+        "oversize": false,
+        "count": 5,
+        "bytes": 4175,
+        "row": [
+          {
+            "outcome": "ok",
+            "cls": "probe",
+            "marked": 1,
+            "limited": null,
+            "base": "interactive",
+            "current": "probe"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "before": {
+    "manifestSha256": "2a813fbcea6e239b1da7ca73e48cde96a4ccdbe125b6ecff7dc0d53590685af8",
+    "stage": "before",
+    "image": "sha256:9fd027b3a6b0e26f5f05761d52570823493a19e34e346e8c3ee1b11f2cb5facf",
+    "volume": "lucy-ior-trace-b3-1228_lucy-demo-data",
+    "route": 404,
+    "checks": [],
+    "legal": true,
+    "operations": [
+      {
+        "request": "normal",
+        "operation": "mcp_2a6a1f40-053e-4ffe-b322-162fd91027b7",
+        "client": 200,
+        "received": true,
+        "outcome": "ok",
+        "preparedRows": 4,
+        "ledger": "response_delivered",
+        "reason": null,
+        "projection": "delivered",
+        "rows": 1
+      }
+    ]
+  },
+  "on": {
+    "manifestSha256": "2a813fbcea6e239b1da7ca73e48cde96a4ccdbe125b6ecff7dc0d53590685af8",
+    "stage": "on",
+    "image": "sha256:9fd027b3a6b0e26f5f05761d52570823493a19e34e346e8c3ee1b11f2cb5facf",
+    "volume": "lucy-ior-trace-b3-1228_lucy-demo-data",
+    "route": 200,
+    "checks": [
+      {
+        "name": "ok_client_received_result",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_row_count_equals_client",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_column_count_equals_client",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_response_bytes_equals_client_body",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_truncated_flag_equals_client",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_column_names_and_types_recorded",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_av_source_identity_equals_client",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_av_cutoff_status_enum_equals_client",
+        "status": "PASS"
+      },
+      {
+        "name": "ok_av_has_no_cutoff_values",
+        "status": "PASS"
+      },
+      {
+        "name": "bad_client_received_error",
+        "status": "PASS"
+      },
+      {
+        "name": "bad_outcome_not_ok",
+        "status": "PASS"
+      },
+      {
+        "name": "bad_error_code_equals_client",
+        "status": "PASS"
+      },
+      {
+        "name": "bad_next_step_kind_not_lucy_generated",
+        "status": "PASS"
+      },
+      {
+        "name": "oversize_fault_injected",
+        "status": "PASS"
+      },
+      {
+        "name": "oversize_client_got_error_not_prepared_content",
+        "status": "PASS"
+      },
+      {
+        "name": "oversize_summary_keeps_prepared_content",
+        "status": "PASS"
+      },
+      {
+        "name": "oversize_delivery_terminal_failed_with_actual_reason",
+        "status": "PASS"
+      }
+    ],
+    "status": "PASS",
+    "cleared": true,
+    "legal": true,
+    "operations": [
+      {
+        "request": "s-ok",
+        "operation": "mcp_8e0f3ffd-1853-41e3-8340-603867bf8fe6",
+        "client": 200,
+        "received": true,
+        "outcome": "ok",
+        "preparedRows": 4,
+        "ledger": "response_delivered",
+        "reason": null,
+        "projection": "delivered",
+        "rows": 1
+      },
+      {
+        "request": "s-bad",
+        "operation": "mcp_71379a4c-1985-4c1e-948a-c198549461f5",
+        "client": 200,
+        "received": true,
+        "outcome": "error",
+        "preparedRows": null,
+        "ledger": "response_delivered",
+        "reason": null,
+        "projection": "delivered",
+        "rows": 1
+      },
+      {
+        "request": "s-oversize",
+        "operation": "mcp_ac4f46cc-2986-4810-995b-8ada1f0f1840",
+        "client": 502,
+        "received": true,
+        "outcome": "ok",
+        "preparedRows": 4,
+        "ledger": "response_failed",
+        "reason": "response_too_large",
+        "projection": "failed",
+        "rows": 1
+      },
+      {
+        "request": "normal",
+        "operation": "mcp_f05cfad9-5e7d-4cc0-a5a1-60885664ad95",
+        "client": 200,
+        "received": true,
+        "outcome": "ok",
+        "preparedRows": 4,
+        "ledger": "response_delivered",
+        "reason": null,
+        "projection": "delivered",
+        "rows": 1
+      }
+    ]
+  },
+  "restored": {
+    "manifestSha256": "2a813fbcea6e239b1da7ca73e48cde96a4ccdbe125b6ecff7dc0d53590685af8",
+    "stage": "restored",
+    "image": "sha256:9fd027b3a6b0e26f5f05761d52570823493a19e34e346e8c3ee1b11f2cb5facf",
+    "volume": "lucy-ior-trace-b3-1228_lucy-demo-data",
+    "route": 404,
+    "checks": [],
+    "legal": true,
+    "operations": [
+      {
+        "request": "normal",
+        "operation": "mcp_6dd80549-c87a-424f-9d20-7b57302ac3c0",
+        "client": 200,
+        "received": true,
+        "outcome": "ok",
+        "preparedRows": 4,
+        "ledger": "response_delivered",
+        "reason": null,
+        "projection": "delivered",
+        "rows": 1
+      }
+    ]
+  }
+}

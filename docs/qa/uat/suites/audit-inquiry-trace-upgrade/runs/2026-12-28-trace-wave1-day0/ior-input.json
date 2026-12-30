@@ -1,0 +1,15 @@
+{
+  "purpose":"Wave 1 Day-0 readback only, no result slot",
+  "authorizationRefs":[
+    "docs/plans/lucy-20261209-lucy-io-full-record-plan.md#开工前置",
+    "docs/qa/uat/suites/lucy-io-full-record/fixtures-ior.md#基建差集与适用授权",
+    "docs/qa/uat/suites/lucy-io-full-record/runs/2026-12-10-ior-narrow-2/2026-12-10-ior-suite-narrow.md",
+    "2026-12-28 委托人 Wave 1 授权，核对 REQ-0219 授权范围后同步推进"
+  ],
+  "scope":"SC-01 normal MCP and read-only schema/ledger/projection, no fault injection, no Base sampling",
+  "project":"lucy-trace-w1-1228",
+  "image":"sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+  "volumes":["lucy-trace-w1-1228_lucy-demo-data","lucy-trace-w1-1228_ior-clean"],
+  "webui":"http://127.0.0.1:56228",
+  "mcp":"http://127.0.0.1:58228/mcp"
+}

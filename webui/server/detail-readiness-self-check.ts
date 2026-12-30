@@ -1,3 +1,4 @@
+import type { DetailExecutionSummary } from "./detail-execution-observation.js";
 import type { PublishAuthorityUnavailableReason } from "./publish-authority.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -39,6 +40,7 @@ export interface PublishAuthoritySnapshotInput {
 }
 
 export interface ExecutionHealthSnapshotInput {
+  verificationScope?: "current" | "historical";
   status: "ready" | "reload_required" | "unverified";
   configuredConnections: number;
   loadedConnections: number;
@@ -48,6 +50,7 @@ export interface ExecutionHealthSnapshotInput {
 }
 
 export interface DetailReadinessReport {
+  detailExecutionSummary?: DetailExecutionSummary;
   selfCheckCheckedAt: string;
   detailReadiness: DetailReadinessState;
   detailImpact: {
@@ -64,6 +67,7 @@ export interface DetailReadinessReport {
     recoveryOpen: boolean;
   };
   executionReloadSummary: {
+    verificationScope?: "current" | "historical";
     status: "ready" | "reload_required" | "unverified";
     configuredConnections: number;
     loadedConnections: number;
@@ -215,7 +219,7 @@ export function buildDetailReadinessReport(input: {
     }
   } else if (health.unknownConnections > 0) {
     reloadReasonCode = "unknown_connections_pending_reload";
-    staleReason = `存在未加载/未验证连接（已加载 ${health.loadedConnections} / 配置 ${health.configuredConnections}，未知 ${health.unknownConnections}），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。`;
+    staleReason = `存在未加载/未验证连接（已加载 ${health.loadedConnections} / 配置 ${health.configuredConnections}，未知 ${health.unknownConnections}），请核验执行层。连接加载状态不能证明明细查询已成功。`;
   } else if (health.status === "reload_required") {
     reloadReasonCode = "execution_reload_required";
     staleReason = "执行层重载状态尚未确认，请执行重载校验以同步最新验证时间戳。";
@@ -244,6 +248,7 @@ export function buildDetailReadinessReport(input: {
       recoveryOpen: pa.recoveryOpen
     },
     executionReloadSummary: {
+      verificationScope: health.verificationScope ?? "historical",
       status: health.status,
       configuredConnections: health.configuredConnections,
       loadedConnections: health.loadedConnections,

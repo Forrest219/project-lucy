@@ -6,6 +6,7 @@
  * tables:["*"] agents and lucy_explain_query local deny (SC-06).
  * No scoped row policy is required on the fixture Source.
  */
+import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server } from "node:http";
@@ -160,11 +161,14 @@ async function activateTrimmedServing(): Promise<void> {
 }
 
 async function withProxy(
-  run: (port: number, upstreamHits: () => number) => Promise<void>
+  run: (port: number, upstreamHits: () => number, forwarded: unknown[]) => Promise<void>
 ): Promise<void> {
-  let hits = 0;
-  const upstream: Server = createServer((_req: IncomingMessage, res) => {
-    hits += 1;
+  const forwarded: unknown[] = [];
+  const upstream: Server = createServer(async (req: IncomingMessage, res) => {
+    let body = "";
+    req.setEncoding("utf8");
+    for await (const chunk of req) body += chunk;
+    forwarded.push(JSON.parse(body).params?.arguments);
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
       JSON.stringify({
@@ -189,7 +193,7 @@ async function withProxy(
   await new Promise<void>((resolve) => server.listen(0, host, () => resolve()));
   const port = (server.address() as AddressInfo).port;
   try {
-    await run(port, () => hits);
+    await run(port, () => forwarded.length, forwarded);
   } finally {
     await new Promise<void>((resolve, reject) =>
       server.close((err) => (err ? reject(err) : resolve()))
@@ -293,6 +297,145 @@ describe("P0-A field exposure loopback (SC-04 / SC-06)", () => {
       expect(denied.data).toMatchObject({ reason: "field_not_exposed", feedback: { category: "authorization" } });
       expect(upstreamHits()).toBe(before);
       expect(upstreamHits()).toBe(0);
+    });
+  });
+});
+
+describe("REQ-0284 aggregate ordering after visibility checks", () => {
+  it("rejects ungrouped real columns before dispatch for query and explain, without disclosing hidden columns", async () => {
+    await withProxy(async (port, upstreamHits) => {
+      for (const [name, key, handler] of [
+        ["lucy_query", "orderBy", "lucy_query"],
+        ["lucy_explain_query", "order_by", "lucy_explain_query"],
+        ["data_query_run", "order_by", "lucy_query"],
+        ["data_query_explain", "orderBy", "lucy_explain_query"]
+      ] as const) {
+        const query = {
+          connectionId: CONNECTION,
+          dimensions: [{ field: "orders.dt", name: "日期" }],
+          measures: ["orders.revenue"],
+          limit: 3
+        };
+        const hidden = await callTool(port, TABLE_TOKEN, name, {
+          ...query, [key]: [{ field: "orders.secret" }]
+        }, name + "-hidden");
+        expect(hidden.data).toMatchObject({ reason: "field_not_exposed", feedback: { category: "authorization" } });
+        const hiddenExpression = await callTool(port, TABLE_TOKEN, name, {
+          ...query, measures: [{ expr: "min(orders.secret)", name: "rank_value" }],
+          [key]: [{ field: "rank_value" }]
+        }, name + "-hidden-expression");
+        expect(hiddenExpression.data).toMatchObject({ reason: "field_not_exposed", feedback: { category: "authorization" } });
+        const rejected = await callTool(port, TABLE_TOKEN, name, {
+          ...query, [key]: [{ field: "日期" }, { field: "orders.amt" }]
+        }, name + "-ungrouped");
+        expect(rejected.isError, rejected.text).toBe(true);
+        expect(rejected.data).toMatchObject({
+          reason: "invalid_arguments", retryable: false,
+          feedback: { category: "input", traceId: expect.any(String), userAction: expect.stringContaining("分组") },
+          recovery: { owner: "asker", action: "fix_input", executionStatus: "not_executed" }
+        });
+        expect(rejected.text).toContain("分组");
+        expect(JSON.stringify(rejected)).not.toContain("order_by_grouping_unproven");
+        await vi.waitFor(() => {
+          const db = new Database(path.join(projectRoot, "audit.sqlite"), { readonly: true });
+          try {
+            const rows = db.prepare("SELECT trace_id,decision_reason,execution_status FROM access_log WHERE request_id=?")
+              .all(name + "-ungrouped");
+            expect(rows).toEqual([{
+              decision_reason: `invalid_arguments:${handler}:order_by_grouping_unproven`,
+              trace_id: (rejected.data?.feedback as { traceId: string }).traceId,
+              execution_status: "not_executed"
+            }]);
+          } finally {
+            db.close();
+          }
+        }, { timeout: 2500 });
+        expect(upstreamHits()).toBe(0);
+      }
+    });
+  });
+
+  it("keeps the unscoped hidden dependency in exposure checks when another source has row policy", async () => {
+    await writeFile(path.join(projectRoot, "ktx.yaml"), `connections:
+  demo:
+    driver: mysql
+    enabled_tables: [dataforai.orders, dataforai.teams]
+`);
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), `roles:
+  mixed:
+    permission_model_version: 2
+    allow:
+      connections: [demo]
+      tools: [lucy_query, lucy_explain_query]
+      tableSelectors:
+        - connection: demo
+          schema: dataforai
+          names: [orders]
+          row_access: all
+        - connection: demo
+          schema: dataforai
+          names: [teams]
+          row_access: scoped
+          row_policy:
+            predicates:
+              - { field: region, op: eq, value: East }
+users:
+  - id: mixed_agent
+    enabled: true
+    role: mixed
+    tokens:
+      - { hash: "${tokenHash(TABLE_TOKEN)}", label: mixed-token, created: 2026-11-13 }
+defaults:
+  deny_tools: []
+`);
+    const dir = path.join(projectRoot, "semantic-layer", CONNECTION);
+    await writeFile(path.join(dir, "_schema", "dataforai.yaml"), SCHEMA_YAML + `  teams:
+    table: dataforai.teams
+    columns:
+      - name: region
+`);
+    await writeFile(path.join(dir, "teams.yaml"), "columns:\n  - name: region\n");
+    await withProxy(async (port, upstreamHits) => {
+      const { effectivePermissions } = await import("../proxy/acl.js");
+      const grants = await effectivePermissions({ userId: "mixed_agent", tokenLabel: "mixed-token", tokenHashPrefix: "test" });
+      expect(grants.ok && grants.permissions.capabilities).toEqual(expect.arrayContaining([
+        expect.objectContaining({ sourceName: "teams", rowGrant: expect.objectContaining({ kind: "scoped" }) }),
+        expect.objectContaining({ sourceName: "orders", rowGrant: expect.objectContaining({ kind: "all" }) })
+      ]));
+      for (const tool of ["lucy_query", "lucy_explain_query"]) {
+        const result = await callTool(port, TABLE_TOKEN, tool, {
+          connectionId: CONNECTION,
+          dimensions: [{ field: "teams.region" }],
+          measures: [{ expr: "min(orders.secret)", name: "rank_value" }],
+          order_by: [{ field: "rank_value" }]
+        }, "mixed-" + tool);
+        expect(result.data).toMatchObject({ reason: "field_not_exposed", feedback: { category: "authorization" } });
+      }
+      expect(upstreamHits()).toBe(0);
+    });
+  });
+
+  it("permits explicitly selected aggregate aliases with a grouped second key, explain stays local", async () => {
+    await withProxy(async (port, upstreamHits, forwarded) => {
+      const query = {
+        connectionId: CONNECTION,
+        dimensions: [{ field: "orders.dt", name: "日期" }],
+        measures: ["orders.revenue", { expr: "min(orders.amt)", name: "rank_value" }],
+        order_by: [{ field: "rank_value", direction: "desc" }, { field: "日期", direction: "asc" }],
+        limit: 3
+      };
+      const explain = await callTool(port, TABLE_TOKEN, "data_query_explain", query, "grouped-explain");
+      expect(explain.isError, explain.text).toBe(false);
+      expect(upstreamHits()).toBe(0);
+      const valid = await callTool(port, TABLE_TOKEN, "data_query_run", query, "grouped-run");
+      expect(valid.isError, valid.text).toBe(false);
+      expect(upstreamHits()).toBe(1);
+      expect(forwarded[0]).toMatchObject({
+        measures: query.measures,
+        dimensions: query.dimensions,
+        order_by: [query.order_by[0], { field: "orders.dt", direction: "asc" }],
+        limit: 3
+      });
     });
   });
 });

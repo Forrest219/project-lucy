@@ -13,6 +13,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import request from "supertest";
+import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let projectRoot: string;
@@ -298,4 +299,55 @@ describe("SC-08: backward-compat — existing config-audit usage unchanged", () 
     expect(parseConfigAuditWriteStatus("all")).toBe("all");
     expect(parseConfigAuditWriteStatus("unknown_bad")).toBeNull();
   });
+});
+
+it("keeps the event loop responsive and binds each queued audit receipt to its own intent", async () => {
+  const { getAuditDb, recordConfigChange, updateConfigChangeStatus } = await import("../admin/audit");
+  const db = await getAuditDb();
+  const writer = new Database(db.name, { fileMustExist: true });
+  const original = db.pragma("busy_timeout", { simple: true });
+  db.pragma("busy_timeout = 200");
+  const intent = { changeType: "role_patch", filePath: "access.yaml", writeStatus: "pending" as const };
+  const first = { ...intent, idempotencyKey: "busy-first" };
+  const second = { ...intent, idempotencyKey: "busy-second" };
+  const release = () => { if (writer.inTransaction) writer.exec("ROLLBACK"); };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    // A blocking busy handler prevents even the independent lock-release timer from running.
+    writer.exec("BEGIN IMMEDIATE");
+    timer = setTimeout(release, 40);
+    const [id, other, repeated] = await Promise.all([
+      recordConfigChange(first), recordConfigChange(second), recordConfigChange(first)
+    ]);
+    expect(id).toBeTypeOf("number");
+    expect(other).not.toEqual(id);
+    expect(repeated).toEqual(id);
+    writer.exec("BEGIN IMMEDIATE");
+    timer = setTimeout(release, 40);
+    await updateConfigChangeStatus({ id: repeated!, writeStatus: "committed", diff: "x".repeat(70_000) });
+    expect(writer.prepare("SELECT idempotency_key, write_status FROM config_change_log ORDER BY id").all()).toEqual([
+      { idempotency_key: "busy-first", write_status: "committed" },
+      { idempotency_key: "busy-second", write_status: "pending" }
+    ]);
+    expect(db.pragma("busy_timeout", { simple: true })).toBe(200);
+  } finally {
+    clearTimeout(timer);
+    release();
+    writer.close();
+    db.pragma(`busy_timeout = ${original}`);
+  }
+});
+
+it("reports a missing intent when a competing writer removes it before the terminal write", async () => {
+  const { getAuditDb, recordConfigChange, updateConfigChangeStatus } = await import("../admin/audit");
+  const db = await getAuditDb();
+  const id = await recordConfigChange({ filePath: "access.yaml", changeType: "role_patch", writeStatus: "pending" });
+  expect(id).toBeTypeOf("number");
+  const writer = new Database(db.name, { fileMustExist: true });
+  try {
+    writer.prepare("DELETE FROM config_change_log WHERE id = ?").run(id);
+    await expect(updateConfigChangeStatus({ id: id!, writeStatus: "committed" })).rejects.toThrow("config_audit_intent_missing");
+  } finally {
+    writer.close();
+  }
 });

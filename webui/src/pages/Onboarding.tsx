@@ -527,7 +527,8 @@ export function Onboarding() {
   );
   const ktxAvailable = projectQuery.data?.ktxAvailable === true;
   const detailReadinessReport = detailReadinessController.report;
-  const showOverviewColdHint = isExecutionPendingInfoReport(detailReadinessReport);
+  const showOverviewColdHint = isExecutionPendingInfoReport(detailReadinessReport)
+    || (detailReadinessReport?.detailReadiness === "ready" && Boolean(detailReadinessReport.detailExecutionSummary?.configRejectedSources));
   const overviewColdHintTitle =
     showOverviewColdHint && detailReadinessReport
       ? detailReadinessColdHintTitle(detailReadinessReport)

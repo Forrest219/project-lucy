@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import Database from "better-sqlite3";
+import { withAuditWriter } from "../audit/write-admission.js";
 import { createReadStream, mkdirSync, readFileSync } from "node:fs";
 import { unlink } from "node:fs/promises";
 import { Readable } from "node:stream";
@@ -1369,7 +1370,10 @@ export function insertConfigChangeRow(
     error_reason: input.errorReason ? redactAuditText(input.errorReason) : null,
     delegated_from: input.delegatedFrom ?? null
   });
-  if (typeof result.lastInsertRowid === "number" && result.lastInsertRowid > 0) return result.lastInsertRowid;
+  // ON CONFLICT DO NOTHING leaves the previous insert's rowid on this connection.
+  if (result.changes && typeof result.lastInsertRowid === "number" && result.lastInsertRowid > 0) {
+    return result.lastInsertRowid;
+  }
   const existing = database.prepare(
     "SELECT id FROM config_change_log WHERE idempotency_key = ? LIMIT 1"
   ).get(stableIdempotencyKey) as { id: number } | undefined;
@@ -1384,9 +1388,9 @@ export async function recordConfigChange(input: ConfigChangeInput): Promise<numb
   if ((input.diff?.length ?? 0) >= 64 * 1024) {
     const diff = await redactAuditDiffAsync(input.diff!);
     await yieldToEventLoop();
-    return insertConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true });
+    return withAuditWriter(database, () => insertConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true }));
   }
-  return insertConfigChangeRow(database, input);
+  return withAuditWriter(database, () => insertConfigChangeRow(database, input));
 }
 
 export type ConfigChangeStatusInput = {
@@ -1410,7 +1414,8 @@ export function updateConfigChangeRow(
   const row = database.prepare("SELECT change_type FROM config_change_log WHERE id = ?").get(input.id) as
     | { change_type: string }
     | undefined;
-  const changeType = row?.change_type ?? "";
+  if (!row) throw new Error("config_audit_intent_missing");
+  const changeType = row.change_type;
   const redactedDiff = input.diff
     ? (options.diffAlreadyRedacted ? input.diff : redactAuditDiff(input.diff))
     : input.diff;
@@ -1419,7 +1424,7 @@ export function updateConfigChangeRow(
       ? `${redactedDiff.slice(0, CONFIG_AUDIT_DIFF_MAX_BYTES)}\n...[TRUNCATED]`
       : redactedDiff
     : redactedDiff ?? null;
-  database.prepare(`
+  const result = database.prepare(`
     UPDATE config_change_log
     SET write_status = @write_status,
         error_reason = @error_reason,
@@ -1435,6 +1440,7 @@ export function updateConfigChangeRow(
     old_summary: serializeAuditSummary(changeType, input.oldSummary),
     new_summary: serializeAuditSummary(changeType, input.newSummary)
   });
+  if (result.changes !== 1) throw new Error("config_audit_intent_missing");
 }
 
 export async function updateConfigChangeStatus(input: ConfigChangeStatusInput): Promise<void> {
@@ -1442,10 +1448,9 @@ export async function updateConfigChangeStatus(input: ConfigChangeStatusInput): 
   if ((input.diff?.length ?? 0) >= 64 * 1024) {
     const diff = await redactAuditDiffAsync(input.diff!);
     await yieldToEventLoop();
-    updateConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true });
-    return;
+    return withAuditWriter(database, () => updateConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true }));
   }
-  updateConfigChangeRow(database, input);
+  return withAuditWriter(database, () => updateConfigChangeRow(database, input));
 }
 
 /**

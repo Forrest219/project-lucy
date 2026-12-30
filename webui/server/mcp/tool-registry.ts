@@ -6,7 +6,7 @@
  * classification, admin mcp-tools, proxy, WebUI) can import this module
  * without introducing circular dependencies.
  *
- * Frozen 28-entry canonical catalog (24 default-active + 4 `data_modeling_flag` module-gated):
+ * Frozen 24-entry canonical catalog (23 default + 1 conditional `data_session_begin`):
  *   - 6 allowed canonical prefixes: data_, metric_, wiki_, skill_, gov_, obs_
  *   - 6 AbsoluteDeny baseline tools (never aliasable, never registerable)
  */
@@ -83,13 +83,19 @@ export interface ToolRegistryEntry {
   readonly contextChannel?: boolean;
 }
 
+export const VALUE_LOOKUP_GUIDE =
+  "找值时若来源或维度不明确，先用可见业务名称向用户澄清。确认前不得猜测维度、查业务行或枚举取值，目标明确可直接按条件查询。找值前检查本次声明是否支持 filters 及所需字段是否可见。缺少 filters 或所需编码不可见，须说明缺口，仅依据可见信息作答。严禁无条件扫描、用其他字段猜码或跨源拼接。若 mayHaveMore 为 true、null 或缺失，当前批次不能证明取全或唯一。";
+
+export const VALUE_LOOKUP_STOP_GUIDE =
+  "找值时若当前查询声明缺 filters 就停止，不得无条件拉取或解释。";
+
 export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
   // ─── Data (9 default + 1 conditional) ────────────────────────────────────
   {
     capabilityId: "cap.data.catalog.list",
     canonicalName: "data_catalog_list",
     title: "数据资产目录列表",
-    description: "列出当前 agent 可访问的连接与数据资产目录（支持范围、连接、关键字筛选与分页）",
+    description: "列出当前 agent 可访问的连接与数据资产目录（支持范围、连接、关键字筛选与分页）。" + VALUE_LOOKUP_GUIDE,
     domain: "data",
     toolClass: "Meta",
     minLegacyGrant: ["lucy_catalog", "kx_catalog", "connection_list"],
@@ -115,7 +121,9 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.schema.get",
     canonicalName: "data_schema_get",
     title: "数据语义定义与新鲜度读取",
-    description: "读取当前 agent 已授权 source 的语义定义与新鲜度元数据（支持单源或 1–4 批量读取）",
+    description:
+      VALUE_LOOKUP_STOP_GUIDE +
+      "读取当前 agent 已授权来源的语义定义或新鲜度元数据。" + VALUE_LOOKUP_GUIDE,
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_read_source", "lucy_freshness"],
@@ -140,7 +148,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.query.run",
     canonicalName: "data_query_run",
     title: "受控语义查询",
-    description: '执行受控语义查询。先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。计行数可用已定义的行数度量，或对非空主键使用 count(source.key)。维度和排序用对象数组，勿按时间粒度别名排序。',
+    description: '执行受控语义查询。' + VALUE_LOOKUP_GUIDE + '先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。计行数可用已定义的行数度量，或对非空主键使用 count(source.key)。维度和排序用对象数组，勿按时间粒度别名排序。聚合查询的 rowCap.returnedRows 与 totalRows 均只计结果行。请核对目标维度与实际分组，不能据此推断底层记录条数或取值唯一。即使只返回一行，MAX/MIN 也可能汇总多个不同原值，不得断言组内只有一条记录或无多值歧义。答复前逐字核对用户原题的完整对象与版本，不能用查询参数代替原题。LIKE 模糊匹配或结果截断时，只认本批中同一行精确匹配的目标组合。若仅见衍生版或近似名称，首句先说明原题目标未证实，再另报实际名称和数值。精确命中可直接答。日期或时点未校验时不得称最新或全天有效。',
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_query"],
@@ -183,7 +191,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.query.explain",
     canonicalName: "data_query_explain",
     title: "查询权限与 Guardrail 解释",
-    description: "解释 MCP 网关对查询的权限与 guardrail 判断（不取数）",
+    description: VALUE_LOOKUP_STOP_GUIDE + "解释 MCP 网关对查询的权限与 guardrail 判断（不取数）",
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_explain_query"],
@@ -275,47 +283,9 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
       tables: ["tables"],
       business_question: ["businessQuestion"],
       requested_schedule: ["requestedSchedule"],
-      wiki_keys: ["wikiKeys"],
-      submit_async: ["submitAsync"]
+      wiki_keys: ["wikiKeys"]
     },
     operationNamespaceId: "op.data.handoff.prepare",
-    accessGrade: "prepare"
-  },
-  {
-    capabilityId: "cap.data.modeling.status.get",
-    canonicalName: "data_modeling_status",
-    title: "数据加工异步进度与门禁查询",
-    description: "只读查询数据加工产品的异步生命周期阶段、同步状态与五门禁最近结果摘要，或按交接单号查询入队与立项状态",
-    domain: "data",
-    toolClass: "Meta",
-    minLegacyGrant: ["data_modeling_status"],
-    legacyAliases: [],
-    budgetTier: "none",
-    conditional: "data_modeling_flag",
-    paramWhitelistMap: {
-      product_id: ["productId"],
-      handoff_id: ["handoffId"],
-      refresh: ["refresh"]
-    },
-    operationNamespaceId: "op.data.modeling.status.get",
-    accessGrade: "prepare"
-  },
-  {
-    capabilityId: "cap.data.modeling.preview.get",
-    canonicalName: "data_modeling_preview",
-    title: "脱敏样本预演预览",
-    description: "以只读方式预览沙箱产出表的列清单、估算行数、指标前后对比与脱敏截断样本行（仅用于口径核对，不等于已上线，仍需管理员审批）",
-    domain: "data",
-    toolClass: "Meta",
-    minLegacyGrant: ["data_modeling_preview"],
-    legacyAliases: [],
-    budgetTier: "none",
-    conditional: "data_modeling_flag",
-    paramWhitelistMap: {
-      product_id: ["productId"],
-      limit: ["limit"]
-    },
-    operationNamespaceId: "op.data.modeling.preview.get",
     accessGrade: "prepare"
   },
   {
@@ -587,29 +557,6 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
       action: ["action"]
     },
     operationNamespaceId: "op.gov.concept_binding.apply",
-    accessGrade: "control"
-  },
-  {
-    capabilityId: "cap.gov.staging.submit",
-    canonicalName: "gov_staging_submit",
-    title: "外部加工成品暂存提交",
-    description: "幂等接收外部数据加工成品与语义/Wiki 草稿并写入待审暂存区（默认 fail-closed，须管理员批准后生效）",
-    domain: "governance",
-    toolClass: "ControlPlane",
-    minLegacyGrant: ["data_modeling_publisher"],
-    legacyAliases: [],
-    budgetTier: "none",
-    conditional: "data_modeling_flag",
-    connectionScoped: false,
-    ownerOnly: false,
-    write: true,
-    managedAssetKinds: ["governance", "semantic", "wiki"],
-    atomicity: "batch_all_or_nothing",
-    paramWhitelistMap: {
-      idempotency_key: ["idempotencyKey"],
-      publish_id: ["publishId"]
-    },
-    operationNamespaceId: "op.gov.staging.submit",
     accessGrade: "control"
   },
 

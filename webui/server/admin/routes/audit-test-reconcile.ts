@@ -35,6 +35,7 @@ import {
   runIngressReconcileWindow,
   type IngressReconcileSummary
 } from "../../proxy/ingress-reconcile.js";
+import { listLiveIngress } from "../../proxy/audit.js";
 import { AUDIT_TEST_FAULTS_ENV } from "../../proxy/audit-test-faults.js";
 import { getSecurityStore } from "../../security/instance.js";
 import { ensureProjectionSchema } from "../../security/projector.js";
@@ -80,7 +81,7 @@ export async function reconcileWindowForTest(
     windowEndMs,
     nowMs,
     retentionCutoffMs: nowMs - INGRESS_RETENTION_MS,
-    liveOperationIds: new Set(input.liveOperationIds ?? [])
+    liveOperationIds: new Set(input.liveOperationIds ?? listLiveIngress().map(entry => entry.operationId))
   };
   if (read.ok) {
     const summary = runIngressReconcileWindow(database, {

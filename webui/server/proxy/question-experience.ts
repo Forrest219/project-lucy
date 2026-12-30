@@ -4,6 +4,7 @@
  * KTX is not modified. These functions fail closed inside the Lucy proxy.
  */
 
+import { resolveToolOrAlias } from "../mcp/tool-registry.js";
 import { randomUUID } from "node:crypto";
 import { isUnscopedMetadataDenial } from "./unscoped-metadata-denial.js";
 
@@ -1031,7 +1032,8 @@ export class QuestionBudget {
     this.memoryKeys.clear();
   }
 
-  private resolveScopeKey(
+  /** Consumption, policy reads and both continuation paths must address the same window. */
+  resolveScopeKey(
     turnId: string | undefined,
     fallbackScope: string | undefined,
     options?: { identityKey?: string; sessionId?: string | null }
@@ -2084,11 +2086,13 @@ export const EMPTY_RESULT_HINT =
   "在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。";
 export const NO_TOOL_HINT =
   "当前角色没有可用的核对工具（next_tools 为空），以上建议只能人工核对；在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。";
-export const RELAX_FILTER_SUGGESTION = "放宽过滤条件（公司 / 产品线 / 时间范围）后重查";
+const ALTERNATIVE_FIELD_RULE =
+  "先核对原字段描述。没有明确映射或存在多个候选时，只问原字段用途，不列举或转述其他列。仅当本轮已读的同源定义仍同权同版且明确指向唯一可见可筛选列时，才可点名该替代字段。不自动改查。";
+export const RELAX_FILTER_SUGGESTION = "核对实际筛选字段和输入值的用途是否一致。不点名其他字段，不自动改查。";
 export const SCOPE_SUGGESTION =
   "移除或调整与行权限范围冲突的等值过滤条件，或检查同一字段的多个等值条件是否互相矛盾";
-export const CHECK_PERIOD_SUGGESTION = "确认目标期间落在该 source 的数据可用周期内";
-export const CHECK_GRAIN_SUGGESTION = "确认问题的时间粒度与该 source 的粒度一致";
+export const CHECK_PERIOD_SUGGESTION = "如涉及期间，确认目标期间在来源的可用周期内";
+export const CHECK_GRAIN_SUGGESTION = "如涉及粒度，确认问题与来源的粒度一致";
 export const NEXT_STEP_TOOLS = ["lucy_read_source", "lucy_freshness"] as const;
 
 function shapeMeasures(value: unknown): unknown[] | undefined {
@@ -2179,7 +2183,8 @@ const SOURCE_SCOPED_NEXT_TOOLS: ReadonlySet<string> = new Set([
  */
 export function filterReachableNextTools(
   candidates: readonly string[],
-  gates: NextToolReachabilityGates
+  gates: NextToolReachabilityGates,
+  canonicalParent?: string
 ): string[] {
   const allowedSet = new Set(gates.allowedTools);
   const conn = gates.connectionId?.trim();
@@ -2202,16 +2207,19 @@ export function filterReachableNextTools(
     }
     // Gate 2: connectionId + sourceName capability match
     if (isSourceScoped && caps !== undefined) {
+      const parent = canonicalParent && resolveToolOrAlias(tool)?.entry.canonicalName === canonicalParent
+        ? canonicalParent : undefined;
+      const matchesGrant = (grant: string) => grant === tool || (parent !== undefined && grant === parent);
       if (conn && src) {
         const matched = caps.some(
           (c) =>
-            c.tool === tool &&
+            matchesGrant(c.tool) &&
             c.connectionId === conn &&
             c.sourceName.toLowerCase() === src.toLowerCase()
         );
         if (!matched) return false;
       } else {
-        const hasAnyForTool = caps.some((c) => c.tool === tool);
+        const hasAnyForTool = caps.some((c) => matchesGrant(c.tool));
         if (!hasAnyForTool) return false;
       }
     }
@@ -2219,7 +2227,26 @@ export function filterReachableNextTools(
   });
 }
 
+/** Never infer an alternative column or repeat values from either side of a rewrite. */
+export function verifiedFilterField(
+  original: Record<string, unknown>,
+  executed: Record<string, unknown>,
+  sourceName: string
+): string | undefined {
+  function single(summary: Record<string, unknown>) {
+    if (summary.count !== 1 || !Array.isArray(summary.items) || summary.items.length !== 1) return;
+    const item = summary.items[0];
+    if (item?.kind !== "structured" || item.op !== "eq" || item.valueCount !== 1) return;
+    if (typeof item.field !== "string" || !item.field.startsWith(sourceName + ".")) return;
+    return /^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$/.test(item.field) ? item.field : undefined;
+  }
+  const field = single(original);
+  return field && field === single(executed) ? field : undefined;
+}
+
 export function buildEmptyResultNextStep(input: {
+  toolProfile?: "canonical" | "legacy";
+  verifiedField?: string;
   toolName: string;
   rowCount?: number | null;
   scopeIntersectionEmpty?: boolean;
@@ -2249,32 +2276,46 @@ export function buildEmptyResultNextStep(input: {
     query.filters = input.filtersSummary;
   }
 
+  const checkField = input.verifiedField
+    ? `本次按 ${input.verifiedField} 筛选，请核对该字段和输入值的用途是否一致。${ALTERNATIVE_FIELD_RULE}`
+    : RELAX_FILTER_SUGGESTION;
   const suggestions = scopeConflict
     ? [SCOPE_SUGGESTION, CHECK_PERIOD_SUGGESTION, CHECK_GRAIN_SUGGESTION]
-    : [RELAX_FILTER_SUGGESTION, CHECK_PERIOD_SUGGESTION, CHECK_GRAIN_SUGGESTION];
+    : [checkField, CHECK_PERIOD_SUGGESTION, CHECK_GRAIN_SUGGESTION];
 
   const visible = input.visibleTools ?? [];
-  const nextTools = input.reachabilityGates
+  // The wire list has already expanded canonical grants. Capabilities still
+  // contain the originally granted spelling. Expand only the canonical parent
+  // for the same source, never a different legacy alias or another source.
+  const gates = input.reachabilityGates;
+  const schemaTool = resolveToolOrAlias("lucy_read_source")!.entry.canonicalName;
+  const reachable = gates
     ? filterReachableNextTools(NEXT_STEP_TOOLS, {
         allowedTools: visible,
         connectionId:
-          input.reachabilityGates.connectionId ??
+          gates.connectionId ??
           (typeof provenance.connectionId === "string" ? provenance.connectionId : undefined),
         sourceName:
-          input.reachabilityGates.sourceName ??
+          gates.sourceName ??
           (typeof provenance.sourceName === "string" ? provenance.sourceName : undefined),
-        capabilities: input.reachabilityGates.capabilities,
-        fieldExposureHealthy: input.reachabilityGates.fieldExposureHealthy,
-        sourcePresentAndEnabled: input.reachabilityGates.sourcePresentAndEnabled
-      })
+        capabilities: gates.capabilities,
+        fieldExposureHealthy: gates.fieldExposureHealthy,
+        sourcePresentAndEnabled: gates.sourcePresentAndEnabled
+      }, schemaTool)
     : NEXT_STEP_TOOLS.filter((tool) => visible.includes(tool));
 
+  const canonical = input.toolProfile === "canonical";
+  const nextTools = canonical && reachable.length ? [schemaTool] : reachable;
+  const freshnessOnly = canonical && reachable.length > 0 && !reachable.includes("lucy_read_source");
+  const hint = !reachable.length ? NO_TOOL_HINT : freshnessOnly
+    ? `仅可用 ${schemaTool} 的 view=freshness_only 核对新鲜度，不能据此读取字段定义。${EMPTY_RESULT_HINT}`
+    : EMPTY_RESULT_HINT;
   return {
     kind: scopeConflict ? "scope_intersection_empty" : "empty_result",
     summary: scopeConflict ? SCOPE_SUMMARY : EMPTY_RESULT_SUMMARY,
     ...(Object.keys(query).length > 0 ? { query } : {}),
     suggestions,
     next_tools: [...nextTools],
-    hint: nextTools.length > 0 ? EMPTY_RESULT_HINT : NO_TOOL_HINT
+    hint
   };
 }

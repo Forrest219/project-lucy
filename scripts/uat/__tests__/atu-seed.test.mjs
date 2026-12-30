@@ -26,7 +26,9 @@ CREATE TABLE access_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, user_id TEXT NOT NULL,
   lucy_turn_id TEXT, tool TEXT NOT NULL, args_summary TEXT, tables TEXT,
   outcome TEXT NOT NULL, duration_ms INTEGER NOT NULL, request_id TEXT NOT NULL,
-  response_row_count INTEGER, role_ids TEXT, eval_mark INTEGER, access_class TEXT, response_truncated INTEGER
+  response_row_count INTEGER, role_ids TEXT, eval_mark INTEGER, call_access_class TEXT,
+  primary_status TEXT, execution_status TEXT, delivery_status TEXT, transport_status TEXT,
+  authorization_status TEXT, usability_status TEXT, response_truncated INTEGER
 );
 CREATE TABLE access_trace_span (
   span_id TEXT, trace_id TEXT, access_log_id INTEGER, seq INTEGER,
@@ -106,11 +108,11 @@ test("cleanupSeededRows 幂等:清理后为 0,再清仍 0", () => {
   const db = freshDb();
   const plan = buildScenarioPlan({ seedPrefix: ATU_SEED_PREFIX, runId: "run-3", now: 9_000 });
   seedDatabase(db, { scenarioPlan: plan, expected: null, probe: null });
-  const first = cleanupSeededRows(db);
+  const first = cleanupSeededRows(db, plan);
   assert.ok(first > 0);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM conversation_turns").get().c, 0);
   assert.equal(db.prepare("SELECT COUNT(*) c FROM access_log").get().c, 0);
-  const second = cleanupSeededRows(db);
+  const second = cleanupSeededRows(db, plan);
   assert.equal(second, 0, "二次清理应无行可删");
   db.close();
 });
@@ -120,10 +122,10 @@ test("SRC 精细构造:交互式 6 / 集成 30 调用 / 探针 5+ / 混合 2 / �
   const plan = buildScenarioPlan({ seedPrefix: ATU_SEED_PREFIX, runId: "run-src", now: 1_000 });
   seedDatabase(db, { scenarioPlan: plan, expected: null, probe: null });
 
-  const integration = db.prepare("SELECT COUNT(*) c FROM access_log WHERE access_class='integration'").get().c;
+  const integration = db.prepare("SELECT COUNT(*) c FROM access_log WHERE request_id LIKE 'atu-atu-SRC-%' AND call_access_class='integration'").get().c;
   assert.equal(integration, 30, "集成身份应为 1 会话 30 次调用");
 
-  const probe = db.prepare("SELECT COUNT(*) c FROM access_log WHERE access_class='probe'").get().c;
+  const probe = db.prepare("SELECT COUNT(*) c FROM access_log WHERE call_access_class='probe'").get().c;
   assert.ok(probe >= 5, "探针至少 5 次调用(含混合探针)");
 
   const interactiveTurns = db.prepare("SELECT COUNT(*) c FROM conversation_turns WHERE inquiry_base_access_class='interactive'").get().c;
@@ -176,4 +178,100 @@ test("SH 十一形态 / STEP 四类 / GAP 六副本 / EXP 边界 精细构造", 
   const deeplink = db.prepare("SELECT COUNT(*) c FROM access_log WHERE request_id LIKE '%DEEPLINK-%'").get().c;
   assert.equal(deeplink, 5, "DEEPLINK 应有 5 条调用");
   db.close();
+});
+
+test("each seeded SRC/SH/STEP call binds to its database ID and uses the migrated status vocabulary", () => {
+  const db = freshDb();
+  const plan = buildScenarioPlan({seedPrefix: ATU_SEED_PREFIX, runId: "status", now: 1700000000000});
+  const { bindings } = seedDatabase(db, {scenarioPlan:plan});
+  const call = (id) => db.prepare("SELECT * FROM access_log WHERE request_id LIKE ? ORDER BY id").get(ATU_SEED_PREFIX + id + "-%");
+  assert.equal(call("SH-01-A").outcome, "error");
+  assert.equal(call("SH-03-B").primary_status, "budget_stopped");
+  assert.equal(call("STEP-DENIED").authorization_status, "denied");
+  assert.equal(call("STEP-DENIED").execution_status, "not_executed");
+  assert.equal(call("STEP-LEGACY").call_access_class, null);
+  assert.equal(call("STEP-LEGACY").primary_status, null);
+  assert.equal(call("SRC-P-01").eval_mark, 1);
+  assert.equal(call("SRC-I-01").ts, plan.generatedAt);
+  assert.equal(call("SH-07-A").delivery_status, "sent");
+  assert.equal(call("SH-09-A").delivery_status, "prepared");
+  assert.equal(bindings["SRC-G-01"].calls.length, 30);
+  assert.deepEqual(bindings["SRC-MIX-01"].turnIds,[call("SRC-MIX-01").lucy_turn_id]);
+  assert.equal(bindings["SH-07-A"].calls[0].id, call("SH-07-A").id);
+  assert.equal(bindings["SH-07-A"].status, "seeded");
+  assert.equal(bindings["READ-PROBE"], undefined);
+  db.close();
+});
+
+test("cleanup is run-scoped even when actor and scenario prefixes are shared", () => {
+  const db = freshDb();
+  const plans = ["one","two"].map(runId => buildScenarioPlan({ seedPrefix: ATU_SEED_PREFIX, runId }));
+  for (const scenarioPlan of plans) seedDatabase(db, { scenarioPlan });
+  assert.throws(() => cleanupSeededRows(db), /namespace/);
+  cleanupSeededRows(db, plans[0]);
+  assert.equal(db.prepare("SELECT count(*) n FROM audit_maintenance_log").get().n, 6);
+  assert.equal(db.prepare("SELECT count(*) n FROM access_log").get().n, 101);
+  db.close();
+});
+
+test("cleanup drops derived links and only deletes empty inferred turns owned by the run", () => {
+  const db = freshDb();
+  const plan = buildScenarioPlan({ seedPrefix: ATU_SEED_PREFIX, runId: "links" });
+  const { bindings } = seedDatabase(db, { scenarioPlan: plan });
+  db.exec("CREATE TABLE inferred_turn_access_logs(inferred_turn_id TEXT, access_log_id INTEGER)");
+  for (const id of ["own", "shared"]) {
+    db.prepare("INSERT INTO inferred_turns VALUES(?, 'atu_agent_001', '', '', 1, 1, '', '', NULL, 'high', '{}', '', '')").run(id);
+    db.prepare("INSERT INTO inferred_turn_access_logs VALUES (?, ?)").run(id, bindings["SRC-P-01"].calls[0].id);
+  }
+  db.exec("INSERT INTO inferred_turn_access_logs VALUES ('shared', -1)");
+  cleanupSeededRows(db, plan);
+  assert.deepEqual(db.prepare("SELECT inferred_turn_id FROM inferred_turns").all(), [{ inferred_turn_id: "shared" }]);
+  assert.deepEqual(db.prepare("SELECT access_log_id FROM inferred_turn_access_logs").all(), [{ access_log_id: -1 }]);
+  db.close();
+});
+
+test("401 is endpoint reachability, independent of identity and fault readiness", async t => {
+  const { probeLiveStack } = await import("../atu-seed.mjs");
+  const { mkdtemp, writeFile, chmod, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const dir = await mkdtemp(tmpdir() + "/atu-private-");
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const env = { webuiUrl: "http://127.0.0.1:55243", mcpUrl: "http://127.0.0.1:57943/mcp",
+    composeProject: "lucy-atu-v043-iso-20261218" };
+  let reject = false;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url !== env.mcpUrl) return Response.json({}, { status: reject ? 503 : 200 });
+    if (!options.headers.authorization) return Response.json({}, { status: 401 });
+    const { method } = JSON.parse(options.body);
+    const result = method === "initialize" ? { protocolVersion: "2024-11-05" } : { tools: [{name:"lucy_query"}] };
+    return Response.json({result}, {status:reject ? 403 : 200});
+  });
+  const first = await probeLiveStack(env, { dir, enableFaults: false });
+  assert.equal(first.mcpEndpointReachable, true);
+  assert.equal(first.mcpAuthenticated, false);
+  assert.equal(first.faults, false);
+  const file = dir + "/identity-tokens.json";
+  await writeFile(file, JSON.stringify({"ID-I": {token:"test-only-private-value"}}), {mode:0o600});
+  const ready = await probeLiveStack(env, { dir, enableFaults: true });
+  assert.equal(ready.mcpAuthenticated, true);
+  assert.equal(ready.faults, true);
+  assert.equal(JSON.stringify(ready).includes("test-only-private-value"), false);
+  const reasons = probe => {
+    const db = freshDb();
+    const scenarioPlan = buildScenarioPlan({seedPrefix:ATU_SEED_PREFIX,runId:"probe"});
+    const result = seedDatabase(db, {scenarioPlan,probe});
+    db.close();
+    assert.equal(result.live, 0);
+    assert.equal(result.liveScenarios.length, 45);
+    return new Set(result.liveScenarios.map(s=>s.blockedBy));
+  };
+  assert.deepEqual(reasons(first), new Set(["missing_identity_token","fault_hooks_disabled"]));
+  assert.deepEqual(reasons(ready), new Set(["live_driver_not_run"]));
+  reject = true;
+  const bad = await probeLiveStack(env, { dir, enableFaults: true });
+  assert.equal(bad.webuiHealth || bad.mcpAuthenticated || bad.faults, false);
+  reject = false;
+  await chmod(file, 0o644);
+  const unsafe = await probeLiveStack({...env,composeProject:"lucy-demo"}, { dir, enableFaults: true });
+  assert.equal(unsafe.mcpAuthenticated || unsafe.faults, false);
 });

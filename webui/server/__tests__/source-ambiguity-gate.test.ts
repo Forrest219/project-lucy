@@ -149,7 +149,10 @@ describe("P0-3 source ambiguity gate", () => {
       "单来源查询",
       // 上限写在 md 里是静态文案，由本断言钉住常量（CR-12）。
       `来源数超过 ${SOURCE_COUNT_CAP}`,
-      "没有任何带来源限定的引用"
+      "没有任何带来源限定的引用",
+      "找值时若来源或维度未明确，先向用户澄清",
+      "其他任务中，用户无法即时确认时可按最贴近问题的来源直接查",
+      "确认前不查业务行"
     ]) {
       expect(md).toContain(needle);
       expect(ASK_FIRST_SECTION).toContain(needle);
@@ -241,15 +244,19 @@ describe("P0-3 source ambiguity gate", () => {
       intentSummary: "今年收入是多少"
     });
 
+    let repairScans = 0;
+    const loadRepairProbes = async () => { repairScans++; throw new Error("unavailable"); };
     // 假绿对照：生产若未传 matchableSources → 只匹配英文名 → zero_hits → allow
     const bare = await checkSourceAmbiguityGate({
       identityKey,
+      loadRepairProbes,
       sessionId,
       toolName: "lucy_query",
       args: {},
       permissions
     });
     expect(bare.kind).toBe("allow");
+    expect(repairScans).toBe(0);
 
     // 生产装配路径：同构直读 P0-2 投影 → 双命中 deny
     const enriched = await buildMatchableSourcesForGate(visibleSources, {
@@ -262,6 +269,7 @@ describe("P0-3 source ambiguity gate", () => {
     ]);
     const gated = await checkSourceAmbiguityGate({
       identityKey,
+      loadRepairProbes,
       sessionId,
       toolName: "lucy_query",
       args: {},
@@ -269,6 +277,7 @@ describe("P0-3 source ambiguity gate", () => {
       matchableSources: enriched.matchableSources
     });
     expect(gated.kind).toBe("deny");
+    expect(repairScans).toBe(1);
     if (gated.kind === "deny") {
       expect(gated.executed).toBe(false);
       expect(gated.denial.reason).toBe(SOURCE_AMBIGUITY_GATE);

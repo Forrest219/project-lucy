@@ -220,18 +220,6 @@
         }
       ]
     },
-    "src/pages/modeling/RunsPage.tsx": {
-      "callSites": 1,
-      "surfaces": [
-        {
-          "id": "modeling-run-trace",
-          "label": "加工运行详情：复制追踪号",
-          "route": "/modeling/runs/:runId",
-          "coverage": "helper-only",
-          "reason": "REQ-0342 复用共享复制合同，组件测试核对失败时的手动选择出口，尚未验证系统剪贴板读回。"
-        }
-      ]
-    },
     "src/components/AuditTrace.tsx": {
       "callSites": 1,
       "surfaces": [

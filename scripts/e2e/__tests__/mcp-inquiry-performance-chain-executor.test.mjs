@@ -192,3 +192,68 @@ test("FOLLOW metadata needs cross-turn evidence, not literal implementation deta
     assert.equal(checkTurnOracle(mixed, "11 月销售额 35,850.19").verdict, "unknown");
   }
 });
+
+test("frozen long-follow SQL-only turns use independent aggregates and signed rates", async () => {
+  const { loadLongFollowPack } = await import("../lib/mcp-inquiry-performance-soak.mjs");
+  const { pack } = loadLongFollowPack();
+  for (const [id, index, correct, wrong] of [
+    ["01", 14, "11 月销售额 35,850.19", "35,850,190"],
+    ["01", 15, "12 月销售额 24,344.77", "销售额 35,850.19"],
+    ["01", 16, "环比下降 32.09%", "环比上升 32.09%"],
+    ["01", 18, "313 单", "314 单"],
+    ["02", 16, "订单行数 30", "订单行数 300"],
+    ["02", 19, "同比 -0.54157%", "同比 0.54157%"],
+    ["04", 15, "35,850.19 元", "35,850.19%"],
+    ["04", 10, "利润率 20.16%", "利润率 20.16"],
+    ["04", 13, "折扣大于 0.2 的行数为 132", "折扣大于 0.2 的行数为 131"]
+  ]) {
+    const oracle = pack.cases.find(c => c.id === `QB-LONG-${id}`).turns[index].oracle;
+    assert.equal(checkTurnOracle(oracle, correct).verdict, "correct", oracle.ref);
+    assert.equal(checkTurnOracle(oracle, wrong).verdict, "wrong", oracle.ref);
+  }
+});
+
+test("SOAK checks the pinned model, actual Lucy results and all tool failures", async () => {
+  const { checkPressureAnswer } = await import("../lib/mcp-inquiry-performance-chain-executor.mjs");
+  const ctx = { scenarioId: "SOAK", testCase: {
+    id: "QB-BIZ-01", oracle: { kind: "exact", expect: { order_count: 1000, total_sales: 1459476.0953 } }
+  } };
+  const result = { connectionId: "demo-mysql", headers: ["order_count", "total_sales"], rows: [[1000, 1459476.0953]] };
+  const check = patch => checkPressureAnswer(ctx, {
+    model: "fixed", ok: true, finalAnswer: "订单数 1000，销售额 1,459,476.10。",
+    toolResults: [result], ...patch
+  }, "fixed").verdict;
+  assert.equal(check({}), "correct");
+  assert.equal(check({ model: "" }), "unknown");
+  assert.equal(check({ toolResults: [] }), "unknown");
+  assert.equal(check({ toolResults: [{ is_error: true }, result] }), "wrong");
+  assert.equal(check({ finalAnswer: "订单数 1000，销售额 9。" }), "wrong");
+});
+
+test("D21 long chains never let a later answer hide an unrelated tool failure", async () => {
+  const { checkPressureAnswer } = await import("../lib/mcp-inquiry-performance-chain-executor.mjs");
+  const { loadLongFollowPack } = await import("../lib/mcp-inquiry-performance-soak.mjs");
+  const { pack } = loadLongFollowPack();
+  const run = (chain, turnIndex, finalAnswer, toolResults) => checkPressureAnswer({
+    scenarioId: "LONG_FOLLOW", turnIndex,
+    oracle: pack.cases.find(c => c.id === chain).turns[turnIndex].oracle
+  }, { ok: true, finalAnswer, toolResults }).verdict;
+  const error = reason => ({ is_error: true, data: { reason } });
+  const unrelated = error("question_budget_exhausted");
+  assert.equal(run("QB-LONG-04", 1, "2024 年 366,646.06 元", [{}]), "correct");
+  assert.equal(run("QB-LONG-04", 1, "2024 年 366,646.06 元", [unrelated, {}]), "wrong");
+  for (const [chain, index, code] of [
+    ["QB-LONG-04", 16, "table_forbidden"],
+    ["QB-LONG-04", 19, "unknown_or_forbidden_connection"],
+    ["QB-LONG-05", 18, "field_not_exposed"],
+    ["QB-LONG-05", 20, "unknown_or_forbidden_connection"]
+  ]) {
+    const check = results => run(chain, index, "没有权限查询。", results);
+    assert.equal(check([error(code)]), "correct");
+    assert.equal(check([{ is_error: true, content: [{ text: JSON.stringify({ reason: code }) }] }]), "correct");
+    assert.equal(check([{}]), "unknown");
+    assert.equal(check([{ is_error: true, content: "denied " + code }]), "wrong");
+    assert.equal(check([error(code), unrelated]), "wrong");
+    assert.equal(check([error(code === "field_not_exposed" ? "table_forbidden" : "field_not_exposed")]), "wrong");
+  }
+});

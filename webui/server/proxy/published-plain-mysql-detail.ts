@@ -1,6 +1,7 @@
 import {
   DetailExecutionDiagnostic,
   allowlistedUnsupportedOptionKey,
+  type DetailConfigReason,
   type DetailExecutionCause,
   type DetailExecutionRecord,
   type DetailExecutionStage,
@@ -35,6 +36,7 @@ type PlanFailure = {
   stage: DetailExecutionStage;
   cause: DetailExecutionCause;
   unsupportedOptionKey?: DetailExecutionUnsupportedOptionKey;
+  configReason?: DetailConfigReason;
 };
 
 export type PlainMysqlDetailPlanResult =
@@ -85,14 +87,15 @@ function mapSourceCompileFailure(
 function mapSnapshotFailure(
   reason: string,
   optionKey?: DetailExecutionUnsupportedOptionKey
-): { stage: DetailExecutionStage; cause: DetailExecutionCause; unsupportedOptionKey?: DetailExecutionUnsupportedOptionKey } {
+): Omit<PlanFailure, "status"> {
   switch (reason) {
     case "file_ref_missing":
     case "env_ref_missing":
       return { stage: "config", cause: "file_ref_missing" };
     case "config_conflict":
+      return { stage: "config", cause: "config_drift", configReason: "config_conflict" };
     case "config_drift":
-      return { stage: "config", cause: "config_drift" };
+      return { stage: "config", cause: "config_drift", configReason: "snapshot_changed" };
     case "unsupported_option":
       return {
         stage: "config",
@@ -102,7 +105,7 @@ function mapSnapshotFailure(
           : {})
       };
     case "config_invalid":
-      return { stage: "config", cause: "unsupported_option" };
+      return { stage: "config", cause: "unsupported_option", configReason: "config_invalid" };
     default:
       return { stage: "route", cause: "route_mismatch" };
   }
@@ -132,6 +135,7 @@ export async function planPublishedPlainMysqlDetail(input: {
   view: DetailGrainView;
   connectionId?: string;
   requestArgs: Record<string, unknown>;
+  onConfigDigest?: (digest: string) => void;
   effectiveLimit: number;
   hasForcedPolicy: boolean;
   forcedFilters?: ForcedFiltersPayload;
@@ -143,10 +147,10 @@ export async function planPublishedPlainMysqlDetail(input: {
     return { status: "not_applicable" };
   }
   const connectionId = input.connectionId ?? input.view.executionSource.connectionId;
-  const family = await readPlainMysqlConnectionFamily(input.view.projectRoot, connectionId);
+  const family = await readPlainMysqlConnectionFamily(input.view.projectRoot, connectionId, input.onConfigDigest);
   if (family.status === "not_applicable") return { status: "not_applicable" };
   if (family.status === "unavailable") {
-    return { status: "unavailable", stage: "config", cause: family.reason === "config_conflict" ? "config_drift" : "unsupported_option" };
+    return { status: "unavailable", ...mapSnapshotFailure(family.reason === "config_conflict" ? "config_conflict" : "config_invalid") };
   }
 
   if (input.signal?.aborted || (input.leaseCurrent && !input.leaseCurrent())) {
@@ -187,6 +191,7 @@ export async function planPublishedPlainMysqlDetail(input: {
   const snapshot = await readPlainMysqlDetailConnection({
     projectRoot: input.view.projectRoot,
     connectionId,
+    onConfigDigest: input.onConfigDigest,
     physicalTable: source.table
   });
   if (snapshot.status === "not_applicable") {
@@ -221,6 +226,7 @@ export async function readPublishedPlainMysqlDetail(input: {
   view: DetailGrainView;
   connectionId?: string;
   requestArgs: Record<string, unknown>;
+  onConfigDigest?: (digest: string) => void;
   effectiveLimit: number;
   hasForcedPolicy: boolean;
   forcedFilters?: ForcedFiltersPayload;
@@ -241,11 +247,7 @@ export async function readPublishedPlainMysqlDetail(input: {
     stage: DetailExecutionStage,
     cause: DetailExecutionCause,
     connectionAttempted = false,
-    extras?: {
-      expectedColumns?: number;
-      actualColumns?: number;
-      unsupportedOptionKey?: DetailExecutionUnsupportedOptionKey;
-    }
+    extras?: Parameters<DetailExecutionDiagnostic["captureFirst"]>[2]
   ): PublishedPlainMysqlDetailResult {
     const record = ctx.captureFirst(stage, cause, extras);
     ctx.close();
@@ -266,6 +268,7 @@ export async function readPublishedPlainMysqlDetail(input: {
       view: input.view,
       connectionId: input.connectionId,
       requestArgs: input.requestArgs,
+      onConfigDigest: input.onConfigDigest,
       effectiveLimit: input.effectiveLimit,
       hasForcedPolicy: input.hasForcedPolicy,
       forcedFilters: input.forcedFilters,
@@ -281,9 +284,7 @@ export async function readPublishedPlainMysqlDetail(input: {
         planned.stage,
         planned.cause,
         false,
-        planned.unsupportedOptionKey !== undefined
-          ? { unsupportedOptionKey: planned.unsupportedOptionKey }
-          : undefined
+        { unsupportedOptionKey: planned.unsupportedOptionKey, configReason: planned.configReason }
       );
     }
 
@@ -319,10 +320,13 @@ export async function readPublishedPlainMysqlDetail(input: {
           physicalTable: source.table
         });
       } catch {
-        return { ok: false, stage: "config", cause: "config_drift" };
+        return { ok: false, stage: "config", cause: "config_drift", configReason: "snapshot_unavailable" };
       }
       if (latest.status !== "ok" || latest.snapshot.digest !== snapshot.digest) {
-        return { ok: false, stage: "config", cause: "config_drift" };
+        return {
+          ok: false, stage: "config", cause: "config_drift",
+          configReason: latest.status === "ok" ? "snapshot_changed" : "snapshot_unavailable"
+        };
       }
       // All async reads/compiles are done: final synchronous barrier check
       // immediately before the caller dispatches or writes.
@@ -385,7 +389,7 @@ export async function readPublishedPlainMysqlDetail(input: {
     // changed connection binding discards every returned row.
     const postRead = await makeRecheck();
     if (!postRead.ok) {
-      return fail(postRead.stage, postRead.cause, true);
+      return fail(postRead.stage, postRead.cause, true, { configReason: postRead.configReason });
     }
     const commitGuard = async (): Promise<
       { ok: true } | { ok: false; detailExecution: DetailExecutionRecord }
@@ -405,7 +409,9 @@ export async function readPublishedPlainMysqlDetail(input: {
         : expired
           ? { stage: "read" as const, cause: "deadline" as const }
           : { stage: "view" as const, cause: "lease_revoked" as const };
-      const record = ctx.captureFirst(failure.stage, failure.cause);
+      const record = ctx.captureFirst(failure.stage, failure.cause, {
+        configReason: "configReason" in failure ? failure.configReason : undefined
+      });
       ctx.close();
       return {
         ok: false,

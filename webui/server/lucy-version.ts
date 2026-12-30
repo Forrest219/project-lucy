@@ -261,7 +261,7 @@ export function toPublicLucyIdentity(identity: LucyProcessIdentity): LucyProcess
   };
 }
 
-const FALLBACK = "0.45.0";
+const FALLBACK = "0.45.1";
 
 export function resolveLegacyProductVersion(env: NodeJS.ProcessEnv, repoRoot?: string): string {
   const fromEnv = env.LUCY_VERSION?.trim();

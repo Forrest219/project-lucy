@@ -650,3 +650,15 @@ export function writeRunArtifacts(report) {
   writeFileSync(path.resolve(mdPath), renderRunMarkdown(report, path.basename(jsonPath)));
   return { jsonPath, mdPath };
 }
+
+/** Day-0 only. A sent attempt or a successful RPC cannot prove projection health. */
+export function checkNormalQueryDelivery(s) {
+  return s.initialized === true && s.clientResult === true && s.missing?.length === 0
+    && s.rows === 1 && s.accessRows === 1 && s.tool === "lucy_query" && s.outcome === "ok"
+    && s.argsMatch === true && s.sqlHash === true && s.attempt === "sent"
+    && s.phases?.[0] === "received" && s.phases.filter(p => TERMINAL_PHASES.has(p)).length === 1
+    && s.phases.at(-1) === "response_delivered" && s.terminal === "response_delivered"
+    && s.projection === "delivered" && s.projectionSeq === s.lastSeq
+    && [s.lastSeq, s.cursor, s.maxSeq].every(Number.isSafeInteger)
+    && s.lastSeq > 0 && s.lastSeq <= s.cursor && s.cursor <= s.maxSeq;
+}

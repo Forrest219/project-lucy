@@ -212,6 +212,39 @@ describe("GET /api/admin/diagnostics/incident-bundle — SC-06", () => {
     await app.close();
   });
 
+  it("keeps validated stall reasons with their generation and preserves older exits", async () => {
+    trustedActorFromRequestMock.mockReturnValue(OWNER_ACTOR);
+    const dir = path.join(ktxUiDir, "runtime-exits");
+    await mkdir(dir);
+    const batch = "1798123456-1-123";
+    const row = { batch, pid: 42, tsMs: Date.now(), kind: "parent",
+      status: 137, action: "confirmed_stall", parentSignal: "KILL" };
+    const valid = [
+      { ...row, generation: 1 },
+      { ...row, generation: 2, reasons: ["unschedulable"] },
+      { ...row, generation: 3, reasons: ["business_stall", "write_overdue", "requested"] }
+    ];
+    const invalid = [
+      { reasons: ["unschedulable", "private-data"] },
+      { reasons: ["requested", "requested"] },
+      { reasons: [] },
+      { reasons: "requested" },
+      { action: "instance_stop", reasons: ["requested"] }
+    ].map((fields, i) => ({ ...row, generation: i + 4, ...fields }));
+    for (const item of [...valid, ...invalid]) {
+      const file = batch + "." + String(item.generation).padStart(9, "0") + ".parent.json";
+      await writeFile(path.join(dir, file), JSON.stringify(item));
+    }
+    const app = makeApp();
+    try {
+      const bundle = await unpackBundle(await downloadBundle(app));
+      const exits = JSON.parse(bundle.get("runtime-exits.json")!.toString());
+      const expected = [...valid, ...invalid.map(({ reasons, ...base }) => base)].reverse();
+      expect(exits).toEqual({ rows: expected, rejected: invalid.length });
+      expect(JSON.parse(bundle.get("manifest.json")!.toString()).truncated).toBe(true);
+    } finally { await app.close(); }
+  });
+
   it("200 admin: gunzip + untar, file list and manifest fields present", async () => {
     trustedActorFromRequestMock.mockReturnValue(OWNER_ACTOR);
     // Write a causal entry in the window

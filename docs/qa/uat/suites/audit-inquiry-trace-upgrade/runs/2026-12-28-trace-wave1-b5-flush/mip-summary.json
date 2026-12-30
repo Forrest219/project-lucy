@@ -1,0 +1,125 @@
+{
+  "source": "inbox/b5r/mip.log (MIP stack lucy-mip-trace-b5r-1228, image e61abd13e) + mip-sentinel summary",
+  "mip": {
+    "status": "SEED_ONLY",
+    "trigger": "pr",
+    "tier": "pr",
+    "lane": "mcp",
+    "reasons": [],
+    "attemptCount": 340,
+    "scenarioPath": "/perScenario/SIMPLE_WARM",
+    "verdict": "PASS",
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": {
+      "verdict": "PASS",
+      "reasons": []
+    },
+    "relative": {
+      "verdict": "SEED_ONLY",
+      "reasons": [
+        "no accepted baseline for this key"
+      ],
+      "deltas": null
+    },
+    "counts": {
+      "planned": 20,
+      "started": 20,
+      "completed": 20,
+      "correct": 20,
+      "failed": 0,
+      "timeout": 0,
+      "missingEvidence": 0,
+      "judgmentSamples": 20
+    },
+    "claims": {
+      "p95Formal": true
+    }
+  },
+  "digests": {
+    "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+    "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+    "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+    "fixtureDigest": null,
+    "candidateFingerprint": "git:e61abd13e0d2c424433c4f3b7727308a7267befb",
+    "environmentFingerprint": "sha256:cf83911f7dd4ec8ae69800854b55014bde5ad546da850bb1ffdc6704fe2c523b"
+  },
+  "sentinel": {
+    "verdict": "FAIL",
+    "sampleCount": 27,
+    "thresholds": {
+      "p99ThresholdMs": 250,
+      "p99Consecutive": 3,
+      "maxEventLoopMs": 1000
+    },
+    "continuityVerified": true
+  },
+  "sentinelMetrics": {
+    "httpErrors": 0,
+    "loginFailures": 0,
+    "restartSignals": 0,
+    "uncleanExitSignals": 0,
+    "continuityUnverifiedTicks": 0,
+    "observedProcessRunIds": [
+      "1c88136a-7dc9-41be-8e79-5ce18f38af90"
+    ],
+    "selfHealTriggers": 0,
+    "degradedTicks": 27,
+    "maxObservedP99Ms": 98.238,
+    "maxObservedEventLoopMs": 4299.162,
+    "maxConsecutiveP99Breach": 0
+  },
+  "sentinelViolations": [
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-28T10:39:50.510Z",
+      "detail": "单次 max=4299.162ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-28T10:40:05.825Z",
+      "detail": "单次 max=4299.162ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-28T10:40:21.045Z",
+      "detail": "单次 max=4299.162ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-28T10:40:36.069Z",
+      "detail": "单次 max=4299.162ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-28T10:41:21.285Z",
+      "detail": "单次 max=1035.469ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-28T10:41:36.348Z",
+      "detail": "单次 max=1035.469ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-28T10:41:51.381Z",
+      "detail": "单次 max=1035.469ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-28T10:42:06.442Z",
+      "detail": "单次 max=1035.469ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-28T10:42:21.545Z",
+      "detail": "单次 max=1035.469ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-28T10:42:36.570Z",
+      "detail": "单次 max=1035.469ms > 1000ms"
+    }
+  ],
+  "note": "MIP 绝对判定 PASS（20/20），相对判定 SEED_ONLY（无已接受基线）；伴随稳定性哨兵门禁 FAIL：事件循环最大 4299 ms／1035 ms > 1000 ms，同值按 15 s 节拍重复上报。运行时主机并行 5 个 lucy 栈并在构建镜像，疑为环境负载；待空闲时段复跑确认。"
+}

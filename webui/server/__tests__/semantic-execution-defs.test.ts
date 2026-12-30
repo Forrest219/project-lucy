@@ -10,7 +10,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdir, writeFile } from "node:fs/promises";
 import {
   computeSemanticExecutionSets,
@@ -18,6 +18,7 @@ import {
   extractOverlayDefinitions,
   extractReadbackMeasures,
   independentOverlayCoversAccepted,
+  readAcceptedDefinitionsFromDisk,
   readOverlayMeasuresFromDisk,
   readbackCoversAccepted,
   SEMANTIC_EXECUTION_DESCRIBED_LIMIT,
@@ -286,4 +287,59 @@ describe("semantic execution stale gate", () => {
     expect(await isSemanticExecutionStale(projectRoot, "conn1", "t_00001")).toBe(false);
     expect(await isSemanticExecutionStale(projectRoot, "conn1", "t_00022")).toBe(false);
   });
+});
+
+it("LUCY-043 reads a large manifest once per settlement and observes later edits", async () => {
+  const parser = await import("../yaml-parse-async.js");
+  const root = await mkdtemp(path.join(os.tmpdir(), "lucy-settle-"));
+  const spy = vi.spyOn(parser, "parseYamlOffMainThread");
+  try {
+    const dir = path.join(root, "semantic-layer/c/_schema");
+    await mkdir(dir, { recursive: true });
+    const save = (expr: string) => writeFile(path.join(dir, "s.yaml"),
+      "#" + "x".repeat(parser.OFF_THREAD_YAML_THRESHOLD_BYTES) +
+      "\ntables:\n  a:\n    measures:\n      - name: m\n        expr: sum(a)\n  b:\n    measures:\n      - name: m\n        expr: " + expr);
+    await save("sum(b)");
+    await writeFile(path.join(dir, "../a.yaml"), "measures:\n  - name: m\n    expr: max(a)");
+    const first = await readAcceptedDefinitionsFromDisk(root, ["c/a", "c/b"]);
+    expect(first["c/a"]?.[0]?.expr).toBe("max(a)");
+    expect(first["c/b"]?.[0]?.expr).toBe("sum(b)");
+    expect(spy).toHaveBeenCalledTimes(1);
+    await save("max(b)");
+    const second = await readAcceptedDefinitionsFromDisk(root, ["c/b"]);
+    expect(second["c/b"]?.[0]?.expr).toBe("max(b)");
+    expect(spy).toHaveBeenCalledTimes(2);
+    spy.mockRejectedValueOnce(new Error("worker terminated"));
+    await expect(readAcceptedDefinitionsFromDisk(root, ["c/a"])).rejects.toThrow("worker terminated");
+  } finally {
+    spy.mockRestore();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it("reuses only matching published manifest text and still reads current overlays and later edits", async () => {
+  const { computeSemanticExecutionSetsAsync } = await import("../semantic-execution-defs.js");
+  const parser = await import("../yaml-parse-async.js");
+  const spy = vi.spyOn(parser, "parseYamlOffMainThread");
+  const targetPath = "semantic-layer/c/_schema/s.yaml";
+  const text = "#" + "x".repeat(parser.OFF_THREAD_YAML_THRESHOLD_BYTES) +
+    "\ntables:\n  a:\n    measures:\n      - name: m\n        expr: sum(a)\n";
+  const manifests = new Map();
+  try {
+    await mkdir(path.join(projectRoot, "semantic-layer/c/_schema"), { recursive: true });
+    await writeFile(path.join(projectRoot, targetPath), text);
+    await computeSemanticExecutionSetsAsync([], [{ targetPath, text }], manifests);
+    const read = async () => (await readAcceptedDefinitionsFromDisk(projectRoot, ["c/a"], manifests))["c/a"];
+    expect((await read())[0]?.expr).toBe("sum(a)");
+    expect(spy).toHaveBeenCalledTimes(1);
+    await writeFile(path.join(projectRoot, targetPath), text.replace("sum(a)", "max(a)"));
+    expect((await read())[0]?.expr).toBe("max(a)");
+    expect(spy).toHaveBeenCalledTimes(2);
+    await writeFile(path.join(projectRoot, targetPath), text);
+    await writeFile(path.join(projectRoot, "semantic-layer/c/a.yaml"), "measures:\n  - name: m\n    expr: min(a)\n");
+    expect((await read())[0]?.expr).toBe("min(a)");
+    expect(spy).toHaveBeenCalledTimes(2);
+  } finally {
+    spy.mockRestore();
+  }
 });

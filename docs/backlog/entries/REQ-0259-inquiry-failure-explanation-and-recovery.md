@@ -72,3 +72,11 @@ Agent 需要能据以决策的稳定失败信息，问数用户需要看得懂�
 - [REQ-0233 / 上游错误泄漏未授权来源名](REQ-0233-upstream-error-unauthorized-source-name-disclosure.md)：共同检查信息暴露边界，不代替其待裁定结论。
 - [REQ-0254 / Lucy 接入 Skill](REQ-0254-lucy-connect-skill-onboarding.md)：接入指导可帮助 Agent 消费反馈，不能代替服务端真实返回原因与恢复动作。
 - [REQ-0258 / 权限与授权体系总纲](REQ-0258-permission-authorization-blueprint.md)：本条反馈分类须对齐其后续设计裁定；不借反馈修复改变授权体系。
+
+## 来源与背景
+
+### 2026-12-29 · Comate 问询 20525 补证
+
+- 任务：用户需要据失败反馈判断可行的下一步，避免误判来源下线。
+- 证据：同一通用提示对应未命中和访问策略拒绝两类内部事实，见 [REQ-0338](REQ-0338-read-source-fastfail.md) 的五条审计。客户端材料曾将两处拒绝解释为下线，未取得原对话全文。
+- 决定：转向 [REQ-0338](REQ-0338-read-source-fastfail.md) 复核专属提示能否到达用户。保留授权边界和现有失败信封，不重复立项。

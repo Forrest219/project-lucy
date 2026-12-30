@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { parse, stringify } from "yaml";
-import { checkContinuity } from "./req0310-continuity.mjs";
+import { checkContinuity, selectWindow } from "./req0310-continuity.mjs";
 
 export const extraTables = Array.from({ length: 3438 }, (_, i) => "rs_source_" + String(i).padStart(4, "0"));
 
@@ -66,19 +66,31 @@ export function verifyRows(question, result) {
 
 const log = row => console.log("[req0310-q8]", JSON.stringify(row));
 
-async function readApi(call, route, timeoutMs = 3000) {
+const auditErrors = new Set(["AUDIT_QUERY_BUSY", "AUDIT_TRACE_READ_TIMEOUT", "AUDIT_TRACE_READ_OVERLOADED"]);
+
+// Preserve enough context to separate an intentional refusal from a failed
+// gateway. Never emit arbitrary headers, URLs, response text or error strings.
+export async function readApi(call, route, timeoutMs = 3000) {
   const start = performance.now();
   try {
     const { res, body } = await call(route, { signal: AbortSignal.timeout(timeoutMs) });
     const ok = res.ok && body?.ok === true && !!res.headers.get("content-type")?.includes("application/json")
       && (!route.includes("/live-schemas") || body.data?.status === "ok");
-    return { status: res.status, ok, ms: Math.round(performance.now() - start) };
+    const result = { status: res.status, ok, ms: Math.round(performance.now() - start) };
+    if (!ok) {
+      const type = res.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+      result.format = type === "application/json" ? "json" : type === "text/html" ? "html" : "other";
+      if (result.format === "json" && auditErrors.has(body?.error?.code)) result.code = body.error.code;
+    }
+    return result;
   } catch { return { status: 0, ok: false, ms: Math.round(performance.now() - start) }; }
 }
 
 const adminPaths = [
-  "/api/admin/audit?limit=50", "/api/admin/audit?limit=50&traceSchema=1",
-  "/api/admin/access-map", "/api/connections/sqlite-demo/live-schemas?purpose=manual&refresh=1"
+  ["audit", "/api/admin/audit?limit=50"],
+  ["auditTrace", "/api/admin/audit?limit=50&traceSchema=1"],
+  ["accessMap", "/api/admin/access-map"],
+  ["schemaRefresh", "/api/connections/sqlite-demo/live-schemas?purpose=manual&refresh=1"]
 ];
 
 export async function runQ8({ rounds, openSession, openStream, closeSession, query, owner, observe }) {
@@ -111,10 +123,11 @@ export async function runQ8({ rounds, openSession, openStream, closeSession, que
         const [{ res, body, text, ms }, reads] = await Promise.all([
           query(session, { connectionId: "sqlite-demo", limit: 1000, ...question.args })
             .then(result => ({ ...result, ms: Math.round(performance.now() - start) })),
-          Promise.all((index === 0 ? adminPaths : []).map(path => readApi(owner, path)))
+          Promise.all((index === 0 ? adminPaths : []).map(async ([operation, path]) => ({
+            operation, ...await readApi(owner, path)
+          })))
         ]);
         for (const read of reads) observe("admin", read);
-        if (reads.some(read => !read.ok)) throw new Error("management read failed");
         if (res.status !== 200 || !body?.result || body.error || body.result.isError) {
           throw new Error("query rejected at position " + (index + 1));
         }
@@ -122,6 +135,7 @@ export async function runQ8({ rounds, openSession, openStream, closeSession, que
         observe("mcp", { status: res.status, ok: true });
         log({ round, position: index + 1, ...truth, bytes: Buffer.byteLength(text),
           ms, admin: reads.length, streams: streams.length });
+        if (reads.some(read => !read.ok)) throw new Error("management read failed");
         if (disconnected) throw new Error("SSE disconnected");
       }
       await closeSession(session);
@@ -136,7 +150,7 @@ export async function runQ8({ rounds, openSession, openStream, closeSession, que
 
 // The sampler runs independently of slow MCP calls. It starts before the
 // file burst, so a successful request after a restart cannot hide an outage.
-export async function monitorQ8({ api, readState, runId, rounds }, work) {
+export async function monitorQ8({ api, diagnostics, readState, runId, rounds }, work) {
   const initial = await readState();
   const samples = [];
   let stopped = false;
@@ -180,7 +194,34 @@ export async function monitorQ8({ api, readState, runId, rounds }, work) {
       result.verdict = "FAIL";
       result.failures.push(!completed ? "workload_incomplete" : "startup_generation_changed");
     }
+    const window = { startMs: samples[0].tsMs, endMs: Date.now(), processRunId: initial.heartbeat.processRunId };
+    await attachStallEvidence(result, diagnostics, window);
     log({ ...result, runId });
     if (completed && result.verdict !== "PASS") throw new Error("Q8 continuity " + result.verdict);
+  }
+}
+
+// Supplemental events are best effort. Zero records never prove zero stalls.
+export async function attachStallEvidence(result, diagnostics, window) {
+  try {
+    const { res, body } = await diagnostics(
+      "/api/admin/diagnostics/causal?kind=event_loop_stall&sinceMs=" + window.startMs + "&limit=1000",
+      { signal: AbortSignal.timeout(3000) }
+    );
+    const data = body?.data;
+    if (!res.ok || body?.ok !== true || !Array.isArray(data?.entries) ||
+        !data.processRunId?.trim() || data.entries.some(e => e.kind !== "event_loop_stall")) {
+      throw new Error("diagnostics unavailable");
+    }
+    const { before, after, foreign, stallsMs } = selectWindow(data.entries, window);
+    result.stallEvents = { before, after, foreign, stallsMs };
+    if (foreign || data.processRunId !== window.processRunId) {
+      result.verdict = "FAIL";
+      result.failures.push("diagnostic_generation_changed");
+    }
+    if (data.totalMatched !== data.entries.length) throw new Error("truncated");
+  } catch {
+    result.missing.push("stall_diagnostics");
+    if (result.verdict === "PASS") result.verdict = "BLOCKED";
   }
 }

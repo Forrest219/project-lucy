@@ -783,7 +783,10 @@ describe("REQ-0289 F09 后台辅助任务与对账双向准入", () => {
     expect(reconcile2.ok).toBe(true);
     const helperDenied = await tryReserveBackgroundHelper("diag");
     expect(helperDenied.ok).toBe(false);
-    if (!helperDenied.ok) expect(helperDenied.reason).toBe("container_gate_exceeded");
+    expect(helperDenied).toMatchObject({
+      ok: false, reason: "container_gate_exceeded",
+      snapshot: { usage: 2770 * MIB + 1, reservedOther: 192 * MIB, helperBytes: 110 * MIB, gateLimit: 3072 * MIB }
+    });
     if (reconcile2.ok) reconcile2.release();
   });
 

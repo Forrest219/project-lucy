@@ -58,7 +58,7 @@ FROM --platform=$TARGETPLATFORM ${LUCY_BASE_REGISTRY}/library/node:22-bookworm-s
 ARG KTX_VERSION=0.16.0
 # Lucy product version (customer-facing). Independent of bundled KTX.
 # Keep in sync with repo-root VERSION; customer image tags use this, not KTX.
-ARG LUCY_VERSION=0.45.0
+ARG LUCY_VERSION=0.45.1
 # TARGETARCH is exposed so future architecture-specific steps (e.g. fetching a
 # KTX binary release) can branch on it without changing the rest of the file.
 ARG TARGETARCH=amd64
@@ -159,6 +159,11 @@ COPY webui/package.json webui/package-lock.json ./webui/
 # NODE_ENV=production can omit optional native bindings (e.g. @tailwindcss/oxide-*).
 # Keep --include=optional so vite build finds the platform oxide package.
 RUN sh /tmp/docker-build-mirrors.sh npm --prefix /app/webui ci --include=dev --include=optional
+
+# Only the pinned installed 0.16.0 distribution is patched. Keep this layer
+# after dependency installation to reuse both npm caches during UAT.
+COPY scripts/runtime/patch-ktx-source-read.cjs scripts/runtime/ktx-source-read.mjs /tmp/
+RUN node /tmp/patch-ktx-source-read.cjs && rm /tmp/patch-ktx-source-read.cjs /tmp/ktx-source-read.mjs
 
 COPY . .
 

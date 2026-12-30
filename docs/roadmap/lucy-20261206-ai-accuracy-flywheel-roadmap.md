@@ -88,9 +88,9 @@
 - **价值主张**：直击企业 AI 头号故障点（白皮书 p. 4/19–21：提示词条件不充分时 LLM 准确率平均下降 39%）。将 0.30 表级歧义门闩升级为指标/口径级消歧：命中同名多口径或时间财年歧义时，在执行前返回结构化候选项（覆盖人机对话反问与纯 MCP Agent 可引用钉选双路径，严守主路径可用性优先）；确认后支持经 `P1-4a` 受控通道生成同义词或口径绑定草稿，实现“同一歧义只问一次”。
 - **开发复杂度**：**中（约 2.5–3 人周）**。
 
-#### P1-Stretch（弹性跟车）：受治理语义数据 API Phase 1（`REQ-0198` 基础只读面）
+#### P1 核心（0.46 W3）受治理语义数据 API Phase 1（`REQ-0198` 基础只读面）
 - **价值主张**：在 `:7879` 独立数据面进程挂出无状态只读 `/api/v1/data/catalog`、`/api/v1/data/query` 与 `/api/v1/data/openapi.json`（与 MCP 100% 共享 Policy Runtime、`forced_filters` 与 `authorization-barrier`，配独立并发/限流池保护 MCP 主路径），满足 Python / Java 业务脚本免接有状态 MCP 会话即可消费同一语义口径的诉求。
-- **排期纪律**：**弹性目标（约 2.5–3 人周）**——Phase 1 经 2026-12-28 批准调至 0.46，Phase 2 仍为 0.50 规划，后续调整需另行裁定。
+- **排期纪律**：12 月 29 日确认 Phase 1 为 0.46 核心及发版阻断项。明细、游标分页与双语言验收见[范围单](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)。Phase 2 仍按 0.50 规划另立合同。
 
 ---
 
@@ -139,7 +139,7 @@
 | **P1-4b** Lucy CoModel 聚焦版（口径草稿+Join基数） | `v0.46.0` · W2（2026-12-28 自 `v0.45.0` 推迟） | `REQ-0113`（S1）、`REQ-0116`（S1）、联动 `REQ-0180` | 基于 `P1-0` 净表画像与 `P1-4a` 写通道收敛范围 |
 | **P1-1** Certified Query 语义记忆层 | `v0.45.0` · W3 | —（源自 `vision.md` Query Pack） | 0.45 开线新挂 `Certified Query 语义记忆与 CertifiedQueryContract` |
 | **P1-2** 指标级意图消歧与偏好沉淀（Ava 升级版） | `v0.45.0` · W3 | `REQ-CAL-001`（S1 概念），承接 `REQ-030-024/027` | 将 `REQ-CAL-001` 升格为正式功能 Spec（覆盖人机与纯 Agent 双路径） |
-| **P1-Stretch** 受治理语义数据 API Phase 1 | `v0.46.0` · W3（弹性；2026-12-28 自 `v0.45.0` 推迟） | [REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md)（Phase 1） | 如再顺延须另行裁定，Phase 2 独立规划 |
+| **P1 核心** 受治理语义数据 API Phase 1 | `v0.46.0` · W3 | [REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md) | [范围与放行条件](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)，不自动顺延 |
 | **P2-0** Agent Live Report MVP + 固化语义端点 | `v0.50.0` | `REQ-0198`（Phase 2 部分）+ `design-agent-live-report.md` v1.5 | `0.45` 先拍板 Live Report 9 个未决产品项，0.50 按 Phase 0A/0B/1 立 Spec |
 | **P2-1** 深层多遍计算与标准值映射 | `v0.50.0+` | —（依 ADR-1 方案 A 协同 KTX） | 待上游 KTX 图谱/多遍能力排期对齐后新挂 |
 | **P2-2** 确定性查询缓存与智能物化聚合推荐 | `v0.50.0+` | — | 新挂「权限与水位绑定查询缓存」与「只读物化聚合 DDL 推荐」 |

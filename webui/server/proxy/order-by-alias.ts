@@ -420,6 +420,77 @@ export function revalidateBoundOrderBy(
   return undefined;
 }
 
+export const ORDER_GROUPING_DENIAL = {
+  lucy_query: "invalid_arguments:lucy_query:order_by_grouping_unproven",
+  lucy_explain_query: "invalid_arguments:lucy_explain_query:order_by_grouping_unproven"
+} as const;
+
+/** CanonicalSourceKeyDisplay includes connection, schema, source and physical table. */
+export function orderedSourceIdentity(refs: readonly { sourceKey: string }[]): string {
+  return JSON.stringify([...new Set(refs.map(ref => ref.sourceKey))].sort());
+}
+
+/** The existing single-source qualifier also preserves legacy inline AS names. */
+export function inlineMeasureResultAlias(expr: string): string | undefined {
+  return /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(expr.trim())?.[1];
+}
+
+/**
+ * REQ-0284 SC-11/12. Only inspect the authorized plan, after dimension
+ * aliases and schema prefixes have been bound. Never infer a dependency from
+ * row values, add a key to GROUP BY or manufacture an aggregate. Detail
+ * projection injects a technical count later and must not enter this gate.
+ */
+export function hasUnprovenAggregateOrder(args: unknown): boolean {
+  if (!isPlainRecord(args) || !Array.isArray(args.order_by) || !args.order_by.length
+    || !Array.isArray(args.measures) || !args.measures.length) return false;
+
+  const resultKeys = new Set<string>();
+  if (Array.isArray(args.dimensions)) {
+    for (const dimension of args.dimensions) {
+      const field = isPlainRecord(dimension) && nonEmptyTrimmed(dimension.field);
+      if (field) resultKeys.add(field);
+    }
+  }
+  for (const measure of args.measures) {
+    // A selected semantic key is an output in its own right. Expression
+    // dependencies, e.g. amount in sum(orders.amount), are never outputs.
+    const record = isPlainRecord(measure) ? measure : undefined;
+    const expr = nonEmptyTrimmed(record ? record.expr : measure);
+    const key = record ? nonEmptyTrimmed(record.name) : expr;
+    if (key && isSafeOrderByFieldRef(key)) resultKeys.add(key);
+    const inline = expr && inlineMeasureResultAlias(expr);
+    if (inline) resultKeys.add(inline);
+  }
+  return args.order_by.some(item => isPlainRecord(item)
+    && typeof item.field === "string" && !resultKeys.has(item.field.trim()));
+}
+
+/**
+ * Exposure treats bare fields as unresolvable in a trimmed source. A bound
+ * measure result is not a physical column. For a simple aggregate with one
+ * provable dependency, check that dependency even for mixed row policies.
+ * A scoped guard may not cover the source of the alias. Never change the
+ * request that is sent to the engine or accept an opaque expression here.
+ */
+export function orderByExposureArgs(args: unknown): unknown {
+  if (!isPlainRecord(args) || !Array.isArray(args.order_by) || !args.order_by.length
+    || !Array.isArray(args.measures) || !args.measures.length) return args;
+  const { measureAliases, dimensionAliases } = collectOrderByDeclarations(args);
+  if (!measureAliases.size) return args;
+  const order_by = args.order_by.map((item: unknown) => {
+    const key = isPlainRecord(item) && nonEmptyTrimmed(item.field);
+    if (!key || dimensionAliases.has(key)) return item;
+    const declarations = measureAliases.get(key);
+    if (!declarations || declarations.length !== 1) return item;
+    const column = /^(?:min|max|sum|avg|count)\s*\(\s*(?:distinct\s+)?([\p{L}_][\p{L}\p{N}_]*\.[\p{L}_][\p{L}\p{N}_]*)\s*\)$/iu
+      .exec(declarations[0]!.originalExpr)?.[1];
+    if (!column) return item;
+    return { field: column };
+  });
+  return { ...args, order_by };
+}
+
 export interface OrderByAuditSummary {
   originalOrderBy: string[] | string;
   canonicalOrderBy: string[] | string;

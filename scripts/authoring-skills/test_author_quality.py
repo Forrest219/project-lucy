@@ -1,0 +1,150 @@
+"""Exercise the offline reviewer from an unrelated directory."""
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+KIT = ROOT / '.cursor/skills'
+REVIEW = KIT / 'lucy-semantic-reviewer'
+CLI = REVIEW / 'scripts/review.py'
+
+
+class ReviewTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix='author quality ')
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.source = self.base / 'sale.yaml'
+        self.rules = self.base / 'rules.yml'
+        self.doc = {'name': 'sale', 'table': 'promo.sale', 'grain': ['channel'],
+                    'descriptions': {'db': '渠道合同与台账对照'},
+                    'columns': [{'name': key, 'type': typ, 'descriptions': {'db': value}}
+                                for key, typ, value in [
+                                    ('channel', 'string', '渠道标识'),
+                                    ('rate', 'number', '支付比例，0.8 表示八折'),
+                                    ('discount', 'number', '台账折数，8 表示八折')]]}
+        self.policy = {'sale': {f['name']: {'grade': 'A', 'evidence': '模拟字典第 2 版',
+                                            'require': [f['descriptions']['db'].split('，')[0]]}
+                                for f in self.doc['columns']}}
+        self.policy['sale']['channel']['forbid'] = ['模型名称']
+        self.save()
+
+    def save(self):
+        for path, data in [(self.source, self.doc), (self.rules, self.policy)]:
+            path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding='utf-8')
+
+    def check(self, status, *args, cli=CLI):
+        snapshot = lambda: {f: f.read_bytes() for f in self.base.rglob('*') if f.is_file()}
+        before = snapshot()
+        proc = subprocess.run([sys.executable, '-B', cli, *args], cwd=self.base,
+                              capture_output=True, text=True)
+        self.assertEqual(snapshot(), before)
+        self.assertEqual(proc.returncode, {'PASS': 0, 'REVIEW': 1, 'FAIL': 2}[status],
+                         proc.stdout + proc.stderr)
+        result = json.loads(proc.stdout)
+        self.assertEqual(result['status'], status)
+        self.assertFalse(result['businessConfirmed'] or result['runtimeVerified'])
+        self.report = result
+        return {i['code'] for i in result['findings']}
+
+    def test_unit_swap_and_channel(self):
+        args = (self.source, '--rules', self.rules)
+        self.check('PASS', *args)
+        c, a, b = self.doc['columns']
+        c['descriptions']['ai'] = '渠道标识即模型名称'
+        a['descriptions'], b['descriptions'] = b['descriptions'], a['descriptions']
+        self.save()
+        self.assertTrue({'MISSING_TEXT', 'FORBIDDEN_TEXT'} <= self.check('FAIL', *args))
+
+    def test_evidence(self):
+        self.assertIn('NO_RULES', self.check('REVIEW', self.source))
+        for grade in 'CD':
+            self.policy['sale']['channel']['grade'] = grade
+            self.save()
+            self.assertIn('UNCONFIRMED', self.check('REVIEW', self.source, '--rules', self.rules))
+        del self.policy['sale']['channel']['evidence']
+        self.save()
+        self.check('FAIL', self.source, '--rules', self.rules)
+
+    def test_invalid(self):
+        for text in ['', 'name: [', 'tables: {}', 'name: sale\nname: sale\ncolumns: []',
+                     'name: sale\ncolumns: [{name: a}, {name: a}]']:
+            self.source.write_text(text)
+            self.check('FAIL', self.source)
+        self.doc['columns'].pop()
+        self.save()
+        self.assertIn('MISSING_FIELD', self.check('FAIL', self.source, '--rules', self.rules))
+
+    def test_placeholders(self):
+        for text in ('channel', '渠道。业务字段含义以统一契约为准，空值保持原义。', ''):
+            self.doc['columns'][0]['descriptions']['db'] = text
+            self.save()
+            self.assertIn('WEAK_DESCRIPTION', self.check('REVIEW', self.source))
+
+    def test_repeated_template_and_bad_rules(self):
+        for col in self.doc['columns']:
+            col['descriptions']['db'] = col['name'] + '。业务系统提供的原始值。'
+        self.save()
+        self.assertIn('REPEATED_DESCRIPTION', self.check('REVIEW', self.source))
+        for raw in ['{}', 'sale: {}', 'sale: {rate: {grade: A, evidence: 依据}}',
+                    'sale: {rate: {grade: A, grade: B, evidence: 依据, require: [比例]}}']:
+            self.rules.write_text(raw)
+            self.check('FAIL', self.source, '--rules', self.rules)
+
+    def test_layers(self):
+        self.source = self.base / 'semantic/sale.yaml'
+        self.source.parent.mkdir()
+        manifest = self.source.parent / 'promo.yaml'
+        physical = {key: self.doc[key] for key in ('table', 'descriptions', 'columns')}
+        manifest.write_text(yaml.safe_dump({'tables': {'sale': physical}}, allow_unicode=True))
+        self.doc['columns'].pop()
+        self.save()
+        args = (self.source.parent, '--rules', self.rules)
+        self.assertIn('MISSING_FIELD', self.check('FAIL', *args))
+        self.doc['columns'][1]['descriptions']['db'] = '台账折数'
+        self.save()
+        self.check('FAIL', *args)
+        places = {item['at'] for item in self.report['findings']}
+        self.assertIn('sale.yaml:source:sale.rate.db', places)
+        self.assertIn('sale.yaml:source:sale.discount', places)
+
+    def test_portable(self):
+        dest = self.base / 'Lucy 离线作者'
+        for name in ['config-package', 'semantic-author', 'semantic-reviewer',
+                     'business-skill-author', 'eval-author', 'wiki-author']:
+            shutil.copytree(KIT / ('lucy-' + name), dest / ('lucy-' + name))
+        cli = dest / 'lucy-semantic-reviewer/scripts/review.py'
+        self.check('PASS', self.source, '--rules', self.rules, cli=cli)
+
+    def test_demo_and_references(self):
+        demo = self.base / '演示 1'
+        shutil.copytree(REVIEW / 'assets/demo', demo)
+        args = [demo / 'semantic', '--mode', 'upload', '--rules', demo / 'rules.yml',
+                '--skill', demo / 'discount.skill.md', '--eval', demo / 'cases.yaml',
+                '--wiki', demo / 'guide.md']
+        self.check('PASS', *args)
+        skill = demo / 'discount.skill.md'
+        good = skill.read_text()
+        for old, new in [('roles_allowed: []', 'allowed_roles: []'), ('draft', 'published'),
+                         ('roles_allowed: []', 'roles_allowed: ["*"]'),
+                         ('contract_terms', 'ghost'), ('discount-01', 'missing-id')]:
+            self.assertIn(old, good)
+            skill.write_text(good.replace(old, new))
+            self.check('FAIL', *args)
+        skill.write_text(good)
+        wiki = demo / 'guide.md'
+        original = wiki.read_text()
+        for old, new in [('allowed_roles', 'roles_allowed'), ('/demo/', '/wrong/'),
+                         ('sandbox/demo/active_prices', 'other/demo/active_prices')]:
+            wiki.write_text(original.replace(old, new))
+            self.check('FAIL', *args)
+
+
+if __name__ == '__main__':
+    unittest.main()

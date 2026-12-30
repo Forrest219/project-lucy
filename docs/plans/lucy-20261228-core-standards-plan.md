@@ -45,7 +45,7 @@
 - [x] **A1 复现**。从 AGENTS.md 出发模拟一次新能力评审。记录能否找到愿景、非目标、版本取舍和已批准的例外。对照 README.md、docs/governance/project-overview.md 与 docs/governance/product-docs-index.md 中的现行定位，保留历史修订记录。
 - [x] **A2 统一入口**。AGENTS.md 增加按场景查阅的短指针。docs/governance/DEVELOPMENT.md 持有触发条件与责任分工。docs/governance/spec-and-ledger-governance.md 持有落盘与终审问题。产品索引移除 v1.6 现行定位，说明企业 Data-for-AI、Agent 消费和治理两侧、受治理运行时及 Live Report 扩展边界。长期目标与当前交付分别引用。
 - [x] **A3 让作者实际用到**。更新 docs/backlog/entries/_template.md、scripts/new-doc.mjs 的 Plan 和 Roadmap 模板、.cursor/rules/lucy-spec-plan-shape.mdc 的入口指针及拟新增的 .github/pull_request_template.md。复用已有章节，Plan 可回链 Spec。生成样例验证无空占位、无重复全文。普通 PR 模板不替代发布模板。
-- [x] **A4 消除排期差异**。以 [REQ-0198 批准记录](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 为样例，Phase 1 已于 12 月 28 日获批顺延至 v0.46.0，仍为弹性目标。复核愿景 §2、§6、[AI 路线图](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)、[0.45](../releases/v0.45.0-scope.md)与[0.50](../releases/v0.50.0-scope.md)范围单中仍生效的旧表述。只同步已批准范围，历史快照标明日期，区分 Phase 1 与 Phase 2。若裁定无法定位，标明冲突交委托人判定，不擅自改排期或产品战略。
+- [x] **A4 消除排期差异**。以 [REQ-0198 批准记录](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 为样例，Phase 1 已于 12 月 28 日获批顺延至 v0.46.0，当时列为弹性目标（12 月 29 日已改列[0.46 核心](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)）。复核愿景 §2、§6、[AI 路线图](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)、[0.45](../releases/v0.45.0-scope.md)与[0.50](../releases/v0.50.0-scope.md)范围单中仍生效的旧表述。只同步已批准范围，历史快照标明日期，区分 Phase 1 与 Phase 2。若裁定无法定位，标明冲突交委托人判定，不擅自改排期或产品战略。
 
 **评审样例**　REQ-0198 服务自动化工作流的受治理只读取数。依据愿景 §1、§6 和 AUTH-06，核对 MCP 与 API 同策略。正例为已授权主体能取数，反例为未授权主体切换通道仍被拒。目标列车引用 12 月 28 日批准记录。单写“符合愿景”应退回。
 

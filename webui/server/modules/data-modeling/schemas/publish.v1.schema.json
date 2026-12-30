@@ -23,29 +23,13 @@
     "exported_at": { "type": "string", "format": "date-time" },
     "product": {
       "type": "object",
-      "required": ["id", "name"],
-      "oneOf": [
-        { "required": ["git_sha"] },
-        { "required": ["revision_id"] }
-      ],
-      "dependentSchemas": {
-        "revision_id": {
-          "properties": {
-            "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" }
-          }
-        }
-      },
+      "required": ["id", "name", "git_sha"],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "name": { "type": "string", "minLength": 1 },
         "owner": { "type": "string" },
         "handoff_id": { "type": ["string", "null"] },
-        "git_sha": { "type": "string", "pattern": "\\S", "description": "Legacy Git-based packages only." },
-        "revision_id": {
-          "type": "string",
-          "pattern": "^rev_[0-9a-f]{64}$",
-          "description": "Full artifact revision. The receiver checks publish_id and idempotency_key against this value and product.id."
-        },
+        "git_sha": { "type": "string", "minLength": 1 },
         "schedule_cron": { "type": "string" },
         "freshness_sla": { "type": ["object", "string", "null"] }
       },
