@@ -1662,3 +1662,92 @@ describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () =>
     }
   });
 });
+
+it("does not advertise query-only sources from a separate role at initialize", async () => {
+  await writeFile(path.join(projectRoot, "ktx.yaml"),
+    "connections:\n  mysql-aliyun:\n    type: mysql\n    enabled_tables: [dataforai.superstore_orders, dataforai.direct_only]\n");
+  const acl = `roles:
+  discovery:
+    permission_model_version: 2
+    allow:
+      connections: [mysql-aliyun]
+      tableSelectors:
+        - connection: mysql-aliyun
+          schema: dataforai
+          names: [superstore_orders]
+          row_access: all
+      tools: [lucy_catalog, lucy_read_source]
+  direct:
+    permission_model_version: 2
+    allow:
+      connections: [mysql-aliyun]
+      tableSelectors:
+        - connection: mysql-aliyun
+          schema: dataforai
+          names: [direct_only]
+          row_access: all
+      tools: [lucy_query]
+users:
+  - id: instructions_agent
+    name: Instructions Agent
+    enabled: true
+    tokens:
+      - hash: "${tokenHash(TOKEN)}"
+        label: instructions-token
+        created: 2026-06-23
+    roles: [discovery, direct]
+defaults:
+  deny_tools: []
+`;
+  await writeFile(path.join(projectRoot, "webui/config/access.yaml"), acl);
+  await writeFile(path.join(projectRoot, "semantic-layer/mysql-aliyun/_schema/dataforai.yaml"),
+    SCHEMA_YAML + "  direct_only:\n    table: dataforai.direct_only\n");
+  const { upstream, server, proxyPort } = await startProxy(async (req, res) => {
+    await readRequestBody(req);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ jsonrpc:"2.0", id:"split-init", result:{ instructions:"" } }));
+  });
+  try {
+    const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+      method:"POST", headers:{ "content-type":"application/json", authorization:`Bearer ${TOKEN}` },
+      body:initializeRequest("split-init")
+    });
+    const payload = await res.json() as {result:{instructions:string}};
+    expect(payload.result.instructions).toContain("superstore_orders");
+    expect(payload.result.instructions).not.toContain("direct_only");
+    for (const [name, args] of [
+      ["lucy_catalog", {}],
+      ["data_catalog_list", {}],
+      ["data_catalog_list", { query: "direct_only" }]
+    ] as const) {
+      const result = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({ jsonrpc: "2.0", id: "split-list", method: "tools/call", params: { name, arguments: args } })
+      });
+      const reply = await result.json() as { result: { isError?: boolean; content: Array<{ text: string }> } };
+      expect(reply.result.isError).not.toBe(true);
+      const data = JSON.parse(reply.result.content[0].text);
+      expect(JSON.stringify(data)).not.toContain("direct_only");
+      expect(data.sources).toMatchObject("query" in args ? [] : [{ sourceName: "superstore_orders" }]);
+    }
+    for (const [name, args, invalid] of [
+      ["data_catalog_list", { query: "private-catalog-term" }, false],
+      ["lucy_catalog", { cursor: "private-catalog-position" }, true],
+      ["data_catalog_list", { keyword: "private-catalog-key" }, true]
+    ] as const) {
+      const id = "catalog-privacy-" + Object.keys(args)[0];
+      const response = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } })
+      });
+      const body = await response.json() as { result: { isError?: boolean } };
+      expect(Boolean(body.result.isError)).toBe(invalid);
+      const row = await waitForAuditRow(id);
+      expect(row.query_preview).toBeNull();
+      expect(row.args_exec).toBeNull();
+      expect(JSON.stringify(row)).not.toContain("private-catalog-");
+    }
+  } finally { await closeAll(upstream, server); }
+});
