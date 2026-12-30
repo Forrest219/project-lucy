@@ -1179,6 +1179,7 @@ export const ANSWER_VERIFIABILITY_INSTRUCTION_LINES = [
   "- When a successful `lucy_query` tool result includes `answer_verifiability`, you MUST surface its source identity, caliber highlights, and data-cutoff disclosure in the user-visible answer (cite or restate the block).",
   "- Do not hide, omit, or strip `answer_verifiability`. Treat cutoff.status `not_checked` as honest disclosure that the business data cutoff was not verified—never invent a checked cutoff.",
   "- Having the block in the tool result does not by itself mean the host UI rendered it; you still must include the verifiability points in your reply to the user.",
+  "- 普通零行先核对实际筛选字段与输入用途。仅当本轮同源已读定义仍可证同版同权、明确唯一指向可见可筛选的替代列时才建议换列。缺关系、多个候选或当前权限无法确认时，只提示核对已用字段与输入用途，不在建议中点名或列举其他字段，不自动改查。服务端不自动换列或增查。不得仅凭零行否定业务事实。未列时段不能推断没有时段限制。",
   // REQ-0221 D5：行数围栏与分批（与 data-qa-instructions.md 同批）。
   "- When `answer_verifiability.rowCap.mayHaveMore` is not `false`, do not claim the result is complete. If the user needs more rows or a full detail set, follow `rowCap.batchHint` (restart from the first page ascending on the declared single-column primary key, then page with `>` last-row raw values) or tell the user the limit; do not start extra batching for samples or when a cursor is unavailable.",
   "- For detail retrieval scoped to a named partition, filter that partition and batch within it. Keep original cross-partition queries for aggregates, distinct counts, global sorts, and Top-N; do not split-and-sum unless you have proven equivalence. Never treat an aggregate expression as row detail.",
