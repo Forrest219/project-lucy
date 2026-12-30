@@ -32,6 +32,21 @@ export class KtxCliError extends Error {
 
 type ExecFileImpl = typeof execFile;
 
+const KTX_GIT_CONFIG_LOCK_RE = /could not lock config file/i;
+const KTX_GIT_CONFIG_LOCK_MAX_RETRIES = 2;
+
+function isTransientKtxGitConfigLockError(stdout: string, stderr: string, errorMessage = ""): boolean {
+  return KTX_GIT_CONFIG_LOCK_RE.test(`${stderr}\n${stdout}\n${errorMessage}`);
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function gitConfigLockBackoffMs(attempt: number): number {
+  return 60 * attempt + Math.floor(Math.random() * 40);
+}
+
 function issuesFromOutput(stdout: string, stderr: string): Issue[] {
   return `${stderr}\n${stdout}`
     .split("\n")
@@ -66,46 +81,65 @@ export async function testConnection(
   const start = Date.now();
   const args = ["connection", "test", connId];
   const command = `ktx ${args.join(" ")}`;
-  return new Promise((resolve, reject) => {
-    execFileImpl(
-      "ktx",
-      args,
-      { cwd: projectRoot, timeout: 30_000, env: { ...process.env, POSTHOG_DISABLED: process.env.POSTHOG_DISABLED ?? "1" } },
-      (error: ExecFileException | null, stdout: string | Buffer, stderr: string | Buffer) => {
-        const latencyMs = Date.now() - start;
-        const out = stdout.toString();
-        const err = stderr.toString();
-        if (!error) {
+  const timeoutMs = 30_000;
+  const runOnce = (remainingMs: number) =>
+    new Promise<ConnectionTestResult>((resolve, reject) => {
+      execFileImpl(
+        "ktx",
+        args,
+        { cwd: projectRoot, timeout: remainingMs, env: { ...process.env, POSTHOG_DISABLED: process.env.POSTHOG_DISABLED ?? "1" } },
+        (error: ExecFileException | null, stdout: string | Buffer, stderr: string | Buffer) => {
+          const latencyMs = Date.now() - start;
+          const out = stdout.toString();
+          const err = stderr.toString();
+          if (!error) {
+            resolve({
+              status: "ok",
+              latencyMs,
+              detail: out.trim() || undefined,
+              command,
+              args,
+              exitCode: 0,
+              stdout: out,
+              stderr: err
+            });
+            return;
+          }
+          if (error.code === "ENOENT") {
+            reject(new KtxCliError("ktx CLI was not found in PATH"));
+            return;
+          }
+          const exitCode = typeof error.code === "number" ? error.code : 1;
           resolve({
-            status: "ok",
+            status: "error",
             latencyMs,
-            detail: out.trim() || undefined,
+            reason: (err || out).trim() || "Connection failed",
             command,
             args,
-            exitCode: 0,
+            exitCode,
             stdout: out,
             stderr: err
           });
-          return;
         }
-        if (error.code === "ENOENT") {
-          reject(new KtxCliError("ktx CLI was not found in PATH"));
-          return;
-        }
-        const exitCode = typeof error.code === "number" ? error.code : 1;
-        resolve({
-          status: "error",
-          latencyMs,
-          reason: (err || out).trim() || "Connection failed",
-          command,
-          args,
-          exitCode,
-          stdout: out,
-          stderr: err
-        });
-      }
-    );
-  });
+      );
+    });
+
+  for (let attempt = 0; ; attempt += 1) {
+    const remainingMs = Math.max(1_000, timeoutMs - (Date.now() - start));
+    const result = await runOnce(remainingMs);
+    if (
+      result.status === "ok" ||
+      attempt >= KTX_GIT_CONFIG_LOCK_MAX_RETRIES ||
+      !isTransientKtxGitConfigLockError(result.stdout, result.stderr, result.reason ?? "")
+    ) {
+      return result;
+    }
+    const waitMs = gitConfigLockBackoffMs(attempt + 1);
+    if (Date.now() - start + waitMs >= timeoutMs - 500) {
+      return result;
+    }
+    await sleepMs(waitMs);
+  }
 }
 
 export async function runIngest(
@@ -285,38 +319,56 @@ export async function runSql(
   const args = ["sql", "-c", connId, "--json", "--max-rows", String(maxRows), sql];
   const command = `ktx ${args.join(" ")}`;
   const start = Date.now();
-  return new Promise((resolve, reject) => {
-    execFileImpl(
-      "ktx",
-      args,
-      {
-        cwd: projectRoot,
-        timeout: timeoutMs,
-        maxBuffer: 64 * 1024 * 1024,
-        env: { ...process.env, POSTHOG_DISABLED: process.env.POSTHOG_DISABLED ?? "1" }
-      },
-      (error: ExecFileException | null, stdout: string | Buffer, stderr: string | Buffer) => {
-        const latencyMs = Date.now() - start;
-        const out = stdout.toString();
-        const childErr = stderr.toString();
-        const message = error && typeof error.message === "string" ? error.message : "";
-        const err = message && !childErr.includes(message) ? `${childErr}\n${message}`.trim() : childErr;
-        if (error?.code === "ENOENT") {
-          reject(new KtxCliError("ktx CLI was not found in PATH"));
-          return;
+  const runOnce = (remainingMs: number) =>
+    new Promise<SqlResult>((resolve, reject) => {
+      execFileImpl(
+        "ktx",
+        args,
+        {
+          cwd: projectRoot,
+          timeout: remainingMs,
+          maxBuffer: 64 * 1024 * 1024,
+          env: { ...process.env, POSTHOG_DISABLED: process.env.POSTHOG_DISABLED ?? "1" }
+        },
+        (error: ExecFileException | null, stdout: string | Buffer, stderr: string | Buffer) => {
+          const latencyMs = Date.now() - start;
+          const out = stdout.toString();
+          const childErr = stderr.toString();
+          const message = error && typeof error.message === "string" ? error.message : "";
+          const err = message && !childErr.includes(message) ? `${childErr}\n${message}`.trim() : childErr;
+          if (error?.code === "ENOENT") {
+            reject(new KtxCliError("ktx CLI was not found in PATH"));
+            return;
+          }
+          const exitCode = !error ? 0 : typeof error.code === "number" ? error.code : 1;
+          resolve({
+            ok: !error,
+            exitCode,
+            stdout: out,
+            stderr: err,
+            latencyMs,
+            command,
+            args,
+            json: extractJsonPayload(out)
+          });
         }
-        const exitCode = !error ? 0 : typeof error.code === "number" ? error.code : 1;
-        resolve({
-          ok: !error,
-          exitCode,
-          stdout: out,
-          stderr: err,
-          latencyMs,
-          command,
-          args,
-          json: extractJsonPayload(out)
-        });
-      }
-    );
-  });
+      );
+    });
+
+  for (let attempt = 0; ; attempt += 1) {
+    const remainingMs = Math.max(1_000, timeoutMs - (Date.now() - start));
+    const result = await runOnce(remainingMs);
+    if (
+      result.ok ||
+      attempt >= KTX_GIT_CONFIG_LOCK_MAX_RETRIES ||
+      !isTransientKtxGitConfigLockError(result.stdout, result.stderr)
+    ) {
+      return result;
+    }
+    const waitMs = gitConfigLockBackoffMs(attempt + 1);
+    if (Date.now() - start + waitMs >= timeoutMs - 500) {
+      return result;
+    }
+    await sleepMs(waitMs);
+  }
 }

@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0252-CATALOG-FILTER-AND-CURSOR
 
-REQ-0252 · MCP 目录补修 · 目标版本 v0.45.1 · S4.1 · [S2 独立终审](../../../../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · **BLOCKED** · [边界与游标补测](runs/2026-12-29-codex-boundary.md) · [V0 独立复核](../../../../reviews/2026-12-29-req0252-v0-independent-review.md)
+REQ-0252 · MCP 目录补修 · 目标版本 v0.45.1 · S5 · [S2 独立终审](../../../../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · [V0 独立复核](../../../../reviews/2026-12-29-req0252-v0-independent-review.md) · **PASS WITH FINDINGS** · [最新全矩阵补验](runs/2026-12-30-agy-lean-matrix.md) · [边界与游标补测](runs/2026-12-29-codex-boundary.md)
 
 [Spec](../../../../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [Plan](../../../../plans/lucy-20261229-catalog-filter-and-cursor-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
@@ -25,4 +25,4 @@ SC-01、03、08 的同一输入分两路留证。严格客户端使用实际声�
 
 ## 判定
 
-本轮部分实测（V0 前置三项已通过独立复核，SC-11 万表与专项 MIP 待补），见本页跑次。执行时按[约定](../../CONVENTIONS.md#判定)新建 `runs/YYYY-MM-DD-<agent>-<short>.md`，记录构建、夹具、身份代次、SC 对应关系、原题与修正输入、逐项真值、审计、首败、复测、MIP 和清理。敏感值及真实游标均不入库。必做前置缺失记 BLOCKED，违约记 FAIL。全部满足后才可提交本项收口。不得继承原 S5 的 PASS WITH FINDINGS。
+本轮 `7e76df5b5` 已完成 SC-01～SC-10、SC-12 全矩阵及审计零泄露、局部 MCP 计时对照，2026-12-30 经委托人拍板方案 B 以 **PASS WITH FINDINGS** 收口功能合同（最新候选 `target-10k` 万表并发/重测与专项 [UAT-MIP](../mcp-inquiry-performance/suite.md) 正式跑次划归 v0.45.1 Release Gate 必过项，不替代发布取证）。执行新跑次时按[约定](../../CONVENTIONS.md#判定)新建 `runs/YYYY-MM-DD-<agent>-<short>.md`，敏感值及真实游标均不入库。历史原版 S5 及原套件结论独立保留。
