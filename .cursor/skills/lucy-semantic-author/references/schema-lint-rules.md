@@ -86,10 +86,10 @@ measures: [...]
 
 ## 交付前门禁
 
-在声明「语义 YAML 已完成」之前，必须执行：
+将 A 设为 lucy-semantic-author 的实际目录，SEMANTIC 指向仅含语义文件的候选目录，交付前执行以下检查。
 
 ```bash
-python3 .cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py <output_dir>
+python3 "$A/scripts/lint-semantic-yaml.py" "$SEMANTIC"
 ```
 
 退出码非 0 → 修好再交付。若本机有可用的 Lucy 工程根且已配置同名 connection，可额外跑：
