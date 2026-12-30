@@ -3634,11 +3634,37 @@ async function planLucyDetailQuery(
     if (!lucyDetailTechnicalProjectionEnabled()) {
       const grain = await resolvePublishedDetailGrain(view, args.connectionId, parts.source);
       if (grain.status === "deny") {
+        let detailReason: LucyDetailGrainDenyReason = grain.detailReason;
+        if (grain.detailReason === "definition_or_generation_unavailable" && grain.stage) {
+          // REQ-0212 §2.1: a new source absent from the serving generation can
+          // still have pending publish changes. Project the publish-authority
+          // subcode the authority reported (index_not_synced) through the same
+          // generation-bound pending cache + guidance map as the capture path.
+          let hasPendingChanges: boolean | undefined;
+          try {
+            const genKey = `detail_grain:${grain.stage}:${view.proof.servingGenerationId}`;
+            const cachedFlag = await readSourcePendingFlagCached(
+              view.projectRoot,
+              genKey,
+              args.connectionId,
+              parts.source
+            );
+            if (cachedFlag !== null) hasPendingChanges = cachedFlag;
+          } catch {
+            hasPendingChanges = undefined;
+          }
+          const mapped = mapDetailUnavailableToGuidance({
+            stage: grain.stage,
+            hasPendingChanges,
+            isPublishedContentUnavailable: grain.stage === "published_content_unavailable"
+          });
+          if (mapped.kind === "publish_sync_guidance") detailReason = mapped.detailReason;
+        }
         const objectType =
-          grain.detailReason === "no_grain" || grain.detailReason === "row_identity_unproven"
+          detailReason === "no_grain" || detailReason === "row_identity_unproven"
             ? await resolveSidecarObjectTypeForArgs(args)
             : undefined;
-        return detailPlanDenial(args, grain.detailReason, formatDetailGrainAuditDetail(grain.stage, grain.causeSummary), objectType);
+        return detailPlanDenial(args, detailReason, formatDetailGrainAuditDetail(grain.stage, grain.causeSummary), objectType);
       }
       grainOptions = { grainColumnNames: grain.columns, grainOrigin: grain.grainOrigin };
     }
@@ -3708,6 +3734,71 @@ async function detailFailureData(identity: Identity, args: unknown, reason: Lucy
       message: hintForDetailGrainDenial(reason, objectType),
       retryable: reason === "definition_or_generation_unavailable" || reason === "detail_grain_internal_error"
     }
+  };
+}
+
+async function buildDetailSyncQueryFailureBody(
+  requestId: string | number,
+  identity: Identity,
+  args: unknown,
+  detailReason: PublishSyncDetailReason,
+  traceId?: string
+): Promise<{ responseBody: string; auditDetail: string }> {
+  const data = await detailFailureData(identity, args, detailReason, traceId);
+  const payload = { ...data, reason: "field_exposure_unavailable" };
+  const responseBody = renderFailureBody(
+    {
+      jsonrpc: "2.0",
+      id: requestId,
+      result: {
+        isError: true,
+        content: [{ type: "text", text: buildDetailSyncGuidanceReceipt(detailReason, traceId).message }],
+        data: payload
+      }
+    },
+    {
+      origin: "local",
+      reason: "field_exposure_unavailable",
+      category: "governance",
+      traceId
+    },
+    { visiblePrefix: hintForDetailGrainDenial(detailReason) }
+  );
+  return {
+    responseBody,
+    auditDetail: formatDetailGrainAuditDetail("acl_admission", detailReason) ?? detailReason
+  };
+}
+
+async function buildExplainDetailSyncUnavailableResponse(
+  identity: Identity,
+  args: unknown,
+  detailReason: PublishSyncDetailReason,
+  traceId?: string
+): Promise<Record<string, unknown>> {
+  const sourceRefs = await extractSourceRefs("lucy_explain_query", args).catch(() => []);
+  const requestedSources = sourceRefs.map((ref) => ({
+    connectionId: ref.connectionId,
+    sourceName: ref.sourceName,
+    physicalTable: ref.physicalTable
+  }));
+  const detailData = await detailFailureData(identity, args, detailReason, traceId);
+  return {
+    allowed: true,
+    executionMode: "plan_only",
+    executed: false,
+    upstreamTool: "sl_query",
+    requestedSources,
+    detailExecutable: false,
+    detailPlanning: {
+      available: false,
+      denyReason: "field_exposure_unavailable",
+      reason: "field_exposure_unavailable",
+      ...detailData
+    },
+    resultRows: null,
+    sampleRows: null,
+    aggregateResults: null
   };
 }
 
@@ -3802,7 +3893,12 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   return undefined;
 }
 
-async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters?: ForcedFiltersPayload): Promise<Record<string, unknown>> {
+async function lucyExplainQuery(
+  identity: Identity,
+  args: unknown,
+  forcedFilters?: ForcedFiltersPayload,
+  traceId?: string
+): Promise<Record<string, unknown>> {
   const sourceRefs = await extractSourceRefs("lucy_explain_query", args, { fresh: true });
   const permissions = await effectivePermissions(identity);
   const requestedLimit = args && typeof args === "object" && !Array.isArray(args)
@@ -3968,7 +4064,8 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
     detailPlanning = prepared.denyReason
       ? {
           available: false, denyReason: prepared.denyReason,
-          ...(prepared.detailReason ? await detailFailureData(identity, args, prepared.detailReason) : {})
+          ...(isPublishSyncDetailReason(prepared.detailReason) ? { reason: "field_exposure_unavailable" } : {}),
+          ...(prepared.detailReason ? await detailFailureData(identity, args, prepared.detailReason, traceId) : {})
         }
       : (() => {
           const localEligible = localRawDetailPlan?.eligible === true;
@@ -4008,6 +4105,9 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
       ? { sourceConflict: sourceConflicts[0], sourceConflicts }
       : {}),
     ...(detailPlanning ? { detailPlanning } : {}),
+    ...(detailPlanning?.available === false && isPublishSyncDetailReason(detailPlanning.detail_reason)
+      ? { detailExecutable: false }
+      : {}),
     resultRows: null,
     sampleRows: null,
     aggregateResults: null,
@@ -9706,6 +9806,124 @@ async function handlePostTraced(
     return;
   }
 
+  const respondDetailSyncQueryDenial = async (detailReason: PublishSyncDetailReason): Promise<void> => {
+    const { responseBody, auditDetail } = await buildDetailSyncQueryFailureBody(
+      requestId,
+      identity,
+      toolArgs,
+      detailReason,
+      traceId
+    );
+    res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+    res.end(responseBody);
+    recordRequestAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: toolName ?? "tools/call",
+      tables: queryTables.length > 0 ? queryTables : undefined,
+      argsSummary,
+      ...queryMeta,
+      outcome: "error",
+      errorDetail: `field_exposure_unavailable: ${auditDetail}`,
+      executionEvidence: executionEvidenceFromObservation({
+        notExecuted: true,
+        authorizationAllowed: true
+      }),
+      durationMs: Date.now() - start,
+      responseBytes: Buffer.byteLength(responseBody),
+      requestId,
+      ...requestMeta,
+      ...(await auditMeta(identity, "field_exposure_unavailable"))
+    });
+    const traceArgsSummary = attachDetailExecutionToArgsSummary(
+      argsSummary,
+      buildFieldExposureRejectionDetailExecution({
+        stage: "planning",
+        detailReason
+      })
+    );
+    recordMcpTraceForTool({
+      traceId,
+      identity,
+      toolName: toolName ?? "tools/call",
+      status: "error",
+      startedAt: new Date(start).toISOString(),
+      turnId: requestMeta.lucyTurnId ?? null,
+      sessionId: requestMeta.lucySessionId ?? null,
+      requestId,
+      argsSummary: traceArgsSummary,
+      allowed: false,
+      reason: "field_exposure_unavailable",
+      policySource: "other"
+    });
+  };
+
+  const respondDetailSyncExplainDenial = async (detailReason: PublishSyncDetailReason): Promise<void> => {
+    const data = await buildExplainDetailSyncUnavailableResponse(
+      identity,
+      toolArgs,
+      detailReason,
+      traceId
+    );
+    const responseBody = jsonRpcToolResult(requestId, JSON.stringify(data, null, 2));
+    const sourceRefs = await extractSourceRefs(toolName ?? "lucy_explain_query", toolArgs).catch(() => []);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(responseBody);
+    recordRequestAudit(
+      {
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: toolName ?? "lucy_explain_query",
+        tables: sourceRefs.length > 0 ? sourceRefs.map((ref) => ref.physicalTable) : undefined,
+        argsSummary,
+        ...queryMeta,
+        outcome: "ok",
+        executionEvidence: executionEvidenceFromObservation({
+          executed: true,
+          authorizationAllowed: true
+        }),
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        responseRowCount: 0,
+        responseColumnCount: 0,
+        responseTruncated: false,
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, "allowed"))
+      },
+      sourceRefs
+    );
+    const explainTraceArgsSummary = attachDetailExecutionToArgsSummary(
+      argsSummary,
+      buildFieldExposureRejectionDetailExecution({
+        stage: "planning",
+        detailReason
+      })
+    );
+    recordMcpTraceForTool({
+      traceId,
+      identity,
+      toolName: toolName ?? "lucy_explain_query",
+      status: "ok",
+      startedAt: new Date(start).toISOString(),
+      turnId: requestMeta.lucyTurnId ?? null,
+      sessionId: requestMeta.lucySessionId ?? null,
+      requestId,
+      argsSummary: explainTraceArgsSummary,
+      allowed: true,
+      reason: "allowed",
+      resultSnapshot: {
+        rowCount: 0,
+        columnCount: 0,
+        responseBytes: Buffer.byteLength(responseBody),
+        truncated: false
+      },
+      sourceRefs: sourceRefs.length > 0 ? sourceRefs : null
+    });
+  };
+
   // Spec 162 §7.3 / SC-14 — the tools whose permission-denial payload carries
   // the shared allow list. Declared before REQ-0200 pre-arg check so both
   // pre-arg and post-arg denial branches share the exact same set.
@@ -9737,6 +9955,25 @@ async function handlePostTraced(
       if (!preChannel.allowed) {
         circuitAttempt.permit?.cancel();
         const errorMsg = preChannel.reason ?? "denied";
+        let preDetailSyncReason: PublishSyncDetailReason | undefined;
+        if (
+          (toolName === "lucy_query" || toolName === "lucy_explain_query") &&
+          errorMsg === "field_exposure_unavailable" &&
+          isPublishSyncDetailReason(preChannel.exposureDetailReason)
+        ) {
+          const permittedTools: string[] = await allowedToolNames(identity).catch(() => [] as string[]);
+          if (permittedTools.includes(toolName)) {
+            preDetailSyncReason = preChannel.exposureDetailReason;
+          }
+        }
+        if (preDetailSyncReason) {
+          if (toolName === "lucy_explain_query") {
+            await respondDetailSyncExplainDenial(preDetailSyncReason);
+          } else {
+            await respondDetailSyncQueryDenial(preDetailSyncReason);
+          }
+          return;
+        }
         const compiled = await effectivePermissions(identity).catch(() => null);
         const compilerReason = compiled && !compiled.ok
           ? formatIdentityCompilerReason(compiled.diagnostic)
@@ -11016,6 +11253,27 @@ async function buildDenialRepairPayload(
       // REQ-0137 §3.5.5 — record the guard stage that produced the denial.
       if (decision.shapeMode) queryMeta = { ...queryMeta, shapeMode: decision.shapeMode };
       const errorMsg = decision.reason ?? "denied";
+      let detailSyncDenialReason: PublishSyncDetailReason | undefined;
+      if (
+        (toolName === "lucy_query" || toolName === "lucy_explain_query") &&
+        errorMsg === "field_exposure_unavailable" &&
+        isPublishSyncDetailReason(decision.exposureDetailReason)
+      ) {
+        // Real tool-permission refusals keep their existing generic denial;
+        // only authorized callers receive the publish-sync receipt.
+        const permittedTools: string[] = await allowedToolNames(identity).catch(() => [] as string[]);
+        if (permittedTools.includes(toolName)) {
+          detailSyncDenialReason = decision.exposureDetailReason;
+        }
+      }
+      if (detailSyncDenialReason) {
+        if (toolName === "lucy_explain_query") {
+          await respondDetailSyncExplainDenial(detailSyncDenialReason);
+        } else {
+          await respondDetailSyncQueryDenial(detailSyncDenialReason);
+        }
+        return;
+      }
       const compiled = await effectivePermissions(identity).catch(() => null);
       const compilerReason = compiled && !compiled.ok
         ? formatIdentityCompilerReason(compiled.diagnostic)
@@ -12342,7 +12600,7 @@ async function buildDenialRepairPayload(
         }
       }
       const data = toolName === "lucy_explain_query"
-        ? await lucyExplainQuery(identity, toolArgs, decision.forcedFilters)
+        ? await lucyExplainQuery(identity, toolArgs, decision.forcedFilters, traceId)
         : await lucyFreshness(identity, toolArgs);
       // REQ-0137 §3.5.5 — explain reports its shape label; mirror it into the audit row.
       if (
