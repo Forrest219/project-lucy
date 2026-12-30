@@ -25,6 +25,10 @@ describe("answer-verifiability instructions（SC-08）", () => {
     expect(dynamic).toContain("answer_verifiability");
     expect(md).toContain("not_checked");
     expect(dynamic).toContain("not_checked");
+    for (const phrase of ["已确认是简称", "禁止逐列试探", "未列时段"]) {
+      expect(md).toContain(phrase);
+      expect(dynamic).toContain(phrase);
+    }
   });
 });
 
@@ -69,4 +73,16 @@ it("REQ-0358: gives the host the same coverage boundaries on dynamic and fallbac
     expect(rule, phrase).toBeDefined();
     expect(md).toContain(rule);
   }
+});
+
+it("REQ-0359: 找值来源或字段有歧义时先最小澄清，保留同名多码与未知续页约束，两端规则同步", async () => {
+  const md = await readFile(path.join(process.cwd(), "config", "data-qa-instructions.md"), "utf8");
+  for (const phrase of ["同一行可见编码", "短页不证明唯一", "禁止逐列试探", "已确认是简称"]) {
+    const line = ANSWER_VERIFIABILITY_INSTRUCTION_LINES.find(l => l.includes(phrase));
+    expect(line, phrase).toBeDefined();
+    expect(md).toContain(line);
+  }
+  const rule = ANSWER_VERIFIABILITY_INSTRUCTION_LINES.find(line => line.includes("找值时先确认来源和字段"));
+  expect(rule).toMatch(/可读目录和定义.*仍有歧义.*先澄清.*不发数据查询.*明确时.*直接按原条件查询/);
+  expect(md).toContain(rule);
 });
