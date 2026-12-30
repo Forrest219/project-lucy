@@ -8,7 +8,7 @@
 | 版本 | `v1.0` |
 | 阶段 | S2 |
 | 状态 | S2｜终稿已确权（设计冻结，已通过源码级对抗评审，待 S3 开发授权；未改运行代码，≠ 可上线） |
-| 优先级 | P1（目标版本 `v0.46.0`） |
+| 优先级 | P1（目标版本待定，0.47～0.48 评估） |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 关联 Backlog | [REQ-0318](../backlog/entries/REQ-0318-async-detail-export-and-concurrency-isolation.md) |
 | 关联 Plan | [REQ-0318 Plan](../plans/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-plan.md) |
@@ -20,7 +20,7 @@
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：在 `v0.46.0` 版本中，建立与 `503` 重载治理完全解耦的重负载保护能力：提供大明细异步导出与流式下载通道（支持 TTL 自动清理与跨令牌 `403` 隔离）、面向非 SSE 响应的 `br`/`gzip` 协商压缩，以及令牌级交互/批量双泳道并发隔离（超限返回标准 `429` + `Retry-After`）。
+- 本条承诺：建立与 `503` 重载治理完全解耦的重负载保护能力：提供大明细异步导出与流式下载通道（支持 TTL 自动清理与跨令牌 `403` 隔离）、面向非 SSE 响应的 `br`/`gzip` 协商压缩，以及令牌级交互/批量双泳道并发隔离（超限返回标准 `429` + `Retry-After`）。
 - 本条出口：`SC-01`–`SC-06` 全部具备大明细异步导出状态机、流式压缩、双泳道隔离单测与压测、[`UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT`](../qa/uat/suites/req0318-async-detail-export/suite.md)（接入 `REQ-0317` 进程连续性门禁与 `lint:uat-anti-greenwash`）`PASS` 证据，以及受影响热路径的 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 验证；不破坏既有小结果集同步返回行为。
 - 不在本条出口：不修改 Watchdog 状态机与 `trace/evidence` 清理（由 [REQ-0316](lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md) 承接）；不修改热重载 `503` 准入缓冲与 `ReloadCoordinator`（由 [REQ-0319](lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md) 承接）；不修改 `/api/admin/audit` 的 `503 AUDIT_QUERY_BUSY` 限流槽位（由 `REQ-0317` `ed58e5f6` `UGCG-04` 验证）；不新增 WebUI 前端管理页面。
 - 上线关系：本条收口不表示可上线

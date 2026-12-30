@@ -6,7 +6,7 @@
 | 版本 | `v1.0` |
 | 状态 | S2｜终稿已确权（三项子 Spec 已完成源码级对抗评审与 S2 设计冻结，待委托人分批授予 S3 开发授权；未改运行代码，≠ 可上线） |
 | 授权边界 | 仅允许 S2 文档冻结、跨版本发布节奏编排与运维升级门禁定义；各子 REQ 须分别取得委托人明示 S3 开发授权后方可改运行代码，禁止越权改码或宣称可上线 |
-| 覆盖版本 | `v0.44.3`（P0 紧急止血 `REQ-0316`）→ `v0.45.0`（P0 热重载无损 `REQ-0319`）→ `v0.46.0`（P1 重负载隔离 `REQ-0318`） |
+| 覆盖版本 | `v0.44.3`（P0 紧急止血 `REQ-0316`）→ `v0.45.0`（P0 热重载无损 `REQ-0319`）→ 0.47～0.48 评估（P1 重负载隔离 `REQ-0318`） |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 关联需求 | [REQ-0316](../backlog/entries/REQ-0316-runtime-stall-watchdog-and-telemetry-hygiene.md) · [REQ-0319](../backlog/entries/REQ-0319-reload-zero-disruption-and-session-resilience.md) · [REQ-0318](../backlog/entries/REQ-0318-async-detail-export-and-concurrency-isolation.md) |
 | 协同门禁依赖 | `REQ-0317`（UAT 防 503 洗绿与进程连续性硬门禁，分支 `fix/uat-greenwash-and-process-runid-gate` 提交 `ed58e5f6` 已冻结 S2；原现场热重载条已顺延重编为 `REQ-0319` 以消除 ID 冲突） |
@@ -40,7 +40,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `v0.44.3` | [REQ-0316](../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md) | P0 紧急止血 | Watchdog `budget denied` 禁止杀进程不拉起；`trace/evidence` 去 `dbstat` 分批让出与 `auto_vacuum=INCREMENTAL` 收敛；`resolveAmbiguityCatalogForGuard` fence 缓存 + `policy_compile` 让出；`ServerResponse` 监听器防泄漏 + `diagnostic-collector` 单飞与优雅超时阶梯；`dataQaInstructions` 兜底；`GET /mcp 404` 遥测净化 | 无代码前置（建议与 `REQ-0317` UAT 门禁同步落地以护航 UAT） | [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) |
 | `v0.45.0` | [REQ-0319](../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md) | P0 架构治本 | `EXECUTION_RUNTIME_RELOADING`/`SERVICE_DRAINING` 标准 `Retry-After` 与 `retryable` 合同；将现有 `waitForTableReload` 泛化为短窗口准入缓冲（`4000ms`/`256`，覆 `POST`/`GET /mcp`）+ SSE 优雅排空；多管理员配置写入去抖合批（`ReloadCoordinator`）；重启孤儿执行态收敛 + MCP `session_expired` 自动重建 | 强依赖 `REQ-0316`（主线程不假死、`onResponseCleanup` 注册器就绪）与 `REQ-0317`（UAT 防洗绿/连续性门禁） | [`UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION`](../qa/uat/suites/req0319-reload-zero-disruption/suite.md) |
-| `v0.46.0` | [REQ-0318](../specs/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-spec.md) | P1 弹性隔离 | 大明细异步导出（流式 CSV/JSONL + TTL 清理）；非 SSE 响应 `br`/`gzip` 协商压缩；令牌级 `interactive`/`batch` 双泳道隔离（超限 `429` + `Retry-After`，与 `503` 彻底解耦） | 依赖 `REQ-0316`、`REQ-0319` 与 `REQ-0317` 稳定收口 | [`UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT`](../qa/uat/suites/req0318-async-detail-export/suite.md) |
+| 0.47～0.48 评估 | [REQ-0318](../specs/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-spec.md) | P1 弹性隔离 | 大明细异步导出（流式 CSV/JSONL + TTL 清理）；非 SSE 响应 `br`/`gzip` 协商压缩；令牌级 `interactive`/`batch` 双泳道隔离（超限 `429` + `Retry-After`，与 `503` 彻底解耦） | 依赖 `REQ-0316`、`REQ-0319` 与 `REQ-0317` 稳定收口 | [`UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT`](../qa/uat/suites/req0318-async-detail-export/suite.md) |
 
 ```text
 [工程门禁] REQ-0317 (ed58e5f6, S2: UAT 防 503 洗绿 + processRunId 连续性硬门禁)
@@ -54,7 +54,7 @@
 [v0.45.0] REQ-0319 (准入缓冲 + Retry-After + 多管理员合批 + 会话自愈)
     │
     ▼
-[v0.46.0] REQ-0318 (大明细异步导出 + br/gzip 压缩 + 令牌级双泳道 429 隔离)
+[0.47～0.48 评估] REQ-0318 (大明细异步导出 + br/gzip 压缩 + 令牌级双泳道 429 隔离)
 ```
 
 ## K8s / Helm 升级漂移门禁（随 `v0.44.3` 发布同步下发）
@@ -70,5 +70,5 @@
 
 ## 治理与推进节奏
 
-1. **S2 → S3 授权顺序**：优先推动 `REQ-0317`（UAT 硬门禁，零运行代码）与 `REQ-0316`（`v0.44.3` P0 紧急止血）同步获 S3 开发授权；随后启动 `REQ-0319`（`v0.45.0` P0 热重载治理）；`REQ-0318`（`v0.46.0` P1）按迭代窗口推进。
+1. **S2 → S3 授权顺序**：优先推动 `REQ-0317`（UAT 硬门禁，零运行代码）与 `REQ-0316`（`v0.44.3` P0 紧急止血）同步获 S3 开发授权；随后启动 `REQ-0319`（`v0.45.0` P0 热重载治理）；`REQ-0318`（P1）顺延至 0.47～0.48 评估，未授权开发。
 2. **发版收口原则**：任一子 REQ 完成开发与 UAT 仅代表其自身功能合同闭口，整体现场稳定性收口须同时满足对应版本的代码 UAT（带 `REQ-0317` 进程连续性门禁）与 `G-K8S-01 ~ G-K8S-04` 运维核查门禁。
