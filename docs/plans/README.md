@@ -10,6 +10,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [指标绑定规范来源输出、`data_query_run` 字符串过滤前缀规范化、上游错误留痕与 `op=between` 契约对齐 Plan](lucy-20261230-string-filter-prefix-and-between-contract-plan.md) | REQ-0372 · 缺陷 P1 · 目标版本 v0.45.1 · S3｜v1.0 终稿已确权，开发授权已获得，实施中 · [需求正文](../backlog/entries/REQ-0372-string-filter-prefix-and-between-contract.md) · [Spec](../specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [终审](../reviews/2026-12-30-req0372-s2-independent-review.md) · [UAT](../qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) |
 | [语义资产完整性、逐源装载与故障恢复 Plan](lucy-20261229-semantic-source-recovery-plan.md) | REQ-0363 · v0.45.1 · S5｜功能合同已收口（SC-01～SC-12 全真 UAT PASS） · [需求正文](../backlog/entries/REQ-0363-semantic-source-recovery.md) · [Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [UAT](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) |
 | [企业 OIDC 与 MCP OAuth 授权](lucy-20261229-enterprise-oauth-plan.md) | REQ-0362 · v0.50.0 核心规划 · [Spec](../specs/lucy-20261229-enterprise-oauth-spec.md) · [终审](../reviews/2026-12-29-enterprise-oauth-final-review.md) · S2，未授权开发 |
 | [作者套件离线质量计划](lucy-20261229-author-quality-plan.md) | REQ-0360 · 目标版本 v0.45.1 · [合同](../specs/lucy-20261229-author-quality-spec.md) |
