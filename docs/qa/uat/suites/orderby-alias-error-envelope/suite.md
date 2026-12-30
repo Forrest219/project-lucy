@@ -1,14 +1,20 @@
-# UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE — `lucy_query` 排序维度别名支持与 MCP 错误信封一致性
+# UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE — 财务分组聚合排序与可恢复错误回执
 
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE` |
-| 总账 ID | `REQ-0284`（P1，`v0.44.0` 同列车非核心；不入既有核心分母） |
-| 目标 | 证明 `lucy_query`/`lucy_explain_query`（含 canonical `data_query_run`/`data_query_explain` 能力子集）按冻结参数对象与阶段顺序实现维度排序别名确定性绑定、类型化引用统一消费者、隐藏/未知公开等价类与恢复重验、Schema 描述双 Profile 一致，以及以 `REQ-0259` 为唯一生产者的逐载体统一信封增量（含可信上游分类与 `REQ-0212`/`REQ-0235`/`REQ-0236` 明细联合合同） |
-| 合同回链 | [Spec v0.6-draft](../../../../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（SC-01–SC-10）· [Plan v0.6-draft](../../../../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) · 常青需求池 [REQ-0284](../../../../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) · 勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
-| 当前判定 | **NOT RUN** · v0.6-draft（已清零 R5 全部阻断项，待复审确权 S2；未获开发授权，未执行） |
-| 必做面 | MCP · strict · Docker lean · `mip local`（实际 diff 命中热路径/共享响应提交则升级 `mip linked`） |
-| cases / fixtures / runs | [cases.md](cases.md) · [fixtures.md](fixtures.md) · [runs/](runs/README.md) |
+| 总账 ID | REQ-0284 · P0 · v0.45.1 · LUCY-058 |
+| 合同回链 | [Spec v1.0](../../../../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) · [Plan v1.0](../../../../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) · [终审](../../../../reviews/2026-12-30-v0451-contract-review.md) |
+| 当前判定 | **NOT RUN** · v1.0 增量 S4.1，待同一候选整套验收 |
+| 历史判定 | v0.6-draft · v0.44.0 · S4.1，PR #160 已合入，原 UAT NOT RUN，原独立签字缺口保留，本次不追认旧跑次 |
+| 必做面 | lean 纯 MCP 双 Profile，目标方言与原多引擎回归 · strict · mip linked |
+| 用例与夹具 | [用例](cases.md#upgrade-0451) · [夹具](fixtures.md#upgrade-0451) · v1.0 · OAE-R0、01～10 + OAE-11～13 |
+
+## 本版前置与判定
+
+以产品合同和合成夹具为依据，另含合同负控与性能对照。按资产负债项目汇总金额并按业务顺序读取前 N 项，保持分组、金额及行列权限。限隔离测试环境。基线与候选固定身份类别、入口、数据快照和配置，逐笔记录原任务、状态、语义真值、耗时及调用成本。对照为上一版本，候选留完整 SHA、镜像摘要、运行版本和策略代。换身份、改参、修正配置和替代路径单列，不能覆盖首败。
+
+原 OAE-R0、01～10 全保留，增量 OAE-11～13 必做。按实际改动核验。局部对照按相同问题、角色与快照交替各 10 轮。本版涉及共享授权或执行路径，另须关联专项实测。本版性能要求优先于下方旧说明。失败记 FAIL，仅缺前提或证据记 BLOCKED，未执行记 NOT RUN。归档到本套件 runs/ 下独立批次，保留首败和同条件复验。证据脱敏，禁止凭据、客户明细或原始 SQL。专属 Compose 项目与卷，结束后 down 保卷，撤销临时凭据。不以本版结果重写原版跑次。
 
 ## 必做／可选
 

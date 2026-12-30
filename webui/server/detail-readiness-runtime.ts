@@ -1,3 +1,4 @@
+import { currentDetailExecutionEpoch, detailExecutionSummaryReader } from "./detail-execution-observation.js";
 import { readProject } from "./project.js";
 import { readPublishAuthority, type PublishAuthorityVerdict } from "./publish-authority.js";
 import { readPublishPendingSnapshot, type PublishPendingSnapshot } from "./publish-workbench-state.js";
@@ -23,6 +24,8 @@ export interface ReindexCountSummary {
 
 interface RuntimeReadinessState {
   lastReport: DetailReadinessReport | null;
+  epoch?: number;
+  readExecutionSummary?: ReturnType<typeof detailExecutionSummaryReader>;
   executionHealth: ExecutionHealthSnapshotInput;
 }
 
@@ -40,6 +43,8 @@ const runtimeState: RuntimeReadinessState = {
 
 export function resetDetailReadinessRuntimeForTests(): void {
   runtimeState.lastReport = null;
+  runtimeState.readExecutionSummary = undefined;
+  runtimeState.epoch = undefined;
   runtimeState.executionHealth = {
     status: "unverified",
     configuredConnections: 0,
@@ -70,7 +75,10 @@ export function parseReindexCounts(
 }
 
 export function getCachedDetailReadinessReport(): DetailReadinessReport | null {
-  return runtimeState.lastReport;
+  const report = runtimeState.lastReport;
+  if (runtimeState.epoch !== currentDetailExecutionEpoch()) return null;
+  if (!report || !runtimeState.readExecutionSummary) return report;
+  return { ...report, detailExecutionSummary: runtimeState.readExecutionSummary() };
 }
 
 const ISO_TIMESTAMP_RE =
@@ -129,7 +137,6 @@ export function pickLatestIsoTimestamp(
  */
 export function recordReindexExecutionHealthRefresh(input: {
   checkedAt?: string;
-  triggeredExecutionReload: boolean;
   configuredConnections?: number;
   loadedConnections?: number;
   unknownConnections?: number;
@@ -141,8 +148,9 @@ export function recordReindexExecutionHealthRefresh(input: {
     ...(input.unknownConnections !== undefined ? { unknownConnections: input.unknownConnections } : {})
   };
   const next = refreshExecutionHealthTimestamps(base, {
-    checkedAt: input.checkedAt ?? new Date().toISOString(),
-    triggeredExecutionReload: input.triggeredExecutionReload
+    checkedAt: pickLatestIsoTimestamp(base.verificationCheckedAt, input.checkedAt ?? new Date().toISOString())
+      ?? new Date().toISOString(),
+    triggeredExecutionReload: false
   });
   runtimeState.executionHealth = next;
   return next;
@@ -160,6 +168,8 @@ export function recordDetailReadinessRefreshFailure(
   const now = parsed && Number.isFinite(parsed.getTime()) ? parsed : undefined;
   const report = buildFailClosedDetailReadinessReport(sanitizedCode, now);
   runtimeState.lastReport = report;
+  runtimeState.epoch = currentDetailExecutionEpoch();
+  runtimeState.readExecutionSummary = undefined;
   return report;
 }
 
@@ -195,10 +205,10 @@ export interface RunDetailReadinessDeps {
 
 async function readLocalExecutionHealthReadOnly(
   projectRoot: string,
-  configuredConnectionIds: string[]
+  configuredConnectionIds: string[],
+  digest: string
 ): Promise<Partial<ExecutionHealthSnapshotInput>> {
   const probe = peekExecutionProbe();
-  const digest = await readKtxYamlDigest(projectRoot).catch(() => "");
   const reloadState = digest
     ? await readReloadState(projectRoot, digest).catch(() => null)
     : null;
@@ -217,24 +227,19 @@ async function readLocalExecutionHealthReadOnly(
   const evidencedCount = loadedConnections + staleConnections;
   const unknownConnections = Math.max(0, businessConnectionIds.length - evidencedCount);
 
-  const reloadActivation: string | undefined = reloadState?.activation;
-  const activationIsActive = reloadActivation === "current" || reloadActivation === "active";
+  // A durable reload receipt may predate this daemon. It cannot stand in
+  // for connection observations in this execution epoch, even for the same YAML.
+  const verifiedReload = reloadState?.activation === "current"
+    && reloadState.verification.state === "verified"
+    && reloadState.verification.digest === digest;
+  const verificationAt = verifiedReload ? reloadState?.verification.checkedAt : undefined;
+  const currentReceipt = Boolean(verificationAt && parseValidIsoMs(verificationAt) !== null
+    && observations.some(o => o.status === "ok" && o.checkedAt === verificationAt));
   let status: ExecutionHealthSnapshotInput["status"] = "unverified";
   if (reloadState?.activation === "reload_required" || staleConnections > 0) {
     status = "reload_required";
-  } else if (
-    activationIsActive &&
-    reloadState?.verification?.state === "verified" &&
-    staleConnections === 0
-  ) {
-    // Spec 191 §5.4: reload verification is the readiness proof; unqueried
-    // connections stay honestly counted without fabricating observations.
-    status = "ready";
-  } else if (
-    businessConnectionIds.length > 0 &&
-    unknownConnections === 0 &&
-    (probe?.status === "reachable" || reloadState?.verification?.state === "verified")
-  ) {
+  } else if (unknownConnections === 0 && businessConnectionIds.length > 0 &&
+      (probe?.status === "reachable" || verifiedReload)) {
     status = "ready";
   } else if (businessConnectionIds.length === 0 && probe?.status === "reachable") {
     status = "ready";
@@ -242,13 +247,12 @@ async function readLocalExecutionHealthReadOnly(
 
   return {
     status,
+    verificationScope: currentReceipt ? "current" : "historical",
     configuredConnections: businessConnectionIds.length,
     loadedConnections,
     unknownConnections,
-    verificationCheckedAt: pickLatestIsoTimestamp(
-      reloadState?.verification?.checkedAt ?? null,
-      probe?.checkedAt ?? null
-    ),
+    // A transport ping is not a connection verification.
+    verificationCheckedAt: pickLatestIsoTimestamp(reloadState?.verification?.checkedAt, null),
     reloadFinishedAt: pickLatestIsoTimestamp(reloadState?.reload?.finishedAt ?? null, null)
   };
 }
@@ -262,6 +266,7 @@ export async function runDetailReadinessSelfCheck(
   projectRoot: string,
   deps?: RunDetailReadinessDeps
 ): Promise<DetailReadinessReport> {
+  const epoch = currentDetailExecutionEpoch();
   const checkedAt = deps?.nowIso ? deps.nowIso() : new Date().toISOString();
   const checkedAtDate = new Date(checkedAt);
   const readAuthority = deps?.readAuthority ?? ((root: string) => readPublishAuthority(root));
@@ -275,26 +280,31 @@ export async function runDetailReadinessSelfCheck(
         ? deps
             .readConfiguredConnectionsCount(projectRoot)
             .then((count) => ({ connectionIds: Array.from({ length: count }, (_, i) => `conn-${i}`) }))
-            .catch(() => ({ connectionIds: [] as string[] }))
         : readProject(projectRoot)
             .then((p) => ({ connectionIds: p.connections.map((c) => c.id) }))
-            .catch(() => ({ connectionIds: [] as string[] }))
     ]);
 
     const businessConnectionIds = projectInfo.connectionIds.filter(
       (id) => !isTelemetryConnectionId(id) && id !== OPS_EVIDENCE_CONNECTION_ID
     );
     const configuredConnections = businessConnectionIds.length;
+    const digest = deps?.peekExecutionHealth ? "" : await readKtxYamlDigest(projectRoot);
     const probe: Partial<ExecutionHealthSnapshotInput> = deps?.peekExecutionHealth
       ? deps.peekExecutionHealth()
-      : await readLocalExecutionHealthReadOnly(projectRoot, businessConnectionIds);
+      : await readLocalExecutionHealthReadOnly(projectRoot, businessConnectionIds, digest);
 
     const loadedConnections = probe.loadedConnections ?? runtimeState.executionHealth.loadedConnections;
     const unknownConnections =
       probe.unknownConnections ??
       Math.max(0, configuredConnections - loadedConnections);
 
+    const verificationCheckedAt = pickLatestIsoTimestamp(
+      runtimeState.executionHealth.verificationCheckedAt,
+      probe.verificationCheckedAt
+    );
     const mergedHealth: ExecutionHealthSnapshotInput = {
+      verificationScope: probe.verificationScope === "current" && verificationCheckedAt === probe.verificationCheckedAt
+        ? "current" : "historical",
       status:
         probe.status === "reload_required"
           ? "reload_required"
@@ -302,10 +312,7 @@ export async function runDetailReadinessSelfCheck(
       configuredConnections,
       loadedConnections,
       unknownConnections,
-      verificationCheckedAt: pickLatestIsoTimestamp(
-        runtimeState.executionHealth.verificationCheckedAt,
-        probe.verificationCheckedAt
-      ),
+      verificationCheckedAt,
       reloadFinishedAt: pickLatestIsoTimestamp(
         runtimeState.executionHealth.reloadFinishedAt,
         probe.reloadFinishedAt
@@ -337,12 +344,17 @@ export async function runDetailReadinessSelfCheck(
       now: checkedAtDate
     });
 
+    if (epoch !== currentDetailExecutionEpoch()) return buildFailClosedDetailReadinessReport("execution_epoch_changed", checkedAtDate);
+    const readSummary = verdict.state === "proven" && digest && publishAuthorityInput.baselineGeneration === verdict.generation
+      ? detailExecutionSummaryReader(verdict, digest) : undefined;
+    report.detailExecutionSummary = readSummary?.() ?? { verifiedSources: 0, configRejectedSources: 0 };
+    runtimeState.readExecutionSummary = readSummary;
+    runtimeState.epoch = epoch;
     runtimeState.executionHealth = mergedHealth;
     runtimeState.lastReport = report;
     return report;
   } catch {
-    const report = buildFailClosedDetailReadinessReport("publish_authority_read_error", checkedAtDate);
-    runtimeState.lastReport = report;
-    return report;
+    if (epoch !== currentDetailExecutionEpoch()) return buildFailClosedDetailReadinessReport("execution_epoch_changed", checkedAtDate);
+    return recordDetailReadinessRefreshFailure("publish_authority_read_error", checkedAt);
   }
 }

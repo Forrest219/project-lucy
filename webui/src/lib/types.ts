@@ -2989,9 +2989,13 @@ export type SemanticAssetReleaseRecord = {
    * REQ-0148 — 问数面装载状态，与 activationStatus 并列。缺字段读作
    * unknown（对外显示问数面未核验）。
    */
+  executionRecoveryPending?: boolean;
   semanticExecutionStatus?: "unconfirmed" | "confirmed" | "failed" | "unknown";
   /** REQ-0148 — 问数面装载结算的窗口与确认集事实。缺省表示旧记录。 */
   semanticExecution?: {
+    revision?: string;
+    results?: Record<string,{status:"confirmed"|"retired"|"pending"|"failed";reason?:string}>;
+
     changedSources: string[];
     describedSources: string[];
     describedTotal: number;

@@ -1,13 +1,22 @@
-# UAT-SUITE-REQ0310-RUNTIME-STABILITY
+# UAT-SUITE-REQ0310-RUNTIME-STABILITY — 大目录问数、管理并发与索引切换的服务连续性
 
-| 字段 | 内容 |
+| 元数据 | 内容 |
 |---|---|
-| 套件 ID | UAT-SUITE-REQ0310-RUNTIME-STABILITY |
-| 合同与状态 | v1.0 · S3 · NOT RUN，待候选 |
-| 关联需求 | [REQ-0310](../../../../backlog/entries/REQ-0310-runtime-stability.md) · [Spec](../../../../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [Plan](../../../../plans/lucy-20261224-req0310-runtime-stability-plan.md) |
-| 验收面 | webui、api、mcp，strict，mip linked |
-| 最低环境 | 隔离 Docker，局部 lean，容量与复现 scale，性能按 [UAT-MIP](../mcp-inquiry-performance/suite.md) 专项夹具 |
-| 执行文件 | [用例](cases.md) · [夹具与判据](fixtures.md) · [版本门禁](../../../../releases/v0.44.2-scope.md) |
+| Suite ID | `UAT-SUITE-REQ0310-RUNTIME-STABILITY` |
+| 总账 ID | REQ-0310 · P0 · v0.45.1 · LUCY-043 |
+| 合同回链 | [Spec v1.1](../../../../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [Plan v1.1](../../../../plans/lucy-20261224-req0310-runtime-stability-plan.md) · [终审](../../../../reviews/2026-12-30-v0451-contract-review.md) |
+| 当前判定 | **NOT RUN** · v1.1 增量 S4.1，待同一候选整套验收 |
+| 历史判定 | v1.0 · v0.44.2 · S3，原开发授权与历史专项证据限原范围，RS-00～13 整套 NOT RUN |
+| 必做面 | lean 故障注入、scale 双入口、真实前台 + API + 纯 MCP · strict · mip linked |
+| 用例与夹具 | [用例](cases.md#upgrade-0451) · [夹具](fixtures.md#upgrade-0451) · v1.1 · RS-00～13 + RS-14～16 |
+
+**2026-12-30 稳定性增补**　S-M 研发验收使用 4 GiB。日间按原业务规模、权限、时延、恢复与审计要求逐项验收，完成后直接交接。REQ-0310 / RS-16 的[连续 8 小时混合负载](cases.md#night-observation)另排夜间独立观察，不占用日间研发验收窗口。升级前分列复核日间结果与夜间证据，保留历史跑次及首败。夜间观察 NOT RUN，未授权云端部署。
+
+## 本版前置与判定
+
+以产品合同和合成夹具为依据，另含合同负控与性能对照。管理人员重建索引时，业务用户仍能读取已授权定义并继续问数，进程能区分负载停顿与受控排空。限隔离测试环境。基线与候选固定身份类别、入口、数据快照和配置，逐笔记录原任务、状态、语义真值、耗时及调用成本。对照为上一版本，候选留完整 SHA、镜像摘要、运行版本和策略代。换身份、改参、修正配置和替代路径单列，不能覆盖首败。
+
+原 RS-00～13 全保留，增量 RS-14～16 必做。按实际改动核验。本项含共享准入、执行或全局热路径，须关联受影响的专项 MIP 实测。本版性能要求优先于下方旧说明。失败记 FAIL，仅缺前提或证据记 BLOCKED，未执行记 NOT RUN。归档到本套件 runs/ 下独立批次，保留首败和同条件复验。证据脱敏，禁止凭据、客户明细或原始 SQL。专属 Compose 项目与卷，结束后 down 保卷，撤销临时凭据。不以本版结果重写原版跑次。
 
 ## 开发验证入口
 

@@ -254,6 +254,64 @@ async function preview(
   return { planId: data.plan_id, digest: data.confirm_digest };
 }
 
+describe("REQ-0363 governance source identity", () => {
+  const base = { connectionId: "conn_b", schema: "s1", table: "orders" };
+  const target = "conn_b:s1:orders";
+  const mapping = (name: string) => ({ ...base, yaml: `table: ${name}\ncolumns: [{ name: id, type: integer }]\n` });
+  const plan = (yaml: string) => new OpsSourceImportAdapter().buildPlan({
+    projectRoot, actor: "ops_agent", delegatedFrom: null, request: { targets: [{ ...base, yaml }] }
+  });
+
+  it("blocks a physical remap before recording a write set and accepts a stable key", async () => {
+    const refused = await plan(mapping("other").yaml);
+    expect(refused.blockers).toContain("ops_source_validation_failed");
+    expect(refused.perTarget[0]).toMatchObject({ writeSet: [], after: { issue: expect.stringContaining("物理映射") } });
+    expect((await plan(mapping("orders").yaml)).blockers).toEqual([]);
+  });
+
+  it("checks a join against unwritten siblings again under the commit lock", async () => {
+    const adapter = new OpsSourceImportAdapter();
+    const dir = path.join(projectRoot, "semantic-layer", "conn_b");
+    const dependency = path.join(dir, "related.yaml");
+    const manifestFile = path.join(dir, "_schema", "s1.yaml");
+    const original = await readFile(manifestFile, "utf8");
+    const yaml = "table: orders\njoins: [{to: related, type: many_to_one}]\n";
+    expect((await plan(yaml)).blockers).toContain("ops_source_validation_failed");
+    await writeFile(dependency, "name: related\ntable: s1.related\n");
+    const { planId, digest } = await preview(adapter, [{ ...base, yaml }]);
+    await rm(dependency);
+    vi.mocked(validateSource).mockClear();
+    const result = await runOpsCommit({
+      adapter, projectRoot, actor: "ops_agent", delegatedFrom: null,
+      idempotencyKey: "req0363-join", planId, confirmDigest: digest,
+      requestTargetIds: [target], grants: GRANTS, tool: getOpsToolSpec(TOOL)
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.data).toMatchObject({ failed: 1, succeeded: 0 });
+    expect(await readFile(manifestFile, "utf8")).toBe(original);
+    expect(validateSource).not.toHaveBeenCalled();
+  });
+
+  it("rejects an overlay replaced by a different source after preview", async () => {
+    const adapter = new OpsSourceImportAdapter();
+    const overlay = path.join(projectRoot, "semantic-layer", "conn_b", "orders.yaml");
+    const { planId, digest } = await preview(adapter, [{ ...base, yaml: overlayImport(["id"]) }]);
+    const other = "name: other\ngrain: [id]\n";
+    await writeFile(overlay, other);
+    vi.mocked(validateSource).mockClear();
+    const receipt = await runOpsCommit({
+      adapter, projectRoot, actor: "ops_agent", delegatedFrom: null,
+      idempotencyKey: "req0363-drift", planId, confirmDigest: digest,
+      requestTargetIds: [target], grants: GRANTS, tool: getOpsToolSpec(TOOL)
+    });
+    expect(receipt.ok).toBe(true);
+    if (receipt.ok) expect(receipt.data).toMatchObject({ failed: 1, succeeded: 0 });
+    expect(await readFile(overlay, "utf8")).toBe(other);
+    expect(validateSource).not.toHaveBeenCalled();
+    expect((await plan(overlayImport(["id"]))).blockers).toContain("ops_source_validation_failed");
+  });
+});
+
 // ─── 组划分 ──────────────────────────────────────────────────────────────────
 
 describe("L25-16 S4 原子组划分（写集交集）", () => {

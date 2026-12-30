@@ -121,7 +121,21 @@ function previewList(items: string[], limit = SCOPE_PREVIEW_LIMIT): { shown: str
 
 type ErrorPanel = { title: string; body: string } | null;
 
-function buildErrorPanel(record: SemanticAssetReleaseRecord): ErrorPanel {
+export function buildErrorPanel(record: SemanticAssetReleaseRecord): ErrorPanel {
+  const index = buildIndexErrorPanel(record);
+  const execution = semanticExecutionStateFor(record);
+  if (!execution || (record.semanticExecutionStatus === "confirmed" && !record.executionRecoveryPending)) return index;
+  const sources=Object.entries(record.semanticExecution?.results ?? {})
+    .filter(([,r])=>r.status==="failed" || r.status==="pending")
+    .map(([key,result])=>key+" · "+(result.reason || "待确认"));
+  const body = ["发布时 · "+execution.text, record.semanticExecution?.detail,
+    record.executionRecoveryPending && "当前仍有待恢复项，请核对后重验。", ...sources,
+    record.semanticExecution?.lastAttemptAt && `最近确认时间 ${record.semanticExecution.lastAttemptAt}`,
+    "请联系治理管理员核对发布定义和执行层状态，修复后重新验证。"].filter(Boolean).join("\n");
+  return index ? {...index, body: index.body + "\n\n" + body} : { title: "问数面装载详情", body };
+}
+
+function buildIndexErrorPanel(record: SemanticAssetReleaseRecord): ErrorPanel {
   const reindex = record.reindex;
   const validation = record.validation;
   const validationIssues = collectValidationIssues(validation?.results ?? []);
@@ -640,6 +654,7 @@ export function PublishHistory() {
             {releasesQuery.error instanceof Error
               ? releasesQuery.error.message
               : "未知错误"}
+            。请刷新页面重试，若仍失败请联系治理管理员。
           </p>
         ) : null}
 
@@ -779,12 +794,12 @@ export function PublishHistory() {
                                 const executionState = semanticExecutionStateFor(record);
                                 return executionState ? (
                                   <StatusPill
-                                    tone={executionState.tone}
+                                    tone={record.executionRecoveryPending ? "warning" : executionState.tone}
                                     variant="soft"
                                     size="xs"
                                     data-testid="publish-history-semantic-execution-status"
                                   >
-                                    {executionState.text}
+                                    {record.executionRecoveryPending ? "问数面待恢复" : executionState.text}
                                   </StatusPill>
                                 ) : null;
                               })()}
@@ -870,7 +885,7 @@ export function PublishHistory() {
               {isDiffOpen && record.diff ? (
                 <ExpandedPanel title={`Diff · ${record.id}`} body={record.diff} />
               ) : null}
-              {errorPanel ? <ExpandedPanel title={errorPanel.title} body={errorPanel.body} /> : null}
+              {errorPanel ? <div translate="no" className="notranslate"><ExpandedPanel title={errorPanel.title} body={errorPanel.body} /></div> : null}
             </div>
           );
         })}

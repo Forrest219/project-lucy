@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { changeScopeTextFor, scaleTextFor } from "../lib/publishHistoryLabels";
@@ -189,7 +189,9 @@ describe("PublishHistory", () => {
     expect(screen.getAllByText("失败").length).toBeGreaterThan(0);
 
     expect(screen.getByRole("button", { name: "查看 Diff" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "查看错误" })).toBeInTheDocument();
+    // The first published legacy row lacks execution evidence.
+    expect(within(rows[0]).getByRole("button", { name: "查看错误" })).toBeInTheDocument();
+    expect(within(rows[1]).getByRole("button", { name: "查看错误" })).toBeInTheDocument();
     expect(screen.queryAllByRole("button", { name: "下载当前快照" })).toHaveLength(0);
   });
 
@@ -416,7 +418,8 @@ describe("PublishHistory", () => {
 
   it("expands the error panel when 查看错误 is clicked", async () => {
     renderHistory();
-    const toggle = await screen.findByRole("button", { name: "查看错误" });
+    const rows = await screen.findAllByTestId("publish-history-row");
+    const toggle = within(rows[1]).getByRole("button", { name: "查看错误" });
     fireEvent.click(toggle);
     const panel = await screen.findByTestId("publish-history-expanded-panel");
     expect(panel).toHaveTextContent("ktx admin reindex failed");
@@ -695,7 +698,7 @@ describe("PublishHistory", () => {
     );
     renderHistory();
     await waitFor(() =>
-      expect(screen.getByText("发布历史加载失败：无法连接历史 sidecar")).toBeInTheDocument()
+      expect(screen.getByText(/发布历史加载失败：无法连接历史 sidecar.*请刷新页面重试/)).toBeInTheDocument()
     );
   });
 });

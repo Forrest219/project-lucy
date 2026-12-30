@@ -62,7 +62,7 @@ function createUpstream(): Server {
       }
       if (req.method === "GET") {
         res.writeHead(200, { "content-type": "text/event-stream" });
-        res.end("event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}\n\n");
+        res.end("event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n\n");
         return;
       }
       res.writeHead(200, {
@@ -193,6 +193,34 @@ describe("REQ-0219 A1 — ingress projection rows", () => {
   it("tools/call、通知、流与准入拒绝各一行，SSE 帧不成行", async () => {
     const proxy = await startProxy();
     try {
+      // The fixture ID becomes a live subscription only after this proxy
+      // has observed the upstream initialize response for the same caller.
+      const init = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({
+          jsonrpc: "2.0", id: "a1-init", method: "initialize",
+          params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "a1", version: "1" } }
+        })
+      });
+      expect(init.status).toBe(200);
+      expect(init.headers.get("mcp-session-id")).toBe(SESSION_ID);
+      await init.text();
+
+      const notification = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })
+      });
+      expect(notification.status).toBe(200);
+      const notificationOp = notification.headers.get("x-lucy-operation-id");
+      const notificationRow = await waitForRow(
+        "SELECT * FROM access_log WHERE operation_id = ?",
+        [notificationOp]
+      );
+      expect(notificationRow.ingress_kind).toBe("notification");
+      expect(notificationRow.operation_id).toBe(notificationOp);
+
       const call = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
         method: "POST",
         headers: headers(),
@@ -218,26 +246,13 @@ describe("REQ-0219 A1 — ingress projection rows", () => {
       expect(callRow.ingress_kind).toBe("tools_call");
       expect(callRow.direct_write).toBeNull();
 
-      const notification = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
-        method: "POST",
-        headers: headers(),
-        body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })
-      });
-      expect(notification.status).toBe(200);
-      const notificationOp = notification.headers.get("x-lucy-operation-id");
-      const notificationRow = await waitForRow(
-        "SELECT * FROM access_log WHERE operation_id = ?",
-        [notificationOp]
-      );
-      expect(notificationRow.ingress_kind).toBe("notification");
-      expect(notificationRow.operation_id).toBe(notificationOp);
-
       const stream = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
         method: "GET",
         headers: headers({ accept: "text/event-stream" })
       });
       expect(stream.status).toBe(200);
-      await stream.text();
+      const data = (await stream.text()).split("\n").find(line => line.startsWith("data: "));
+      expect(JSON.parse(data!.slice(6))).toEqual({ jsonrpc: "2.0", method: "ping", id: 1 });
       const streamOp = stream.headers.get("x-lucy-operation-id");
       expect(streamOp).toMatch(/^mcp_/);
       const streamRow = await waitForRow("SELECT * FROM access_log WHERE operation_id = ?", [streamOp]);

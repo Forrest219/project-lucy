@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   collectOrderByDeclarations,
   decideOrderByBindings,
+  hasUnprovenAggregateOrder,
+  orderByExposureArgs,
+  orderedSourceIdentity,
   replanFromResolvedPlan,
   revalidateBoundOrderBy,
   summarizeOrderByAudit
 } from "../proxy/order-by-alias.js";
+import { normalizeSchemaPrefixedFieldRefs } from "../proxy/schema-prefixed-field-reference.js";
 import { inferSingleSourceQueryArgs } from "../proxy/mcp-proxy.js";
 import type { EffectivePermissions } from "../proxy/acl.js";
 import { classifyErrorCategory } from "../proxy/audit-classification.js";
@@ -245,5 +249,71 @@ describe("REQ-0284 §2.5.3 six-way audit & feedback registration", () => {
 
     const upstreamFeedback = buildInquiryFeedback({ origin: "upstream", reason: "upstream_query_error" });
     expect(upstreamFeedback.category).toBe("unknown");
+  });
+});
+
+describe("REQ-0284 aggregate sort keys at the authorized grain", () => {
+  const base = {
+    dimensions: [{ field: "orders.project" }, { field: "orders.code" }],
+    measures: ["orders.revenue", { expr: "MIN(orders.position)", name: "rank" }],
+    order_by: [{ field: "rank", direction: "desc" }, { field: "orders.code", direction: "asc" }],
+    limit: 3
+  };
+
+  it("allows selected semantic measures, expression aliases and grouped fields without changing the keys", () => {
+    const original = structuredClone(base);
+    expect(hasUnprovenAggregateOrder(base)).toBe(false);
+    expect(orderByExposureArgs(base)).toMatchObject({
+      order_by: [{ field: "orders.position" }, { field: "orders.code" }]
+    });
+    expect(base).toEqual(original);
+    for (const field of ["orders.project", "orders.revenue", " rank "]) {
+      expect(hasUnprovenAggregateOrder({ ...base, order_by: [{ field }] })).toBe(false);
+    }
+    expect(hasUnprovenAggregateOrder({ ...base, measures: ["min(orders.position) AS rank"] })).toBe(false);
+  });
+
+  it("recognizes equivalent two- and three-part fields only after authority-backed schema binding", async () => {
+    const source = { connectionId: "demo", schema: "sales", sourceName: "orders", physicalTable: "sales.orders" };
+    const sourceMap = {
+      forward: new Map([["demo\0orders", source]]), reverse: new Map(), version: "test", loadedAt: 0
+    };
+    for (const [group, order] of [["sales.orders.project", "orders.project"], ["orders.project", "sales.orders.project"]]) {
+      const normalized = await normalizeSchemaPrefixedFieldRefs({
+        ...base, dimensions: [{ field: group }], order_by: [{ field: order }]
+      }, "demo", { sourceMap });
+      expect(normalized.normalizedCount).toBe(1);
+      expect(hasUnprovenAggregateOrder(normalized.args)).toBe(false);
+    }
+  });
+
+  it("rejects raw ungrouped columns, including aggregate dependencies and scalar aggregates, never detail", () => {
+    for (const field of ["orders.position", "other.project", "Rank", "project"]) {
+      const order_by = [{ field: "orders.code" }, { field }];
+      expect(hasUnprovenAggregateOrder({ ...base, order_by })).toBe(true);
+      expect(hasUnprovenAggregateOrder({ ...base, dimensions: [], order_by: [{ field }] })).toBe(true);
+      expect(hasUnprovenAggregateOrder({ ...base, measures: [], order_by })).toBe(false);
+    }
+    expect(hasUnprovenAggregateOrder({ ...base, order_by: [] })).toBe(false);
+  });
+
+  it("does not exempt dotted, ambiguous or unprovable expressions from exposure checks", () => {
+    const rank = base.measures[1];
+    for (const measures of [
+      [rank, rank],
+      [{ name: "rank", expr: "min(orders.position + orders.secret)" }],
+      [{ name: "rank", expr: "min(position)" }],
+      [{ name: "orders.rank", expr: "min(orders.position)" }]
+    ]) {
+      const args = { ...base, measures };
+      expect(orderByExposureArgs(args)).toEqual(args);
+    }
+  });
+
+  it("revalidation compares canonical source identities independent of order and multiplicity", () => {
+    const a = { sourceKey: "demo|sales|orders|sales.orders" };
+    const b = { sourceKey: "demo|sales|people|sales.people" };
+    expect(orderedSourceIdentity([a, b])).toBe(orderedSourceIdentity([b, a, a]));
+    expect(orderedSourceIdentity([a])).not.toBe(orderedSourceIdentity([{ sourceKey: "demo|sales|orders|sales.replacement" }]));
   });
 });

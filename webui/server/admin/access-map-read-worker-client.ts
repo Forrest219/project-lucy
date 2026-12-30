@@ -7,6 +7,7 @@
  * `withHeavyWorkPermit({ class: "audit_summary", ... })` permit.
  */
 import { Worker } from "node:worker_threads";
+import { scheduleIdleReadWorker } from "./idle-read-worker.js";
 import type {
   AccessMapReadCoreInput,
   AccessMapReadCoreResult
@@ -44,13 +45,11 @@ export type AccessMapReadWorkerHandle = {
   settled: () => Promise<void>;
 };
 
-const WORKER_IDLE_TTL_MS = 180_000;
-
 type WarmSlot = {
   worker: Worker;
   busy: boolean;
   alive: boolean;
-  idleTimer?: NodeJS.Timeout;
+  cancelReclaim?: () => void;
 };
 
 let warmSlot: WarmSlot | null = null;
@@ -82,20 +81,19 @@ function destroyWarmSlot(): void {
   const slot = warmSlot;
   warmSlot = null;
   slot.alive = false;
-  if (slot.idleTimer) clearTimeout(slot.idleTimer);
+  slot.cancelReclaim?.();
   void slot.worker.terminate().catch(() => undefined);
 }
 
 function scheduleIdleReclaim(slot: WarmSlot): void {
-  if (slot.idleTimer) clearTimeout(slot.idleTimer);
-  slot.idleTimer = setTimeout(() => {
+  slot.cancelReclaim?.();
+  slot.cancelReclaim = scheduleIdleReadWorker(() => {
     if (warmSlot === slot && !slot.busy) {
       warmSlot = null;
       slot.alive = false;
       void slot.worker.terminate().catch(() => undefined);
     }
-  }, WORKER_IDLE_TTL_MS);
-  slot.idleTimer.unref?.();
+  });
 }
 
 export async function resetAccessMapReadWorkerForTests(): Promise<void> {
@@ -134,10 +132,8 @@ export function spawnAccessMapReadWorker(
   if (reuseWarm && warmSlot) {
     slot = warmSlot;
     slot.busy = true;
-    if (slot.idleTimer) {
-      clearTimeout(slot.idleTimer);
-      slot.idleTimer = undefined;
-    }
+    slot.cancelReclaim?.();
+    slot.cancelReclaim = undefined;
     isWarmWorker = true;
   } else if (!warmSlot || !warmSlot.alive) {
     const created: WarmSlot = { worker: null as unknown as Worker, busy: true, alive: true };
@@ -163,7 +159,7 @@ export function spawnAccessMapReadWorker(
     if (isWarmWorker) {
       if (warmSlot === slot) {
         warmSlot = null;
-        if (slot.idleTimer) clearTimeout(slot.idleTimer);
+        slot.cancelReclaim?.();
       }
       slot.alive = false;
     }

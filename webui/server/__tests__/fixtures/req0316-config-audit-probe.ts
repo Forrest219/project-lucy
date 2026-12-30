@@ -23,15 +23,30 @@ let peakInterval = "";
 let maxDelayMs = 0;
 let ticks = 0;
 const cpu = process.cpuUsage();
+// process.cpuUsage includes other threads. Keep the main-thread counter
+// optional on runtimes without support for threadCpuUsage.
+function threadCpuMs(): number | null {
+  const usage = process.threadCpuUsage?.();
+  return usage ? (usage.user + usage.system) / 1000 : null;
+}
+let lastCpuMs = threadCpuMs();
+let peakCpuMs: number | null = null;
+let peakStart = 0;
+let peakEnd = 0;
 const start = performance.now();
 let last = start;
 function observeInterval(): void {
   const now = performance.now();
+  const currentCpuMs = threadCpuMs();
   const delay = now - last - 10;
   if (delay > maxDelayMs) {
     maxDelayMs = delay;
     peakInterval = previousPhase + " -> " + phase;
+    peakStart = last;
+    peakEnd = now;
+    peakCpuMs = currentCpuMs !== null && lastCpuMs !== null ? currentCpuMs - lastCpuMs : null;
   }
+  lastCpuMs = currentCpuMs;
   last = now;
   previousPhase = phase;
 }
@@ -57,9 +72,21 @@ try {
   const used = process.cpuUsage(cpu);
   const row = db.prepare("SELECT write_status FROM config_change_log WHERE id = ?")
     .get(intentId) as { write_status: string } | undefined;
+  const overlap = (from: number, to: number): number =>
+    Math.max(0, Math.min(to, peakEnd) - Math.max(from, peakStart));
   console.log(JSON.stringify({
     intentId, writeStatus: row?.write_status, diffLength: diff.length,
     ticks, maxDelayMs, peakInterval, intentMs: intentEnd - start, terminalMs: terminalEnd - intentEnd,
+    // A delayed tick can span a commit and the next redaction. Report
+    // overlaps with the full interval, not estimates of its root cause.
+    peakWindow: {
+      wallMs: peakEnd - peakStart,
+      intentMs: overlap(start, intentEnd),
+      terminalMs: overlap(intentEnd, terminalEnd),
+      drainMs: overlap(terminalEnd, last),
+      threadCpuMs: peakCpuMs,
+      observedGcMs: gc.reduce((sum, v) => sum + overlap(v.startTime, v.startTime + v.duration), 0)
+    },
     processCpuMs: (used.user + used.system) / 1000,
     observedGcMs: gc.filter((v) => v.startTime >= start).reduce((sum, v) => sum + v.duration, 0)
   }));

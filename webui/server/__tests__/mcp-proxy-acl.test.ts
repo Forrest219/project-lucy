@@ -843,6 +843,50 @@ describe("MCP proxy ACL enforcement", () => {
     });
   });
 
+  it("checks revocation after the shared index switch, without admitting blocked work", async () => {
+    const work = await import("../runtime/mcp-process-work.js");
+    markProcessServing();
+    await withProxy(async port => {
+      const gate = work.beginSharedIndexSwitch();
+      try {
+        const response = callTool(port, TOKEN, "switch-revoke", "lucy_read_source", {
+          connectionId: "mysql-aliyun", sourceName: "superstore_orders"
+        });
+        await vi.waitFor(() => expect(gate.queued).toBe(1));
+        expect(work.mcpRpcInFlightCount()).toBe(0);
+        expect(testState.isTokenRevokedMock).not.toHaveBeenCalled();
+        testState.isTokenRevokedMock.mockReturnValue(true);
+        gate.finish("ready");
+        expect((await response).status).toBe(401);
+        expect(testState.isTokenRevokedMock).toHaveBeenCalled();
+      } finally {
+        gate.finish("failed");
+      }
+    });
+  });
+
+  it("fails closed when activation fails and provides retry guidance", async () => {
+    const work = await import("../runtime/mcp-process-work.js");
+    markProcessServing();
+    await withProxy(async port => {
+      const gate = work.beginSharedIndexSwitch();
+      try {
+        const response = callTool(port, TOKEN, "switch-failed", "lucy_read_source", {
+          connectionId: "mysql-aliyun", sourceName: "superstore_orders"
+        });
+        await vi.waitFor(() => expect(gate.queued).toBe(1));
+        gate.finish("failed");
+        const res = await response;
+        expect(res.status).toBe(503);
+        expect(Number(res.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+        expect(res.headers.get("cache-control")).toContain("no-store");
+        expect(testState.isTokenRevokedMock).not.toHaveBeenCalled();
+      } finally {
+        gate.finish("failed");
+      }
+    });
+  });
+
   it("returns 401 for revoked tokens", async () => {    testState.isTokenRevokedMock.mockReturnValue(true);
 
     await withProxy(async (port) => {

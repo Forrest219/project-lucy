@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Identity } from "../proxy/identity";
 
 const ACCESS_YAML = `roles:
@@ -38,6 +38,12 @@ let previousAuditDb: string | undefined;
 function identity(userId: string): Identity {
   return { userId, tokenLabel: "i6", tokenHashPrefix: "i6" };
 }
+
+// Transform the full route graph once before timing requests. Each case
+// still resets modules and constructs its server with its own root and mocks.
+beforeAll(async () => {
+  await import("../index");
+});
 
 beforeEach(async () => {
   previousRoot = process.env.KTX_PROJECT_ROOT;
@@ -225,4 +231,41 @@ defaults:
     expect(row.decision_reason).toContain("role_resolution_failed");
     db.close();
   });
+});
+
+it("REQ-0363 refreshes the committed ACL map when the execution root changes without an access write", async () => {
+  vi.resetModules();
+  const { randomUUID } = await import("node:crypto");
+  const { atomicState, statePath, readTree, treeHash } = await import("../semantic-execution-root");
+  const acl = await import("../proxy/acl");
+  vi.stubEnv("LUCY_EXECUTION_VIEWS", "1");
+  const install = async (schema: string) => {
+    const boot = randomUUID();
+    const root = statePath(projectRoot, "execution-" + boot);
+    const dir = path.join(root, "semantic-layer", "warehouse", "_schema");
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, "fin.yaml"), schema);
+    await atomicState(projectRoot, "execution-view.json", {
+      boot, tree: treeHash(await readTree(root)), version: "0.16.0"
+    });
+    return boot;
+  };
+  try {
+    const old = await install(FIN_SCHEMA);
+    await acl.commitEffectivePolicy();
+    const lookup = async () => acl.resolveCanonicalSourceKey("warehouse", "fin_budget", {
+      sourceMap: await acl.committedSourceMap()
+    });
+    expect(await lookup()).toBeNull();
+    const boot = await install(FIN_SCHEMA + "  fin_budget:\n    table: fin.fin_budget\n");
+    await expect(acl.confirmExecutionPolicy(projectRoot, old)).rejects.toThrow("execution_policy_unavailable");
+    await acl.confirmExecutionPolicy(projectRoot, boot);
+    expect((await lookup())?.physicalTable).toBe("fin.fin_budget");
+    const next = await install(FIN_SCHEMA);
+    await acl.confirmExecutionPolicy(projectRoot, next);
+    expect(await lookup()).toBeNull();
+  } finally {
+    vi.unstubAllEnvs();
+    acl.resetEffectivePolicyForTests();
+  }
 });

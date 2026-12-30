@@ -1,37 +1,63 @@
-# `lucy_read_source` 已授权物理表名别名解析与多候选消歧修复 Spec
+# REQ-0282 字段读取声明、授权分派与单源结果一致性 Spec
 
 | 元数据 | 内容 |
 |---|---|
-| 文档名称 | `lucy_read_source` 已授权物理表名别名解析与多候选消歧修复 Spec |
-| 文档类型 | Spec |
-| 版本 | v1.2 |
-| 本次优化计划版本 | v0.43.0（发版阻断项） |
-| 撰写日期 | 2026-12-17 |
-| 撰写人 | Antigravity Agent |
-| 委托人 | xingchen |
-| 架构对齐 | MCP §1.6 · MCP §4.3 · AUTH-02 · AUTH-04 |
-| 基于材料 | 2026-12-17 线上 P0 事故报告（客户 `v0.42.0` 审计 `330366` / `332020` / `332021` / `332333` / `332344` 与离线复现 `repro.cjs`）；Codex CLI R1–R5 五轮对抗审阅（`inbox/req-0282-codex-review-r1.md` 至 `r5.md`）；`webui/server/proxy/source-ambiguity.ts`；`webui/server/proxy/query-guardrails.ts`；`webui/server/proxy/ambiguity-catalog-share.ts`；`webui/server/proxy/query-guard.ts`；`webui/server/proxy/mcp-proxy.ts`；`webui/server/proxy/acl.ts`；`webui/server/source-name-registry.ts`；`webui/server/proxy/inquiry-feedback.ts`；[REQ-0278 Spec](lucy-20261216-row-policy-scoped-metadata-main-path-spec.md) |
-| 适用范围 | MCP Proxy `lucy_read_source` 参数规范化（含可选 `nameKind` 钉选）、先解析后五组件同代不可变快照束完整鉴权与投影、候选级可见性隔离裁决、KTX 与 Hive 双出口执行参数绑定、失败反馈与审计；纯 MCP／Docker |
-| 输出位置 | `docs/specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md` |
+| 文档类型 / 版本 | Spec / v1.3 |
+| 修订日期 | 2026-12-30 |
+| 稳定 ID | REQ-0282 |
 | 台账号 | 无 |
+| 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-044 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.3 代码已交付，待同一候选整套验收 |
+| 适用域 | 产品取舍、架构 |
+| 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 |
+| 架构对齐 | MCP §1.6 · MCP §4.3 · AUTH-02 · AUTH-04 · AR-02 · AR-05 |
+| 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
+| 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
+| 关联 | [需求正文](../backlog/entries/REQ-0282-lucy-read-source-qualified-name-alias-resolution.md) · [Plan](../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) |
+| 验收 | [套件](../qa/uat/suites/req0282-read-source-alias-resolution/suite.md) · [用例](../qa/uat/suites/req0282-read-source-alias-resolution/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/req0282-read-source-alias-resolution/fixtures.md#upgrade-0451) · v1.3 · SC-01～09 + SRC-10～12 · NOT RUN |
+| 历史判定 | v1.2 · v0.43.0 · S5，SC-01～09 原跑次 PASS，仅限历史候选 |
+| 原版撰写人 | Antigravity Agent |
+| 原版材料 | 见主干原版合同及其历史修订。 |
+| 输出位置 | `docs/specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md` |
+| 关联姊妹条目 | [REQ-0278](../backlog/entries/REQ-0278-row-policy-scoped-metadata-main-path.md)（原版同列车 `v0.43.0` 行权限受限源元数据主路径） |
 
-| 字段 | 内容 |
-|---|---|
-| 阶段 | S5 |
-| 状态 | S5｜v1.2 功能合同已收口（2026-12-18）。SC-01–SC-08 定向单测 17/17＋回归全绿＋隔离 Docker `lean` 纯 MCP 16/16 PASS（[跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-17-req0282-lean/report.md)）；SC-09 与 `REQ-0278` 联合安全回归 PASS（[联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）：KTX＋Hive 两出口名称解析与隐藏列投影一致、零行/样本泄露、并发零混代、未授权强拒。SC-01–SC-09 全部通过；保留与证据见 [S5 收口记录](../reviews/2026-12-18-req0282-s5-closure-record.md)。 |
-| 关联需求 | [REQ-0282](../backlog/entries/REQ-0282-lucy-read-source-qualified-name-alias-resolution.md) |
-| 关联范围单 | [v0.43.0 发版范围单](../releases/v0.43.0-scope.md) |
-| 关联 Plan | [配对 Plan](../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md)（v1.2，S5 已同步） |
-| 关联姊妹条目 | [REQ-0278](../backlog/entries/REQ-0278-row-policy-scoped-metadata-main-path.md)（同列车 `v0.43.0` 行权限受限源元数据主路径） |
-| 测试台 | [UAT-SUITE-REQ0282-READ-SOURCE-ALIAS](../qa/uat/suites/req0282-read-source-alias-resolution/suite.md)：SC-01–SC-08 **PASS**（2026-12-17 `2062db43` lean 纯 MCP）；SC-09 **PASS**（2026-12-18 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)） |
+## 产品取舍
 
----
+任务：严格客户端只依据当前 tools/list 即可读到被授权的单个来源定义，无需猜测参数或额外申请权限。
+
+取舍：沿用 0252 单一注册表和 0278 可见性投影，修正同名工具冲突。只处理单源和既有新鲜度分派，不引入批量读取或重开目录分页。
+
+可验证结果：同身份交换上游顺序后声明不变，真实合法调用符合声明且不可读字段零泄露。若新会话已一致而旧会话独有异常，应核对客户端缓存再决定修复点。
+
+<a id="upgrade-0451"></a>
+
+## v0.45.1 增量 · LUCY-044
+
+单源工具与实体工具共用规范名，必须让授权后的声明、实际分派和参数校验一致。
+
+本次沿用原需求和套件。下文旧版日期、版本、授权、跑次和排期仅作历史记录，未变的功能、约束与负控继续执行。当前范围以本节及头表为准。SC-01～09 与 SRC-10～12 均须在同一候选验收，旧版通过不能抵扣；单项失败即阻断升级。
+
+- **SC-10 声明与执行同源**。先按会话及实际授权过滤，再按可执行能力生成唯一 data_schema_get。单源读取合同要求 connectionId、sourceName，保留原可选 schema、nameKind 与旧别名入口。不得继承 entity_details 的 entities 必填或 results 输出。返回同一授权定义，若声明 outputSchema 则逐项验证实际结构；不声明不支持的输出。工具枚举顺序不参与裁决。
+- **SC-11 能力组合**。仅读源时不暴露新鲜度选项。仅新鲜度时必须声明并要求 view=freshness_only，使用该处理器真实参数。两者都有时默认读源、显式 view 走新鲜度，按分支校验输入和返回。只有上游 entity_details 或无可执行处理器时不得虚构规范读源能力，保留已授权 legacy 原能力。非法 view、混用冲突参数和仅 entities 不能作为读源凭据。
+- **SC-12 隔离**。每次调用重新校验实际处理器、来源、字段和行策略，列表不可作授权凭据。切换与撤权后清除旧授权投影，未授权、未知与不可见保持既有公开拒绝口径。非法请求零下游，审计只记受控原因。纯 MCP 可通过目录查得可见名称后用原身份重读。
+
+### 增量判定流程
+
+```text
+visible = filterByCurrentGrants(session, registeredHandlers)
+schema = projectByExecutableBranch(visible.reader, visible.freshness)
+validateChosenBranch(args, schema)
+return authorizeResolveAndProjectOnce(originalArgs, currentGeneration)
+```
+
+**验收映射**　SC-10～12 依次对应 [SRC-10～12](../qa/uat/suites/req0282-read-source-alias-resolution/cases.md#upgrade-0451)。mip linked。按实际改动核验。局部对照按相同问题、角色与快照交替各 10 轮。本版涉及共享授权或执行路径，另须关联专项实测。
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：在维持现有公开 MCP `lucy_read_source` 必填参数合同（`connectionId` 与 `sourceName` 均必填，新增向后兼容的可选钉选字段 `nameKind?: "source" | "table"`）与现行架构身份模型（连接内语义源唯一身份 `(connectionId, sourceName)`、表级 ACL 能力与行策略粒度 `(connectionId, physicalTable)`、同连接重复 `sourceName` 沿用全局 `source_map_compile_failed` 编译阻断并脱敏公开提示）的前提下，当合法调用方（含纯 MCP 客户端）在指定 `connectionId`（及可选 `schema`、`nameKind`）下传入物理表名（含两段 `schema.table` 与 SQL Server 三段 `database.schema.table`）、标准语义名或 `connectionId.sourceName` 时，Proxy 在普通入口与语义恢复重验入口先完成不依赖来源名的身份与工具准入，再基于**经构建期前后一致性围栏证明的五组件同代不可变快照束（`CoherentReadSourceBundle`：解析目录、ACL `SourceMap`、本地权威语义 YAML、字段暴露快照、`ktx.yaml` 生效 `queryGuard` 配置，完整无吞错）**进行候选收集，并在裁决唯一/歧义/拒绝前对**每个候选基于真实 ACL 编译快照执行完整目标鉴权**（未通过完整目标鉴权的候选一律视为隐藏候选直接丢弃，不得影响公开结果）；唯一已授权规范目标以净化后的白名单执行参数（零冗余别名键、零 `nameKind` 透传）贯穿 KTX `sl_read_source`、Hive 分流与同代下行安全投影（零跨代重读）；多已授权候选返回仅含已授权候选且为每个候选给出 **`{ connectionId, sourceName, nameKind: "source" }` 必达唯一逃生参数**的 `ambiguous_source`；隐藏存在无权与完全不存在返回**完全不可区分**的 `source_not_found`（零存在性侧信道）；任一依赖快照部分读取失败、构建期混读、代次不一致、全局 `SourceMap` 编译失败、权限快照不可用或非法参数/别名键冲突均 fail-closed。**本条功能合同收口不表示可上线。**
-- 本条出口：SC-01 至 SC-08 定向单测与代理集成测试 ＋ 既有回归全绿 ＋ 本机隔离 Docker（`lean` 档＋多连接/多 Schema/Hive/KTX/`scoped` 专属夹具）纯 MCP 端到端对照 PASS ＋ **受影响场景 MIP 验收 PASS**（开工前与合入前按实际 `git diff` 独立复核）＋ **SC-09（与 `REQ-0278` 联合安全回归）PASS**。若本条先于 `REQ-0278` 合入 `main`，在 `REQ-0278` 合入并由后合入方实跑通过 SC-09 前，本条仅可登记为 **`S4.1`（等待 SC-09 联合验收）**，不得宣称 9 项全通过、不得收口 `S5`，且 SC-09 阻断 `v0.43.0` 发布。（该条件式已随 2026-12-18 SC-09 联合跑次 PASS 失效，不得当作现值；见 `S5` 收口与 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）
+- 本条出口：新增 SC-10～12 及 SRC-10～12，与以下基线同验。SC-01 至 SC-08 定向单测与代理集成测试 ＋ 既有回归全绿 ＋ 本机隔离 Docker（`lean` 档＋多连接/多 Schema/Hive/KTX/`scoped` 专属夹具）纯 MCP 端到端对照 PASS ＋ **受影响场景 MIP 验收 PASS**（开工前与合入前按实际 `git diff` 独立复核）＋ **SC-09（与 `REQ-0278` 联合安全回归）PASS**。若本条先于 `REQ-0278` 合入 `main`，在 `REQ-0278` 合入并由后合入方实跑通过 SC-09 前，本条仅可登记为 **`S4.1`（等待 SC-09 联合验收）**，不得宣称 9 项全通过、不得收口 `S5`，且 SC-09 阻断 `v0.43.0` 发布。（该条件式已随 2026-12-18 SC-09 联合跑次 PASS 失效，不得当作现值；见 `S5` 收口与 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）
 - 不在本条出口：扩展 `lucy_read_source` 公开 MCP 合同以允许省略 `connectionId`、重构现行 ACL 模型使同物理表下多个语义源拥有彼此独立的物理表行策略/能力、放宽 `acl.ts:526` 对同连接重复 `sourceName` 的全局 `SourceMap` 编译阻断、修改全局 `normalizeSourceRef` 规则以剥离方括号 `[]`、修改 KTX 上游 `sl_read_source` 源码、变更 `lucy_query` 字段消歧逻辑、变更 WebUI 页面或导航 IA、客户现场交付出包。
 
 ### 夹具档与 MIP 分级声明

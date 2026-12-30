@@ -1,34 +1,67 @@
-# 升级/重启后明细主路径就绪自检与恢复引导 Spec
+# REQ-0286 升级后多源明细恢复与就绪状态校准 Spec
 
 | 元数据 | 内容 |
 |---|---|
-| 文档名称 | 升级/重启后明细主路径就绪自检与恢复引导 Spec |
-| 文档类型 | Spec |
-| 版本 | v1.2 |
-| 本次优化计划版本 | v0.44.0（首版已合入）；v0.44.1（2026-12-22 委托人批准 v1.2 设计优化热修：冷态视觉降级、首页层级下沉、owner 内联重载校验、`LUCY-041` 时间戳修复） |
-| 撰写日期 | 2026-12-18（2026-12-19 S2 终稿确权） |
-| 撰写人 | Gemini Agent |
-| 委托人 | xingchen |
-| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 基于材料 | [REQ-0286 需求正文](../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md)（含 2026-12-18 D1/D2/D3 裁定）；[REQ-0212 纯明细同步索引引导 Spec](lucy-20261218-detail-query-sync-index-guidance-spec.md)；[REQ-0225 发布权威可观测与恢复 Spec](lucy-20261209-publish-authority-observability-and-recovery-spec.md)；[REQ-0235 语义执行世代观测与 ops-evidence 就绪态修复 Spec](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)；[REQ-0284 排序维度别名与错误信封 Spec](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)；[REQ-0183 明细 grain 与过滤引用诚实 Spec](lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md)；现场复测 QA–043–B6EE54B1（Lucy 0.43.0，KTX 0.16.0，`b6ee54b1`，`baselineGeneration=120→121`，`updated=0`，健康仍报 `reload_required` 且 `verificationCheckedAt`/`reloadFinishedAt` 停在 `2026-12-14T08:28:12Z`） |
-| 适用范围 | 启动期/人工触发只读明细就绪自检、健康/发布权威状态一致解释、零变更重索引（`updated=0`）显式代次确认与健康时间戳刷新、管理侧（WebUI）恢复动作引导 |
-| 输出位置 | `docs/specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md` |
+| 文档类型 / 版本 | Spec / v1.3 |
+| 修订日期 | 2026-12-30 |
+| 稳定 ID | REQ-0286 |
 | 台账号 | 无 |
-
-| 字段 | 内容 |
-|---|---|
-| 阶段 | S5 |
-| 状态 | S5｜v1.1 已合入 v0.44.0（Wave 1/2 UAT PASS）；v1.2 热修（v0.44.1）已完成编码实施、单测与真实前台 Chrome 1440×900 隔离 Docker lean UAT（URD-R0/01–10 全 PASS，候选 `668370b2`）｜v1.1 跑次与收口记录见 [Wave 1](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/report.md)、[Wave 2](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-urd05-06-rerun/report.md)、[收口记录](../reviews/2026-12-20-req0286-req0212-s5-closure-record.md)；v1.2 评审见 [v1.2 S2/S3 记录](../reviews/2026-12-22-req0286-v1p2-s2-review-and-s3-auth.md)，跑次见 [v1.2 热修 UAT 报告](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-22-req0286-v1p2-hotfix/report.md)；保留 Finding：F-03、F-04、普通查看者只读站点角色另案；≠ 可上线。 |
-| 关联需求 | [REQ-0286](../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md) |
-| 关联 Plan | [实施计划](../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) |
+| 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-027 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.3 代码已交付，待同一候选整套验收 |
+| 适用域 | 产品取舍、架构、WebUI |
+| 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 |
+| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AR-02 · AR-05 |
+| 设计章节 | [状态呈现](../../webui/docs/design-system/16-patterns-states.md) · [页面布局](../../webui/docs/design-system/20-patterns-page-layout.md) |
+| 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
+| 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
+| 关联 | [需求正文](../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md) · [Plan](../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) |
+| 验收 | [套件](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [用例](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md#upgrade-0451) · v1.3 · URD-R0、01～10 + URD-11～13 · NOT RUN |
+| 历史判定 | v1.2 · v0.44.1 · S5，原 URD-R0、01～10 PASS，历史浏览器及复测报告保留 |
+| 原版撰写人 | Gemini Agent |
+| 原版材料 | 见主干原版合同及其历史修订。 |
+| 输出位置 | `docs/specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md` |
 | 关联合同 | [REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md)（纯明细 MCP 回执与 WebUI 同步横幅） · [REQ-0225](lucy-20261209-publish-authority-observability-and-recovery-spec.md)（发布权威基线保护与只读 API） · [REQ-0235](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)（reload 验证后摘要戳对齐与 D2 内部异常） · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（统一失败信封） · [REQ-0209](lucy-20261207-runtime-status-observability-spec.md)（服务级可观测） |
-| 测试台 | [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md)（PASS：Wave 1/2 与 v1.2 热修跑次）· [cases](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md) · [fixtures](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md) |
+
+## 产品取舍
+
+任务：升级、索引同步及重启后，获授权用户能以原参数读到真实明细。管理员能识别阻塞所在阶段并执行正确恢复动作。
+
+取舍：本条统筹原请求验收。0308、0309 分别约束连接选项与就绪快照，0236、0255 约束 Hive 和 Doris 路由，0299 约束重复行。0363 的逐源确认只证明装载，不能代替真实执行。
+
+可验证结果：全部合成请求和独立对照逐源通过。若某组原配置非法，保留原拒绝，单列治理纠正后的原请求复测。缺配置等价证明或缺任一组恢复证据时阻断。
+
+<a id="upgrade-0451"></a>
+
+## v0.45.1 增量 · LUCY-027
+
+已发布、连接已加载和真实明细成功是三个不同事实。分别验证配置、真实行粒度、分区和执行结果。
+
+本次沿用原需求和套件。下文旧版日期、版本、授权、跑次和排期仅作历史记录，未变的功能、约束与负控继续执行。当前范围以本节及头表为准。URD-R0、01～10 与 URD-11～13 均须在同一候选验收，旧版通过不能抵扣；单项失败即阻断升级。
+
+- **SC-11 定位与合法恢复**。同一身份先查发布权威和字段暴露，再验证路由、连接配置与真实行粒度，分别记录首次失败阶段、原因、直读和上游派发状态。管理员可见受控枚举，未知键保持 unknown。禁止猜测时区、透传任意驱动参数或降低 TLS 校验。配置取证仅用类型、受控选项类别和一致性结论。首次读与派发前复读不一致或不可读均拒绝，重新获取稳定快照后由原身份显式重试。原参数包含相同来源、列、筛选、顺序及限制。
+- **SC-12 真实行与恢复**。分别验证原生 MySQL、分区 Hive、Doris 路由。沿既有授权、覆盖、粒度与执行代证明，不因可聚合就放行明细，禁止用 GROUP BY 或 DISTINCT 合并物理重复行。配置或证明不受支持时必须说明可执行的治理步骤，不能把保护拒绝算作合法恢复。治理人员修正后须按同条件重新授权校验并返回正确行集。已发出或未知结果禁止自动补发。
+- **SC-13 只读诊断**。保留原 detailReadiness 三态及 detailImpact 的发布保护含义，零阻塞只能说明已知发布阻塞数。当前执行代未观测、配置拒绝和已核实可用分开解释。历史 verification 附时间与代际，代际不可证时只标历史。当前执行未核验时按既有未核验规则显示，不能复用历史成功。发布就绪也不得显示全源直读承诺。自检不新增查库、同步或写入。执行失败从受限审计读取，不让公开健康接口泄露连接名或原始错误。
+- **管理端补充**。沿用 /overview 的轻提示及 /publish/history 诊断卡，§2.3 两个含“明细可用”的标题改为“执行层连接待核验”和“执行层待重载校验”，仅对本代有成功证据的来源提示已验证。原位置、加载态、折叠、权限和操作确认不变。无执行观测提示“尚未核验”，接口异常保留错误态。已定位连接配置错误应指向管理员核查配置，不提示反复同步索引。仅在受限诊断卡按当前发布代、来源与连接配置同一快照有界记录最近可信终态，恢复成功清除旧拒绝，换代或身份不明回到未核验，跨代晚到结果不得覆盖。
+
+### 增量判定流程
+
+```text
+publication = readExistingReadinessSnapshot()
+observation = currentExecutionEvidenceOrUnknown()
+render(publication, observation, historicalVerification)  # 不主动查询
+onDetail: authorizeAndCheckGeneration(); verifyRouteAndConfig()
+if !canProveTrueRowsOrCurrentConfig: stopBeforeDispatch()
+else: recheckGrantAndFence(); executeOncePreservingDuplicates()
+```
+
+**验收映射**　SC-11～13 依次对应 [URD-11～13](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md#upgrade-0451)。mip linked。按实际改动核验。本项含共享准入、执行或全局热路径，须关联受影响的专项 MIP 实测。
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：在**绝不放宽 `REQ-0183` fail-closed 契约、绝不引入后台静默自动 reindex 或启动期偷改基线**的前提下，补齐升级/重启后明细主路径的就绪观测与恢复闭环：① 启动（含升级重启）或人工触发时执行**只读**明细就绪自检，统一核验发布权威与执行层重载状态；② 统一 `runtime-status` / 健康端点 / `publish-authority` 的状态解释，明确区分「聚合可用 vs 明细受限」、`reload_required` 原因、已加载/配置连接数及验证时间戳陈旧原因；③ 按委托人 D1 裁定保留零变更重索引（`updated=0`）推进基线代次，但在 API 响应、发布历史与 WebUI 显式标注「已重新确认代次；无内容变更」，并冻结确认完成后的健康态与 `verificationCheckedAt`/`reloadFinishedAt` 刷新语义；④ 与 `REQ-0212` 共享同一 `publish-authority` 事实源与 `detail_reason` 白名单，不在 WebUI 或服务端建立第二套状态口径。
-- 本条出口：SC-01–SC-07（v1.1 已于 2026-12-20 Wave 1/2 UAT PASS）；SC-08–SC-10（v1.2 热修出口，须含单测与真实前台浏览器＋即时计时验收）。
+- 本条出口：新增 SC-11～13 及 URD-11～13，与以下基线同验。SC-01–SC-07（v1.1 已于 2026-12-20 Wave 1/2 UAT PASS）；SC-08–SC-10（v1.2 热修出口，须含单测与真实前台浏览器＋即时计时验收）。
 - 不在本条出口：放宽 `field_exposure_unavailable` fail-closed 拦截或修改 ACL／字段暴露／行策略；查询期或启动期自动触发 reindex 或改写基线（2026-12-09 裁定永久禁止）；MCP 侧 `lucy_query`/`lucy_explain_query` 的四类子码文案与穷举映射表本身（归 `REQ-0212` 持有，本条只消费同一白名单）；`REQ-0228` ops 只读 MCP 探针；生产客户现场操作。
 - 上线关系：本条收口不表示可上线。
 
@@ -87,8 +120,8 @@
 2. **WebUI 展示分层、首页信息层级与权限边界（`v1.2` 修订）**：
    - **`degraded_unverified` 语义与视觉分流（保持 API 枚举兼容）**：
      - **执行层待核验/待重载**（`detailReadiness === "degraded_unverified"` 且 `recommendedAction === "trigger_execution_reload_verify"` 且 `publishAuthoritySummary.proofState === "proven"`）：禁止使用危险红框（`danger`），统一降级为**信息提示态（`info`）**；按实际原因诚实区分文案，**禁止**出现「发布权威或连接状态读取异常，已按 fail-closed 降级保护」字样：
-       - `executionReloadSummary.unknownConnections > 0`（重启冷态）：标题为「执行层连接待核验（明细可用）」，说明发布权威已确认且已加载来源查询不受影响，仅存在重启后尚未观测到的连接；
-       - `executionReloadSummary.unknownConnections === 0` 且 `executionReloadSummary.status === "reload_required"`（配置变更待重载）：标题为「执行层待重载校验（明细可用）」，说明配置变更尚未完成执行层重载核验，不影响已确认代次的发布权威。
+       - `executionReloadSummary.unknownConnections > 0`（重启冷态）：标题为「执行层连接待核验」，说明发布权威已确认且已加载来源查询不受影响，仅存在重启后尚未观测到的连接；
+       - `executionReloadSummary.unknownConnections === 0` 且 `executionReloadSummary.status === "reload_required"`（配置变更待重载）：标题为「执行层待重载校验」，说明配置变更尚未完成执行层重载核验，不影响已确认代次的发布权威。
      - **真正读取异常**（`recommendedAction === "inspect_integrity_error"` 或诊断接口不可达）：保持危险态（`danger`），展示脱敏诊断摘要与 `trace_id`，不给盲目同步按钮。
    - **首页 `/overview` 信息层级下沉（常态隐身、阻断才浮现、技术细节下沉）**：
      - `ready` 态：首页 `/overview` **不渲染**独立明细就绪自检卡（释放首屏空间）；完整自检卡保留在 `/publish/history`。
@@ -179,7 +212,7 @@ function handleManualReindexCompletion(reindexResult, publishAuthority, executio
   return { ...reindexResult, reconfirmationMode, summaryMessage, readinessReport }
 ```
 
-## 3. 验收场景（v1.1 SC-01–SC-07 已 PASS；v1.2 SC-08–SC-10 待 S3 实施与验收）
+## 3. 验收场景（v1.1 SC-01–SC-07 已 PASS；v1.2 SC-08–SC-10 原版已验收）
 
 | 场景 | 类别 | 验证要点 |
 |---|---|---|
@@ -190,7 +223,7 @@ function handleManualReindexCompletion(reindexResult, publishAuthority, executio
 | **SC-05** 脱敏与最小披露及读取异常 fail-closed | 对抗 | 自检报告（`detailReadinessReport`／`detailImpact`／`publishAuthoritySummary`／`executionReloadSummary`）、`publish-authority` 响应与 WebUI 自检提示零本地磁盘路径、零基线文件名、零内部凭据、零未授权表名（`/api/health` 与 `/api/admin/mcp-runtime/status` 既有 `contentLayout`／`config.projectRoot` 路径字段另案 F-03 评估，不计入本条新增字段）；注入发布权威状态文件不可读异常，断言自检 fail-closed 返回 `detailReadiness: "protected_blocked"`、`recommendedAction: "inspect_integrity_error"`（`proofReason: "state_io_error"`），不给盲目同步按钮，不臆断为 `ready`（仅自检聚合自身未预期异常时输出 `degraded_unverified`）。 |
 | **SC-06** 角色权限隔离与零自动 POST（WebUI 前台） | 对抗 | 真实 Chrome 前台以管理员（`owner｜operator`）登录：见对应恢复动作且页面加载/刷新零控制面自动 POST（`reindex`／reload／publish 等；访问统计 `ui-usage/page-view` 不计控制面写动作）；未登录或无效会话直接向写接口发 POST 断言服务端 401/403 零写入。当前站点仅支持 `owner｜operator` 管理员角色；普通查看者只读站点角色另案立项。 |
 | **SC-07** 回归与隔离环境清理 | 回归+治理 | 与 `REQ-0212` / `REQ-0225` / `REQ-0235` 既有回归臂全过；清理临时凭据、恢复测试配置、`docker compose down` 保卷、无遗留无主容器。 |
-| **SC-08** 重启冷态视觉降级与 `owner` 内联重载闭环（`v1.2`） | 正向+权限对抗 | 构造 `proofState=proven` 且 `unknownConnections > 0`（及 `unknownConnections=0 && status=reload_required` 对照）：① 断言在 `/publish/history` 完整卡片渲染为 `info` 样式（非 `danger`），按原因分别提示「执行层连接待核验（明细可用）」或「执行层待重载校验（明细可用）」且不出现「读取异常/降级保护」；② `owner` 可见「执行层重载校验」按钮，取消零 POST，确认后内联调用 `POST /api/admin/mcp-runtime/reload`：仅 `data.reloadStatus === "succeeded"` 时自动重检转 `ready`（同时诚实保留未查询连接计数不伪造观测），`failed`/`unsupported`/400/403 时就地报错不误报成功；③ `operator` 不渲染重载按钮、显示联系所有者提示、零 403 请求；真实前台浏览器（1440×900）留存截图与 API/交互分列计时。 |
+| **SC-08** 重启冷态视觉降级与 `owner` 内联重载闭环（`v1.2`） | 正向+权限对抗 | 构造 `proofState=proven` 且 `unknownConnections > 0`（及 `unknownConnections=0 && status=reload_required` 对照）：① 断言在 `/publish/history` 完整卡片渲染为 `info` 样式（非 `danger`），按原因分别提示「执行层连接待核验」或「执行层待重载校验」且不出现「读取异常/降级保护」；② `owner` 可见「执行层重载校验」按钮，取消零 POST，确认后内联调用 `POST /api/admin/mcp-runtime/reload`：仅 `data.reloadStatus === "succeeded"` 时自动重检转 `ready`（同时诚实保留未查询连接计数不伪造观测），`failed`/`unsupported`/400/403 时就地报错不误报成功；③ `operator` 不渲染重载按钮、显示联系所有者提示、零 403 请求；真实前台浏览器（1440×900）留存截图与 API/交互分列计时。 |
 | **SC-09** `LUCY-041` 真实重载时间戳刷新与状态防粘滞回归（`v1.2`） | 回归+边界 | ① 预置进程内 `runtimeState.executionHealth` 含历史时间戳 `T0`（`reloadFinishedAt` 与 `verificationCheckedAt`），随后真实重载落盘新时间戳 `T1`（`T1 > T0`）；执行只读自检断言两项时间戳均更新为 `T1` 而非滞留 `T0`；② 仅执行零变更 `reindex`（未触发真实 reload）时，断言 `verificationCheckedAt` 刷新且 `reloadFinishedAt` 保持 `T1` 不被伪造；③ 预置旧缓存 `status="ready"` 且实时探针返回 `status="reload_required"` 时，断言合并结果不粘滞为 `"ready"`。 |
 | **SC-10** 首页 `/overview` 信息层级下沉与渐进披露（`v1.2`） | 正向+UI | ① `ready` 态下首页 `/overview` 完全不渲染明细就绪卡；重启冷态下首页不渲染独立大卡或红框、不增加「待处理事项」计数，仅在 `ServiceHealthSummaryView` 底部展示单行 `info` 摘要链接（`overview-detail-readiness-cold-hint`）；② `protected_blocked` 或 `inspect_integrity_error` 态下，卡片渲染在「系统状态」之下、紧贴「待处理事项」顶部，且代次号与三类英文时间戳默认折叠，点击「查看诊断详情」后可展开；真实前台浏览器（1440×900）留存截图与计时。 |
 

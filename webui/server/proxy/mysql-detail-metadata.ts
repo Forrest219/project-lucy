@@ -51,7 +51,7 @@ export function verifyMysqlSessionProbe(
   expected?: { charset?: string; timezone?: string }
 ):
   | { ok: true; probe: MysqlSessionProbe }
-  | { ok: false; reason: "unsupported_server" | "database_mismatch" | "session_invalid" } {
+  | { ok: false; reason: "unsupported_server" | "database_mismatch" | "session_invalid"; optionKey?: "charset" | "timezone" } {
   if (!Array.isArray(row) || row.length !== 8) return { ok: false, reason: "session_invalid" };
   const [versionValue, commentValue, uuidValue, databaseValue, sqlModeValue, timeZoneValue, charsetValue, collationValue] = row;
   if (typeof versionValue !== "string" || typeof commentValue !== "string" || typeof uuidValue !== "string"
@@ -81,14 +81,14 @@ export function verifyMysqlSessionProbe(
     return { ok: false, reason: "session_invalid" };
   }
   if (!timezonesEquivalent(expected?.timezone, timeZoneValue.trim())) {
-    return { ok: false, reason: "session_invalid" };
+    return { ok: false, reason: "session_invalid", optionKey: "timezone" };
   }
   if (expected?.charset) {
     const wanted = expected.charset.trim().toLowerCase();
     const actualCharset = charsetValue.trim().toLowerCase();
     const actualCollation = collationValue.trim().toLowerCase();
     if (wanted !== actualCharset && wanted !== actualCollation) {
-      return { ok: false, reason: "session_invalid" };
+      return { ok: false, reason: "session_invalid", optionKey: "charset" };
     }
   }
   return {

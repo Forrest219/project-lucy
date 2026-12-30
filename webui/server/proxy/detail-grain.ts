@@ -1,4 +1,6 @@
 import { parseDocument } from "yaml";
+import { parseVerifiedDetailManifest } from "../catalog-yaml-cache.js";
+import { OFF_THREAD_YAML_THRESHOLD_BYTES, parseYamlOffMainThread } from "../yaml-parse-async.js";
 import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionProfile } from "../hive/partition-profile.js";
 import { resolveProjectRoot } from "../project.js";
 import {
@@ -176,6 +178,17 @@ async function publishedYaml(view: DetailGrainView, logicalPath: string): Promis
   const result = await readVerifiedCoveredBytes(view.projectRoot, view.proof, logicalPath);
   if (result.state === "absent") return undefined;
   if (result.state !== "ok") throw new PublishedContentUnavailableError(result.state);
+  if (result.bytes.length >= OFF_THREAD_YAML_THRESHOLD_BYTES) {
+    try {
+      if (logicalPath.includes("/_schema/")) {
+        return await parseVerifiedDetailManifest(view.projectRoot, logicalPath, view.proof.servingGenerationId, result.bytes);
+      }
+      return await parseYamlOffMainThread(result.bytes.toString("utf8"), { json: true });
+    } catch (error) {
+      if (error instanceof Error && error.name === "YAMLParseError") return null;
+      throw error;
+    }
+  }
   const document = parseDocument(result.bytes.toString("utf8"));
   if (document.errors.length) return null;
   return document.toJSON();

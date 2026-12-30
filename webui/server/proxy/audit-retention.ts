@@ -719,14 +719,9 @@ function phasePermissionSnapshots(context: BatchContext, counts: AuditRetentionR
   if (!tableExists(database, "permission_snapshots")) return false;
   const state = readCursor(database, "permission_snapshots", context.cutoff);
   if (state.done) return false;
-  let hasMore = false;
-  let cursor = state.cursor == null ? "" : String(state.cursor);
-
-  while (true) {
-    if (shouldStop(context)) {
-      hasMore = true;
-      break;
-    }
+  // Read candidates and delete against one WAL snapshot. A deferred
+  // transaction keeps the access_log scan outside the writer lock.
+  const selectAndDelete = database.transaction((cursor: string) => {
     const rows = database
       .prepare(`
         SELECT ps.hash FROM permission_snapshots ps
@@ -737,25 +732,39 @@ function phasePermissionSnapshots(context: BatchContext, counts: AuditRetentionR
         ORDER BY ps.hash ASC LIMIT ?
       `)
       .all(cursor, context.cutoff, context.batchSize) as Array<{ hash: string }>;
-    if (rows.length === 0) {
-      writeCursor(database, "permission_snapshots", context.cutoff, cursor, true);
-      break;
-    }
     const hashes = rows.map((row) => row.hash);
-    const apply = database.transaction(() => {
-      return database
-        .prepare(`DELETE FROM permission_snapshots WHERE hash IN (${placeholders(hashes.length)})`)
-        .run(...hashes).changes;
-    });
-    const deleted = apply();
+    if (hashes.length === 0) return { hashes, deleted: 0 };
+    const deleted = database
+      .prepare(`DELETE FROM permission_snapshots WHERE hash IN (${placeholders(hashes.length)})`)
+      .run(...hashes).changes;
+    return { hashes, deleted };
+  });
+  let cursor = state.cursor == null ? "" : String(state.cursor);
+
+  while (!shouldStop(context)) {
+    let batch: ReturnType<typeof selectAndDelete>;
+    try {
+      batch = selectAndDelete.deferred(cursor);
+    } catch (error) {
+      if ((error as { code?: string })?.code !== "SQLITE_BUSY_SNAPSHOT") throw error;
+      // Another writer committed after our read. Discard this batch and
+      // resume from the last committed cursor on the next invocation.
+      markBatch(context);
+      return true;
+    }
+    const { hashes, deleted } = batch;
+    if (hashes.length === 0) {
+      writeCursor(database, "permission_snapshots", context.cutoff, cursor, true);
+      return false;
+    }
     counts.permissionSnapshotsDeleted += deleted;
     bump(context, "permission_snapshots", deleted);
     cursor = hashes[hashes.length - 1];
-    writeCursor(database, "permission_snapshots", context.cutoff, cursor, rows.length < context.batchSize);
+    writeCursor(database, "permission_snapshots", context.cutoff, cursor, hashes.length < context.batchSize);
     markBatch(context);
-    if (rows.length < context.batchSize) break;
+    if (hashes.length < context.batchSize) return false;
   }
-  return hasMore;
+  return true;
 }
 
 function phaseSecurityProjections(context: BatchContext, counts: AuditRetentionResult): boolean {

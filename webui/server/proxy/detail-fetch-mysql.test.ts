@@ -384,7 +384,7 @@ describe("REQ-0267 plain MySQL prepared detail reader", () => {
       ? { fields: PROBE_ROW.map((_, i) => ({ name: `p${i}`, columnType: 0xfd })), rows: [["10.11.6-MariaDB", "mariadb.org binary distribution", ...PROBE_ROW.slice(2)]] }
       : undefined;
     const dbResult = await readMysqlPublishedDetail(baseInput(fakeFactory(mariadb)));
-    expect(failure(dbResult)).toMatchObject({ stage: "config", cause: "unsupported_option", dispatch: { directRead: "not_sent" } });
+    expect(failure(dbResult)).toMatchObject({ stage: "config", cause: "unsupported_option", configReason: "unsupported_server", unsupportedOptionKey: "unknown", dispatch: { directRead: "not_sent" } });
     expect(mariadb.calls.some((call) => call.sql.startsWith("SELECT t."))).toBe(false);
 
     const paramFail = newState();
@@ -392,7 +392,7 @@ describe("REQ-0267 plain MySQL prepared detail reader", () => {
       ? { fields: [{ name: "lucy_param_probe", columnType: 0xfd }], rows: [["wrong"]] }
       : undefined;
     expect(failure(await readMysqlPublishedDetail(baseInput(fakeFactory(paramFail)))))
-      .toMatchObject({ stage: "config", cause: "unsupported_option" });
+      .toMatchObject({ stage: "config", cause: "unsupported_option", configReason: "parameter_binding", unsupportedOptionKey: "unknown" });
     expect(paramFail.calls.some((call) => call.sql.startsWith("SELECT t."))).toBe(false);
 
     const drift = newState();
@@ -403,8 +403,22 @@ describe("REQ-0267 plain MySQL prepared detail reader", () => {
         }
       : undefined;
     expect(failure(await readMysqlPublishedDetail(baseInput(fakeFactory(drift)))))
-      .toMatchObject({ stage: "config", cause: "config_drift", dispatch: { directRead: "not_sent" } });
+      .toMatchObject({ stage: "config", cause: "config_drift", configReason: "precision_mismatch", dispatch: { directRead: "not_sent" } });
     expect(drift.calls.some((call) => call.sql.startsWith("SELECT t."))).toBe(false);
+  });
+
+  it.each([
+    [{ charset: "latin1" }, "charset"],
+    [{ timezone: "+08:00" }, "timezone"]
+  ] as const)("attributes rejected session options to the allowlisted key %s", async (config, key) => {
+    const state = newState();
+    const input = baseInput(fakeFactory(state));
+    const result = await readMysqlPublishedDetail({ ...input, connection: { ...input.connection, ...config } });
+    expect(failure(result)).toMatchObject({
+      cause: "unsupported_option", configReason: "session_invalid", unsupportedOptionKey: key,
+      dispatch: { upstreamRequest: "not_sent", directRead: "not_sent" }
+    });
+    expect(state.calls).toHaveLength(1);
   });
 
   it("verifies configured connection timezone against the session probe before preparation", async () => {
@@ -426,7 +440,7 @@ describe("REQ-0267 plain MySQL prepared detail reader", () => {
       }
     }));
     expect(failure(mismatchResult)).toMatchObject({
-      stage: "config", cause: "unsupported_option", dispatch: { directRead: "not_sent" }
+      stage: "config", cause: "unsupported_option", configReason: "session_invalid", unsupportedOptionKey: "timezone", dispatch: { directRead: "not_sent" }
     });
     expect(mismatch.options[0]).toMatchObject({ timezone: "+08:00" });
     expect(mismatch.calls.some((call) => call.phase === "prepare" || call.phase === "statement")).toBe(false);
@@ -707,7 +721,7 @@ describe("REQ-0267 plain MySQL prepared detail reader", () => {
     expect(tls.options[0]?.ssl).toMatchObject({
       rejectUnauthorized: true, verifyIdentity: true, minVersion: "TLSv1.2", maxVersion: "TLSv1.3"
     });
-    expect(failure(result)).toMatchObject({ stage: "config", cause: "unsupported_option", dispatch: { directRead: "not_sent" } });
+    expect(failure(result)).toMatchObject({ stage: "config", cause: "unsupported_option", configReason: "tls_identity", unsupportedOptionKey: "tls", dispatch: { directRead: "not_sent" } });
     expect(tls.calls).toEqual([]);
   });
 

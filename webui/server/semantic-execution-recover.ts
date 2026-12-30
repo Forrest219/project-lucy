@@ -1,3 +1,4 @@
+import { managedExecution } from "./semantic-execution-root.js";
 /**
  * REQ-0149 D4 — Owner-only controlled recovery for the semantic execution gate.
  *
@@ -14,6 +15,7 @@ import { readSemanticAssetRelease, updateReleaseRecord } from "./semantic-assets
 import {
   readStaleFileStrict,
   retrySemanticExecution,
+  settleSemanticExecution,
   withSemanticExecutionStaleTransaction
 } from "./semantic-execution-settle.js";
 import { checkManifestHasOverlayFields } from "./semantic-execution-status.js";
@@ -54,6 +56,79 @@ export class SemanticExecutionRecoverError extends Error {
 
 function uniqueReleaseIds(sources: Record<string, { releaseId: string }>, sourceKeys: string[]): string[] {
   return [...new Set(sourceKeys.map((key) => sources[key]?.releaseId).filter((id): id is string => Boolean(id)))];
+}
+
+/** Reconstruct even after an explicit force-clear or a process replacement.
+ * This projection is only for recovery and diagnostics, never for serving. */
+export async function recoveryObligations(projectRoot:string) {
+  const stale=await readStaleFileStrict(projectRoot);
+  if (stale.unreadable || !managedExecution()) return stale;
+  try {
+    const {readSettlement}=await import("./semantic-execution-proof.js");
+    const {readView}=await import("./semantic-execution-root.js");
+    const journal=await readSettlement(projectRoot);
+    if (!journal) {
+      const { readCommittedExecutionInput } = await import("./publish-authority.js");
+      const active = await readCommittedExecutionInput(projectRoot);
+      if (active.state === "committed") {
+        const { buildSourceGraph } = await import("./semantic-source-graph.js");
+        const { verifyExecutionView } = await import("./semantic-execution-root.js");
+        const { files } = await verifyExecutionView(projectRoot, active);
+        const last = active.release.semanticExecution;
+        const keys = last?.revision || !Object.keys(stale.sources).length
+          ? [...buildSourceGraph(files).sources.keys()] : [...last?.changedSources ?? [], ...last?.describedSources ?? []];
+        for (const key of keys) stale.sources[key] ??= {
+          releaseId: active.release.id, armedAt: last?.lastAttemptAt ?? active.release.createdAt
+        };
+      }
+      return stale;
+    }
+    const restarted=(await readView(projectRoot)).boot!==journal.view?.boot;
+    const keys=restarted ? [...journal.targets,...Object.keys(journal.results)] : journal.targets;
+    for(const key of keys) {
+      if (restarted || journal.phase==="pending" || !["confirmed","retired"].includes(journal.results[key]?.status)) {
+        stale.sources[key]??={releaseId:journal.releaseId,armedAt:journal.startedAt};
+      }
+    }
+  } catch {stale.unreadable=true;}
+  return stale;
+}
+async function reverifyCurrent(projectRoot:string,actor:string,requested:string[]) {
+  const {withPublishCoordinator}=await import("./publish-coordinator.js");
+  const {readCommittedExecutionInput,readPublishAuthority}=await import("./publish-authority.js");
+  return withPublishCoordinator("manual_reindex",async ():Promise<SemanticExecutionRecoverResult[]>=>{
+    const active=await readCommittedExecutionInput(projectRoot);
+    const stale=await recoveryObligations(projectRoot);
+    const selected=[...new Set(requested.length?requested:Object.keys(stale.sources))];
+    if (stale.unreadable || active.state!=="committed")
+      throw new SemanticExecutionRecoverError(409,"EXECUTION_INPUT_UNAVAILABLE","请恢复一致备份或重新预览并发布受影响定义");
+    const work=selected.filter(k=>Object.hasOwn(stale.sources,k));
+    const elapsed=Date.now()-Date.parse(active.release.semanticExecution?.lastAttemptAt??"");
+    if (work.length && elapsed>=0 && elapsed<60000) return selected.map(sourceKey=>({
+      sourceKey,outcome:"cooling_down",detail:"请稍后重验"
+    }));
+    if (work.length && !requested.length) {
+      for (const owner of new Set(work.map(k=>stale.sources[k].releaseId))) {
+        if (owner!==active.release.id && !await readSemanticAssetRelease(projectRoot, owner))
+          throw new SemanticExecutionRecoverError(409,"EXECUTION_OWNER_MISSING",
+            "旧发布记录缺失，请核对当前定义并显式选择待修来源，无法确认时请恢复一致备份");
+      }
+    }
+    if (work.length) {
+      await settleSemanticExecution({projectRoot,actor,releaseId:active.release.id,trigger:"retry",changed:work,
+        acceptedBySource:{},described:[],describedTotal:0,updateReleaseRecord});
+    }
+    const after=await recoveryObligations(projectRoot);
+    const {readSettlement}=await import("./semantic-execution-proof.js");
+    const journal=await readSettlement(projectRoot);
+    return Promise.all(selected.map(async (sourceKey):Promise<SemanticExecutionRecoverResult>=>{
+      const [connectionId,sourceName]=sourceKey.split("/");
+      const result=journal?.results[sourceKey];
+      const cleared=work.includes(sourceKey) && !after.unreadable && !after.sources[sourceKey] &&
+        (result?.status==="retired" || (await readPublishAuthority(projectRoot,{executionSource:{connectionId,sourceName}})).state==="proven");
+      return {sourceKey,outcome:cleared?"cleared":"still_gated",detail:result?.reason};
+    }));
+  },{projectRoot});
 }
 
 async function reverify(
@@ -198,6 +273,7 @@ export async function recoverSemanticExecution(
   }
   const stale = await readStaleFileStrict(projectRoot);
   const requested = Array.isArray(request.sources) ? request.sources.filter(Boolean) : [];
+  if (managedExecution() && mode==="reverify") return {mode,results:await reverifyCurrent(projectRoot,actor,requested)};
   if (mode === "force_clear" && requested.length === 0) {
     // Spec D4／SC-05: force_clear must name sources explicitly. Falling back to
     // "all gated sources" here would be a fail-open one-shot clear of the gate.

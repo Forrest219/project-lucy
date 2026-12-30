@@ -1,0 +1,6 @@
+# Development smoke only. Apply on top of docker-compose.sqlite-demo.yml.
+services:
+  lucy:
+    cpus: 2.0
+    mem_limit: 4g
+    memswap_limit: 4g

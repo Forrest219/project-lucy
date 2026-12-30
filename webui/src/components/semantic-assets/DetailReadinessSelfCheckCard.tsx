@@ -25,7 +25,9 @@ export interface DetailReadinessReportView {
     proofReason?: string;
     recoveryOpen: boolean;
   };
+  detailExecutionSummary?: { verifiedSources: number; configRejectedSources: number };
   executionReloadSummary: {
+    verificationScope?: "current" | "historical";
     status: "ready" | "reload_required" | "unverified";
     configuredConnections: number;
     loadedConnections: number;
@@ -69,7 +71,7 @@ export interface DetailReadinessSelfCheckCardProps {
 function statusLabel(state: DetailReadinessState): string {
   switch (state) {
     case "ready":
-      return "明细主路径已就绪";
+      return "发布权威已确认";
     case "protected_blocked":
       return "纯明细查询处于保护性拦截";
     case "degraded_unverified":
@@ -187,13 +189,14 @@ export function isExecutionPendingInfoReport(report: DetailReadinessReportView |
 }
 
 export function detailReadinessColdHintTitle(report: DetailReadinessReportView): string {
+  if (report.detailExecutionSummary?.configRejectedSources) return "明细查询遇到配置问题，请管理员核查";
   if (report.executionReloadSummary.unknownConnections > 0) {
-    return "执行层连接待核验（明细可用）";
+    return "执行层连接待核验";
   }
   if (report.executionReloadSummary.status === "reload_required") {
-    return "执行层待重载校验（明细可用）";
+    return "执行层待重载校验";
   }
-  return "执行层待核验（明细可用）";
+  return "执行层待核验";
 }
 
 type CardTone = "success" | "info" | "warning" | "danger";
@@ -415,13 +418,10 @@ export function DetailReadinessSelfCheckCard({
     tone = "info";
   }
 
-  const headline = isColdUnknownPending
-    ? "执行层连接待核验（明细可用）"
-    : isConfigReloadPending
-      ? "执行层待重载校验（明细可用）"
-      : isExecutionPendingInfo
-        ? "执行层待核验（明细可用）"
-        : statusLabel(detailReadiness);
+  const verifiedSources = report.detailExecutionSummary?.verifiedSources ?? 0;
+  const rejectedSources = report.detailExecutionSummary?.configRejectedSources ?? 0;
+  if (rejectedSources > 0 && !isIntegrityError) tone = "warning";
+  const headline = isExecutionPendingInfo ? detailReadinessColdHintTitle(report) : statusLabel(detailReadiness);
 
   // E8/E16: recovery_open MUST NEVER render one-click sync button
   const canShowReconfirmCta =
@@ -468,7 +468,7 @@ export function DetailReadinessSelfCheckCard({
               >
                 {isColdUnknownPending ? (
                   <>
-                    发布权威已确认，已加载来源查询不受影响；仅存在重启后尚未观测到的连接（已加载{" "}
+                    发布权威已确认，仍有连接尚未核验（已加载{" "}
                     <span translate="no" className="notranslate font-mono">
                       {executionReloadSummary.loadedConnections}
                     </span>{" "}
@@ -493,7 +493,7 @@ export function DetailReadinessSelfCheckCard({
             <p data-testid="detail-readiness-ready-summary" className="text-xs opacity-90">
               {executionReloadSummary.unknownConnections === 0 ? (
                 <>
-                  全部来源与执行层连接已就绪（已加载{" "}
+                  执行层连接（已加载{" "}
                   <span translate="no" className="notranslate font-mono">
                     {executionReloadSummary.loadedConnections}
                   </span>{" "}
@@ -505,7 +505,7 @@ export function DetailReadinessSelfCheckCard({
                 </>
               ) : (
                 <>
-                  发布权威已确认，执行层重载校验已通过；连接（已加载{" "}
+                  执行层连接（已加载{" "}
                   <span translate="no" className="notranslate font-mono">
                     {executionReloadSummary.loadedConnections}
                   </span>{" "}
@@ -517,7 +517,7 @@ export function DetailReadinessSelfCheckCard({
                   <span translate="no" className="notranslate font-mono">
                     {executionReloadSummary.unknownConnections}
                   </span>
-                  ）保持如实披露，最近只读自检：
+                  ），最近只读自检：
                 </>
               )}
               <span translate="no" className="notranslate ml-1 font-mono">
@@ -572,6 +572,18 @@ export function DetailReadinessSelfCheckCard({
             </div>
           )}
 
+          {!isIntegrityError && (
+            <p data-testid="detail-execution-observation" className="text-xs opacity-90">
+              已知发布阻塞来源 {detailImpact.detailBlockedSourcesCount} 个。
+              {verifiedSources > 0
+                ? `本代已观测到 ${verifiedSources} 个来源的明细直读成功。`
+                : rejectedSources > 0 ? "本代尚无明细直读成功记录。" : "本代明细直读尚未核验。"}
+              {rejectedSources > 0
+                ? `${rejectedSources} 个来源的明细查询因配置被拒绝。请管理员核查受限审计中的连接配置和表结构，修正后重试原请求。`
+                : null}
+            </p>
+          )}
+
           {surface === "overview" ? (
             <button
               type="button"
@@ -618,7 +630,7 @@ export function DetailReadinessSelfCheckCard({
               </div>
               <div>
                 <dt className="inline">
-                  核验时间（
+                  {executionReloadSummary.verificationScope === "current" ? "本代核验时间" : "历史核验时间"}（
                   <span translate="no" className="notranslate">
                     verificationCheckedAt
                   </span>

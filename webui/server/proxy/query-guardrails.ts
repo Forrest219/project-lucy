@@ -366,7 +366,7 @@ export async function loadAmbiguityCatalogFromDir(semanticLayerDir: string): Pro
     const absolute = path.join(hintRoot, files[i]!);
     (hasPlainCatalogSlot(absolute) ? present : absent).push(i);
   }
-  for (const index of present.concat(absent)) {
+  const readEntry = async (index: number) => {
     const relative = files[index]!;
     const normalizedRelative = relative.split(path.sep).join("/");
     const absolute = path.join(semanticLayerDir, relative);
@@ -380,6 +380,14 @@ export async function loadAmbiguityCatalogFromDir(semanticLayerDir: string): Pro
       throw new AmbiguityCatalogLoadError(`catalog_partial_load_error:${normalizedRelative}`);
     }
     entries[index] = { relative: normalizedRelative, parsed };
+  };
+  // Bound filesystem work and drain each batch before reporting the first
+  // failure in scan order. Assembly still follows sorted path precedence.
+  const order = present.concat(absent);
+  const width = 32;
+  for (let i = 0; i < order.length; i += width) {
+    const batch = await Promise.allSettled(order.slice(i, i + width).map(readEntry));
+    for (const result of batch) if (result.status === "rejected") throw result.reason;
   }
   return collectAmbiguityFacts(entries);
 }

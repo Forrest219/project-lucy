@@ -18,6 +18,7 @@
  */
 import { fieldDiscoveryAction } from "./field-discovery-action.js";
 import { aggregateHints } from "./aggregate-recovery.js";
+import { ORDER_GROUPING_DENIAL } from "./order-by-alias.js";
 
 
 export const UNQUALIFIED_SEGMENT = "invalid_arguments:lucy_query:unqualified_segment";
@@ -1196,6 +1197,12 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userMessage = "受限数据源的只读元数据安全投影校验未通过，系统已按安全策略阻断本次响应。";
       feedback.impact = "本次元数据读取未返回结果，以防止未授权数据或异常载荷暴露。";
       feedback.userAction = withTrace("请勿直接重试同一请求，将追踪编号交给治理负责人检查语义源配置与元数据投影告警。", traceId);
+    } else if (rawReason === ORDER_GROUPING_DENIAL.lucy_query
+      || rawReason === ORDER_GROUPING_DENIAL.lucy_explain_query) {
+      feedback.category = "input";
+      feedback.userMessage = "无法确定每个分组对应的唯一排序值。";
+      feedback.impact = "本次查询未下发，原有分组和度量保持不变。";
+      feedback.userAction = withTrace("请按已声明的分组维度排序，或先确认业务排序口径，再显式选择获准的聚合度量并按其结果别名排序。", traceId);
     } else if (normReason === "ambiguous_order_by_alias") {
       feedback.category = "input";
       feedback.userMessage = "排序字段命中了存在歧义或含点号碰撞的别名声明，查询在执行前被拦截。";
@@ -1956,6 +1963,8 @@ function buildFeedbackForEnvelope(
       const rawReason = typeof base.reason === "string" ? base.reason.trim() : "";
       const preservedReason =
         rawReason === UNQUALIFIED_SEGMENT ||
+        rawReason === ORDER_GROUPING_DENIAL.lucy_query ||
+        rawReason === ORDER_GROUPING_DENIAL.lucy_explain_query ||
         rawReason === "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:measures_expr_function_unsupported_on_dialect" ||

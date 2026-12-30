@@ -19,7 +19,19 @@
 import { createHash } from "node:crypto";
 import { glob, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { coldStartSliceSpent, yieldToEventLoop } from "../admin/yield-slices.js";
+import { currentMcpReloadGeneration } from "../runtime/mcp-process-work.js";
+import { currentProcessPublishHolder } from "../publish-coordinator.js";
+import { PUBLISH_BASELINE_REL } from "../publish-workbench-state.js";
 import { parse as parseYaml } from "yaml";
+import { residentCatalogYamlByDigest } from "../catalog-yaml-cache.js";
+import {
+  compiledManifestStoreEnabled, compiledManifestStoreLimits, loadCompiledManifest, storeCompiledPayload
+} from "../compiled-manifest-store.js";
+import {
+  OFF_THREAD_YAML_THRESHOLD_BYTES, parseYamlOffMainThread, parseYamlOffMainThreadCompiled, withReadSourceWorkerBudget
+} from "../yaml-parse-async.js";
 import { normalizeSourceRef } from "../source-name-registry.js";
 import {
   authorizeAndRewrite,
@@ -31,7 +43,10 @@ import {
   type SourceMapState
 } from "./acl.js";
 import type { Identity } from "./identity.js";
-import { loadServingGeneration, type ActivatedSnapshot } from "./field-exposure.js";
+import {
+  EXPECTED_LEDGERS_FILENAME, FIELD_EXPOSURE_UI_DIR, SERVING_GENERATION_FILENAME,
+  loadServingGeneration, type ActivatedSnapshot
+} from "./field-exposure.js";
 import {
   AmbiguityCatalogLoadError,
   collectAmbiguityFacts,
@@ -196,13 +211,28 @@ export type ReadSourceBundleDeps = {
   readonly parseYamlImpl?: (text: string) => unknown;
 };
 
-function fingerprintOf(entries: readonly FenceEntry[], ktxDigest: string): string {
-  const hash = createHash("sha256");
-  for (const entry of [...entries].sort((left, right) => left.relative.localeCompare(right.relative))) {
-    hash.update(`${entry.relative}\0${entry.mtimeMs}\0${entry.size}\n`);
-  }
-  hash.update(`ktx\0${ktxDigest}`);
-  return hash.digest("hex");
+function sha256(bytes: Buffer): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+// A publication may start and finish between observations, even if no
+// source changes. Include the durable exposure inputs as well as the cached
+// activated snapshot. An absent bootstrap file is distinct from a read error.
+async function publishRevision(root: string): Promise<string> {
+  const files = [
+    PUBLISH_BASELINE_REL,
+    path.join(FIELD_EXPOSURE_UI_DIR, SERVING_GENERATION_FILENAME),
+    path.join(FIELD_EXPOSURE_UI_DIR, EXPECTED_LEDGERS_FILENAME)
+  ];
+  const revisions = await Promise.all(files.map(async relative => {
+    try {
+      return sha256(await readFile(path.join(root, relative)));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return "bootstrap";
+      throw error;
+    }
+  }));
+  return revisions.join("/");
 }
 
 function snapshotKey(connectionId: string, sourceName: string): string {
@@ -225,13 +255,68 @@ async function listYamlFiles(semanticLayerDir: string): Promise<string[]> {
   return files.sort();
 }
 
+// LUCY-043: parse the bytes that the fence actually read. A path/mtime hit
+// alone cannot prove that a cached document belongs to this request.
+async function parseBundleDocument(
+  bytes: Buffer, digest: string, manifestPath?: string, parseOverride?: ReadSourceBundleDeps["parseYamlImpl"]
+): Promise<unknown> {
+  if (parseOverride) return parseOverride(bytes.toString("utf8"));
+  if (bytes.length < OFF_THREAD_YAML_THRESHOLD_BYTES) return parseYaml(bytes.toString("utf8"));
+  // Only schema manifests may enter the compiled store. Never persist ktx.yaml.
+  if (manifestPath) {
+    const resident = await residentCatalogYamlByDigest(manifestPath, digest);
+    if (resident !== undefined) return resident;
+    if (compiledManifestStoreEnabled()) {
+      const compiled = await loadCompiledManifest(digest, false);
+      if (compiled !== undefined) return compiled;
+      const { value, compiledPayload } = await parseYamlOffMainThreadCompiled(bytes.toString("utf8"), {
+        maxBytes: compiledManifestStoreLimits.maxFileBytes
+      });
+      if (compiledPayload !== undefined) await storeCompiledPayload(digest, false, compiledPayload);
+      return value;
+    }
+  }
+  return parseYamlOffMainThread(bytes.toString("utf8"));
+}
+
+// Never start the next batch until all I/O from this one has settled. A large
+// manifest gets its own batch. Stat sizes guide scheduling only, never trust.
+const READ_WIDTH = 8;
+function* readBatches(files: FenceEntry[]) {
+  for (let start = 0; start < files.length;) {
+    let end = start + 1;
+    let bytes = files[start].size;
+    while (end < files.length && end - start < READ_WIDTH &&
+      bytes + files[end].size < OFF_THREAD_YAML_THRESHOLD_BYTES) {
+      bytes += files[end++].size;
+    }
+    yield files.slice(start, end);
+    start = end;
+  }
+}
+
 async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOutcome & { retryable?: boolean }> {
   const now = deps.now ?? Date.now;
   const readFileImpl = deps.readFileImpl ?? readFile;
   const statImpl = deps.statImpl ?? stat;
-  const parseImpl = deps.parseYamlImpl ?? ((text: string) => parseYaml(text));
 
   if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
+
+  const mismatch = { ok: false, reason: "bundle_build_fence_mismatch", retryable: true } as const;
+  const generation = currentMcpReloadGeneration();
+  const publisher = currentProcessPublishHolder();
+  const loadExposure = deps.loadFieldExposure ?? (() => loadServingGeneration({ projectRoot: deps.projectRoot }));
+  let fieldExposureSnapshot: ActivatedSnapshot;
+  let baseline: string;
+  try {
+    baseline = await publishRevision(deps.projectRoot);
+    fieldExposureSnapshot = structuredClone(await loadExposure());
+    if (fieldExposureSnapshot.admissionMode !== "OPEN"
+      || fieldExposureSnapshot.generationId !== fieldExposureSnapshot.upstreamExecutionGenerationId
+      || fieldExposureSnapshot.expectedSetLoad.state !== "ready") return mismatch;
+  } catch {
+    return mismatch;
+  }
 
   let files: string[];
   try {
@@ -243,12 +328,21 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
 
   const ktxPath = path.join(deps.projectRoot, "ktx.yaml");
   const fingerprintPre: FenceEntry[] = [];
-  let ktxPre: FenceEntry | null = null;
+  let ktxPre: FenceEntry;
   try {
-    for (const relative of files) {
-      const info = await statImpl(path.join(deps.semanticLayerDir, relative));
-      fingerprintPre.push({ relative, mtimeMs: info.mtimeMs, size: info.size });
+    for (let i = 0; i < files.length; i += READ_WIDTH) {
+      if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
+      const batch = files.slice(i, i + READ_WIDTH);
+      const stats = await Promise.allSettled(batch.map(async relative => {
+        const { mtimeMs, size } = await statImpl(path.join(deps.semanticLayerDir, relative));
+        return { relative, mtimeMs, size };
+      }));
+      for (const result of stats) {
+        if (result.status === "rejected") return { ok: false, reason: "catalog_listing_failed" };
+        fingerprintPre.push(result.value);
+      }
     }
+    if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
     const ktxInfo = await statImpl(ktxPath);
     ktxPre = { relative: "ktx.yaml", mtimeMs: ktxInfo.mtimeMs, size: ktxInfo.size };
   } catch {
@@ -256,36 +350,41 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
   }
 
   const entries: ParsedCatalogEntry[] = [];
-  const digests: string[] = [];
-  for (const relative of files) {
-    let bytes: Buffer;
-    try {
-      bytes = await readFileImpl(path.join(deps.semanticLayerDir, relative));
-    } catch {
-      return { ok: false, reason: `catalog_partial_load_error:${relative}` };
+  const digests = new Map<string, string>();
+  for (const batch of readBatches(fingerprintPre)) {
+    if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
+    const reads = await Promise.allSettled(batch.map(async ({ relative }) =>
+      readFileImpl(path.join(deps.semanticLayerDir, relative))));
+    for (const [i, result] of reads.entries()) {
+      if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
+      const { relative } = batch[i];
+      const error = { ok: false, reason: `catalog_partial_load_error:${relative}` } as const;
+      if (result.status === "rejected") return error;
+      const bytes = result.value;
+      const digest = sha256(bytes);
+      let parsed: unknown;
+      try {
+        parsed = await parseBundleDocument(bytes, digest,
+          relative.split("/").includes("_schema") ? path.join(deps.semanticLayerDir, relative) : undefined,
+          deps.parseYamlImpl);
+      } catch {
+        return error;
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return error;
+      digests.set(relative, digest);
+      entries.push({ relative, parsed });
     }
-    let parsed: unknown;
-    try {
-      parsed = parseImpl(bytes.toString("utf8"));
-    } catch {
-      return { ok: false, reason: `catalog_partial_load_error:${relative}` };
-    }
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { ok: false, reason: `catalog_partial_load_error:${relative}` };
-    }
-    digests.push(`${relative}\0${createHash("sha256").update(bytes).digest("hex")}`);
-    entries.push({ relative, parsed });
   }
 
-  let ktxBytes: Buffer | null = null;
+  if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
+  let ktxBytes: Buffer;
   try {
     ktxBytes = await readFileImpl(ktxPath);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") {
-      return { ok: false, reason: "catalog_partial_load_error:ktx.yaml" };
-    }
+  } catch {
+    // An ENOENT between the pre-stat and read must never silently disable guards.
+    return { ok: false, reason: "catalog_partial_load_error:ktx.yaml" };
   }
-  const ktxDigest = ktxBytes ? createHash("sha256").update(ktxBytes).digest("hex") : "absent";
+  const ktxDigest = sha256(ktxBytes);
 
   await readSourceBundleTestHooks.afterRead?.();
   if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
@@ -298,18 +397,17 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
     return { ok: false, reason: sourceMap.compileError };
   }
 
+  let sliceStarted = performance.now();
   const catalog = collectAmbiguityFacts(entries);
   if (catalog.compileError) {
     return { ok: false, reason: catalog.compileError };
   }
 
-  const fieldExposureSnapshot = await (deps.loadFieldExposure ?? (() => loadServingGeneration()))();
-
-  let queryGuardSnapshot: QueryGuardConfig | null = null;
-  if (ktxBytes) {
+  let queryGuardSnapshot: QueryGuardConfig;
+  {
     let ktxParsed: unknown;
     try {
-      ktxParsed = parseImpl(ktxBytes.toString("utf8"));
+      ktxParsed = await parseBundleDocument(ktxBytes, ktxDigest, undefined, deps.parseYamlImpl);
     } catch {
       return { ok: false, reason: "catalog_partial_load_error:ktx.yaml" };
     }
@@ -328,36 +426,7 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
     queryGuardSnapshot = resolveQueryGuardFromDocument(parsedGuard.config, (deps.connectionId ?? "").trim());
   }
 
-  await readSourceBundleTestHooks.beforeFenceRecheck?.();
-
-  // Post fence: the file set and every file's metadata must be unchanged.
-  let filesAfter: string[];
-  try {
-    filesAfter = await listYamlFiles(deps.semanticLayerDir);
-  } catch {
-    return { ok: false, reason: "bundle_build_fence_mismatch", retryable: true };
-  }
-  if (filesAfter.length !== files.length || filesAfter.some((file, index) => file !== files[index])) {
-    return { ok: false, reason: "bundle_build_fence_mismatch", retryable: true };
-  }
-  const fingerprintPost: FenceEntry[] = [];
-  try {
-    for (const relative of filesAfter) {
-      const info = await statImpl(path.join(deps.semanticLayerDir, relative));
-      fingerprintPost.push({ relative, mtimeMs: info.mtimeMs, size: info.size });
-    }
-    const ktxInfo = await statImpl(ktxPath);
-    if (!ktxPre || ktxInfo.mtimeMs !== ktxPre.mtimeMs || ktxInfo.size !== ktxPre.size) {
-      return { ok: false, reason: "bundle_build_fence_mismatch", retryable: true };
-    }
-  } catch {
-    return { ok: false, reason: "bundle_build_fence_mismatch", retryable: true };
-  }
-  const fingerprint = fingerprintOf(fingerprintPre, digests.join("\n"));
-  if (fingerprintOf(fingerprintPost, digests.join("\n")) !== fingerprint) {
-    return { ok: false, reason: "bundle_build_fence_mismatch", retryable: true };
-  }
-
+  const parsedByPath = new Map(entries.map(entry => [entry.relative, entry.parsed]));
   const semanticYamlSnapshot = new Map<string, SemanticSourceSnapshot>();
   const authoritativeSources = new Map<string, LocalAuthoritativeSource | null>();
   const documentsBySource = new Map<string, unknown[]>();
@@ -387,6 +456,11 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
     else documentsBySource.set(key, [entry.parsed]);
   }
   for (const source of catalog.sources) {
+    if (coldStartSliceSpent(sliceStarted)) {
+      await yieldToEventLoop();
+      sliceStarted = performance.now();
+    }
+    if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
     const key = snapshotKey(source.connectionId ?? "", source.sourceName);
     semanticYamlSnapshot.set(key, {
       connectionId: source.connectionId ?? "",
@@ -401,17 +475,47 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
     // the source overlay, both from the same in-memory batch.
     const connDir = source.connectionId ?? "";
     const schemaRelative = source.schema ? `${connDir}/_schema/${source.schema}.yaml` : null;
-    const schemaEntry = schemaRelative
-      ? entries.find((entry) => entry.relative === schemaRelative)
-      : undefined;
-    const tables = asRecord(asRecord(schemaEntry?.parsed)?.tables);
+    const schemaDoc = schemaRelative ? asRecord(parsedByPath.get(schemaRelative)) : null;
+    const tables = asRecord(schemaDoc?.tables);
     const tableDef = tables ? asRecord(tables[source.sourceName]) : null;
-    const overlayEntry = entries.find((entry) => entry.relative === `${connDir}/${source.sourceName}.yaml`);
-    const overlayDoc = asRecord(overlayEntry?.parsed);
+    const overlayDoc = asRecord(parsedByPath.get(`${connDir}/${source.sourceName}.yaml`));
     authoritativeSources.set(
       key,
       buildLocalAuthoritativeSource(tableDef ?? null, overlayDoc)
     );
+  }
+
+  const catalogIndex = buildCatalogFactIndex(catalog);
+  await readSourceBundleTestHooks.beforeFenceRecheck?.();
+
+  // The post fence must read its own bytes. Size and mtime alone cannot
+  // identify a rewrite, and the KTX guard is part of the very same bundle.
+  const fingerprint = createHash("sha256").update(`ktx\0${ktxDigest}\n`);
+  try {
+    for (const batch of readBatches(fingerprintPre)) {
+      if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
+      const checks = await Promise.allSettled(batch.map(async entry => {
+        const absolute = path.join(deps.semanticLayerDir, entry.relative);
+        const info = await statImpl(absolute);
+        if (deps.signal?.aborted || info.mtimeMs !== entry.mtimeMs || info.size !== entry.size) return false;
+        return sha256(await readFileImpl(absolute)) === digests.get(entry.relative);
+      }));
+      if (checks.some(check => check.status === "rejected" || !check.value)) return mismatch;
+      for (const { relative } of batch) fingerprint.update(`${relative}\0${digests.get(relative)}\n`);
+    }
+    if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
+    const ktxInfo = await statImpl(ktxPath);
+    if (ktxInfo.mtimeMs !== ktxPre.mtimeMs || ktxInfo.size !== ktxPre.size
+      || sha256(await readFileImpl(ktxPath)) !== ktxDigest) return mismatch;
+    if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
+    const filesAfter = await listYamlFiles(deps.semanticLayerDir);
+    if (filesAfter.length !== files.length || filesAfter.some((file, index) => file !== files[index])
+      || baseline !== await publishRevision(deps.projectRoot)
+      || !isDeepStrictEqual(fieldExposureSnapshot, await loadExposure())
+      || currentProcessPublishHolder() !== publisher
+      || currentMcpReloadGeneration() !== generation) return mismatch;
+  } catch {
+    return mismatch;
   }
 
   return {
@@ -419,13 +523,13 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
     bundle: {
       integrity: "complete",
       catalog,
-      catalogIndex: buildCatalogFactIndex(catalog),
+      catalogIndex,
       sourceMap,
       semanticYamlSnapshot,
       fieldExposureSnapshot,
       queryGuardSnapshot,
       authoritativeSources,
-      fingerprint
+      fingerprint: fingerprint.digest("hex")
     }
   };
 }
@@ -438,16 +542,14 @@ async function buildOnce(deps: ReadSourceBundleDeps): Promise<ReadSourceBundleOu
 export async function acquireCoherentReadSourceBundle(
   deps: ReadSourceBundleDeps
 ): Promise<ReadSourceBundleOutcome> {
-  let lastReason = "bundle_build_fence_mismatch";
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const outcome = await buildOnce(deps);
-    if (outcome.ok) return outcome;
-    lastReason = outcome.reason;
-    if (!("retryable" in outcome) || outcome.retryable !== true) {
-      return { ok: false, reason: lastReason };
+  return withReadSourceWorkerBudget(deps.signal, async () => {
+    for (let attempt = 0; ; attempt++) {
+      const outcome = await buildOnce(deps);
+      if (deps.signal?.aborted) return { ok: false, reason: "request_aborted" };
+      if (outcome.ok) return outcome;
+      if (attempt === 1 || !outcome.retryable) return { ok: false, reason: outcome.reason };
     }
-  }
-  return { ok: false, reason: lastReason };
+  });
 }
 
 // ─── contract 3/5: candidate authorization + decision ──────────────────────
@@ -462,6 +564,7 @@ export type ReadSourceResolution =
   | { readonly status: "invalid_arguments"; readonly reason: string }
   | { readonly status: "bundle_unavailable"; readonly reason: string }
   | { readonly status: "authorization_snapshot_unavailable" }
+  | { readonly status: "semantic_execution_stale" }
   | { readonly status: "source_not_found"; readonly internalReason: string }
   | {
       readonly status: "ambiguous_source";
@@ -498,9 +601,10 @@ export async function resolveReadSourceRequest(
   }
   const bundle = bundleOutcome.bundle;
 
+  const loadPermissions = deps.loadPermissions ?? (() => effectivePermissions(deps.identity));
   let permissions: RoleResolutionResult;
   try {
-    permissions = await (deps.loadPermissions ?? (() => effectivePermissions(deps.identity)))();
+    permissions = await loadPermissions();
   } catch {
     return { status: "authorization_snapshot_unavailable" };
   }
@@ -508,6 +612,7 @@ export async function resolveReadSourceRequest(
     return { status: "authorization_snapshot_unavailable" };
   }
 
+  const permissionRevision = permissions.permissions.snapshotHash;
   const candidates = collectReadSourceCandidates({
     connectionId: input.connectionId,
     ...(input.schema ? { schema: input.schema } : {}),
@@ -520,6 +625,19 @@ export async function resolveReadSourceRequest(
   const authorized: AuthorizedReadSourceTarget[] = [];
   let lastDenial = "source_not_found";
   for (const candidate of candidates) {
+    // REQ-0363: an orphan business file has no physical binding. A grant
+    // for a different source with the same table name cannot identify it.
+    if (candidate.origin === "overlay") {
+      const key = snapshotKey(candidate.connectionId, candidate.sourceName);
+      const source = bundle.semanticYamlSnapshot.get(key);
+      const standalone = source?.documents.some(document => {
+        const record = asRecord(document);
+        return record?.table || record?.sql;
+      });
+      if (!standalone && !permissions.permissions.capabilities.some(grant =>
+        grant.tool === "lucy_read_source" && snapshotKey(grant.connectionId, grant.sourceName) === key
+      )) continue;
+    }
     const execArgs = buildCanonicalExecArgs(candidate);
     const aclDecision = await authorize(
       deps.identity,
@@ -532,13 +650,26 @@ export async function resolveReadSourceRequest(
         exposureSnapshot: bundle.fieldExposureSnapshot
       }
     );
-    if (aclDecision.allowed) {
+    // A post-authorization execution hold must not remove a candidate
+    // from ambiguity resolution or redirect a user to another definition.
+    if (aclDecision.allowed || aclDecision.reason==="semantic_execution_stale") {
       authorized.push({ candidate, execArgs, aclDecision });
     } else {
       lastDenial = aclDecision.reason ?? "source_not_found";
     }
   }
 
+  // Candidate checks can yield. Do not expose an old grant, even in hints.
+  if (authorized.length > 0) {
+    try {
+      const latest = await loadPermissions();
+      if (!latest.ok || latest.permissions.snapshotHash !== permissionRevision || deps.signal?.aborted) {
+        return { status: "authorization_snapshot_unavailable" };
+      }
+    } catch {
+      return { status: "authorization_snapshot_unavailable" };
+    }
+  }
   if (authorized.length === 0) {
     return { status: "source_not_found", internalReason: lastDenial };
   }
@@ -549,7 +680,18 @@ export async function resolveReadSourceRequest(
       hints: buildExactSourceEscapeHints(authorized.map((target) => target.candidate))
     };
   }
-  return { status: "resolved", target: authorized[0]!, bundle, input };
+  const target = authorized[0]!;
+  if (!target.aclDecision.allowed) return { status: "semantic_execution_stale" };
+  // Overlay-only candidates do not have a manifest entry in the ACL source
+  // map. Check the canonical key only after authorization and disambiguation.
+  const { candidate } = target;
+  if (candidate.origin === "overlay") {
+    const { isSemanticExecutionStale } = await import("../semantic-execution-settle.js");
+    if (await isSemanticExecutionStale(deps.projectRoot, candidate.connectionId, candidate.sourceName)) {
+      return { status: "semantic_execution_stale" };
+    }
+  }
+  return { status: "resolved", target, bundle, input };
 }
 
 // ─── contract 5: public failure rendering ──────────────────────────────────
@@ -584,6 +726,9 @@ export function renderReadSourceFailure(resolution: ReadSourceResolution): ReadS
         failureDimension: "系统可用性",
         detail: resolution.reason
       };
+    case "semantic_execution_stale":
+      return { reason: "semantic_execution_stale",failureDimension:"系统可用性",
+        repair:"新口径尚未装载到问数面。请联系治理管理员核对并重验，再用原请求重试。" };
     case "authorization_snapshot_unavailable":
       return {
         reason: "authorization_snapshot_unavailable",

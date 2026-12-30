@@ -1,3 +1,4 @@
+import { withAuditWriter } from "../audit/write-admission.js";
 import { guardRecoveryJob } from "../recovery/guard-job.js";
 import { dailySqlite, dailyWriterEnabled } from "../runtime/daily-writer.js";
 import Database from "better-sqlite3";
@@ -75,6 +76,7 @@ import {
   REBUILD_WRITE_SLICE_SLOW_MS
 } from "../admin/page-budget.js";
 import {
+  AuditSnapshotMissing,
   closeRebuildWriteWorker,
   runAuditProjectionOffThread,
   runDeleteWindowOffThread,
@@ -945,6 +947,7 @@ export function closeAuditDb(): void {
     auditSqliteStatus = { foreignKeys: false, foreignKeyChildren: [], foreignKeyViolations: null };
     sourceInsertStmt = null;
     snapshotStmt = null;
+    snapshotLookupStmt = null;
     conversationTurnInsertStmt = null;
   }
   void closeRebuildWriteWorker();
@@ -1642,6 +1645,7 @@ let operationIdStmt: Database.Statement | null = null;
 let spanInsertStmt: Database.Statement | null = null;
 let inquiryAccessClassStmt: Database.Statement | null = null;
 let snapshotStmt: Database.Statement | null = null;
+let snapshotLookupStmt: Database.Statement | null = null;
 
 // ─── B25：账本提交序号（as-of S 视图）───────────────────────────────────────
 //
@@ -1747,7 +1751,16 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     }
   }
   const guarded = dailyWriterEnabled();
-  if (!guarded) writePermissionSnapshot(database, entry);
+  // INSERT OR IGNORE still takes the WAL writer lock on a duplicate. Check
+  // this connection on each call and let the writer recheck inside its transaction.
+  let reusedSnapshotHash: string | undefined;
+  if (!guarded && entry.permissionSnapshot?.hash) {
+    snapshotLookupStmt ??= database.prepare("SELECT 1 FROM permission_snapshots WHERE hash = ?");
+    if (snapshotLookupStmt.get(entry.permissionSnapshot.hash)) reusedSnapshotHash = entry.permissionSnapshot.hash;
+  }
+  if (!guarded && !reusedSnapshotHash && entry.permissionSnapshot) {
+    await withAuditWriter(database, () => writePermissionSnapshot(database, entry));
+  }
   if (guarded && !insertStmt) {
     // B8: 补写此前「声明了但没写」的列 —— attempt_id / parent_attempt_id /
     // event_type / instance_id / credential_principal_id / classification_version /
@@ -1776,7 +1789,7 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   });
   const resolvedLedgerSeq = entry.ledgerSeq ?? (await resolveLedgerSeq());
   const prepared = buildAccessLogRow(entry, resolvedLedgerSeq, classified);
-  if (!guarded) return persistAccessLogOffThread(database, entry, prepared);
+  if (!guarded) return persistAccessLogOffThread(database, entry, prepared, reusedSnapshotHash);
   const insert = insertStmt;
   if (!insert) throw new Error("audit insert statement unavailable");
   return dailySqlite(database, "access-log", () => {
@@ -2002,17 +2015,31 @@ function buildAccessLogRow(
 
 async function persistAccessLogOffThread(
   database: Database.Database, entry: AccessLogEntry,
-  prepared: ReturnType<typeof buildAccessLogRow>
+  prepared: ReturnType<typeof buildAccessLogRow>, reusedSnapshotHash?: string
 ): Promise<number> {
   // Resolve ledger sequence and sanitize on the owner. Only acknowledged SQLite
   // commits are visible to callers. A close during an await must not reopen it.
   const identity = await auditWriteTarget(database);
-  return runAuditProjectionOffThread(database.name, identity, {
+  const projection = {
+    reusedSnapshotHash,
     row: prepared.rowParams,
     spans: entry.spans ?? [],
     inquiryTurnId: prepared.inquiryTurnId,
     abortBeforeCommit: auditTestFaultsEnabled() && consumeAuditTxAbortFailure(entry.operationId)
-  });
+  };
+  try {
+    return await runAuditProjectionOffThread(database.name, identity, projection);
+  } catch (error) {
+    // A confirmed miss precedes the first INSERT. Never replay a failed or
+    // ambiguous projection. Recheck ownership after the await and refill once.
+    if (!(error instanceof AuditSnapshotMissing) || !reusedSnapshotHash) throw error;
+    const current = await auditFileIdentity(database.name);
+    if (database !== db || !database.open || current !== identity || entry.permissionSnapshot?.hash !== reusedSnapshotHash) {
+      throw new Error("audit snapshot or database changed before refill");
+    }
+    await withAuditWriter(database, () => writePermissionSnapshot(database, entry));
+    return runAuditProjectionOffThread(database.name, identity, projection);
+  }
 }
 
 function persistAccessLogSync(
@@ -2146,12 +2173,14 @@ let budgetTableReady = false;
 
 async function ensureBudgetStateTable(database: Database.Database): Promise<void> {
   if (budgetTableReady) return;
-  database.exec(BUDGET_STATE_TABLE);
-  database.exec(BUDGET_IDEMPOTENCY_TABLE);
-  for (const [column, definition] of BUDGET_STATE_COLUMNS) {
-    ensureColumn(database, "question_budget_state", column, definition);
-  }
-  budgetTableReady = true;
+  await withAuditWriter(database, () => {
+    database.exec(BUDGET_STATE_TABLE);
+    database.exec(BUDGET_IDEMPOTENCY_TABLE);
+    for (const [column, definition] of BUDGET_STATE_COLUMNS) {
+      ensureColumn(database, "question_budget_state", column, definition);
+    }
+  });
+  if (database === db && database.open) budgetTableReady = true;
 }
 
 /** 读取某个作用域的预算状态；不存在返回 null。 */
@@ -2258,7 +2287,9 @@ export async function saveBudgetState(
 ): Promise<{ row: PersistedBudgetState; appliedKeys: string[] }> {
   const database = await getDb();
   await ensureBudgetStateTable(database);
-  const write = database.transaction(() => {
+  // Reserve before looking up the key. A deferred WAL read cannot be
+  // safely upgraded while another writer is committing.
+  await withAuditWriter(database, () => {
     if (idempotencyKey) {
       const existing = database
         .prepare(
@@ -2326,10 +2357,6 @@ export async function saveBudgetState(
         .run(scopeKey, idempotencyKey);
     }
   });
-  // Acquire the writer reservation before reading the idempotency key. A
-  // deferred WAL transaction cannot wait when upgrading its read snapshot
-  // while another audit writer holds the lock (SQLITE_BUSY).
-  write.immediate();
   const loaded = await loadBudgetState(scopeKey);
   if (!loaded || !("row" in loaded)) {
     throw new Error("question_budget_state_missing_after_save");
@@ -2413,8 +2440,7 @@ export async function writeAccessLogSources(
       });
     }
   };
-  if (dailyWriterEnabled()) await dailySqlite(database, "access-sources", writeSources);
-  else writeSources();
+  await dailySqlite(database, "access-sources", writeSources);
 }
 
 export async function backfillAccessLogSourcesFromTables(
@@ -3183,7 +3209,7 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
          @questionText, @questionScrubHits, @questionTextSuppressed, @compareKey, @inquiryBaseAccessClass)
     `);
   }
-  const persist = database.transaction(() => {
+  await withAuditWriter(database, () => {
     const prev = latestReportedTurnRow(database, {
       userId: record.userId,
       tokenHashPrefix: record.tokenHashPrefix ?? "",
@@ -3218,7 +3244,6 @@ export async function writeConversationTurn(record: ConversationTurnRecord): Pro
     });
     conversationTurnInsertStmt!.run(row);
   });
-  persist();
 }
 
 export interface RegisteredInquiryTurnRecord {
@@ -3477,13 +3502,12 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
 
   if (!sessionId) {
     // 无会话没有归并判定，但序号分配与插入仍须同一写事务提交。
-    const single = database.transaction((): RegisterInquiryResult => ({
+    return withAuditWriter(database, (): RegisterInquiryResult => ({
       inquiry: insert(),
       merged: false,
       sessionMissing: true,
       replayed: false
     }));
-    return single.immediate();
   }
 
   const sessionKey = inquirySessionKey({ userId: input.userId, tokenHashPrefix, sessionId });
@@ -3497,7 +3521,7 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
       createdAt: createdIso
     });
   };
-  const decide = database.transaction((): RegisterInquiryResult => {
+  return withAuditWriter(database, (): RegisterInquiryResult => {
     if (requestId) {
       const record = database.prepare(`
         SELECT request_signature, result_inquiry_id, created_at
@@ -3542,7 +3566,6 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
     saveRegistration(inquiry.turnId);
     return { inquiry, merged: false, sessionMissing: false, replayed: false };
   });
-  return decide.immediate();
 }
 
 /**
@@ -3683,10 +3706,9 @@ export async function purgeExpiredConversationTurns(
       UPDATE conversation_turns SET question_preview = NULL, question_summary = NULL, question_hash = NULL
       WHERE turn_id = ?
     `);
-    const purgeAll = database.transaction((turnIds: string[]) => {
-      for (const turnId of turnIds) purgeStmt.run(turnId);
+    await dailySqlite(database, "purge", () => {
+      for (const row of rows) purgeStmt.run(row.turn_id);
     });
-    await dailySqlite(database, "purge", () => purgeAll(rows.map((row) => row.turn_id)));
   }
 
   return { scanned: rows.length, purged: dryRun ? 0 : rows.length };
@@ -4160,12 +4182,12 @@ async function rebuildInferredTurnsUnlocked(
   const watermark = String(ceilingId);
 
   // P1-45 SC-01: 在 DELETE 之前持久化 in_progress，使任意中断后 covered() 返回 false。
-  database.prepare(`
+  await withAuditWriter(database, () => database.prepare(`
     INSERT INTO inferred_rebuild_state (user_id, status, watermark, updated_at)
     VALUES (?, 'in_progress', ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET
       status = 'in_progress', watermark = excluded.watermark, updated_at = excluded.updated_at
-  `).run(userId, watermark, new Date().toISOString());
+  `).run(userId, watermark, new Date().toISOString()));
 
   // P1-47 SC-01: Split the previously unbounded delete+allocate block so the event loop
   // can yield between chunks. Window-scoped deletes are also chunked by turn id (UAT-RPB
@@ -4175,9 +4197,7 @@ async function rebuildInferredTurnsUnlocked(
   // yield; existing correlation_key numbers are reused via lookupInquiryNo.
   // Spike-shave: window DELETE chunks run off-thread (same worker as write_slice).
   const backfillStartedAt = performance.now();
-  database.transaction(() => {
-    ensureBackfillBeforeAllocate(database);
-  })();
+  await withAuditWriter(database, () => ensureBackfillBeforeAllocate(database));
   rebuildTrace("backfill_serial", { ms: performance.now() - backfillStartedAt });
   await rest();
 
@@ -4209,7 +4229,7 @@ async function rebuildInferredTurnsUnlocked(
     // Per-plan deletes for ids outside the window list stay on this thread but are tiny;
     // inquiry allocate must stay here for serial consistency with lookupInquiryNo.
     const chunkStartedAt = performance.now();
-    database.transaction(() => {
+    await withAuditWriter(database, () => {
       let membershipChanged = 0;
       for (const plan of chunk) {
         membershipChanged += deleteLinksByTurn.run(plan.id).changes;
@@ -4220,7 +4240,7 @@ async function rebuildInferredTurnsUnlocked(
       // REQ-0220 DTO-3: inferred-membership rebuild changes old member facts in
       // this same transaction; a rolled-back chunk never bumps.
       if (membershipChanged > 0) bumpMembershipGeneration(database);
-    })();
+    });
     const chunkMs = performance.now() - chunkStartedAt;
     allocateMs += chunkMs;
     rebuildTrace("allocate", { offset: chunkStart, size: chunk.length, ms: chunkMs });
@@ -4295,12 +4315,12 @@ async function rebuildInferredTurnsUnlocked(
   }
 
   // P1-45 SC-01: 全部写片成功后标记 complete；covered() 仅当 newest id ≤ ceilingId 时为 true。
-  database.prepare(`
+  await withAuditWriter(database, () => database.prepare(`
     INSERT INTO inferred_rebuild_state (user_id, status, watermark, updated_at)
     VALUES (?, 'complete', ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET
       status = 'complete', watermark = excluded.watermark, updated_at = excluded.updated_at
-  `).run(userId, watermark, new Date().toISOString());
+  `).run(userId, watermark, new Date().toISOString()));
 
   rebuildTrace("complete", {
     turns,
@@ -4356,7 +4376,7 @@ export async function bindPriorSessionCalls(input: {
   // Spec 162 §6.5 / SC-33：握手回填在**事务内**重新检查「仍未归属」，
   // 只为**实际被更新**的行记录前像。SELECT 与 UPDATE 带同一谓词且同事务，
   // 因此不会出现「查到的行已被别的轮次绑定，还要再绑一次」。
-  const apply = database.transaction(() => {
+  return withAuditWriter(database, () => {
     // v0.3: 不再按 PRIOR_CALL_BIND_MS 窗口回填非协议调用；保留 handshake attachment 但 candidate/low。
     const handshakeRows = database.prepare(`
       SELECT id, tool FROM access_log
@@ -4429,7 +4449,6 @@ export async function bindPriorSessionCalls(input: {
     }
     return beforeRows.length;
   });
-  return apply();
 }
 
 // ─── T03a: association_status backfill (audit-trust-2026-10-19-r1) ─────────

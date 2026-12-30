@@ -56,7 +56,42 @@ export type SupervisorTickInput = {
   upstreamSupportsLocalFault: boolean;
 };
 
+const REASON_UNSCHEDULABLE = "unschedulable";
+const REASON_BUSINESS_STALL = "business_stall";
+const REASON_WRITE_OVERDUE = "write_overdue";
+const REASON_REQUESTED = "requested";
+
+export function replacementReasons(flags: {
+  unschedulableConfirmed: boolean;
+  businessStallConfirmed: boolean;
+  writeOverdue?: boolean;
+  replacementRequested?: boolean;
+}): string[] {
+  // Defensive guard: malformed containers must never throw.
+  if (flags === null || typeof flags !== "object") {
+    return [];
+  }
+
+  const reasons: string[] = [];
+
+  if (flags.unschedulableConfirmed === true) {
+    reasons.push(REASON_UNSCHEDULABLE);
+  }
+  if (flags.businessStallConfirmed === true) {
+    reasons.push(REASON_BUSINESS_STALL);
+  }
+  if (flags.writeOverdue === true) {
+    reasons.push(REASON_WRITE_OVERDUE);
+  }
+  if (flags.replacementRequested === true) {
+    reasons.push(REASON_REQUESTED);
+  }
+
+  return reasons;
+}
+
 export type SupervisorTickResult = {
+  reasons: string[];
   state: PersistedSupervisorState;
   unschedulableConfirmed: boolean;
   businessStallConfirmed: boolean;
@@ -100,14 +135,18 @@ export function advanceSupervisorState(
   };
   const unschedulableConfirmed = eventLoopUnschedulableConfirmed(probeFinished);
   const businessStallConfirmed = stallConfirmed(stallIntervals);
+  const reasons = replacementReasons({
+    unschedulableConfirmed,
+    businessStallConfirmed,
+    writeOverdue: input.progress?.writeOverdue,
+    replacementRequested: input.progress?.replacementRequested
+  });
   return {
+    reasons,
     state: next,
     unschedulableConfirmed,
     businessStallConfirmed,
-    replaceRecommended: unschedulableConfirmed
-      || businessStallConfirmed
-      || input.progress?.writeOverdue === true
-      || input.progress?.replacementRequested === true
+    replaceRecommended: reasons.length > 0
   };
 }
 

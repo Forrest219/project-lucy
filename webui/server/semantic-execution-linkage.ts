@@ -39,6 +39,12 @@ export async function triggerSemanticExecutionLinkage(
   if (releaseIds.length === 0) return undefined;
 
   void (async () => {
+    const {managedExecution}=await import("./semantic-execution-root.js");
+    if (managedExecution()) {
+      const {recoverSemanticExecution}=await import("./semantic-execution-recover.js");
+      await recoverSemanticExecution(projectRoot,actor,{mode:"reverify"});
+      return;
+    }
     for (const releaseId of releaseIds) {
       const release = await readSemanticAssetRelease(projectRoot, releaseId).catch(() => null);
       if (!release) continue;

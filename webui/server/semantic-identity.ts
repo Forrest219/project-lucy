@@ -224,8 +224,15 @@ async function readYamlRecordDetailed(absPath: string, offloadLargeYaml = false)
     return { status: "broken", reason: `read_failed:${(error as NodeJS.ErrnoException).code ?? "unknown"}` };
   }
   if (offloadLargeYaml && Buffer.byteLength(text) >= OFF_THREAD_YAML_THRESHOLD_BYTES) {
-    const jsonValue = await parseYamlOffMainThread(text, { json: true });
-    return { status: "ok", value: valueAsRecord(jsonValue), jsonValue };
+    try {
+      const jsonValue = await parseYamlOffMainThread(text, { json: true });
+      return { status: "ok", value: valueAsRecord(jsonValue), jsonValue };
+    } catch (error) {
+      if (error instanceof Error && error.name === "YAMLParseError") {
+        return { status: "broken", reason: "yaml_parse_failed" };
+      }
+      throw error;
+    }
   }
   try {
     const doc = parseDocument(text, { prettyErrors: true });

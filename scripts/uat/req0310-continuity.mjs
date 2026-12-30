@@ -61,3 +61,61 @@ export function checkContinuity(plan, samples) {
     scope: plan.directOnly === true ? "direct-smoke" : "dual-path", ticks: ticks.size, count,
     failures: [...failures], missing: [...missing] };
 }
+
+// Half-open observation window. Keep equal-time events, never infer a new run from the PID.
+export function selectWindow(events, { startMs, endMs, processRunId } = {}) {
+  if (
+    !Array.isArray(events) ||
+    !Number.isSafeInteger(startMs) ||
+    !Number.isSafeInteger(endMs) ||
+    startMs >= endMs ||
+    typeof processRunId !== "string" ||
+    processRunId.trim() === ""
+  ) {
+    throw new Error("Invalid window, run id, or events");
+  }
+
+  const selected = [];
+  let before = 0;
+  let after = 0;
+  let foreign = 0;
+
+  for (const event of events) {
+    if (
+      event === null ||
+      typeof event !== "object" ||
+      Array.isArray(event) ||
+      !Number.isSafeInteger(event.tsMs) ||
+      typeof event.kind !== "string" ||
+      event.kind.trim() === "" ||
+      typeof event.processRunId !== "string" ||
+      event.processRunId.trim() === ""
+    ) {
+      throw new Error("Invalid event");
+    }
+
+    if (event.kind === "event_loop_stall") {
+      const stallMs = event.evidence?.stallMs;
+      if (!Number.isSafeInteger(stallMs) || stallMs < 0) {
+        throw new Error("Invalid stallMs");
+      }
+    }
+
+    if (event.tsMs < startMs) before++;
+    else if (event.tsMs >= endMs) after++;
+    else if (event.processRunId !== processRunId) foreign++;
+    else selected.push(event);
+  }
+
+  selected.sort((a, b) => a.tsMs - b.tsMs);
+
+  return {
+    before,
+    after,
+    foreign,
+    selected,
+    stallsMs: selected
+      .filter((event) => event.kind === "event_loop_stall")
+      .map((event) => event.evidence.stallMs),
+  };
+}
