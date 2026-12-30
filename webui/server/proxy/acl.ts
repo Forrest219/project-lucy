@@ -113,6 +113,9 @@ import {
 import {
   admitToolsCallEntry,
   afterAuthFieldExposureHook,
+  FIELD_EXPOSURE_UNAVAILABLE,
+  isExpectedSetGenerationMismatch,
+  isServingGenerationMismatch,
   loadServingGeneration,
   SENSITIVE_META_PASSTHROUGH_TOOLS,
   TABLE_TOUCHING_PASSTHROUGH_TOOLS,
@@ -193,6 +196,13 @@ export interface AclDecision {
    * to apply recursive typed-whitelist metadata projection (`projectScopedReadSourcePayload`).
    */
   rowPolicyScopedReadSource?: boolean;
+  /**
+   * REQ-0284 SC-09 / OAE-09 — internal classification for a
+   * `field_exposure_unavailable` denial caused by a serving/expected-set
+   * generation mismatch. Public envelopes map this to `detail_reason`; the
+   * value itself must never become the public `reason`.
+   */
+  exposureDetailReason?: "generation_mismatch";
 }
 
 /** AC-P0 Spec 98 §4.3 — bumps with classification table changes; feeds policyVersion (WP-I5). */
@@ -6495,7 +6505,14 @@ export async function authorizeAndRewrite(
   if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
     const admission = admitToolsCallEntry(toolName, exposureSnapshot);
     if (!admission.allow) {
-      return { allowed: false, reason: admission.reason };
+      return {
+        allowed: false,
+        reason: admission.reason,
+        ...(isServingGenerationMismatch(exposureSnapshot) &&
+        (toolName === "lucy_query" || toolName === "lucy_explain_query")
+          ? { exposureDetailReason: "generation_mismatch" as const }
+          : {})
+      };
     }
   }
 
@@ -6636,7 +6653,14 @@ export async function authorizeAndRewrite(
     }
     const admission = admitToolsCallEntry(toolName, exposureSnapshot);
     if (!admission.allow) {
-      return { allowed: false, reason: admission.reason };
+      return {
+        allowed: false,
+        reason: admission.reason,
+        ...(isServingGenerationMismatch(exposureSnapshot) &&
+        (toolName === "lucy_query" || toolName === "lucy_explain_query")
+          ? { exposureDetailReason: "generation_mismatch" as const }
+          : {})
+      };
     }
   }
 
@@ -6804,7 +6828,14 @@ export async function authorizeAndRewrite(
         : exposureInput;
       const exposureVerdict = validateQueryFieldsAgainstExposure(exposureArgs, lookup, exposureSnapshot);
       if (exposureVerdict.denyReason != null) {
-        return { allowed: false, reason: exposureVerdict.denyReason };
+        return {
+          allowed: false,
+          reason: exposureVerdict.denyReason,
+          ...(exposureVerdict.denyReason === FIELD_EXPOSURE_UNAVAILABLE &&
+          isExpectedSetGenerationMismatch(exposureSnapshot)
+            ? { exposureDetailReason: "generation_mismatch" as const }
+            : {})
+        };
       }
     }
 
@@ -7057,7 +7088,14 @@ export async function checkToolChannelOnly(
   if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
     const admission = admitToolsCallEntry(toolName, exposureSnapshot);
     if (!admission.allow) {
-      return { allowed: false, reason: admission.reason };
+      return {
+        allowed: false,
+        reason: admission.reason,
+        ...(isServingGenerationMismatch(exposureSnapshot) &&
+        (toolName === "lucy_query" || toolName === "lucy_explain_query")
+          ? { exposureDetailReason: "generation_mismatch" as const }
+          : {})
+      };
     }
   }
 

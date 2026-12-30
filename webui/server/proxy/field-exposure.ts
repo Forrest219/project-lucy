@@ -1043,6 +1043,29 @@ export function admitToolsCallEntry(
   return { allow: true };
 }
 
+/**
+ * REQ-0284 SC-09 / OAE-09 — the serving generation no longer aligns with the
+ * upstream execution generation bound into the same snapshot.
+ */
+export function isServingGenerationMismatch(
+  snapshot: Pick<ActivatedSnapshot, "generationId" | "upstreamExecutionGenerationId">
+): boolean {
+  return snapshot.upstreamExecutionGenerationId !== snapshot.generationId;
+}
+
+/**
+ * REQ-0284 SC-09 / OAE-09 — the expected exposure set was written for a
+ * different generation than the serving generation currently loaded.
+ */
+export function isExpectedSetGenerationMismatch(
+  snapshot: Pick<ActivatedSnapshot, "expectedSetLoad">
+): boolean {
+  return (
+    snapshot.expectedSetLoad.state === "unavailable" &&
+    snapshot.expectedSetLoad.reason === "expected_set_generation_mismatch"
+  );
+}
+
 // ─── Discovery trim (D21／D22) ───────────────────────────────────────────────
 
 export type CarrierKind = "read_source_columns" | "hive_columns" | "generic_columns";
