@@ -1,0 +1,209 @@
+{
+  "viewport": "1440x900",
+  "browserChannel": "Google Chrome (foreground, headless=false)",
+  "timings": [
+    {
+      "case": "URD-06/10 owner /overview ready",
+      "browserMs": 976,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 19
+        }
+      ],
+      "controlPosts": 0
+    },
+    {
+      "case": "URD-06 owner /publish/history ready",
+      "browserMs": 1147,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 7
+        }
+      ],
+      "controlPosts": 0
+    },
+    {
+      "case": "URD-06 operator /publish/history ready",
+      "browserMs": 1159,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 24
+        }
+      ],
+      "controlPosts": 0,
+      "http403s": 0
+    },
+    {
+      "case": "URD-10 owner /overview cold",
+      "browserMs": 916,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 14
+        }
+      ],
+      "controlPosts": 0
+    },
+    {
+      "case": "URD-08 owner /publish/history cold",
+      "browserMs": 1166,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 10
+        }
+      ],
+      "controlPosts": 0
+    },
+    {
+      "case": "URD-08 operator /publish/history cold",
+      "browserMs": 1046,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 47
+        }
+      ],
+      "controlPosts": 0,
+      "http403s": 0
+    },
+    {
+      "case": "URD-08 owner real confirm reload -> ready",
+      "browserMs": 2452,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 37
+        },
+        {
+          "url": "/api/admin/mcp-runtime/reload",
+          "status": 200,
+          "ms": 30
+        },
+        {
+          "url": "/api/admin/mcp-runtime/reload",
+          "status": 200,
+          "ms": 16
+        },
+        {
+          "url": "/api/admin/mcp-runtime/reload",
+          "status": 400,
+          "ms": 32
+        },
+        {
+          "url": "/api/admin/mcp-runtime/reload",
+          "status": 403,
+          "ms": 33
+        },
+        {
+          "url": "/api/admin/mcp-runtime/reload",
+          "status": 200,
+          "ms": 2328
+        },
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 8
+        }
+      ]
+    },
+    {
+      "case": "URD-13 owner /publish/history config_rejected",
+      "browserMs": 1255,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 17
+        }
+      ],
+      "controlPosts": 0
+    },
+    {
+      "case": "URD-13 owner /publish/history verified (cleared rejection)",
+      "browserMs": 1291,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 18
+        }
+      ],
+      "controlPosts": 0
+    },
+    {
+      "case": "URD-10 owner /overview recovery_open",
+      "browserMs": 1016,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 11
+        }
+      ],
+      "controlPosts": 0
+    },
+    {
+      "case": "URD-04/10 owner /publish/history recovery_open",
+      "browserMs": 1157,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 24
+        }
+      ],
+      "controlPosts": 0
+    },
+    {
+      "case": "URD-05 owner /overview unreadable baseline",
+      "browserMs": 997,
+      "apiTimings": [
+        {
+          "url": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "ms": 9
+        }
+      ],
+      "controlPosts": 0
+    }
+  ],
+  "checks": {
+    "readyHistoryObservation": "已知发布阻塞来源 0 个。本代明细直读尚未核验。",
+    "coldOverviewHint": "执行层连接待核验·前往发布历史核验",
+    "coldOwnerHeadline": "执行层连接待核验",
+    "coldOwnerObservation": "已知发布阻塞来源 0 个。本代明细直读尚未核验。",
+    "configPendingHeadline": "执行层待重载校验",
+    "reloadFailureUiBranches": {
+      "403": {
+        "errMs": 161,
+        "errText": "仅所有者（owner）可执行执行层重载校验（HTTP 403）。"
+      },
+      "failed": {
+        "errMs": 146,
+        "errText": "执行层重载校验失败：injected_fail"
+      },
+      "unsupported": {
+        "errMs": 107,
+        "errText": "当前环境不支持执行层重载校验（unsupported）。"
+      },
+      "400_auth_not_configured": {
+        "errMs": 145,
+        "errText": "尚未配置所有者账户，无法执行执行层重载校验（AUTH_NOT_CONFIGURED）。"
+      }
+    },
+    "urd13ConfigRejectedObs": "已知发布阻塞来源 0 个。本代已观测到 1 个来源的明细直读成功。1 个来源的明细查询因配置被拒绝。请管理员核查受限审计中的连接配置和表结构，修正后重试原请求。",
+    "urd13VerifiedObs": "已知发布阻塞来源 0 个。本代已观测到 2 个来源的明细直读成功。",
+    "urd05DiagnosticText": "诊断摘要：状态文件暂不可读，不提供盲目同步。proofReason=state_io_errortrace_id=readiness-97cc0284-b5c2-431e-bcbd-d99ea0a3f4d6"
+  }
+}
