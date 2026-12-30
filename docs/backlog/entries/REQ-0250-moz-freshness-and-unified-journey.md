@@ -30,3 +30,5 @@ Lucy × Moz 积木式能力封装集成波次 I3（`v0.50.0` 能力测试）。�
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 目标版本范围单：[docs/releases/v0.50.0-scope.md](../../releases/v0.50.0-scope.md)
 - 对侧：`project-moz` `SPEC-006`（异步生命周期状态、只读 SPI 包装与新鲜度透传）
+
+[LUS-001 联合计划](../../roadmap/lucy-20261228-lus001-joint-iteration.md) · P0-1、P0-4、P0-5 · REQ-0350、0352 · T4～T6。仅关联用户价值与复验，原合同、阶段和授权保持不变。

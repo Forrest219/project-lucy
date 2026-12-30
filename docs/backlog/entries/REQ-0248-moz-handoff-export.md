@@ -30,3 +30,5 @@ Lucy × Moz 积木式能力封装集成波次 I1（`v0.50.0` 能力测试）。�
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 目标版本范围单：[docs/releases/v0.50.0-scope.md](../../releases/v0.50.0-scope.md)
 - 对侧：`project-moz` `SPEC-004`（Lucy 上下文接棒、验收卡扩展与受控多源接入）
+
+[LUS-001 联合计划](../../roadmap/lucy-20261228-lus001-joint-iteration.md) · P0-2、P0-6 · REQ-0351 · T1、T2、T7。仅关联用户价值与复验，原合同、阶段和授权保持不变。

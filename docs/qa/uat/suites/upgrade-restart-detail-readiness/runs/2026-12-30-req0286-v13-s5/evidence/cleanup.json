@@ -1,0 +1,15 @@
+{
+  "cleanedAt": "2026-12-30T11:13:11.659Z",
+  "steps": {
+    "revokeDemoTok": 200,
+    "revokeV13Tok": 200,
+    "deleteV13Agent": 409,
+    "deleteV13Role": 409,
+    "deleteOperatorAdmin": 404,
+    "restoredKtxAndDroppedSyntheticDb": true,
+    "finalReindexStatus": 200,
+    "finalReloadStatus": "succeeded",
+    "finalDetailReadiness": "protected_blocked",
+    "removedLocalSecretFiles": true
+  }
+}

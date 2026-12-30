@@ -1,0 +1,56 @@
+{
+  "staleT0": "2026-12-14T08:28:12.000Z",
+  "urd03a_zeroChangeReindex": {
+    "verificationScope": "historical",
+    "status": "unverified",
+    "configuredConnections": 1,
+    "loadedConnections": 0,
+    "unknownConnections": 1,
+    "reloadReasonCode": "unknown_connections_pending_reload",
+    "verificationCheckedAt": "2026-12-30T10:55:16.360Z",
+    "reloadFinishedAt": "2026-12-14T08:28:12.000Z",
+    "timestampStale": false,
+    "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），请核验执行层。连接加载状态不能证明明细查询已成功。"
+  },
+  "urd09a_realReload": {
+    "reloadMs": 2332,
+    "er09a": {
+      "verificationScope": "historical",
+      "status": "ready",
+      "configuredConnections": 1,
+      "loadedConnections": 1,
+      "unknownConnections": 0,
+      "reloadReasonCode": "connections_verified",
+      "verificationCheckedAt": "2026-12-30T10:55:18.733Z",
+      "reloadFinishedAt": "2026-12-30T10:55:18.733Z",
+      "timestampStale": false
+    }
+  },
+  "urd09b_zeroChangeAfterT1": {
+    "verificationScope": "historical",
+    "status": "ready",
+    "configuredConnections": 1,
+    "loadedConnections": 1,
+    "unknownConnections": 0,
+    "reloadReasonCode": "connections_verified",
+    "verificationCheckedAt": "2026-12-30T10:55:21.251Z",
+    "reloadFinishedAt": "2026-12-30T10:55:18.733Z",
+    "timestampStale": false
+  },
+  "urd03b_09c_nonStickyReloadRequired": {
+    "detailReadiness": "degraded_unverified",
+    "recommendedAction": "trigger_execution_reload_verify",
+    "executionReloadSummary": {
+      "verificationScope": "historical",
+      "status": "reload_required",
+      "configuredConnections": 1,
+      "loadedConnections": 1,
+      "unknownConnections": 0,
+      "reloadReasonCode": "execution_reload_required",
+      "verificationCheckedAt": "2026-12-30T10:55:21.251Z",
+      "reloadFinishedAt": "2026-12-30T10:55:18.733Z",
+      "timestampStale": false,
+      "staleReason": "执行层重载状态尚未确认，请执行重载校验以同步最新验证时间戳。"
+    }
+  }
+}

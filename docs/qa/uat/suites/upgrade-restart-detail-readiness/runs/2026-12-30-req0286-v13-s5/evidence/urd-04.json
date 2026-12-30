@@ -1,0 +1,73 @@
+{
+  "publishAuthorityReport": {
+    "selfCheckCheckedAt": "2026-12-30T10:55:23.699Z",
+    "detailReadiness": "protected_blocked",
+    "detailImpact": {
+      "aggregateAvailable": true,
+      "detailBlockedSourcesCount": 0,
+      "blockedReasonCodes": [
+        "recovery_pending"
+      ]
+    },
+    "publishAuthoritySummary": {
+      "baselineState": "ready",
+      "baselineGeneration": 15,
+      "servingGeneration": 15,
+      "proofState": "unavailable",
+      "proofReason": "recovery_open",
+      "recoveryOpen": true
+    },
+    "executionReloadSummary": {
+      "verificationScope": "historical",
+      "status": "ready",
+      "configuredConnections": 1,
+      "loadedConnections": 1,
+      "unknownConnections": 0,
+      "reloadReasonCode": "connections_verified",
+      "verificationCheckedAt": "2026-12-30T10:55:23.637Z",
+      "reloadFinishedAt": "2026-12-30T10:55:23.637Z",
+      "timestampStale": false
+    },
+    "recommendedAction": "close_recovery_first",
+    "detailExecutionSummary": {
+      "verifiedSources": 0,
+      "configRejectedSources": 0
+    }
+  },
+  "healthDetailReadiness": {
+    "selfCheckCheckedAt": "2026-12-30T10:55:23.699Z",
+    "detailReadiness": "protected_blocked",
+    "detailImpact": {
+      "aggregateAvailable": true,
+      "detailBlockedSourcesCount": 0,
+      "blockedReasonCodes": [
+        "recovery_pending"
+      ]
+    },
+    "publishAuthoritySummary": {
+      "baselineState": "ready",
+      "baselineGeneration": 15,
+      "servingGeneration": 15,
+      "proofState": "unavailable",
+      "proofReason": "recovery_open",
+      "recoveryOpen": true
+    },
+    "executionReloadSummary": {
+      "verificationScope": "historical",
+      "status": "ready",
+      "configuredConnections": 1,
+      "loadedConnections": 1,
+      "unknownConnections": 0,
+      "reloadReasonCode": "connections_verified",
+      "verificationCheckedAt": "2026-12-30T10:55:23.637Z",
+      "reloadFinishedAt": "2026-12-30T10:55:23.637Z",
+      "timestampStale": false
+    },
+    "recommendedAction": "close_recovery_first",
+    "detailExecutionSummary": {
+      "verifiedSources": 0,
+      "configRejectedSources": 0
+    }
+  },
+  "parityMatched": true
+}
