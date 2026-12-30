@@ -42,6 +42,15 @@ import { compileFilterTreeToSql, resolveRlsAnalyticalFlags } from "../proxy/scop
 import { compilePlainMysqlDetail } from "../proxy/plain-mysql-detail-compile.js";
 import { bindFrozenDetailFilters } from "../proxy/detail-fetch-filters.js";
 import { buildHiveCompilerQuery } from "../hive/row-policy.js";
+import {
+  collectNamedFieldRefs,
+  FIELD_NOT_EXPOSED,
+  sourceKey,
+  trustedEmptyExpectedSet,
+  validateQueryFieldsAgainstExposure,
+  type ActivatedSnapshot,
+  type SourceMapLookup
+} from "../proxy/field-exposure.js";
 
 describe("REQ-0372 G1/G2 — filter-lexical-scanner", () => {
   it("skips single/double quotes, SQL '' escapes, backslash escapes, backticks, comments and numbers", () => {
@@ -645,5 +654,82 @@ describe("REQ-0372 G4 — allowlisted upstream filter compile classifier & feedb
     expect(projected.result.data.retryable).toBe(false);
     expect(projected.result.data.traceId).toBe("trace-123");
     expect(projected.result.data.secretLeak).toBeUndefined();
+  });
+});
+
+describe("REQ-0372 — field-exposure compatibility with 3-segment schema.source.col refs", () => {
+  const lookup: SourceMapLookup = {
+    resolveSource: (name, conn) => {
+      if (name === "dm_uid_info_i_d" && (!conn || conn === "demo-mysql")) {
+        return { connectionId: "demo-mysql", schema: "dm", sourceName: "dm_uid_info_i_d" };
+      }
+      return null;
+    }
+  };
+  const trimmedSnapshot: ActivatedSnapshot = {
+    generationId: "gen-req0372",
+    expectedSetLoad: trustedEmptyExpectedSet(),
+    exposureLedgersBySource: new Map([
+      [
+        sourceKey("demo-mysql", "dm", "dm_uid_info_i_d"),
+        [
+          "version: 1",
+          "source:",
+          "  connectionId: demo-mysql",
+          "  schema: dm",
+          "  sourceName: dm_uid_info_i_d",
+          "excluded_columns:",
+          "  - margin_secret",
+          ""
+        ].join("\n")
+      ]
+    ]),
+    exposureDigestPerSource: new Map([[sourceKey("demo-mysql", "dm", "dm_uid_info_i_d"), "sha256:test"]])
+  };
+
+  it("allows matching canonical schema.source.col on exposed columns while skipping literals/comments", () => {
+    const args = {
+      connectionId: "demo-mysql",
+      sourceName: "dm_uid_info_i_d",
+      measures: ["dm.dm_uid_info_i_d.cn_spend_yuan", { expr: "count(dm.dm_uid_info_i_d.uid)", name: "u_cnt" }],
+      filters: [
+        "dm.dm_uid_info_i_d.dt BETWEEN '2026-12-23' AND '2026-12-29' AND dm.dm_uid_info_i_d.note = 'other_schema.other_table.x' /* bad.src.col */"
+      ]
+    };
+    const refs = collectNamedFieldRefs(args);
+    expect(refs.map((r) => r.raw)).toEqual([
+      "dm.dm_uid_info_i_d.dt",
+      "dm.dm_uid_info_i_d.note",
+      "dm.dm_uid_info_i_d.cn_spend_yuan",
+      "dm.dm_uid_info_i_d.uid"
+    ]);
+    const verdict = validateQueryFieldsAgainstExposure(args, lookup, trimmedSnapshot);
+    expect(verdict.denyReason).toBeNull();
+  });
+
+  it("still blocks excluded hidden columns and wrong-schema 3-seg refs under trimmed exposure", () => {
+    const hiddenVerdict = validateQueryFieldsAgainstExposure(
+      {
+        connectionId: "demo-mysql",
+        sourceName: "dm_uid_info_i_d",
+        measures: ["dm.dm_uid_info_i_d.cn_spend_yuan"],
+        filters: ["dm.dm_uid_info_i_d.margin_secret > 0"]
+      },
+      lookup,
+      trimmedSnapshot
+    );
+    expect(hiddenVerdict.denyReason).toBe(FIELD_NOT_EXPOSED);
+
+    const wrongSchemaVerdict = validateQueryFieldsAgainstExposure(
+      {
+        connectionId: "demo-mysql",
+        sourceName: "dm_uid_info_i_d",
+        measures: ["dm_uid_info_i_d.cn_spend_yuan"],
+        filters: ["wrong_schema.dm_uid_info_i_d.dt = '2026-12-23'"]
+      },
+      lookup,
+      trimmedSnapshot
+    );
+    expect(wrongSchemaVerdict.denyReason).toBe(FIELD_NOT_EXPOSED);
   });
 });

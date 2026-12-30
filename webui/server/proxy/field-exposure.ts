@@ -17,6 +17,7 @@ import path from "node:path";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { resolveProjectRoot } from "../project.js";
 import { EXPOSURE_DIR_NAME, exposurePath, isExposurePath, loadContentPaths } from "../paths.js";
+import { scanDottedIdentifiers } from "./filter-lexical-scanner.js";
 
 // ─── Reason codes (Spec D13) ────────────────────────────────────────────────
 
@@ -1252,25 +1253,38 @@ export function collectNamedFieldRefs(args: unknown): NamedFieldRef[] {
     }
   }
 
-  const filters = a.filters;
-  if (Array.isArray(filters)) {
-    for (const f of filters) {
-      if (typeof f === "string") {
-        // Best-effort: extract source.column tokens from string filters.
-        let matched = 0;
-        for (const match of f.matchAll(/\b([A-Za-z_][\w]*)\.([A-Za-z_][\w]*)\b/g)) {
+  const collectFilterNode = (node: unknown, depth = 1): void => {
+    if (depth > 12 || node === null || node === undefined) return;
+    if (typeof node === "string") {
+      // REQ-0372: lexical extraction skips string literals, comments, and function calls,
+      // and preserves full 3-segment `schema.source.col` tokens.
+      let matched = 0;
+      for (const token of scanDottedIdentifiers(node)) {
+        if (token.isFunctionCall) continue;
+        if (token.segments.length >= 2) {
           matched += 1;
-          pushField(`${match[1]}.${match[2]}`, "filters");
+          pushField(token.text, "filters");
         }
-        // Non-empty string filter with zero extractable refs → unparseable marker (SC-20).
-        if (matched === 0 && f.trim()) {
-          refs.push({ raw: f.trim(), carrier: "filters", columnHint: "" });
-        }
-      } else if (f && typeof f === "object" && !Array.isArray(f)) {
-        const fr = f as Record<string, unknown>;
-        if (typeof fr.field === "string") pushField(fr.field, "filters");
       }
+      // Non-empty string filter with zero extractable refs → unparseable marker (SC-20).
+      if (matched === 0 && node.trim()) {
+        refs.push({ raw: node.trim(), carrier: "filters", columnHint: "" });
+      }
+      return;
     }
+    if (Array.isArray(node)) {
+      for (const item of node) collectFilterNode(item, depth);
+      return;
+    }
+    if (typeof node === "object") {
+      const fr = node as Record<string, unknown>;
+      if (typeof fr.field === "string") pushField(fr.field, "filters");
+      if (Array.isArray(fr.and)) collectFilterNode(fr.and, depth + 1);
+      if (Array.isArray(fr.or)) collectFilterNode(fr.or, depth + 1);
+    }
+  };
+  if (a.filters !== undefined) {
+    collectFilterNode(a.filters);
   }
 
   const measures = a.measures;
@@ -1281,8 +1295,11 @@ export function collectNamedFieldRefs(args: unknown): NamedFieldRef[] {
       } else if (m && typeof m === "object" && !Array.isArray(m)) {
         const mr = m as Record<string, unknown>;
         if (typeof mr.expr === "string" && mr.expr.trim()) {
-          for (const match of mr.expr.matchAll(/\b([A-Za-z_][\w]*)\.([A-Za-z_][\w]*)\b/g)) {
-            pushField(`${match[1]}.${match[2]}`, "measures");
+          for (const token of scanDottedIdentifiers(mr.expr)) {
+            if (token.isFunctionCall) continue;
+            if (token.segments.length >= 2) {
+              pushField(token.text, "measures");
+            }
           }
         }
       }
@@ -1318,20 +1335,35 @@ export function resolveRefToIdentityAndColumn(
     // Bare column / segment name — cannot attribute without richer map.
     return { kind: "UNPARSEABLE" };
   }
-  const sourceName = parts[0]!;
-  const column = parts.slice(1).join(".");
-  const resolved = lookup.resolveSource?.(sourceName, argsConnectionId);
-  if (!resolved) {
-    // Unknown source: treat as unparseable for exposure purposes.
+  if (parts.length === 2) {
+    const [sourceName, column] = parts as [string, string];
+    const resolved = lookup.resolveSource?.(sourceName, argsConnectionId);
+    if (!resolved) return { kind: "UNPARSEABLE" };
+    return {
+      kind: "IDENTITY_COLUMN",
+      conn: resolved.connectionId,
+      schema: resolved.schema,
+      sourceName: resolved.sourceName,
+      column
+    };
+  }
+  if (parts.length === 3) {
+    // REQ-0372: accept canonical `schema.source.column` ONLY when `schema` matches
+    // the resolved source's canonical schema; wrong-schema 3-seg and 4-seg stay UNPARSEABLE.
+    const [schemaPrefix, sourceName, column] = parts as [string, string, string];
+    const resolved = lookup.resolveSource?.(sourceName, argsConnectionId);
+    if (resolved && resolved.schema.trim().toLowerCase() === schemaPrefix.trim().toLowerCase()) {
+      return {
+        kind: "IDENTITY_COLUMN",
+        conn: resolved.connectionId,
+        schema: resolved.schema,
+        sourceName: resolved.sourceName,
+        column
+      };
+    }
     return { kind: "UNPARSEABLE" };
   }
-  return {
-    kind: "IDENTITY_COLUMN",
-    conn: resolved.connectionId,
-    schema: resolved.schema,
-    sourceName: resolved.sourceName,
-    column
-  };
+  return { kind: "UNPARSEABLE" };
 }
 
 export function resolveInvolvedSources(
@@ -1365,7 +1397,14 @@ export function resolveInvolvedSources(
 
   for (const ref of collectNamedFieldRefs(args)) {
     const parts = ref.raw.split(".");
-    if (parts.length >= 2) addSourceName(parts[0]);
+    if (parts.length === 2) {
+      addSourceName(parts[0]);
+    } else if (parts.length === 3) {
+      const resolved = lookup.resolveSource?.(parts[1]!.trim(), connectionId);
+      if (resolved && resolved.schema.trim().toLowerCase() === parts[0]!.trim().toLowerCase()) {
+        found.set(sourceKeyFromRef(resolved), resolved);
+      }
+    }
   }
 
   if (found.size === 0) return "EMPTY";
