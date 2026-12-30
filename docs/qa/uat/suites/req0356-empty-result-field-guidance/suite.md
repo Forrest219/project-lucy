@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0356-EMPTY-RESULT-FIELD-GUIDANCE
 
-REQ-0356 · 空结果时按当前可见字段提示核对筛选维度 · 目标版本 v0.45.1 · S2 · **NOT RUN**
+REQ-0356 · 空结果时按当前可见字段提示核对筛选维度 · 目标版本 v0.45.1 · S5 · **PASS** · [联验记录](runs/2026-12-30-codex-round3.md)
 
 [Spec](../../../../specs/lucy-20261229-empty-result-field-guidance-spec.md) · [Plan](../../../../plans/lucy-20261229-empty-result-field-guidance-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
@@ -18,7 +18,7 @@ SC-07 原题判据如下。Comate 保留错列、换列、调度模糊命中和�
 
 ## 顺序与判定
 
-获授权且候选生效后，Day-0 先用 5～10 分钟验证 SC-01 与 SC-06，首败即留证，随后完成其余必做项。按[判定规则](../../CONVENTIONS.md#判定)逐条记录。必做条件缺失记 BLOCKED，实际违约记 FAIL，全部达到预期方可通过。当前仅登记，无跑次。
+获授权且候选生效后，Day-0 先用 5～10 分钟验证 SC-01 与 SC-06，首败即留证，随后完成其余必做项。按[判定规则](../../CONVENTIONS.md#判定)逐条记录。必做条件缺失记 BLOCKED，实际违约记 FAIL，全部达到预期方可通过。2026-12-30 委托人复核 SC-02 原始答复后批准改判 PASS，功能合同已收口，见上方跑次。
 
 ## 成本和证据
 

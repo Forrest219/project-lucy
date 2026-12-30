@@ -405,6 +405,20 @@ describe("empty-result next_step proxy", () => {
     expect(parsed.result?.content?.length).toBe(1);
   });
 
+  it("以规范工具授权时，空查给出当前客户端可用的定义入口", async () => {
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      ACCESS_YAML.replace("lucy_read_source", "data_schema_get"),
+      "utf8"
+    );
+    const { parsed } = await withProxyCall({
+      mode: "json",
+      result: emptyPayload(),
+      requestId: "canonical-recovery"
+    });
+    expect(parsed.result?._meta?.lucy?.next_step).toMatchObject({ next_tools: ["data_schema_get"] });
+  });
+
   it("SC-11 非空结果无 next_step；P0-4 可核对块与业务字段共存", async () => {
     const upstreamData = { headers: ["dau"], rows: [["2902"]], totalRows: 1 };
     const upstreamText = JSON.stringify(upstreamData);
