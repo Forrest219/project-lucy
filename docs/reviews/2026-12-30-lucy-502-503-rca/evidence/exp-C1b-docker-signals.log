@@ -1,0 +1,5 @@
+[lucy] webui-replace: TERM pid=341
+[lucy] webui-replace: KILL pid=341
+/app/scripts/runtime/docker-entrypoint.sh: line 1196:   341 Killed                  LUCY_WEBUI_PARENT_SUPERVISED=1 node --import "${APP_ROOT}/scripts/runtime/webui-exit-monitor.mjs" --import tsx server/index.ts
+[lucy] webui-exit: pid=341 generation=000000001 status=137 action=confirmed_stall parentSignal=KILL
+[lucy] webui-replace: started pid=4848 generation=2 reason=confirmed_stall

@@ -1,0 +1,90 @@
+{
+  "experiment": "C1-sqlite-lock-contention-confirmed-stall",
+  "beforeRunId": "unknown",
+  "afterRunId": "unknown",
+  "processReplaced": false,
+  "outage": {
+    "livezNon200Count": 10,
+    "readyzNon200Count": 11,
+    "readyzStatuses": {
+      "0": 11,
+      "200": 81
+    },
+    "outageStart": "2026-12-29T19:06:33.293Z",
+    "outageEnd": "2026-12-29T19:06:44.438Z",
+    "outageSec": 11.1
+  },
+  "mcpStatuses": {
+    "0": 30,
+    "200": 10
+  },
+  "postKillStaleGetMcp": {
+    "status": 200,
+    "bodyPreview": ""
+  },
+  "postKillExecutionStatus": "unknown",
+  "causalEvents": [
+    {
+      "ts": "2026-12-29T19:06:35.242Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T19:06:35.133Z",
+      "kind": "event_loop_stall",
+      "stallMs": 5099
+    },
+    {
+      "ts": "2026-12-29T19:05:04.613Z",
+      "kind": "event_loop_stall",
+      "stallMs": 5526
+    },
+    {
+      "ts": "2026-12-29T19:04:36.578Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T19:02:31.294Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T19:01:15.815Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T18:59:56.313Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T18:58:18.577Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T18:57:01.044Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T18:54:11.650Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T18:52:56.016Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T18:51:42.209Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T18:50:08.658Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T18:48:49.436Z",
+      "kind": "process_exit"
+    },
+    {
+      "ts": "2026-12-29T18:45:59.420Z",
+      "kind": "process_exit"
+    }
+  ]
+}

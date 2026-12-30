@@ -1,0 +1,15 @@
+services:
+  demo-db:
+    ports:
+      - "53406:3306"
+  lucy:
+    cpus: 2
+    mem_limit: 4g
+    environment:
+      LUCY_PUBLIC_MCP_URL: "http://127.0.0.1:57981/mcp"
+      LUCY_QUERY_GUARDRAILS: "${RCA_QUERY_GUARDRAILS:-on}"
+      LUCY_INFERRED_MAINTAINER: "${RCA_INFERRED_MAINTAINER:-on}"
+      LUCY_TRACE_PURGE_SAMPLE_RATE: "${RCA_TRACE_PURGE_SAMPLE_RATE:-0.01}"
+    ports:
+      - "55276:5174"
+      - "57981:7879"

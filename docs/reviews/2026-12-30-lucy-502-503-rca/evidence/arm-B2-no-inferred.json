@@ -1,0 +1,64 @@
+{
+  "armName": "B2-no-inferred",
+  "durationSec": 60,
+  "concurrency": 2,
+  "startIso": "2026-12-29T19:00:11.731Z",
+  "endIso": "2026-12-29T19:01:14.298Z",
+  "readyWaitS": 12,
+  "recoveredAfterS": 0,
+  "processContinuity": {
+    "beforeRunId": "89886522-513c-47c8-aa78-f91602bb3dae",
+    "afterRunId": "89886522-513c-47c8-aa78-f91602bb3dae",
+    "processReplaced": false,
+    "uncleanExitDetectedCount": 0
+  },
+  "livez": {
+    "total": 115,
+    "statuses": {
+      "200": 115
+    },
+    "p50Ms": 1,
+    "p95Ms": 138,
+    "p99Ms": 276,
+    "maxMs": 477
+  },
+  "readyz": {
+    "total": 115,
+    "statuses": {
+      "200": 115
+    },
+    "p50Ms": 1,
+    "p95Ms": 4,
+    "p99Ms": 49,
+    "maxMs": 73
+  },
+  "mcp": {
+    "total": 20,
+    "statuses": {
+      "200": 20
+    },
+    "jsonErrorCount": 0,
+    "p50Ms": 4746,
+    "p95Ms": 16235,
+    "p99Ms": 16235,
+    "maxMs": 16235,
+    "staleSession404s": 0,
+    "sampleErrors": []
+  },
+  "causal": {
+    "totalEvents": 9,
+    "eventLoopStallCount": 0,
+    "stallBuckets": {
+      "1000-1999ms": 0,
+      "2000-5999ms": 0,
+      "6000ms+": 0
+    },
+    "stallMaxMs": 0,
+    "stallValuesMs": []
+  },
+  "healthEventLoop": {
+    "p99Ms": 107.217,
+    "maxMs": 2438.988,
+    "windowSeconds": 60
+  }
+}
