@@ -118,11 +118,12 @@
 - **一次性 / UAT 容器**：临时命令用 `docker compose run --rm`；验证套件结束后立即 `docker compose ... down`，不留运行中或 Exited 残留。worktree 专属夹具环境（如 `.worktrees/<branch>/deploy/compose/`）在功能收口或 worktree 删除前必须一并 `down` 并清理专属 named volume。
 - **会话结束收口**：每次功能验证会话结束（切任务、下班、停止 Docker 前）执行 `docker compose ... down`（保留 named volume）；仅在确认弃用数据时才 `down -v`。
 - **巡检**：不确定是否有遗留时用 `docker compose ls -a` 与 `docker compose -p <name> ps -a` 检查；不要只 `docker compose stop`——容器会残留为 Exited 状态，容易遗忘。
-## 夹具档与复用（最低充分档；万表先 check）
+## 夹具档与复用（默认 lean；万表归系统能力压测，非单 Spec 必做）
 
 UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-baseline.md) **§0** 为唯一选型 SOT（lean／scale／target-3m／target-10k）。本仓库其余文档与 Agent 规则只放短指针，不维护第二套数字。
 
-- **最低充分档**：套件／Spec 未要求规模前置 → 默认 lean；合同只要 scale／`target-3m` 时**禁止**默认 `ensure:target-10k`。
+- **单 Spec 与万表硬隔离（2026-12-30 委托人确立）**：**功能按 Spec 验收（默认 `lean` 或小批量自建），万表规模（`target-10k`）按系统级能力测试与版本集中压测验收**。普通功能 Spec **禁止**将 `target-10k` 列为必做功能出口，S2 评审亦不得为普通功能追加 `target-10k` 压测臂；仅当 Spec 本身属万表规模/性能优化专项且获委托人明示时适用。
+- **最低充分档**：套件／Spec 未要求规模前置 → 默认 `lean`；合同只要 `lean`／`scale`／`target-3m` 时**禁止**默认 `ensure:target-10k`。
 - **小批量专属夹具**（几十～百表、特定 Role／RLS）可按套件自建、测后清理；**大规模压测底座**（`target-3m`／`target-10k`）默认复用本机 Docker named volume。
 - **先 check、再决定是否 ensure**：跑 `check:target-10k`（等）前确认 `DOCKER_CONTEXT` 与容器名（非默认栈设 `UAT_LUCY_CONTAINER`／`UAT_DEMO_DB_CONTAINER`）。**仅资源行 FAIL**（未挂 2C／4Gi）→ 挂限额 overlay 重建容器并**保留原卷**，严禁因此重灌；**仅数据水位缺口**才 ensure。细则见 scale-baseline §0.3。
 - 新功能 Spec／配对 Plan／UAT fixtures 须声明最低充分夹具档与复用策略（落盘清单第 23 条）。引导 Plan：[`lucy-20261209-fixture-tier-reuse-guidance-plan.md`](../plans/lucy-20261209-fixture-tier-reuse-guidance-plan.md)。
@@ -242,37 +243,16 @@ MCP能力体系总纲、权限与授权体系总纲及治理面统一架构合�
 
 ## 功能闭口与发布取证
 
-> 本节及以下 Spec 伪代码规格、新增 Spec / Plan 落盘清单与 Review 要求的唯一规则正文已拆至 [`spec-and-ledger-governance.md`](spec-and-ledger-governance.md)（保持单一事实源，下述标题仅为兼容全仓历史锚点保留的短指针）。
-
-### MIP 分级验收
-
-唯一规则正文见 [`spec-and-ledger-governance.md`「MIP 分级验收」](spec-and-ledger-governance.md#mip-分级验收)。
-
-### 产品侧修复收口
-
-唯一规则正文见 [`spec-and-ledger-governance.md`「产品侧修复收口」](spec-and-ledger-governance.md#产品侧修复收口)。
-
-### 修复后验证分层：Day-0 与长周期（强制）
-
-唯一规则正文见 [`spec-and-ledger-governance.md`「修复后验证分层：Day-0 与长周期（强制）」](spec-and-ledger-governance.md#修复后验证分层day-0-与长周期强制)。
-
-### 版本列车 Spec 容量（只警报、不阻断）
-
-唯一规则正文见 [`spec-and-ledger-governance.md`「版本列车 Spec 容量（只警报、不阻断）」](spec-and-ledger-governance.md#版本列车-spec-容量只警报不阻断)。
-
-## 新增 Spec / Plan 的落盘清单
-
-唯一清单（第 1–24 条）、形态门禁分流与 Review 要求（含终稿确权 S2 口径）见 [`spec-and-ledger-governance.md`「新增 Spec / Plan 的落盘清单」](spec-and-ledger-governance.md#新增-spec--plan-的落盘清单)。
-
-### 交互合同
-
-- 落盘清单一行：触发、豁免、文法以本 Spec 为准；机器门禁是 `lint:spec-docs`。
-- 唯一能让 lint 取消 grandfather 的状态短语是「开发授权已获得」。其他说法不取消跳过，也不构成通过本门禁。
-- 请求开发授权时，六问只适用于触发且没有有效豁免的 Spec。只有这些 Spec 才确认 Q1–Q6 全为「通过」。有效豁免不写六问，授权人只核对豁免两行。这一步不是 lint。
-- grandfather 文件若要在授权前就接受检查，作者写标记行；否则等状态口令出现。发版走查仍是后置兜底。
-- **WebUI 变更**：无论是否触发交互合同，验证都必须含真实浏览器＋即时计时（见「验证策略：浏览器测试约束」）；触发的 Plan 还须把当次写入「浏览器验证」。
-- **非 WebUI** 且未触发交互合同：默认不做浏览器测试。
-- 触发且没有有效豁免时，合同里的每条路由有一份元素清单。列是编号、路由、元素、区域、期望。当次结果只写在浏览器证据里，并且恰好覆盖清单编号。新发现先补进行，再记结果。清单不写 DOM、`class=` 和间距像素。没有这份合同的旧页面，不在本轮补清单。
+> 本节及以下 Spec 落盘、分级验收、交互合同与 Review 要求的**唯一规则正文**统一归口 [`spec-and-ledger-governance.md`](spec-and-ledger-governance.md)（此处仅保留短指针路由表，不再复写第二套正文）：
+>
+> | 主题 | 唯一正文（SOT） |
+> |---|---|
+> | 功能闭口与发布取证（含万表归发布取证/系统压测） | [`spec-and-ledger-governance.md#功能闭口与发布取证`](spec-and-ledger-governance.md#功能闭口与发布取证) |
+> | MIP 分级验收 | [`spec-and-ledger-governance.md#mip-分级验收`](spec-and-ledger-governance.md#mip-分级验收) |
+> | 产品侧修复收口 / Day-0 分层验证 | [`spec-and-ledger-governance.md#产品侧修复收口`](spec-and-ledger-governance.md#产品侧修复收口) · [Day-0 分层](spec-and-ledger-governance.md#修复后验证分层day-0-与长周期强制) |
+> | 版本列车 Spec 容量（只警报、不阻断） | [`spec-and-ledger-governance.md#版本列车-spec-容量只警报不阻断`](spec-and-ledger-governance.md#版本列车-spec-容量只警报不阻断) |
+> | 变更分级（轻量 Spec 通道）与第 1–24 条落盘清单 | [`spec-and-ledger-governance.md#lite-spec-track`](spec-and-ledger-governance.md#lite-spec-track) · [落盘清单](spec-and-ledger-governance.md#新增-spec--plan-的落盘清单) |
+> | 交互合同与元素清单 | [`spec-and-ledger-governance.md#交互合同`](spec-and-ledger-governance.md#交互合同) |
 
 ## 全系统术语规范
 

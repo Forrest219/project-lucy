@@ -27,6 +27,16 @@
 | v0.46.0 | 独立分支修复和专项验证，暂缓合入，不承诺交付。对外语义数据 API 仍按 [REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 独立规划 | [实施计划](../plans/lucy-20261227-api-source-mcp-plan.md) · [专项测试计划](../qa/uat/suites/api-source-mcp/special-test-plan.md) |
 | v0.47.0 | P1 核心候选，固定操作与受限语义查询一起评估。候选验收合格后再裁定正式纳入，未达标继续返工 | [v1.0 合同](../specs/lucy-20261227-api-source-mcp-spec.md) · [测试台](../qa/uat/INDEX.md) · [套件](../qa/uat/suites/api-source-mcp/suite.md) |
 
+<a id="enterprise-ai-alignment-20261230"></a>
+## 企业系统 AI 化双通道定位与路线图校准（2026-12-30）
+
+委托人批准结合企业内部系统 AI 化实践，对齐 Lucy × Moz 双引擎定位与跨版本路线图（仅文档规划，不构成开发授权）：
+
+- **只读双通道承接边界**：**通道 A（70%+ 跨系统分析取数）** 由 Moz（声明式 API/业务库入仓与 DWD 静态脱敏）+ Lucy（语义契约、ACL/Row Policy、MCP 与 REST 语义 API）联合承接；**通道 B（高实时只读单据/状态核验）** 由 Lucy [REQ-0207](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) 承接；**通道 C（业务写操作/审批）** 严守只读红线，Lucy 仅作只读筛单与事实核验底座，不做写操作执行器或 Per-User Token Vault。
+- **`v0.46.0` 提权**：[REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md)（受治理语义数据 API Phase 1）由弹性目标提升为高优必选，与准确率飞轮（`REQ-0199`/`REQ-0116`）及自助门户（`REQ-0311`）协同推进。
+- **`v0.47.0–v0.48.0` 候选校准**：稳住 `REQ-0207` 核心候选；优先推进 Lucy × Moz 正向通道 A 闭环（[REQ-0249](../backlog/entries/REQ-0249-moz-publish-staging-and-acl-prefill.md) I2 成品入驻 + [REQ-0250](../backlog/entries/REQ-0250-moz-freshness-and-unified-journey.md) I3 新鲜度透传优先于逆向 `REQ-0248`），评估前移能力测试；新增四项企业治理微特性入常青池 S0（[REQ-0363](../backlog/entries/REQ-0363-lightweight-oidc-inbound-identity.md) 轻量 OIDC 入站、[REQ-0364](../backlog/entries/REQ-0364-policy-log-only-shadow-mode.md) Log-Only 策略观测、[REQ-0365](../backlog/entries/REQ-0365-otel-audit-span-export.md) OTel 审计导出、[REQ-0366](../backlog/entries/REQ-0366-logical-domain-namespace.md) 逻辑分域标签）。
+- **Moz 侧协同**：Moz 定位升级为「AI-Ready 数据入仓与受控加工引擎」，v0.2 取消独立 MCPHub 网关规划（统一由 Lucy 承接消费面），聚焦企业系统声明式 API 入仓（`dw ingest`）、DWD 静态脱敏与 `SPEC-005/006` 推送闭环。
+
 ## 索引
 
 | 文档 | 说明 |

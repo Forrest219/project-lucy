@@ -18,15 +18,17 @@
 
 | 档位 | 入口 | 规模（约） | 适用 | 不适用 |
 |---|---|---|---|---|
-| **lean**（默认） | `npm run demo:upgrade` | 模板：约 3 角色／数个 Agent／1 Wiki／少量 Skill／superstore 业务表；**无**百万审计、**无** 2000 表夹具 | 功能烟测、多数问数／连接／Help／按钮等**不依赖规模前置**的套件 | 凡要求全局规模基线或更高 profile 的用例 |
-| **scale**（全局 UAT 水位） | `npm run demo:upgrade:scale` 或 `npm run uat:scale-baseline:ensure` | §1 下限：500 Agent／200 角色／2000 表／300 Wiki／100 Skill／窗内 20 万·全历史 100 万审计 | 规模／并发／大 Schema／读韧性／自愈／MCP-PERF 等开跑前置须 `uat:scale-baseline`＝0 的套件 | 想保持可读小 ACL、快速 `--fresh` 烟测；合同只需 lean 时 |
-| **target-3m** | `npm run uat:scale-baseline:ensure:target-3m`／`check:target-3m` | §1.3：启用 ≥3,200／连接 ≥12／Schema ≥40／宽 Role 等（正式门禁 2C／4Gi） | 规模敏感 Spec／未来 3 个月生产水位收口；套件明示须 `target-3m` | 合同只需 lean／scale；**禁止**无故抬到 `target-10k` |
-| **target-10k** | `npm run uat:scale-baseline:ensure:target-10k`／`check:target-10k` | §1.4：发现 ≥10k／启用 ≥8k／宽 Role ≥5k（正式门禁 2C／4Gi） | 0.40 B 档规模闸／体验闸前置、万表冷启与正当钉 10k 的压测臂 | 普通功能、合同只要 scale／3m、小批量专属夹具 |
+| **lean**（默认） | `npm run demo:upgrade` | 模板：约 3 角色／数个 Agent／1 Wiki／少量 Skill／superstore 业务表；**无**百万审计、**无** 2000 表夹具 | **绝大多数单功能 Spec 的默认档**：功能烟测、问数／连接／API／权限／Help／WebUI 交互等**不依赖规模前置**的套件 | 明确依赖百万审计或高并发规模前置的专项用例 |
+| **scale**（全局 UAT 水位） | `npm run demo:upgrade:scale` 或 `npm run uat:scale-baseline:ensure` | §1 下限：500 Agent／200 角色／2000 表／300 Wiki／100 Skill／窗内 20 万·全历史 100 万审计 | 明确涉及百万审计窗口、大 Schema／并发写韧性／自愈／MCP-PERF 等开跑前置须 `uat:scale-baseline`＝0 的专项套件 | 常规功能合同、小批量专属夹具、合同只需 lean 时 |
+| **target-3m** | `npm run uat:scale-baseline:ensure:target-3m`／`check:target-3m` | §1.3：启用 ≥3,200／连接 ≥12／Schema ≥40／宽 Role 等（正式门禁 2C／4Gi） | 专项性能／容量收口或版本级回归；**非单功能 Spec 默认选项** | 普通功能 Spec、合同只需 lean／scale 时 |
+| **target-10k**（系统级能力目标） | `npm run uat:scale-baseline:ensure:target-10k`／`check:target-10k` | §1.4：发现 ≥10k／启用 ≥8k／宽 Role ≥5k（正式门禁 2C／4Gi） | **仅用于系统级容量／稳定性专项（如 `HWS`、`REQ-0186/0187` 规模闸）与版本级集中压测** | **所有普通功能 Spec（明确禁止作为单功能 Spec 必做出口）** |
 
-### 0.1 选型与禁止抬档
+### 0.1 选型、分级隔离与禁止抬档（2026-12-30 委托人确立）
 
-1. 套件未写规模前置 → 默认 **lean**；写了「全局规模基线／`uat:scale-baseline`」→ **scale**；写了 §1.3／`target-3m` → **target-3m**；写了 §1.4／`target-10k` → **target-10k**。未达标记 `BLOCKED`，不得缩夹具凑绿。
-2. **禁止抬档**：合同只要 lean／scale／`target-3m` 时，不得默认 `ensure:target-10k` 或隔离空卷从零灌万表。
+> **核心铁律（对标 MIP 分级验收）**：**功能按 Spec 验收（默认 `lean` 或小批量自建），万表规模（`target-10k`）按系统级能力测试与版本集中压测验收。** 万表规模是 Lucy 的系统能力目标，**不是**每个单功能 Spec 的必做压测项。
+
+1. **单功能 Spec 默认选型**：未写规模前置 → 默认 **`lean`**（或小批量专属夹具）；仅当功能合同直接涉及百万审计、多 Agent 并发或大目录写韧性时才选 `scale`；**禁止普通功能 Spec 将 `target-10k`（或无故将 `target-3m`）列为必做功能出口**，S2 独立终审亦不得要求普通功能 Spec 追加 `target-10k` 压测臂（除非该 Spec 本身是「万表规模/性能优化专项」且获委托人明示要求）。
+2. **套件前置约束**：已合法声明规模前置的专项套件按声明执行（未达标记 `BLOCKED`，不得缩夹具凑绿）；**禁止抬档**：合同只要 `lean`／`scale`／`target-3m` 时，不得默认 `ensure:target-10k` 或隔离空卷从零灌万表。
 3. 共卷演进：先 lean 日常开发；需要时一次 ensure 到所需档；之后无 `--fresh` 的平滑升级**保留**水位（marker＝`/data/lucy/.lucy-scale-seed`，可含 `profile=target-3m`／`target-10k`）。
 4. `--fresh` 回到 lean 模板；要再上各档须显式 ensure／`--scale`。
 5. **MCP-PERF**（§1.1）是 scale 之上的专项 profile，不单独成默认档；未装断言前相关用例 `BLOCKED`。
@@ -106,11 +108,7 @@
 
 ### 1.2 客户超标稳定性基线档（`customer-stability`）与常规伴随哨兵门禁
 
-> 登记于 2026-11-26（委托人确认：未来 UAT 基准线须高于已知客户现网水位，并将外部拨测升级为常规伴随门禁）。本档位是对标客户现网（8 连接／25 Schema／2691 张已发现表／Helm 默认 `2C / 2Gi`）按 **1.2×–1.3×** 抬升后的稳定性前置与门禁，通过 `node scripts/uat/check-uat-scale-baseline.mjs --profile customer-stability` 校验，不降低 §1 与 §1.1 任何既有下限。
->
-> **2026-12-03 资源门禁修订（委托人批准）**：UAT 容器资源门禁由 `2C / 2Gi` 调整为 **`2C / 4Gi`**（Compose：`docker-compose.customer-stability.yml`）。**推荐／容量摸高档**为 **`4C / 8Gi`**。历史以 `2C / 2Gi` 取证的跑次仍有效（更严），新正式门禁跑次须按 `2C / 4Gi` 取证。
->
-> **2026-12-26 企业级最低配置定调（委托人批准）**：全仓企业级最低运行配置与测试起步档统一为 **`2C / 4Gi`**，不再以历史 `2C / 2Gi` 作为新功能 Spec 预算或日常 UAT 起步门槛。
+> **企业级最低资源门禁统一口径（2026-12-26 定调）**：全仓企业级最低运行配置与正式 UAT 门禁档统一为 **`2C / 4Gi`**（Compose：`docker-compose.customer-stability.yml`），**推荐／容量摸高档**为 **`4C / 8Gi`**。历史 `2C / 2Gi` 仅作存量参考，不再作为新功能 Spec 预算或日常 UAT 起步门槛。本档位（`customer-stability`）经 `node scripts/uat/check-uat-scale-baseline.mjs --profile customer-stability` 校验，不降低 §1 与 §1.1 既有下限。
 
 | 维度 | 本 profile 下限 / 红线 | 已知客户现网参考 | 计数口径与核验方式 |
 |---|---|---|---|
@@ -139,9 +137,9 @@
 | 资源双档解耦 | **门禁档（必做）**：`CPU ≤ 2 核 / RAM ≤ 4Gi`；**推荐／测量档（容量摸高）**：`4 核 / 8Gi / 50Gi PVC` | 回归与功能合同收口**强制在 `2C/4Gi` 门禁档通过**；`4C/8Gi` 为推荐配置与摸清单 Pod 天花板、`REQ-0139` 触发决策；**不**据此改 Helm 客户默认 |
 | 伴随哨兵门禁 | **`stability-sentinel.mjs --mode=gate` 退出码 0** | 沿用 §1.2 全部红线（0 非预期 502/503、readyz 100% 200、无连续 3 轮 `p99Ms > 250ms` 或单次 `maxMs > 1000ms`） |
 
-### 1.4 0.40 B 档规模闸（`target-10k`，归属 `REQ-0186`）
+### 1.4 系统级万表能力档（`target-10k`，归属 `REQ-0186`）
 
-> 登记于 2026-12-04（委托人授权创 Spec／Plan／UAT）。本档位叠加于 §1／§1.1／§1.2／§1.3 之上，**不降低**任何既有下限；对应 [REQ-0186 Spec](../../specs/lucy-20261204-target-10k-scale-baseline-spec.md)（**S4｜实现已落地，待验收**；终稿已确权；**开发授权已获得** 2026-12-05）。入口：`npm run uat:scale-baseline:ensure:target-10k`／`npm run uat:scale-baseline:check:target-10k`／`npm run uat:scale-baseline:seed:target-10k`。正式门禁须 **2C／4Gi**。不得用 lean／§1／仅 `target-3m` 冒充本档。
+> 本档位叠加于 §1／§1.1／§1.2／§1.3 之上，对应 [REQ-0186 Spec](../../specs/lucy-20261204-target-10k-scale-baseline-spec.md)（**S5｜UAT PASS 已收口**，见 [2026-12-06 收口记录](../../reviews/2026-12-06-req0186-s5-closure-record.md)）。入口：`npm run uat:scale-baseline:ensure:target-10k`／`check:target-10k`／`seed:target-10k`，正式门禁 **`2C / 4Gi`**。**仅用于系统级容量/稳定性专项及版本集中压测，禁止作为普通单功能 Spec 必做出口**（见 §0.1）。
 
 | 维度 | `target-10k` 下限 | 计数口径与核验方式 |
 |---|---:|---|
@@ -152,7 +150,7 @@
 | 资源门禁档 | **CPU ≤ 2／RAM ≤ 4Gi** | 与 §1.3 同；推荐摸高 4C／8Gi 另账 |
 | Marker | `profile=target-10k`（可与 3m 并存；check 只认本字段） | 失败不得写成功 marker |
 
-- **现状**：`--profile target-10k`／ensure／seed／npm **已落地**（单测绿）；隔离栈 ensure→check 与测试台跑次仍待 Task 7。测试台 [`UAT-SUITE-TARGET-10K-SCALE-BASELINE`](suites/target-10k-scale-baseline/suite.md)＝**NOT RUN**。S4 ≠ UAT PASS ≠ 可上线。
+- **现状**：`--profile target-10k`／ensure／seed／npm 及隔离栈 UAT（[`UAT-SUITE-TARGET-10K-SCALE-BASELINE`](suites/target-10k-scale-baseline/suite.md)）已于 2026-12-06 **PASS 收口**。日常开发与普通功能 Spec 遵循 §0.1 不默认启用本档。
 
 ## 2. 表分布口径（合计 ≥2000）
 

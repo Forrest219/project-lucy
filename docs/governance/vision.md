@@ -1,16 +1,16 @@
-# Lucy 产品愿景
+# Lucy 产品蓝图与定位总纲（Product Blueprint & Positioning）
 
 | 元数据 | 内容 |
 |---|---|
-| 文档名称 | Lucy 产品愿景 |
-| 文档类型 | Design |
-| 版本 | v1.8 |
-| 撰写日期 | 2026-06-18；v1.3 更新 2026-09-29（纳入 Agent Live Report 与数据飞轮）；v1.4–v1.5 同日完成交叉对齐与 P0–P2 收口；v1.6 更新 2026-10-23（新增 §1.2 差异化主张：模型之外的语义契约层与自建/外购判据）；v1.7 更新 2026-12-12（补齐 v0.25–v0.42 能力基线与 v0.42–v0.50+ 演进路线）；v1.8 更新 2026-12-13（全面确立「Agent 一等公民 × 企业 Data for AI」战略主线：重构产品定位为面向 AI 的企业数据就绪与受治理 Agent 运行时；确立消费面与控制面双面 Agent-Native 及「高密度 MCP + 无状态 Semantic Data API」双模消费契约；升级一等 Agent 身份分类与配额治理；将主飞轮重构为「Trace → CoModel/质量评测 → Certified Query 语义记忆」闭环，并将 Agent Live Report 归位为 v0.50+ 扩展交付应用；明确版本带宽向 Data-for-AI 核心契约倾斜的裁决铁律） |
+| 文档名称 | Lucy 产品蓝图与定位总纲（原：Lucy 产品愿景） |
+| 文档类型 / 版本 | L0 顶层总纲（Product Blueprint & Positioning Master Spec） / v2.0 |
+| 撰写日期 | 2026-06-18；v1.3–v1.8（2026-09-29 至 2026-12-13）演进确立「Agent 一等公民 × 企业 Data for AI」战略主线；v1.9（2026-12-30）对齐企业内部系统 AI 化「只读双通道」与 Lucy × Moz 双引擎分工；v2.0（2026-12-30）升格为 L0 顶层总纲：新增 `PROD-01`–`PROD-08` 产品铁律编号、将 §2 重构为跨版本稳定的产品能力全景蓝图并映射到 7 份 L1 同级架构总纲、§3 对齐五角色可扩展运行时拓扑 |
 | 撰写人 | Claude / Gemini |
 | 委托人 | zhangxingchen |
-| 基于材料 | 用户产品愿景输入、Anthropic 自助数据分析架构参考、《AtScale for AI: Technical Overview》（Version 274）、project-lucy 现状（v0.41.1 / v0.42.0 在途）、`docs/roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md`、`docs/design/design-agent-live-report.md` v1.5、The a16z Show 第 1159 期《How Enterprise AI Really Gets Deployed》、2026-12-13「Agent 一等公民 × 企业 Data for AI 主线」产品规划审阅与委托人拍板裁决，以及仓库发版范围单（`v0.42.0` / `v0.43.0` / `v0.45.0`） |
-| 适用范围 | Lucy 产品定位总纲、后续开发、需求拆解、容量裁决与 Spec 评审的基线文档 |
-| 输出位置 | docs/governance/vision.md |
+| 关联需求 | [REQ-0368](../backlog/entries/REQ-0368-product-blueprint-positioning-master.md) · [REQ-0334](../backlog/entries/REQ-0334-core-standards.md) |
+| 框架入口 | [产品架构框架与 roadmap 对齐](../roadmap/lucy-20261212-product-architecture-framework.md)（L0 顶层总纲，统领 7 份 L1 同级架构总纲） |
+| 适用范围 | Lucy 全产品定位、能力全景蓝图、明确不做边界、战略带宽裁决与下游 7 份 L1 总纲 / 需求拆解 / Spec 评审的顶层基线 |
+| 输出位置 | `docs/governance/vision.md`（路径与 §1／§5／§6 章节编号保持兼容） |
 
 ---
 
@@ -29,7 +29,17 @@ Lucy 解决的核心问题不是“再做一个传统 BI”或“再造一个独
 2. **双面原生、低损耗、可自愈**：消费侧通过运行时指导动态注入、可核对块（`answer_verifiability`）、空结果下一步指导（`next_step`）、中文失败自愈指引及「MCP 管推理 + 无状态 Data API 管沙箱批量取数」双模契约，最大化 Agent 单次成交率与 Token 效率；治理侧通过受控配置通道解开万表人工维护瓶颈；
 3. **模型无关、可沉淀、飞轮自进化**：让企业口径、权限与认证查询记忆（`CertifiedQueryContract`）独立于模型权重与 Agent 框架之外持续复利演进，随真实 Agent 问询 Trace 自动暴露盲区、回归评测、反哺语义，不再上线即返工。
 
-长期目标是成为企业推进 `Data for AI` 时的**标准数据就绪与语义契约底座**，以及各类企业 Agent 访问与消费业务数据的**默认受治理运行时**。
+长期目标是成为企业推进 `Data for AI` 时的**标准数据就绪与语义契约底座**，以及各类企业 Agent 访问与消费业务数据的**默认受治理只读运行时**。
+
+### 企业内部系统 AI 化的「只读双通道」承接与 Lucy × Moz 双引擎分工（2026-12-30 确立）
+
+面对企业多内部系统（ERP/EBS、CRM、SRM、报销、资金、HR、OA 等）的全面 AI 化改造，Lucy 严守只读数据面边界，覆盖企业 **85%–90% 的只读数据与状态核验场景**，并与上游数据加工引擎 **Moz** 形成「入仓加工 × 语义治理」双引擎协同：
+
+| 业务通道 | 典型场景 | 承接分工 | 核心边界 |
+|---|---|---|---|
+| **通道 A：分析型与跨系统取数（70%+）** | 跨系统经营分析、驾驶舱、对账、周期盘点 | **Moz**（声明式 API/业务库入仓、跨源建模与 DWD 静态脱敏）→ **Lucy**（语义契约、ACL/Row Policy、高密度 MCP + 无状态 REST 语义 API `REQ-0198`） | 解决裸 API 直连压垮业务库与口径漂移；由 Moz 承接跨源整合与静态脱敏，Lucy 承接唯一语义口径与动态行权 |
+| **通道 B：高实时只读单据与状态核验（15%–20%）** | 单笔订单/凭证状态、实时库存、经营台最新日序列与暂估核验 | **Lucy `REQ-0207`**（上游只读 API 直连：固定操作 `data_api_run` + 受限语义查询 `data_query_run`） | 拒绝裸 API 透传与工具数随 URL 爆炸；权限裁剪先于模型可见，服务端凭据严格隔离 |
+| **通道 C：业务写操作与流程审批（10%–15%）** | 报销审批、OA 流程推进、单据提交与写回 | **明确不做执行器**；Lucy 仅作为上游**只读筛单与事实核验底座**，写操作控制面（HITL/熔断/事务补偿）交由企业编排平台或外部 Action 网关 | 严守 100% 只读红线，不把 Lucy 改造成通用写操作执行网关或 Per-User 下游 Token Vault |
 
 ### 定位对照：为什么既不是“薄连接器”，也不做“重型独立 Data Agent”
 
@@ -156,22 +166,42 @@ Lucy 的 context compiler 最小交付单元由「数据就绪契约 + 四类 Co
 
 ---
 
-## 2. 能力模块与演进现状（v0.41.1 / v0.42 基线）
+## 1.3 产品级不变量（`PROD-01`–`PROD-08`）
 
-下表对照代码仓库实际落地与规划状态（具体发版与验收状态以各 Spec 头部、`docs/governance/database-support-matrix.md` 及测试台 `docs/qa/uat/INDEX.md` 为准，本表不构成发布放行或开发授权）：
+以下八条为 L0 顶层产品铁律，统领下游 7 份 L1 同级架构总纲与所有版本范围单；任何下层总纲、路线图或功能 Spec 不得隐式突破，确需调整须经委托人裁定并同步更新本文与 [架构冲突裁定台账](arch-decisions.md)：
 
-| 能力域 | 已落地基线（v0.25 – v0.41.1） | 当前在途（v0.42） | 明确规划（v0.43 – v0.50+） |
+| 规则 | 主题 | 核心不变量 | 主要承接 L1 总纲 |
 |---|---|---|---|
-| 数据就绪、语义契约与指标资产 | 四类 Context Pack 架构、Manifest/Overlay 分层、业务 Wiki/Skill 管理、概念注册表只读发现、语义发布历史与整批恢复 | 独立指标清单 `/metrics`（支持原生 `.xlsx`/CSV 校验导入）、只读 MCP 指标发现（`metric_search` / `metric_get`）、Manifest 越界拦截与发布门禁受控逃生 | AI 数据修剪与字段快速画像（`REQ-0199`）、结构漂移影响映射、控制面无头写通道（`preview → diff → approve`）、CoModel 辅助建模与自动 Join 基数/防扇出标注、`CertifiedQueryContract` 语义记忆、指标评测回流与 OSI 导出 |
-| 可信度与防误报防线 | 问题类型口径绑定（偏离零上游拦截）、Catalog 业务语义暴露、Source 级字段裁剪、表级歧义门闩与钉选逃生、`answer_verifiability` 可核对块 | SQL Server / StarRocks 方言兼容与中文列名反引号校验、分区明细来源路由与配置作者兼容修复 | 质量评测选表正确性断言、去金标泄漏与五域日跑回归骨架（`0.45`）、指标级意图消歧与偏好自动沉淀、跨方言脱敏 SQL 可核对透出 |
-| 一等 Agent 身份、权限与执行护栏 | MCP Proxy 统一网关、Role-first 权限、表级 ACL、行级 Row Policy 模板与反查、禁用原始 SQL / `sl_query` 旁路、问询预算窗口、执行层热重载、单机控制面/数据面解耦底座 | 大表 `query_guard` 必选过滤列零上游拦截、按数据连接并发舱壁与短期熔断退避 | 企业 Agent 消费主体分类与计量底座（`0.43` `REQ-0257`）、受治理无状态只读 Semantic Data API（`REQ-0198` Phase 1，0.46 弹性目标，与 MCP 100% 共享 Policy Runtime）、控制面默认 WAL 与分道准入深化 |
-| 双面 Agent 交互与协议标准化 | 运行时 `initialize` 指令动态注入、空结果结构化 `next_step`、按角色动态过滤工具与目录、查数 `limit` 分档 | 客户端接入 Skill 与真实宿主首次问数破冰（`REQ-0254`）、协议冻名止血（禁新增项目代号前缀契约 `REQ-0260`）、语法报错自愈指引 | 纯 MCP 中文失败解释与恢复指引（`0.43` `REQ-0259`）、全链路可配置品牌外观 v2（`0.43` `REQ-0261`）、MCP 工具注册表与系统功能契约全面去代号标准化（`0.45` `REQ-0252` / `REQ-0262`） |
-| 规模与多引擎接入 | 单机万表级架构底座（宽角色去笛卡尔放大、冷路径去重）、MySQL / PostgreSQL `verified`、Docker & K8s 单副本交付 | SQLite / ClickHouse / DuckDB / SQL Server 实机 `verified` 认证轨与高水位 503/504 压测基线（StarRocks/Doris gated） | Hive 隔离 Docker 实机 `verified` 认证（`REQ-0197`，2026-12-27 冻结，暂不推进）、万表 B 档常用治理与观察页体验门禁闭环 |
-| 观测、评测飞轮与扩展交付面 | SQLite 热审计库、调用链故事线、访问关系图、用量口径统一（排除协议与探针）、只读平台审计自省连接 | 生产现场工单止血闭环与三批实测回归门禁 | 问询原文与追问采集 / 完整 IO 留痕 / 访问日志问询追踪升级（`0.43` `REQ-0218/0219/0220`）、Canary 单次正确答案成本记分卡（`0.45`）、固化语义端点与 Agent Live Report 托管刷新平面（`v0.50+`） |
+| **PROD-01** | Data-for-AI 唯一主线与模型无关 | Lucy 是企业语义契约编译器与受治理只读数据运行时；净表、口径、权限、语境与认证查询记忆必须作为外部可迁移资产独立于模型权重与 Agent 宿主存在，绝不内置封闭大模型推理或重型独立 Data Agent | 语义与数据就绪总纲 · MCP 能力总纲 |
+| **PROD-02** | 双面 Agent 一等公民与人机分离 | 消费面与治理面均以 Agent 为一等公民；治理面坚持 `Propose`（Agent 提案）与 `Activate`（人类校验审批）权责分离，WebUI 收敛为人类监督、Diff 审批与态势感知平面 | MCP 能力总纲 · 治理面合同 · UI/UX 总纲 |
+| **PROD-03** | 100% 只读数据面与只读双通道 | 严守对业务数据源 100% 只读红线；聚焦通道 A（语义查数 + REST 语义 API）与通道 B（上游只读 API 直连），明确不做通道 C 业务写操作控制面与 Per-User 下游 Token Vault | 权限总纲 · 语义与数据就绪总纲 · MCP 能力总纲 |
+| **PROD-04** | Lucy × Moz 双引擎正交分工 | 跨系统入仓、跨源加工建模与 DWD 静态脱敏归上游 Moz；语义契约、动态行权/表权、高密度消费供给与质量飞轮归 Lucy；双方通过只读 SPI 与暂存提交契约松耦合协作，关闭增值模块时 Lucy 主路径零退化 | 语义与数据就绪总纲 · 运行时拓扑总纲 |
+| **PROD-05** | 唯一治理内核与单一权限域 | 无论 MCP、无状态 Semantic Data API、上游只读 API、加工空间还是托管看板，一律复用同一套 Role / 表级 ACL / 行级 Row Policy 与共享 Policy Runtime，严禁旁路直连数据库或另造第二套平行权限域 | 权限总纲 · 运行时拓扑总纲 |
+| **PROD-06** | 品牌展示与协议契约正交解耦 | 外部可见品牌面由可配置品牌层单一事实源驱动；面向 Agent 与程序的协议契约（工具名、URI、错误码、YAML Schema）保持领域中性，严禁内部立项代号扩散 | MCP 能力总纲 · UI/UX 总纲 |
+| **PROD-07** | 单组织私有化与单机起步底线 | 聚焦企业单组织私有化部署（Docker / K8s），不做公有云多租户 SaaS；支持向多节点按角色横向扩展，但不得抬高中小企业单机起步底线（`2C / 4Gi`、零外部重型中间件依赖） | 运行时拓扑总纲 · 治理面合同 |
+| **PROD-08** | 战略带宽三顺位裁决 | 容量冲突时严格按「① 生产稳定/安全底线 + Agent 查准与集成主干 → ② 服务主干的治理面与 UI/UX → ③ 底座成熟后的扩展交付面（Live Report 等）」顺序裁决，不以表面改版挤占核心契约带宽 | 全部 L1 总纲 · 版本范围单 |
+
+---
+
+## 2. 产品能力全景蓝图与 L1 总纲映射
+
+本节定义 Lucy 跨版本稳定的**七大核心能力域全景蓝图**及各自对应的 L1 架构总纲所有权。**各版本当前实际交付状态与验收结论不在此处维护第二份流水账**，一律以 [发版台账](../releases/README.md)、各 Spec 头部、[数据库支持矩阵](database-support-matrix.md) 及 [测试台 INDEX](../qa/uat/INDEX.md) 为唯一事实源：
+
+| 产品能力域 | 核心职责与代表能力 | 归属 L1 同级总纲 | 关键载体 / 下层事实源 |
+|---|---|---|---|
+| **1. 语义资产、上下文编译与数据就绪** | 净表探查与修剪（`REQ-0199`）、四类 Context Pack、Manifest/Overlay 分层、独立指标清单（`/metrics`）、口径绑定、歧义消歧、物理新鲜度、大表 `query_guard`、原生明细直查、多引擎方言与上游只读 API 数据源（`REQ-0207`）、`CertifiedQueryContract` 语义记忆 | [语义资产、上下文编译与数据就绪总纲](../design/design-2026-12-30-semantic-context-data-readiness-architecture-spec.md) | [`ktx-and-semantic-layer.md`](ktx-and-semantic-layer.md) · [`database-support-matrix.md`](database-support-matrix.md) |
+| **2. 能力契约与双模消费协议** | 领域中性 MCP 工具注册表、协议原语、按角色动态裁剪、运行时 `initialize` 指导注入、可核对块与中文自愈指引、接入 Skill；后续扩围承接无状态 Semantic Data API（`REQ-0198`）与通道 B 固定操作（`REQ-0207`） | [MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) | `webui/config/data-qa-instructions.md` · `webui/docs/09-lucy-r1-mcp-tool-contract.md` |
+| **3. 身份、权限与跨通道安全** | 委托/自主/治理三类 Agent 身份、Role-first 权限、表级 ACL、行级 Row Policy（含自定义 SQL 条件）、职责分授、有限委托、轻量 OIDC 入站映射（`REQ-0363`）、Log-Only 观测（`REQ-0364`）与撤权即时屏障 | [权限与授权体系总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) | [`docs/access-control/README.md`](../access-control/README.md) · `webui/docs/07-mcp-auth-proxy-spec.md` |
+| **4. 控制面治理与人机协同提交** | Agent／角色／令牌读写模型、治理协作 Agent `preview → diff → human approve → commit` 通道、发布工作台门禁与整批回滚、准入配额与反乘法资源约束 | [治理面统一架构合同](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) | 控制面各专项 Spec 与 `webui/docs/03-api-spec.md` |
+| **5. UI/UX 体验与多表面架构** | 管理台（28 入口 7 分组）、公开文档站（`/help`）、公开接入页（`/start`）、未来加工空间/托管看板（`REQ-0304`）与 Live Report 的多表面分层、四画像体验底线、IA 独立审批、术语与翻译防御、前台浏览器+计时验收 | [UI/UX 体验与界面架构总纲](../design/design-2026-12-30-ui-ux-experience-architecture-spec.md) | [`webui/docs/design-system/README.md`](../../webui/docs/design-system/README.md) · [`06-navigation-ia.md`](../../webui/docs/06-navigation-ia.md) · [`00-product-terminology-standard.md`](../../webui/docs/00-product-terminology-standard.md) · [`user-personas.md`](user-personas.md) |
+| **6. 审计留痕、可观测与质量飞轮** | 问询原文/追问/完整 IO 留痕、审计追踪与大窗口时间预算、企业 Agent 消费计量、平台运维可观测与 Watchdog、OTel Span 导出（`REQ-0365`）、Canary 质量评测（单次正确答案成本）与 Trace→Eval→语义记忆闭环 | [审计留痕、可观测与质量飞轮总纲](../design/design-2026-12-30-observability-audit-flywheel-architecture-spec.md) | [`design-eval-monitoring.md`](../design/design-eval-monitoring.md) · 审计/评测专项 Spec |
+| **7. 可扩展运行时拓扑与进程角色** | 五类标准进程角色（`gateway`/`control`/`query`/`worker`/`workspace`）、单机 `2C/4Gi`（T1）到多节点集群（T2/T3）演进、`StateStore`/`ArtifactStore` 抽象、不可变产物分发、跨节点撤权屏障与数据库租约调度 | [可扩展运行时拓扑与进程角色架构总纲](../design/design-2026-12-30-scalable-runtime-topology-architecture-spec.md) | [REQ-0367](../backlog/entries/REQ-0367-scalable-runtime-topology-architecture.md) · [ADJ-015–018](arch-decisions.md) |
 
 ---
 
 ## 3. 系统架构
+
+> **与 L1 运行时拓扑总纲的对齐（v2.0）**：下图展示逻辑分层与数据/控制/飞轮流向；物理进程角色拆分（`gateway` / `control` / `query` / `worker` / `workspace`）、单机到集群（T1–T3）演进及双层存储抽象的权威定义见 [可扩展运行时拓扑与进程角色架构总纲](../design/design-2026-12-30-scalable-runtime-topology-architecture-spec.md)（`TOPO-01`–`TOPO-08`）。
 
 ```mermaid
 flowchart TB
@@ -260,9 +290,9 @@ WebUI `/help?section=product-architecture-diagrams` 同步入口。
 - **独立重型 Data Agent / 自建封闭 Chat UI**：不内置大模型推理，不与通用大模型厂商及 Agent 宿主生态竞争端到端对话界面与通用任务编排。
 - **独立 CLI 二进制入口与无治理裸文件句柄倾倒**：不另起一套与 MCP / HTTP 并行的客户端 CLI 查询协议，也不向 Agent 暴露绕过权限摘要与审计的宿主机裸落盘文件句柄；代码沙箱与工作流的批量受治理取数统一由**无状态只读 Semantic Data API（`/api/v1/data/*`）与受控分页契约**承载。
 - **跨源联邦 Join / 展示层跨源公式合并**：不支持跨不同数据连接的联邦 SQL 查询或计算合并，所有单次语义查询在单数据源内执行。
-- **列级自动脱敏承诺**：当前不实现字段级动态 masking，也不把字段裁剪之外的未定义行为宣称为已脱敏（外部透出可核对 SQL 前须严格剥离行策略敏感字面量）。
+- **列级自动脱敏承诺**：当前不实现字段级动态 masking，也不把字段裁剪之外的未定义行为宣称为已脱敏（外部透出可核对 SQL 前须严格剥离行策略敏感字面量）；涉及跨系统敏感字段持久化脱敏的场景，由上游加工引擎（如 Moz DWD 层脱敏宏）在入仓阶段完成。
 - **为扩展应用另造第二套权限域**：无论是 Semantic Data API 还是 `v0.50+` Live Report，一律复用核心 Role、表级 ACL 与行级 Row Policy，不维护平行割裂的第二套权限规则。
-- **首期复杂企业 IAM / SSO 深度耦合**：当前聚焦单组织私有化受控凭据与本地会话管理，不把 LDAP / SAML / OIDC 复杂身份联邦作为核心数据运行时落地的前置阻塞项。
+- **重型 IAM 联邦与 Per-User 下游 Token Vault**：不做面向下游个人归因系统的 Per-User OAuth Token Vault 代理与复杂多租户 IAM 联邦；面向中大型组织实名归因与防影子 MCP 的**轻量企业 OIDC 入站登录与组角色映射**（配合 `REQ-0311` 用户自助签发个人 MCP Token）作为独立需求（`REQ-0363`）按需排期，不阻塞单机核心运行。
 - **SaaS 多租户公有云托管**：仅聚焦企业单组织私有化部署（Docker / Kubernetes），不做跨组织共享实例的多租户 SaaS。
 - **传统拖拽式自助 BI / 第二个 Tableau**：不提供面向人工分析师的拖拽式图表构建器与探索式 BI 画布；WebUI 只服务于 `Data for AI` 治理、监督审批与可观测性，远期 Live Report 也严守“Agent 生成、受控刷新、人只读消费”。
 - **业务数据源 DML 写操作**：对所接入的企业业务数据库严格保持 100% 只读边界，不支持任何业务库写入或变更操作。
@@ -283,8 +313,9 @@ WebUI `/help?section=product-architecture-diagrams` 同步入口。
 
 - **v0.42（当前主线｜生产止血 × 指标清单底座 × Agent 接入破冰）**：落地大表 `query_guard` 与按连接并发舱壁隔离、多引擎方言兼容与分区明细路由修复、语义发布受控逃生、SQLite / ClickHouse / DuckDB / SQL Server 实机 `verified` 认证轨、轻量指标清单 `/metrics`（原生 Excel/CSV 校验导入 + 只读 MCP 指标发现 `metric_search` / `metric_get`）、协议冻名止血，以及客户端接入 Skill 真实宿主首次问数体验。
 - **v0.43（下一列车｜全链路问询 Trace × 中文失败自愈 × Agent 消费计量底座）**：打通真实宿主与纯 MCP 的问询原文及追问采集、完整 IO 留痕与访问日志问询追踪视图；上线纯 MCP 中文失败解释与恢复指引；落地企业 Agent 数据消费计量采集底座与全链路可配置品牌外观 v2。
-- **v0.45–0.46**：以准确率飞轮、双面 Agent 契约和协议标准化为方向。2026-12-28 批准的[分期](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)保留 0.45 的评测工作。净表探查、自动 Join 推断及[受治理语义 API Phase 1](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 调至 0.46，接口为弹性目标。治理体验按 [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) 分批验收。
-- **v0.50+（长期扩展｜固化语义端点 × 指标深层飞轮 × Live Report 托管交付）**：补齐指标评测自动回流与 OSI 标准导出、权限绑定的缓存加速与固化语义端点（Named Semantic Endpoints），并上线 Agent Live Report 托管与受控刷新平面，完成从「企业 Data-for-AI 标准运行时」向「全场景 Agent 数据交付生态」的扩展放大。
+- **v0.45–0.46（准确率飞轮 × 双模语义 API × 上游只读 API 验证）**：坚守准确率飞轮主干不被通用网关需求挤占。`0.45` 收口评测骨架（`REQ-030-025`）与 UX 基座/壳层（按 [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) 分批验收）；`0.46` 落地净表探查与修剪（`REQ-0199`）、自动 Join 推断（`REQ-0116`）、用户自助门户（`REQ-0311`），并将**[受治理语义 API Phase 1（`REQ-0198`）](../backlog/entries/REQ-0198-governed-semantic-data-api.md) 由弹性目标提升为高优必选**（承接通道 A REST 语义消费与通道 C 只读筛单），同步完成 `REQ-0207` 独立验证与修复。
+- **v0.47–0.48（通道 B 正式落地 × Lucy × Moz 正向闭环 × 企业治理微特性）**：以 `REQ-0207`（上游只读 API 直连）为核心候选落地通道 B；优先评估前移 **Lucy × Moz 正向通道 A 闭环**（`REQ-0249` I2 成品暂存入驻 + `REQ-0250` I3 新鲜度/血缘透传优先于逆向 Handoff `REQ-0248`）；按波次评估轻量企业 OIDC 入站身份映射（`REQ-0363`）、策略 Log-Only 观测模式（`REQ-0364`）、OTel Span 审计导出（`REQ-0365`）与逻辑分域标签（`REQ-0366`）。
+- **v0.50+（长期扩展｜固化语义端点 × 指标深层飞轮 × Live Report 托管交付）**：补齐指标评测自动回流与 OSI 标准导出、权限绑定的缓存加速与固化语义端点（Named Semantic Endpoints，`REQ-0198` Phase 2），并上线 Agent Live Report 托管与受控刷新平面，完成从「企业 Data-for-AI 标准运行时」向「全场景 Agent 数据交付生态」的扩展放大。
 
 ### 未决问题
 

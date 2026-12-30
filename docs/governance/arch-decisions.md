@@ -23,11 +23,16 @@
 | ADJ-012 | 2026-12-27 | D1 发布审批 | 原案 §8.1 范围内自动发布，但 §6 历史批准可能跳过范围收缩。委托人已裁定 | 自动范围内通过。空范围或超出自动范围须人工核准，受当前分发上限约束。来源变化、回退重新判定，收权即时阻断旧批准。仅限 REQ-0304 文档设计，未授权开发 | [REQ-0304](../design/design-2026-12-22-agent-workspace-and-dashboard-hosting.md#decisions) |
 | ADJ-013 | 2026-12-27 | D2 运行身份与交接 | SC-15 要求作者停用仍刷新，Live Report §2.3 规定专用服务身份。委托人已裁定 | 创建、发布负责、运行、查看分离。运行身份与数据授权有效才可续刷。离职须交接，运行失权立即停止。仅限 REQ-0304 文档设计，未授权开发 | [REQ-0304](../design/design-2026-12-22-agent-workspace-and-dashboard-hosting.md#decisions) |
 | ADJ-014 | 2026-12-27 | D3 内置调度 | 原案 §4.9 让 Kestra 仅定时调用一次，租约和重试仍归服务。委托人已裁定 | 首期内置调度，保留外部调度适配边界。无 Kestra 部署依赖，未开放外部触发入口。仅限 REQ-0304 文档设计，未授权开发 | [REQ-0304](../design/design-2026-12-22-agent-workspace-and-dashboard-hosting.md#decisions) |
+| ADJ-015 | 2026-12-30 | C-TOPO-01 & I-TOPO-06：`control` 节点单活单写者 vs 集群多节点扩展 | 权限总纲 §1.1/§8.4 基于单写者共同锁，治理面合同 §2.3 草稿翻页 `previewId` 缓存在控制面内存；拓扑总纲引入多节点横向扩展。委托人已裁定 | T1–T3 均明确 `control` 节点保持**单活（Active-Standby）+ 单写者事务**，不引入多写者分布式锁与 Redis；横向水平扩展聚焦于无状态消费（`query`）与租约任务（`worker`）。T1 单机原合同不变。仅限设计总纲约束，未授权运行开发 | [REQ-0367](../design/design-2026-12-30-scalable-runtime-topology-architecture-spec.md) |
+| ADJ-016 | 2026-12-30 | C-TOPO-02：集群态撤权即时屏障（`AUTH-08`）vs 不可变 `PolicyBundle` 异步拉取 | 权限总纲 §8.2（`AUTH-08`）要求撤权成功确认后不得安排新的越权输出；拓扑总纲初稿仅写各节点异步拉取 `PolicyBundle` 存在延迟窗。委托人已裁定 | 集群态将发布分轨：普通语义/资产更新允许异步拉取切换 `PolicyBundle`；**安全撤权/收窄/停用动作**返回确认前须将单调 `revocation_seq` 落盘 `StateStore` 并完成活跃 `query`/`worker` 节点保护确认（超时未 ACK 节点自动 `fail-closed` 拒绝新请求，沿用 `REQ-0171` 3 s 保护确认语义），敏感输出/流块发送前校验 `revocation_seq`。仅限设计总纲约束，未授权运行开发 | [REQ-0367](../design/design-2026-12-30-scalable-runtime-topology-architecture-spec.md) |
+| ADJ-017 | 2026-12-30 | C-TOPO-05：治理面 `runtimeAck` 从单机 IPC 升级为跨节点数据面确认 | 治理面合同 §2/§2.4 定义 `persisted`/`runtimeAck`/`readModelRev` 三回执分离，其中 `runtimeAck` 原基于单机本地 IPC；T2/T3 跨机部署无本地 IPC。委托人已裁定 | 严格保留三回执语义分离；T1 单机维持本地 IPC；T2/T3 集群将 IPC 抽象为 `StateStore` 通知＋节点状态表，`runtimeAck` 升级为“全部在线且未摘流的 `query` 节点已确认切换或进入 `fail-closed` 屏障”。仅限设计总纲约束，未授权运行开发 | [REQ-0367](../design/design-2026-12-30-scalable-runtime-topology-architecture-spec.md) |
+| ADJ-018 | 2026-12-30 | I-TOPO-09：MCP 会话状态与 `query` 无状态水平扩展 | MCP Streamable HTTP 与 `REQ-0319` 依赖 `Mcp-Session-Id` 维系会话态；拓扑总纲要求 `query` 节点无状态水平扩展。委托人已裁定 | 分阶段明确契约：T2/T3 首期在 `gateway` 对 `/mcp` 启用基于 `Mcp-Session-Id` 的粘性路由，单节点故障由 `REQ-0319` 无感重建会话；T3 进阶将轻量会话元数据（`sessionId`/`agentId`/`profile`/`generation`）外置至 `StateStore`，实现无粘性接管。仅限设计总纲约束，未授权运行开发 | [REQ-0367](../design/design-2026-12-30-scalable-runtime-topology-architecture-spec.md) |
 
 ## 修订记录
 
 | 日期 | 说明 |
 |---|---|
+| 2026-12-30 | 追加 ADJ-015–018，登记 `REQ-0367` 可扩展运行时拓扑总纲与现有三份总纲交叉核对的四项跨域裁定（`control` 单活单写者、安全撤权与普通发布分轨、`runtimeAck` 跨节点确认、MCP 粘性路由与会话外置演进）。仅限设计总纲约束，未作 S2 终审或运行开发授权 |
 | 2026-12-27 | 追加 ADJ-006–014，REQ-0304 的六项架构边界和三项次级决策。保留原有决策，未作终稿确权或开发授权 |
 | 2026-12-17 | 登记 ADJ-004–005：委托人确认 `v0.44.0` MCP 工具重组与 P1 问数无感升级裁决（默认 `canonical` profile、历史规程映射桥、全响应面动态派生、错误层标识提档及 ADR-01～04 拍板） |
 | 2026-12-12 | 建账并登记 ADJ-001–003（REQ-0260 套件与 MCP 总纲 v0.7 对齐审阅产出；委托人批准套件修订与门禁机制落盘） |

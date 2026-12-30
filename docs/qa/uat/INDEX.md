@@ -59,6 +59,7 @@
 
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
+| `UAT-SUITE-REQ0367-SCALABLE-RUNTIME-TOPOLOGY` | REQ-0367 | [suites/req0367-scalable-runtime-topology](suites/req0367-scalable-runtime-topology/suite.md) · [用例](suites/req0367-scalable-runtime-topology/cases.md) | 隔离 Docker Compose `lean`（T1 `2C/4Gi` 单容器对照 + T2/T3 多角色拓扑组），MCP、API；`mip linked` | — | **NOT RUN**（2026-12-30 S1 套件起草完成，覆盖 Wave 0–3 `RT-R0` 与 `RT-01`–`RT-14`；待 S2 终审与 S3 开发授权，无运行证据） |
 | `UAT-SUITE-REQ0252-CATALOG-FILTER-AND-CURSOR` | REQ-0252 | [suites/req0252-catalog-filter-and-cursor](suites/req0252-catalog-filter-and-cursor/suite.md) · [用例](suites/req0252-catalog-filter-and-cursor/cases.md) · [夹具](suites/req0252-catalog-filter-and-cursor/fixtures.md) | Docker lean、target-10k、纯 MCP、Comate · mip linked | — | **NOT RUN**（v0.45.1 目录补修 · S2 终稿已确权，未授权开发） |
 | `UAT-SUITE-REQ0356-EMPTY-RESULT-FIELD-GUIDANCE` | REQ-0356 | [suites/req0356-empty-result-field-guidance](suites/req0356-empty-result-field-guidance/suite.md) · [用例](suites/req0356-empty-result-field-guidance/cases.md) · [夹具](suites/req0356-empty-result-field-guidance/fixtures.md) | Docker lean、纯 MCP、Comate · mip local | — | **NOT RUN**（v0.45.1 · S2 已确权，未授权开发） |
 | `UAT-SUITE-REQ0357-BUSINESS-SOURCE-DISCOVERY` | REQ-0357 | [suites/req0357-business-source-discovery](suites/req0357-business-source-discovery/suite.md) · [用例](suites/req0357-business-source-discovery/cases.md) · [夹具](suites/req0357-business-source-discovery/fixtures.md) | Docker lean、纯 MCP、KSCC · mip local | — | **NOT RUN**（v0.45.1 · S2 已确权，未授权开发） |

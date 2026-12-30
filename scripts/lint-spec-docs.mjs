@@ -764,14 +764,15 @@ export function lintSingleFile(inputPath) {
   return { violations, blocking, report: alignment.report, warnings: [], advisories, stale: [], baseline, scanned: 1 };
 }
 
-export function formatReport(result) {
+export function formatReport(result, options = {}) {
+  const verboseAdvisories = Boolean(options.verboseAdvisories);
   const lines = [...(result.report ?? [])];
   const warnings = result.warnings ?? [];
   if (result.blocking.length) {
     lines.push("Spec/Plan doc lint FAILED — 以下为新增形态违规（基线外）：");
     for (const v of result.blocking) lines.push(`  ${v.file} [${v.rule}] ${v.message}`);
     lines.push("");
-    lines.push("修法：见 docs/governance/DEVELOPMENT.md「新增 Spec / Plan 的落盘清单」。");
+    lines.push("修法：见 docs/governance/spec-and-ledger-governance.md「新增 Spec / Plan 的落盘清单」。");
     lines.push("若确认某项为存量豁免而非遗漏，请把它写进 docs/governance/spec-plan-doc-baseline.json 并说明理由 —— 基线只减不增。");
   } else {
     const warnNote = warnings.length ? `, ${warnings.length} warnings on untracked files` : "";
@@ -785,8 +786,12 @@ export function formatReport(result) {
   const advisories = result.advisories ?? [];
   if (advisories.length) {
     lines.push("");
-    lines.push(`ARCH-ALIGN 提示（不阻塞，${advisories.length} 项）—— 触及总纲管辖面但头部缺「架构对齐」字段：`);
-    for (const a of advisories) lines.push(`  ${a.file} [${a.rule}] ${a.message}`);
+    if (verboseAdvisories || result.scanned === 1) {
+      lines.push(`ARCH-ALIGN 提示（不阻塞，${advisories.length} 项）—— 触及总纲管辖面但头部缺「架构对齐」字段：`);
+      for (const a of advisories) lines.push(`  ${a.file} [${a.rule}] ${a.message}`);
+    } else {
+      lines.push(`ARCH-ALIGN 提示（不阻塞，共 ${advisories.length} 项存量，默认折叠；传 --verbose-advisories 或 --file <path> 查看明细）`);
+    }
   }
   if (result.stale.length) {
     lines.push("");
@@ -1596,6 +1601,7 @@ export function checkInteractionContract(specRel, specText, planText, options = 
 
 function main() {
   const args = process.argv.slice(2);
+  const verboseAdvisories = args.includes("--verbose-advisories");
   const fileFlagIdx = args.findIndex((arg) => arg === "--file" || arg.startsWith("--file="));
   if (fileFlagIdx >= 0) {
     const flag = args[fileFlagIdx];
@@ -1605,7 +1611,7 @@ function main() {
       process.exit(2);
     }
     const result = lintSingleFile(target);
-    console.log(formatReport(result));
+    console.log(formatReport(result, { verboseAdvisories: true }));
     process.exit(result.blocking.length ? 1 : 0);
   }
   const ruleArg = args.find((arg) => arg.startsWith("--rule="));
@@ -1616,10 +1622,10 @@ function main() {
     const rule = ruleArg.slice("--rule=".length);
     const blocking = result.blocking.filter((v) => v.rule === rule);
     const warnings = result.warnings.filter((v) => v.rule === rule);
-    console.log(formatReport({ ...result, blocking, warnings }));
+    console.log(formatReport({ ...result, blocking, warnings }, { verboseAdvisories }));
     process.exit(blocking.length ? 1 : 0);
   }
-  console.log(formatReport(result));
+  console.log(formatReport(result, { verboseAdvisories }));
   process.exit(result.blocking.length ? 1 : 0);
 }
 
