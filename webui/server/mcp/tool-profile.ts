@@ -1,3 +1,4 @@
+import { catalogSchema, catalogScopes } from "./catalog-contract.js";
 /**
  * REQ-0252 Step B — Session Tool Profile, Header Validation, Tools/List Projection,
  * Canonical-to-Internal Dispatch Translation, and Legacy Skill Alias Bridge.
@@ -197,6 +198,11 @@ export function projectToolsListForProfile(
         name: entry.canonicalName,
         description: entry.description || tool.description
       };
+      if (entry.canonicalName === "data_catalog_list") {
+        const scopes = catalogScopes(tools.map(t => t.name));
+        if (!scopes.length) continue;
+        projected.inputSchema = catalogSchema(scopes);
+      }
       if (entry.canonicalName === "data_query_run" && segments && typeof segments === "object") {
         const description = "每个分段必须用 source.segment 完整名。将定义中的来源名、点号和分段名拼接后传入，单表也要加前缀。分析指标时分段只作用于同一来源的基础指标。";
         projected.inputSchema = { ...tool.inputSchema, properties: { ...fields, segments: { ...segments, description } } };
