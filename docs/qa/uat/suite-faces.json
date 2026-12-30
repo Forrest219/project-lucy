@@ -51,6 +51,12 @@
       "tier": "strict",
       "mip": {"status": "local", "reason": "拟对照已有查询上的维度值筛选与候选展示，同栈同身份记录真实 MCP 耗时、次数、拒绝与合法恢复。涉及共享执行机制或权限热路径时升级专项。"}
     },
+    "UAT-SUITE-LUS001-DAILY-ANALYSIS": {
+      "dir": "lus001-daily-analysis",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": {"status": "linked", "reason": "第一轮按 mip linked 关联 UAT-MIP 专项；覆盖共享缓存、权限或调度热路径与真实入口计时对照，局部结果不替代专项跑次。"}
+    },
     "UAT-SUITE-REQ0342-MODELING-OBSERVATION": {
       "dir": "req0342-modeling-observation",
       "faces": ["webui", "api", "mcp"],
