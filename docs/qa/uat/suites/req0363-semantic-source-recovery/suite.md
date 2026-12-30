@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0363-SEMANTIC-SOURCE-RECOVERY
 
-REQ-0363 · LUCY-057 · v0.45.1 · S3 · **BLOCKED**。[开发联验及首败](runs/2026-12-29-codex-recovery.md)，事故主路径已复测，完整分支和性能验收待补。
+REQ-0363 · LUCY-057 · v0.45.1 · S5 · **PASS**。[S5 功能合同收口验收](runs/2026-12-30-s5-closure.md)（SC-01～SC-12 全真通过）；[前轮开发联验](runs/2026-12-29-codex-recovery.md)保留。
 
 [需求与事故来源](../../../../backlog/entries/REQ-0363-semantic-source-recovery.md) · [Spec](../../../../specs/lucy-20261229-semantic-source-recovery-spec.md) · [Plan](../../../../plans/lucy-20261229-semantic-source-recovery-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
