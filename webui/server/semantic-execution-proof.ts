@@ -23,7 +23,8 @@ import {
   currentMcpReloadWindow,
   reloadInflightGraceMs
 } from "./runtime/mcp-process-work.js";
-import { callUpstreamTool, reloadExecutionRuntime } from "./admin/mcp-runtime-reload.js";
+import { listExecutionRuntimeObservations } from "./mcp-runtime-state.js";
+import { callUpstreamTool, readReloadState, reloadExecutionRuntime } from "./admin/mcp-runtime-reload.js";
 import { readPublishBaseline, type PublishConsumptionSnapshot } from "./publish-workbench-state.js";
 
 type Result = {
@@ -41,6 +42,9 @@ type Journal = {
   startedAt: string;
   manifest: string;
   targets: string[];
+  // A pre-CAS interruption must leave recoverable keys even on a no-op.
+  // These are candidates for a fresh proof, never evidence of confirmation.
+  recheckOnly?: boolean;
   retired: string[];
   results: Record<string, Result>;
   phase: "pending" | "settled";
@@ -129,6 +133,9 @@ export async function stageExecutionChange(
   const stale = await readStaleFileStrict(root);
   if (stale.unreadable) throw new Error("stale_store_unreadable");
   for (const key of Object.keys(stale.sources)) targets.add(key);
+  const recheckOnly = !targets.size && previous?.phase === "settled" &&
+    previous.manifest === capture.digest && previous.generation === capture.baselineGeneration;
+  if (recheckOnly) for (const key of Object.keys(previous.results)) targets.add(key);
   const revision = randomUUID();
   await save(root, {
     version: 1,
@@ -140,6 +147,7 @@ export async function stageExecutionChange(
     releaseId,
     startedAt: new Date().toISOString(),
     targets: [...targets],
+    ...(recheckOnly ? { recheckOnly } : {}),
     retired: [...retired],
     results: {},
     owners: stale.sources
@@ -321,6 +329,27 @@ export type IndexReconfirmation = {
   deadline: number;
 };
 
+// Only KTX renderReindexPlain's single, successful incremental summary
+// qualifies. The UI parser deliberately supplies defaults for missing fields.
+export function unchangedIndexReceipt(receipt: import("./ktx.js").IngestResult): boolean {
+  if (receipt?.exitCode !== 0 || typeof receipt.stdout !== "string") return false;
+  const summary = /^reindex\tscopes=([1-9]\d*)\tscanned=([1-9]\d*)\tupdated=0\tdeleted=0\tembeddings=(?:0|-)\tduration_ms=(0|[1-9]\d*)\r?\n?$/.exec(receipt.stdout);
+  return !!summary && summary.slice(1).every(value => Number.isSafeInteger(Number(value)));
+}
+
+async function requiresReload(root: string, config: string) {
+  const state = await readReloadState(root, config);
+  return state.activation === "reload_required" ||
+    listExecutionRuntimeObservations(config).some(observation => observation.status === "stale");
+}
+
+export async function canReconfirmIndex(
+  root: string, candidate: NonNullable<SemanticExecutionSettleInput["reconfirmation"]>
+) {
+  return unchangedIndexReceipt(candidate.receipt) && !(await requiresReload(root, candidate.view.config)) &&
+    Date.now() < candidate.deadline;
+}
+
 /** While the publisher is serialized but BEFORE stopping admission, read
  * back every source from the still-serving immutable daemon. Only identical
  * committed bytes can use this result, and only once, for the next index
@@ -347,7 +376,7 @@ export async function prepareIndexReconfirmation(
   };
   // A missing or damaged daemon tree requires normal reconstruction.
   const pinned = await verifyPinnedTree(root, prior.view).catch(() => null);
-  if (!pinned) return;
+  if (!pinned || await requiresReload(root, prior.view.config)) return;
   const results = await readback(root, pinned.files, Object.keys(prior.results), prior.retired, deadline, check);
   check();
   if (!isDeepStrictEqual(prior.view, await readView(root)) || !isDeepStrictEqual(proof, await readPublishAuthority(root)))
@@ -377,9 +406,10 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
   const revision = randomUUID();
   const startedAt = new Date().toISOString();
   const last = current.release.semanticExecution;
+  const reconfirm = input.reconfirmation;
   const selected = new Set([...input.changed, ...input.described]);
   const obligations = new Set([...Object.keys(stale.sources), ...selected]);
-  if (previous)
+  if (previous && !(reconfirm && previous.recheckOnly === true && previous.phase === "pending"))
     for (const k of previous.targets) {
       if (previous.phase === "pending" || !["retired", "confirmed"].includes(previous.results[k]?.status))
         obligations.add(k);
@@ -398,17 +428,16 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
     startedAt,
     manifest: current.attempt.consumedDigest,
     phase: "pending",
-    targets,
+    targets: reconfirm
+      ? [...new Set([...targets, ...(previous?.targets ?? []), ...Object.keys(reconfirm.results)])]
+      : targets,
     retired: previous?.retired ?? [],
     results: {},
     owners: stale.sources
   };
-  const reconfirm = input.reconfirmation;
   const deadline = reconfirm?.deadline ?? Date.now() + 60_000;
   const reloadRequestId = (reconfirm ? "recheck-" : "ser-") + revision;
-  const lease = reconfirm
-    ? acquireIndexReconfirmation(reloadRequestId, deadline, reconfirm.runtimeGeneration)
-    : acquireMcpReloadWindow(reloadRequestId, deadline);
+  let lease = reconfirm ? undefined : acquireMcpReloadWindow(reloadRequestId, deadline);
   let status: SettlementOutcome["status"] = "failed";
   let detail = "执行输入未确认，请恢复一致的发布记录及内容后重验";
   let finishedAt = startedAt;
@@ -437,6 +466,8 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
       semanticExecution: facts
     });
     try {
+      if (reconfirm) lease = acquireIndexReconfirmation(reloadRequestId, deadline, reconfirm.runtimeGeneration);
+      if (!lease) throw new Error("execution_lease_missing");
       if (!(await lease.waitForIdle(Math.min(20000, reloadInflightGraceMs()))))
         throw new Error("drain_failed");
       lease.assertCanProceed();
@@ -448,7 +479,9 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
             previous.sequence !== reconfirm.sequence + 1 || previous.releaseId !== releaseId ||
             previous.generation !== current.generation || current.generation !== reconfirm.generation + 1 ||
             previous.manifest !== reconfirm.manifest || current.attempt.consumedDigest !== reconfirm.manifest ||
+            previous.recheckOnly !== true || previous.targets.some(key => !Object.hasOwn(reconfirm.results, key)) ||
             targets.length || Object.keys(armed.sources).length || !Object.keys(reconfirm.results).length ||
+            !(await canReconfirmIndex(root, reconfirm)) ||
             expectedHash(current) !== reconfirm.view.tree || !isDeepStrictEqual(await readView(root), reconfirm.view))
           throw new Error("reconfirmation_superseded");
         journal.view = reconfirm.view;
@@ -485,7 +518,10 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
         ? await verifyPinnedTree(root, reconfirm.view)
         : await verifyExecutionView(root, current, request);
       if (!isDeepStrictEqual(journal.view, verified.view)) throw new Error("execution_process_changed");
+      if (reconfirm && await requiresReload(root, reconfirm.view.config))
+        throw new Error("execution_config_stale");
       lease.assertCanProceed();
+      journal.targets = targets;
       journal.phase = "settled";
     } catch (error) {
       console.warn(
@@ -561,7 +597,7 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
     });
     return { status, detail, reloadRequestId, windowStartedAt: startedAt, windowFinishedAt: finishedAt };
   } finally {
-    lease.release(status === "confirmed" ? "ok" : "failed");
+    lease?.release(status === "confirmed" ? "ok" : "failed");
   }
 }
 

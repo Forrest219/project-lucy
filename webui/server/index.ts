@@ -4835,12 +4835,9 @@ export function buildServer(options: {
             // 进入与正式发布同一套的问数面装载；无这些变化时不触碰执行层。
             if (needsSettlement) {
               try {
-                const counts = parseReindexCounts(reindex.stdout);
                 executionSettlement = await settleSemanticExecution({
                   managedAtLock,
-                  ...(reconfirmation && !counts.updatedCount && !counts.deletedCount
-                    ? { reconfirmation }
-                    : {}),
+                  ...(reconfirmation ? { reconfirmation: { ...reconfirmation, receipt: reindex } } : {}),
                   projectRoot,
                   releaseId: historyRecord.id,
                   actor: actorIdFromRequest(request),
@@ -4857,6 +4854,14 @@ export function buildServer(options: {
                 console.error(
                   `[lucy-semantic] manual reindex ${historyRecord.id} settlement threw:`,
                   settleError instanceof Error ? settleError.message : settleError
+                );
+              }
+              if (reconfirmation && executionSettlement?.status !== "confirmed") {
+                throw new SemanticAssetValidationError(
+                  "semantic_recovery_required",
+                  "索引已更新，但执行层未通过确认，请重验已发布定义。",
+                  [],
+                  409
                 );
               }
             }
