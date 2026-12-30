@@ -6,6 +6,7 @@
 | 版本 / 日期 | v0.2 / 2026-12-06 |
 | 状态 | S1｜v0.2 审阅拍板修订稿。**不构成**单条立项、终稿确权或开发授权；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
 | 授权边界 | 本文件统一承载 P1（`v0.45.0`）与 P2（`v0.50.0+`）的战略蓝图、AtScale 原文对标映射、常青池 `REQ-*` 全景归位、0.40 衔接纪律及 ADR-1/ADR-2 架构裁决。任何单条功能进入实现前，须在对应迭代完成常青池挂号、独立 Spec 拆分、终稿确权与开发授权 |
+| 2026-12-30 范围裁定 | [0198 Phase 1](README.md#req0198) 为 0.46 核心与唯一功能阻断项，替代原 W3 弹性定位。[LUS-003](../stories/LUS-003-programmatic-data-consumption.md) 的前置、适用性与容量见[需求台勘误](../backlog/README.md#req0198-b0) |
 | 关联范围调整 | 2026-12-28 委托人批准[上游只读 API 直连 REQ-0207](README.md#req0207)不占用本轨道的 0.45 容量或验收分母，解除该项发版阻断。0.46 只验证与修复，0.47 列核心候选。REQ-0198 按上表独立规划。 |
 | 目标产品线 | P1：`lucy-v0.45`（`v0.45.0`）与 `v0.46.0` 延续（AI 准确率闭环飞轮版，控盘 16.5–21 人周）· P2：`v0.50.0+`（托管交付平面、算力加速与深层语义计算） |
 | 2026-12-28 范围调整 | 委托人批准 `REQ-0199`、`REQ-0116`、`REQ-0198`（Phase 1）自 `v0.45.0` 推迟至 `v0.46.0`；`REQ-030-025` 保留在 `v0.45.0` 收口。本路线图原文的 0.45 波次保留为历史规划依据，[v0.45.0 范围单](../releases/v0.45.0-scope.md)及 0.50 旧顺延条款按[需求台勘误](../backlog/README.md#scope-errata-20261228)核对 |
@@ -78,7 +79,7 @@
 
 ---
 
-### Sub-wave 3（`0.45-W3`）：语义记忆、指标消歧与轻量语义 API（Stretch）
+### Sub-wave 3（`0.45-W3`）：语义记忆、指标消歧与语义 API（接口归 0.46）
 
 #### P1-1：Certified Query 语义记忆层（落地 Query Pack 与统一 `CertifiedQueryContract`）
 - **价值主张**：兑现 `vision.md §1` Query Pack 与白皮书 `Record → Certify → Reuse`（p. 30–31 Fig. 10：工具调用 `9 → 5`、成本 `12.5 → 8.5 coins`）。将经 `P1-3 Canary` 验证通过或治理员签字确认的“提问意图 → 参数化逻辑查询契约 + `semanticReleaseDigest`”沉淀为认证记忆；相似问题到来时经 **SQLite FTS5 + 业务同义词词典（ADR-2 方案 A）** 在严格 Role / Row Policy 隔离下召回注入。同时将底层数据结构统一抽象为 **`CertifiedQueryContract`**，一次性奠定 `0.50` Live Report 与固化 API 端点的共同底座。
@@ -90,7 +91,7 @@
 
 #### P1 核心（0.46 W3）受治理语义数据 API Phase 1（`REQ-0198` 基础只读面）
 - **价值主张**：在 `:7879` 独立数据面进程挂出无状态只读 `/api/v1/data/catalog`、`/api/v1/data/query` 与 `/api/v1/data/openapi.json`（与 MCP 100% 共享 Policy Runtime、`forced_filters` 与 `authorization-barrier`，配独立并发/限流池保护 MCP 主路径），满足 Python / Java 业务脚本免接有状态 MCP 会话即可消费同一语义口径的诉求。
-- **排期纪律**：12 月 29 日确认 Phase 1 为 0.46 核心及发版阻断项。明细、游标分页与双语言验收见[范围单](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)。Phase 2 仍按 0.50 规划另立合同。
+- **排期纪律**：12 月 29 日确认 Phase 1 为 0.46 核心及发版阻断项。按[专项合同 v1.4](../specs/lucy-20261206-governed-semantic-data-api-spec.md)核对显式 split＋WAL、明细、游标及双语言验收。原[范围单](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)保留历史依据。Phase 2 仍按 0.50 规划另立合同。
 
 ---
 
