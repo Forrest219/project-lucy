@@ -194,6 +194,26 @@ describe("answer-verifiability caliber（SC-03／SC-04／SC-05／SC-22）", () =
     expect(caliber.omissions).toEqual({});
   });
 
+  it("REQ-0358: distinct target combinations can have identical pre-rewrite summaries", () => {
+    const summary = (supplier: string, model: string) => summarizeCaliber({
+      argsBeforeRewrite: {
+        measures: ["ledger.price"],
+        dimensions: [{ field: "ledger.supplier" }],
+        filters: [
+          { field: "ledger.supplier", op: "eq", value: supplier },
+          { field: "ledger.model", op: "eq", value: model }
+        ]
+      },
+      systemConstraints: [],
+      requestPinnedCaliber: nonePinned()
+    });
+    const target = summary("supplier-A", "model-M");
+    expect(target.dimensions).toEqual(["ledger.supplier"]);
+    expect(target.userFilters).toHaveLength(2);
+    expect(target.userFilters).toEqual(summary("supplier-B", "model-N").userFilters);
+    expect(JSON.stringify(target)).not.toMatch(/supplier-A|model-M/);
+  });
+
   it("结构化 filter 保留 field＋op，值脱敏", () => {
     const item = summarizeUserFilterItem({
       field: "orders.region",
