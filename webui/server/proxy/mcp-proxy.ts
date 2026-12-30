@@ -1599,9 +1599,9 @@ function recordMcpTrace(input: {
   sourceRefs?: SourceRef[] | null;
 }): void {
   getAdminAuditDb()
-    .then((db) => {
+    .then(async (db) => {
       try {
-        recordMcpToolsCall(db, {
+        await recordMcpToolsCall(db, {
           traceId: input.traceId,
           spanId: input.spanId,
           actorId: input.identity.userId,
@@ -1616,7 +1616,7 @@ function recordMcpTrace(input: {
           metadata: input.argsSummary,
           resultSnapshot: input.resultSnapshot ?? null,
           sourceRefs: input.sourceRefs ?? null
-        });
+        }, "cooperative");
         // Spec 62 P0 Closure: sampled lazy purge — never blocks the MCP response.
         const sampleRate = Number(process.env.LUCY_TRACE_PURGE_SAMPLE_RATE ?? 0.01);
         if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" && Math.random() < sampleRate) {

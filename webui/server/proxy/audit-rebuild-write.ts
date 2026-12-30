@@ -1,3 +1,4 @@
+import { AUDIT_WRITE_ADMISSION_MS } from "../audit/write-admission.js";
 import { guardRecoveryJob } from "../recovery/guard-job.js";
 /**
  * P1-47 W1: off-thread inferred-turn write_slice + PASSIVE checkpoint.
@@ -193,7 +194,8 @@ export async function runAuditProjectionOffThread(
   // writeLog holds its audit-log ticket through this acknowledgement. A fresh
   // audit-rebuild ticket here would reject the last write of a draining request.
   const operationId = typeof projection.row.operationId === "string" ? projection.row.operationId : null;
-  const { accessLogId } = await sendJob({ type: "access_log", dbPath, identity, projection, operationId })
+  const deadline = process.hrtime.bigint() + BigInt(AUDIT_WRITE_ADMISSION_MS) * 1_000_000n;
+  const { accessLogId } = await sendJob({ type: "access_log", dbPath, identity, projection, operationId, deadline })
     .catch((error) => {
       if (error?.code === "AUDIT_SNAPSHOT_MISSING") throw new AuditSnapshotMissing("audit snapshot no longer present");
       if (!(error instanceof AuditProjectionOutcomeUnknown) && error?.code === "AUDIT_PROJECTION_OUTCOME_UNKNOWN") {

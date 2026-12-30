@@ -23,6 +23,8 @@
  *    explicit `database` handle from the caller so tests stay isolated.
  */
 import type Database from "better-sqlite3";
+import { withAuditWriter } from "../audit/write-admission.js";
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { monitorEventLoopDelay, performance } from "node:perf_hooks";
@@ -680,10 +682,25 @@ export interface RecordMcpToolsCallInput {
   }> | null;
 }
 
+type McpEventIds = { callEventId: number; policyEventId: number | null };
+
+export function recordMcpToolsCall(database: Database.Database, input: RecordMcpToolsCallInput): McpEventIds;
+export function recordMcpToolsCall(database: Database.Database, input: RecordMcpToolsCallInput, mode: "cooperative"): Promise<McpEventIds>;
 export function recordMcpToolsCall(
   database: Database.Database,
-  input: RecordMcpToolsCallInput
-): { callEventId: number; policyEventId: number | null } {
+  input: RecordMcpToolsCallInput,
+  mode?: "cooperative"
+): McpEventIds | Promise<McpEventIds> {
+  if (mode === "cooperative") {
+    let entered = false;
+    return guardRecoveryJob("audit-log", () => withAuditWriter(database, () => {
+      entered = true;
+      return recordMcpToolsCall(database, input);
+    })).catch((err) => {
+      if (!entered) noteAuditWriteFailure("trace_events");
+      throw err;
+    });
+  }
   const callEventId = writeTraceEvent(database, {
     traceId: input.traceId,
     spanId: input.spanId,
