@@ -12,10 +12,10 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261229-nonempty-result-coverage-spec.md) · [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
-| 授权边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，已完成专题独立终审。未授权开发或运行验收。 |
+| 状态 | S5｜委托人复核撤销 SC-04 主 FAIL 并明示降级豁免，功能合同已收口 |
+| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收；2026-12-30 委托人复核 SC-04 原始答复撤销主 FAIL 并明示降级豁免剩余缺口、批准判 PASS。仅限功能合同收口，未授权发布或变更客户环境。 |
 | 配对 Spec | [Spec](../specs/lucy-20261229-nonempty-result-coverage-spec.md) |
-| 验收 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · SC-01～SC-09 · NOT RUN |
+| 验收 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · SC-01～SC-09 · PASS · [跑次](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-30-codex-round3.md) · [复核裁定](../reviews/2026-12-30-req0358-r3-re-adjudication.md) |
 
 ## 目标
 
@@ -28,7 +28,7 @@
 ## 开工前置
 
 1. 复用[KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056)，按专题 V0 分开核对工具声明、实际授权、定义绑定和宿主采用。保留原失败和未证假设。若现有核对块已充分，只有宿主未采用，转宿主侧。若缺有效定义，先补口径绑定。
-2. 以独立终审确认的范围、反例和退出条件为准。实施须另获开发授权。
+2. 以独立终审确认的范围、反例和退出条件为准。按本次开发授权实施。
 
 ## 实施步骤（获授权后）
 
