@@ -13,9 +13,9 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [需求正文](../backlog/entries/REQ-0372-string-filter-prefix-and-between-contract.md) · [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得，实施中 |
+| 状态 | S5｜功能合同已收口（SC-01～SC-11 隔离 Docker `lean` 纯 MCP 与跨方言单测 PASS，见[收口记录](../reviews/2026-12-30-req0372-s5-closure-record.md)；≠ 可上线） |
 | 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1、完成 S2 独立终审并明示授予 S3 开发授权（含代码实施、单测与隔离验收；切版与发布另行授权） |
-| 验收 | [UAT-SUITE-REQ0372-STRING-FILTER-PREFIX-AND-BETWEEN](../qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) · SC-01～SC-11 · NOT RUN；功能合同收口不表示可上线 |
+| 验收 | [UAT-SUITE-REQ0372-STRING-FILTER-PREFIX-AND-BETWEEN](../qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) · SC-01～SC-11 · **PASS**（[2026-12-30 跑次](../qa/uat/suites/req0372-string-filter-prefix-and-between/runs/2026-12-30-req0372-lean-mcp/report.md)）；功能合同收口不表示可上线 |
 | 输出位置 | `docs/plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md` |
 
 ## 目标

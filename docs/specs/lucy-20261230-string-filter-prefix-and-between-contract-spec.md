@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.0 |
-| 阶段 | S3 |
+| 阶段 | S5 |
 | 稳定 ID | `REQ-0372` |
 | 台账号 | 无 |
 | 需求台 | [REQ-0372](../backlog/entries/REQ-0372-string-filter-prefix-and-between-contract.md) · 缺陷 P1（不入既有核心分母）· 目标版本 `v0.45.1` |
@@ -13,10 +13,10 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [需求正文](../backlog/entries/REQ-0372-string-filter-prefix-and-between-contract.md) · [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得，实施中 |
+| 状态 | S5｜功能合同已收口（SC-01～SC-11 隔离 Docker `lean` 纯 MCP 与跨方言单测 PASS，见[收口记录](../reviews/2026-12-30-req0372-s5-closure-record.md)；≠ 可上线） |
 | 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1、完成 S2 独立终审并明示授予 S3 开发授权（含代码实施、单测与隔离验收；切版与发布另行授权） |
 | 配对 Plan | [lucy-20261230-string-filter-prefix-and-between-contract-plan.md](../plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md) |
-| 测试台 | [UAT-SUITE-REQ0372-STRING-FILTER-PREFIX-AND-BETWEEN](../qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) · NOT RUN |
+| 测试台 | [UAT-SUITE-REQ0372-STRING-FILTER-PREFIX-AND-BETWEEN](../qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) · **PASS**（[2026-12-30 跑次](../qa/uat/suites/req0372-string-filter-prefix-and-between/runs/2026-12-30-req0372-lean-mcp/report.md)） |
 | 关联既有合同 | [REQ-0242](lucy-20261211-metric-binding-mcp-spec.md) · [REQ-0263](lucy-20261213-schema-prefixed-field-reference-spec.md) · [REQ-0291](lucy-20261224-query-filter-field-validation-spec.md) · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) · [REQ-0259](lucy-20261212-inquiry-failure-feedback-spec.md) · [REQ-0137](lucy-20261218-rls-controlled-analytical-query-shapes-spec.md) · [REQ-0219](lucy-20261209-lucy-io-full-record-spec.md) · [REQ-0282](lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) |
 | 输出位置 | `docs/specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md` |
 

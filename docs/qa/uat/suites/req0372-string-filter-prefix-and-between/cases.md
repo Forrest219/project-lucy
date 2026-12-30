@@ -1,6 +1,6 @@
 # REQ-0372 · 指标绑定规范来源输出、字符串过滤前缀规范化与 `op=between` 契约对齐用例
 
-目标版本 v0.45.1 · S3 · **NOT RUN** · [套件与来源](suite.md) · [夹具](fixtures.md) · [Spec](../../../../specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [Plan](../../../../plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md)
+目标版本 v0.45.1 · S5 · **PASS**（[2026-12-30 跑次](runs/2026-12-30-req0372-lean-mcp/report.md)） · [套件与来源](suite.md) · [夹具](fixtures.md) · [Spec](../../../../specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [Plan](../../../../plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md)
 
 各组独立纯 MCP 会话，固定身份、版本与数据快照，成对验证「约束拦截」与「合法主路径成交」。
 

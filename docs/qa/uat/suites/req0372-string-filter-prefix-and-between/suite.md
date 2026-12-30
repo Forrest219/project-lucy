@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0372-STRING-FILTER-PREFIX-AND-BETWEEN
 
-REQ-0372 · 指标绑定规范来源输出、`data_query_run` 字符串过滤前缀规范化、上游错误留痕与 `op=between` 契约对齐 · 目标版本 v0.45.1 · S3 · **NOT RUN**
+REQ-0372 · 指标绑定规范来源输出、`data_query_run` 字符串过滤前缀规范化、上游错误留痕与 `op=between` 契约对齐 · 目标版本 v0.45.1 · S5 · **PASS**（[2026-12-30 跑次](runs/2026-12-30-req0372-lean-mcp/report.md)）
 
 [Spec](../../../../specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [Plan](../../../../plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [S2 终审](../../../../reviews/2026-12-30-req0372-s2-independent-review.md) · [测试台](../../INDEX.md)
 
@@ -10,7 +10,7 @@ REQ-0372 · 指标绑定规范来源输出、`data_query_run` 字符串过滤前
 
 ## 顺序与判定
 
-获 S3 开发授权且候选镜像生效后，Day-0（第一梯队，约 5–10 分钟）优先在隔离 Docker `lean`（`2C/4Gi`）纯 MCP 实跑 `UAT-372-01`、`UAT-372-02`、`UAT-372-05`、`UAT-372-06`、`UAT-372-07`，首败即留证；通过后补齐其余必做项。按[判定规则](../../CONVENTIONS.md#判定)逐条记录：必做前提缺失记 `BLOCKED`，实际违约记 `FAIL`，全部达标方可记 `PASS`。证据等级诚实分列：Docker `lean` 实栈（MySQL/SQLite）覆盖纯 MCP 端到端链路，Doris 冻结明细与 Hive 行权限路径按组件/单测证据等级单列，不冒充 live 外部集群实跑。当前仅登记，无跑次。
+获 S3 开发授权且候选镜像生效后，Day-0（第一梯队，约 5–10 分钟）优先在隔离 Docker `lean`（`2C/4Gi`）纯 MCP 实跑 `UAT-372-01`、`UAT-372-02`、`UAT-372-05`、`UAT-372-06`、`UAT-372-07`，首败即留证；通过后补齐其余必做项。按[判定规则](../../CONVENTIONS.md#判定)逐条记录：必做前提缺失记 `BLOCKED`，实际违约记 `FAIL`，全部达标方可记 `PASS`。证据等级诚实分列：Docker `lean` 实栈（MySQL/SQLite）覆盖纯 MCP 端到端链路，Doris 冻结明细与 Hive 行权限路径按组件/单测证据等级单列，不冒充 live 外部集群实跑。2026-12-30 已在候选 `95e8cb0a8`（`project-lucy:uat-req0372-95e8cb0a8`）完成隔离 Docker `lean` 10/10 PASS 与跨方言单测全绿，见[跑次报告](runs/2026-12-30-req0372-lean-mcp/report.md)。
 
 ## 成本和证据
 

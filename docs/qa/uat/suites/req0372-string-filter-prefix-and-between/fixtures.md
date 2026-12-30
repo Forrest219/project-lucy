@@ -1,6 +1,6 @@
 # REQ-0372 · 指标绑定规范来源输出、字符串过滤前缀规范化与 `op=between` 契约对齐夹具
 
-目标版本 v0.45.1 · S3 · **NOT RUN** · [套件](suite.md) · [用例](cases.md)
+目标版本 v0.45.1 · S5 · **PASS**（[2026-12-30 跑次](runs/2026-12-30-req0372-lean-mcp/report.md)） · [套件](suite.md) · [用例](cases.md)
 
 ## 环境和身份
 
