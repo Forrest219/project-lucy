@@ -1,6 +1,6 @@
 # REQ-0252 目录补修夹具
 
-v0.45.1 · **BLOCKED** · [边界与游标补测](runs/2026-12-29-codex-boundary.md) · [套件](suite.md) · [用例](cases.md) · [规模档位](../../scale-baseline.md)
+v0.45.1 · **PASS WITH FINDINGS** · [最新全矩阵补验](runs/2026-12-30-agy-lean-matrix.md) · [套件](suite.md) · [用例](cases.md) · [规模档位](../../scale-baseline.md)
 
 ## 环境
 

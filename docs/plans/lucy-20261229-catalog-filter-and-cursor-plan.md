@@ -10,13 +10,13 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) · [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S4.1｜隔离候选已交付，V0 前置已复核解除，联验 BLOCKED（待补 SC-11 万表与专项 MIP） |
+| 状态 | S5｜SC-01～10、12 通过，功能合同已收口（PASS WITH FINDINGS） |
 | 独立终审 | [目录补修终审与阻断项复核](../reviews/2026-12-29-req0252-catalog-v0451-s2-independent-review.md) · 2026-12-29 |
-| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收。仅限隔离开发与测试，未授权发布或变更客户环境。 |
+| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发与隔离联合验收；2026-12-30 委托人拍板方案 B，同意按 PASS WITH FINDINGS 收口功能合同，将最新候选 `target-10k` 万表并发/重测与专项 MIP 划归 v0.45.1 Release Gate 必过项。仍未授权发布或变更客户环境。 |
 | 原版基线 | [原 Spec v1.0](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) §2.2 · [原 S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) · 原跑次结论保留 |
 | 验收夹具 | [夹具](../qa/uat/suites/req0252-catalog-filter-and-cursor/fixtures.md) · lean 小批量自建（2C/4Gi 起步），万表用 target-10k 复用已有卷，先 check |
 | 配对 Spec | [目录补修 Spec](../specs/lucy-20261229-catalog-filter-and-cursor-spec.md) |
-| 验收 | [目录补修套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · SC-01～12 · BLOCKED · [边界补测](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-boundary.md) · [V0 独立复核](../reviews/2026-12-29-req0252-v0-independent-review.md) |
+| 验收 | [目录补修套件](../qa/uat/suites/req0252-catalog-filter-and-cursor/suite.md) · SC-01～12 · PASS WITH FINDINGS · [2026-12-30 全矩阵](../qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-30-agy-lean-matrix.md) · [V0 独立复核](../reviews/2026-12-29-req0252-v0-independent-review.md) |
 
 ## 目标
 
