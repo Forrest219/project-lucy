@@ -269,7 +269,7 @@ export function notifyReloadSseSubscriptions(input: ReloadSseNoticeInput): numbe
 /** Re-check one stream after its handshake: a reload may have started while
  * headers were not sent yet and the bulk notify could not write the frame. */
 export function notifyReloadSseSubscription(res: ServerResponse, input: ReloadSseNoticeInput): boolean {
-  if (!sseSubscriptions.has(res)) return false;
+  if (!sseSubscriptions.has(res) || (reloadWindow && !reloadWindowWithGeneration)) return false;
   return writeReloadSseNotice(res, sseSubscriptions.get(res), input);
 }
 
@@ -303,17 +303,29 @@ export function currentMcpReloadGeneration(): number {
 export type McpReloadLease = ReturnType<typeof acquireMcpReloadWindow>;
 
 export function acquireMcpReloadWindow(requestId: string, deadlineAt: number, enabledTables = false) {
+  return acquireExecutionWindow(requestId, deadlineAt, enabledTables, false);
+}
+
+// A manual index switch already owns the admission barrier. Pin the same
+// daemon against competing reloads without publishing an SSE drain notice
+// or inventing a reload generation. Never pass this lease to a restarter.
+export function acquireIndexReconfirmation(requestId: string, deadlineAt: number, generation: number) {
+  if (!indexSwitch || generation !== reloadGenerationCounter) throw new Error("execution_window_changed");
+  return acquireExecutionWindow(requestId, deadlineAt, false, true);
+}
+
+function acquireExecutionWindow(requestId: string, deadlineAt: number, enabledTables: boolean, reconfirm: boolean) {
   if (instanceIsStopping()) throw new Error("服务正在停止，不能重载执行层");
   if (reloadWindow) throw new McpReloadInProgressError();
   registerDrainingSyncListener(wakeAdmissionsOnProcessDrain);
   const deadlineMonoMs = performance.now() + Math.max(0, deadlineAt - Date.now());
   const mine: ReloadWindow = { requestId, deadlineAt, deadlineMonoMs, acquiredAt: new Date().toISOString() };
-  const generation = ++reloadGenerationCounter;
+  const generation = reconfirm ? reloadGenerationCounter : ++reloadGenerationCounter;
   reloadWindow = mine;
-  reloadWindowWithGeneration = { ...mine, generation };
-  console.info("[lucy-reload]", JSON.stringify({ event: "acquire", ...mine, generation, enabledTables, activeRpcCount: rpcSettles.size }));
+  reloadWindowWithGeneration = reconfirm ? null : { ...mine, generation };
+  console.info("[lucy-reload]", JSON.stringify({ event: "acquire", ...mine, generation, reconfirm, enabledTables, activeRpcCount: rpcSettles.size }));
   try {
-    notifyReloadSseSubscriptions({
+    if (!reconfirm) notifyReloadSseSubscriptions({
       reason: EXECUTION_RUNTIME_RELOADING,
       retryAfterMs: computeRetryAfterMs(deadlineAt),
       generation

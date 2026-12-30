@@ -394,6 +394,7 @@ export function isSemanticExecutionSettlementInFlight(): boolean {
 export type SemanticExecutionSettleInput = {
   /** Mode captured under the publish lock, including the empty change set. */
   managedAtLock?: boolean;
+  reconfirmation?: import("./semantic-execution-proof.js").IndexReconfirmation;
   projectRoot: string;
   releaseId: string;
   actor: string;
@@ -778,6 +779,15 @@ export async function settleSemanticExecution(
 ): Promise<SettlementOutcome> {
   const managedAtLock = input.managedAtLock ?? managedExecution();
   input = { ...input, managedAtLock };
+  if (input.reconfirmation) {
+    if (!managedAtLock || input.trigger !== "manual_reindex" || input.changed.length || input.described.length)
+      throw new Error("unexpected_execution_reconfirmation");
+    // No daemon restart to schedule. The publication lock and index barrier
+    // remain held; settleCommitted takes the exclusive runtime lease.
+    settlementInFlight = true;
+    const outcome = await settleSemanticExecutionNow(input);
+    return { ...outcome, reloadScheduled: false };
+  }
   if (!managedAtLock && input.changed.length === 0 && input.described.length === 0) {
     return settleSemanticExecutionNow(input);
   }

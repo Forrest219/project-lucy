@@ -4669,7 +4669,15 @@ export function buildServer(options: {
           // after=当前盘面。无定义且无描述变化的重载不得触碰执行层。
           const manifests: PublicationManifests = new Map();
           const executionSets = await computeManualReindexExecutionSets(projectRoot, manifests);
-          const needsReload = managedAtLock || executionSets.changed.length > 0 || executionSets.described.length > 0;
+          const definitionsChanged = executionSets.changed.length > 0 || executionSets.described.length > 0;
+          const needsSettlement = managedAtLock || definitionsChanged;
+          // REQ-0310 RS-13/15. The immutable daemon can serve during readback.
+          // No shortcut around real indexing, binding, baseline CAS or proof.
+          const reconfirmation = managedAtLock && !definitionsChanged
+            ? await (await import("./semantic-execution-proof.js")).prepareIndexReconfirmation(
+                projectRoot, consumption, force
+              )
+            : undefined;
           // ─── P0-1（O1 §4.1②／§4.1⑦）—— 绑定注册表在同一发布窗口内提交 ───
           // 顺序固定：先读候选并校验（失败 → 整批不成功，**不得**借 KTX 成功推进
           // 绑定基线）→ KTX 重建索引 → 绑定注册表提交（①②③）→ 基线 CAS。
@@ -4812,7 +4820,7 @@ export function buildServer(options: {
             // execution layer, so the record must reach a confirmed execution
             // status; otherwise the publish authority keeps denying a release
             // that touched `semantic-layer/` (`execution_view_unconfirmed`).
-            if (!needsReload) {
+            if (!needsSettlement) {
               await updateReleaseRecord(projectRoot, historyRecord.id, {
                 semanticExecutionStatus: "confirmed"
               });
@@ -4825,10 +4833,14 @@ export function buildServer(options: {
             );
             // REQ-0148 — 待发布内容含度量定义或描述变化时，「同步索引并生效」
             // 进入与正式发布同一套的问数面装载；无这些变化时不触碰执行层。
-            if (needsReload) {
+            if (needsSettlement) {
               try {
+                const counts = parseReindexCounts(reindex.stdout);
                 executionSettlement = await settleSemanticExecution({
                   managedAtLock,
+                  ...(reconfirmation && !counts.updatedCount && !counts.deletedCount
+                    ? { reconfirmation }
+                    : {}),
                   projectRoot,
                   releaseId: historyRecord.id,
                   actor: actorIdFromRequest(request),
@@ -4857,7 +4869,7 @@ export function buildServer(options: {
             }
             throw error;
           }
-          indexSwitch.finish(!needsReload || executionSettlement?.status === "confirmed" ? "ready" : "failed");
+          indexSwitch.finish(!needsSettlement || executionSettlement?.status === "confirmed" ? "ready" : "failed");
           invalidateSourcePendingCache(projectRoot);
           return {
             historyRecord,

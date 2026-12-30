@@ -295,3 +295,34 @@ describe("bounded recovery of queued HTTP requests", () => {
     expect(await Promise.all(waiting)).toEqual(["ready", "ready", "reload_failed"]);
   });
 });
+
+it("keeps existing streams and admission closed during same-boot verification without faking a reload", async () => {
+  markProcessServing();
+  const notify = vi.fn();
+  const res = Object.assign(fakeResponse(), {
+    headersSent: true, write: vi.fn((_body: string, done: () => void) => done()), end: vi.fn()
+  });
+  work.registerReloadSseSubscription(res, notify);
+  const deadline = Date.now() + 60_000;
+  expect(() => work.acquireIndexReconfirmation("illegal", deadline, 0)).toThrow();
+  const gate = work.beginSharedIndexSwitch();
+  const pending = work.waitForReloadAdmission(fakeResponse());
+  const lease = work.acquireIndexReconfirmation("proof", deadline, 0);
+  expect(work.currentMcpReloadGeneration()).toBe(0);
+  expect(work.currentMcpReloadWindow()?.requestId).toBe("proof");
+  expect(work.notifyReloadSseSubscription(res, { reason: "handshake" })).toBe(false);
+  expect(work.mcpReloadAdmissionError()).not.toBeNull();
+  expect(() => work.acquireMcpReloadWindow("overlap", deadline)).toThrow();
+  expect(notify).not.toHaveBeenCalled();
+  expect(res.end).not.toHaveBeenCalled();
+  lease.release("ok");
+  gate.finish("ready");
+  expect(await pending).toBe("ready");
+  const real = work.acquireMcpReloadWindow("reload", deadline);
+  expect(work.currentMcpReloadGeneration()).toBe(1);
+  expect(notify).toHaveBeenCalledTimes(1);
+  real.release("ok");
+  const next = work.beginSharedIndexSwitch();
+  expect(() => work.acquireIndexReconfirmation("stale", deadline, 0)).toThrow();
+  next.finish("failed");
+});
