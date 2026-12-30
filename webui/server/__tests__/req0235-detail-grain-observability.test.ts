@@ -277,3 +277,47 @@ describe("REQ-0235 D2 — detail-grain 异常三分区与判别联合 (SC-03 / S
     expect(failClosedMapped.code).not.toBe("internal_error");
   });
 });
+
+it("offloads identical verified manifest bytes once per generation without skipping the blob or generation checks", async () => {
+  const worker = await import("../yaml-parse-async.js");
+  const parse = vi.spyOn(worker, "parseYamlOffMainThread");
+  const bytes = (name: string) => Buffer.from(
+    "tables:\n  orders:\n    table: orders\n    columns: [{name: " + name + ", pk: true}]\n#" +
+    "表".repeat(Math.ceil(worker.OFF_THREAD_YAML_THRESHOLD_BYTES / 3))
+  );
+  const blob = vi.fn().mockResolvedValue({ state: "ok", bytes: bytes("id") });
+  const compare = vi.fn().mockReturnValue("match");
+  vi.doMock("../proxy/acl.js", () => ({ resolveCanonicalSourceKey: async () => FAKE_SOURCE_KEY }));
+  vi.doMock("../publish-authority.js", () => ({
+    readPublishAuthority: async () => FAKE_PROOF, comparePublishAuthority: compare,
+    expectationFromProof: () => ({}), readVerifiedCoveredBytes: blob
+  }));
+  vi.doMock("../proxy/field-exposure.js", () => ({
+    loadServingGeneration: async () => FAKE_SNAPSHOT, admitToolsCallEntry: () => ({ allow: true })
+  }));
+  const { resolvePublishedDetailGrain } = await import("../proxy/detail-grain.js");
+  const view = { projectRoot: "/tmp/test", proof: FAKE_PROOF, sourceMap: new Map(),
+    exposureSnapshot: FAKE_SNAPSHOT, executionSource: FAKE_SOURCE_KEY };
+  const run = (v = view) => resolvePublishedDetailGrain(v as never, "sqlite-demo", "orders");
+  try {
+    for (let i = 0; i < 2; i++) expect(await run()).toMatchObject({ status: "ok", columns: ["id"] });
+    expect(parse).toHaveBeenCalledTimes(1);
+    expect(blob).toHaveBeenCalledTimes(2);
+    expect(compare).toHaveBeenCalledTimes(2);
+    await run({ ...view });
+    expect(blob).toHaveBeenCalledTimes(3);
+    expect(parse).toHaveBeenCalledTimes(1);
+    await run({ ...view, proof: { ...FAKE_PROOF, servingGenerationId: "gen-002" } });
+    expect(parse).toHaveBeenCalledTimes(2);
+    blob.mockResolvedValueOnce({ state: "ok", bytes: bytes("pk") });
+    expect(await run()).toMatchObject({ columns: ["pk"] });
+    blob.mockResolvedValueOnce({ state: "hash_mismatch" });
+    expect(await run()).toMatchObject({ status: "deny", stage: "published_content_unavailable" });
+    blob.mockResolvedValueOnce({ state: "ok", bytes: Buffer.concat([Buffer.from("x: [\n"), bytes("pk")]) });
+    expect(await run()).toMatchObject({ status: "deny", detailReason: "definition_invalid" });
+    parse.mockRejectedValueOnce(new Error("worker terminated"));
+    expect(await run()).toMatchObject({ status: "deny", detailReason: "detail_grain_internal_error" });
+    compare.mockReturnValueOnce("mismatch");
+    expect(await run()).toMatchObject({ status: "deny", stage: "view_stale" });
+  } finally { parse.mockRestore(); }
+});

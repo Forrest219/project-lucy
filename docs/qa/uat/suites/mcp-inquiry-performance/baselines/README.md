@@ -8,7 +8,7 @@
 
 ## 0.45 正式基线
 
-当前正式验收 **BLOCKED**。暂停真实 Agent、nightly 和依赖真实宿主的正式取证。[C 类诊断](../runs/2026-12-28-formal-diagnostic/report.md)只供归档，历史 SEED_ONLY 不自动晋级。正式指针缺失时不能回退到 `pr/LATEST.json`。
+当前正式验收 **BLOCKED**。2026-12-30 委托人批准恢复真实 Agent 与 nightly 取证，基线另审。[C 类诊断](../runs/2026-12-28-formal-diagnostic/report.md)只供归档，历史 SEED_ONLY 不自动晋级。正式指针缺失时不能回退到 `pr/LATEST.json`。
 
 按[续办计划](../../../../../plans/lucy-20261123-mcp-inquiry-performance-baseline-plan.md#mip-045-plan)恢复后，先核对宿主、模型、身份、环境和题库指纹，再复算完整的正式样本、压力与长链结果及负控。候选摘要须与具名接受记录一致。后续 nightly 使用独立跑次，发布按候选镜像摘要重新验证。保留卷升级另用同实例 PRE 对照 POST，不能与发布证据互换。
 

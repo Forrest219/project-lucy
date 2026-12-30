@@ -596,6 +596,46 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
     ageAllRows("2020-01-01T00:00:00.000Z");
   };
 
+  it("seeks past duplicate keys and protected traces on both purge cursors", async () => {
+    const insert = db.prepare(`INSERT INTO trace_events
+      (trace_id, span_id, span_type, actor_kind, status, started_at, created_at)
+      VALUES (?, 's', 'mcp_tools_call', 'agent', 'ok', '2026-01-01', ?)`);
+    const aged = "2026-01-01T00:00:00.000Z";
+    const cutoff = "2026-01-02T00:00:00.000Z";
+    // Both cursor columns must be non-null for lexicographic comparison.
+    for (const values of [[null, aged], ["trace", null]]) {
+      expect(() => insert.run(...values)).toThrow(/NOT NULL/);
+    }
+    const protectedTraceIds = Array.from({ length: 248 }, (_, i) => `p-${i}`);
+    db.transaction(() => {
+      insert.run("", aged);
+      for (const id of protectedTraceIds) insert.run(id, aged);
+      insert.run("x", aged); // Duplicate keys straddle the 250-row page boundary.
+      insert.run("x", aged);
+      insert.run("y", aged);
+      insert.run("z", cutoff);
+    })();
+    const prepare = vi.spyOn(db, "prepare");
+    const result = await purgeTraceEvidence(db, {
+      now: new Date("2026-01-03T00:00:00.000Z"), retentionDays: 1, protectedTraceIds
+    });
+    const cursors = new Set(prepare.mock.calls.map(([sql]) => sql)
+      .filter(sql => /SELECT trace_id AS traceId, created_at AS createdAt/.test(sql)));
+    prepare.mockRestore();
+    expect(result.deletedTraceEvents).toBe(3);
+    expect(result.candidateTraceCount).toBe(2);
+    expect(db.prepare("SELECT trace_id FROM trace_events ORDER BY trace_id").pluck().all())
+      .toEqual(["", ...protectedTraceIds.sort(), "z"]);
+    expect(cursors.size).toBe(2);
+    for (const sql of cursors) {
+      const bindings = Array(sql.split("?").length - 1).fill(null);
+      const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...bindings) as { detail: string }[];
+      const detail = plan.map(row => row.detail).join(" ");
+      expect(detail).toMatch(/SEARCH trace_events USING COVERING INDEX idx_trace_events_created .*created_at.*>/);
+      expect(detail).not.toMatch(/TEMP B-TREE|MULTI-INDEX OR/);
+    }
+  });
+
   it("deletes candidates in bounded chunks without splitting a trace", async () => {
     for (const traceId of ["trace-a", "trace-b", "trace-c"]) {
       writeAgedTrace(traceId, 2, 2);

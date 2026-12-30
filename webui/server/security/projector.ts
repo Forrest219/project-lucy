@@ -1,3 +1,4 @@
+import { withAuditWriter } from "../audit/write-admission.js";
 import { guardRecoveryJob } from "../recovery/guard-job.js";
 import { dailySqlite, dailyWriterEnabled } from "../runtime/daily-writer.js";
 import type Database from "better-sqlite3";
@@ -397,7 +398,7 @@ export function createProjectionScheduler(deps: ProjectionSchedulerDeps): Projec
             return result;
           });
         } else {
-          run = slice();
+          run = await withAuditWriter(target, slice);
         }
         total += run.projected;
         if (run.projected === SLICE_EVENTS) await new Promise<void>((resolve) => setImmediate(resolve));

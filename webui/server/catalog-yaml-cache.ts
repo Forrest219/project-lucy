@@ -24,6 +24,13 @@ const coalescedRealpath = createLatestCoalescer((file: string) => realpath(file)
 const coalescedStat = createLatestCoalescer((file: string) => stat(file));
 
 type ParsedFile = { meta: string; digest: string; bytes: number; value: unknown; bothModes?: boolean };
+export type OverlayScan = () => ReadonlySet<string>;
+
+type CatalogReadOptions = {
+  json?: boolean;
+  /** Lazily built admission hint. Never participates in revision checks. */
+  overlayScan?: OverlayScan;
+};
 type FileRead = { value: unknown; digest: string } | { unsharedText: string };
 
 // Keyed by path and parse mode: JSON mode turns YAML timestamps into strings.
@@ -49,9 +56,17 @@ function forget(file: string): void {
   files.delete(file);
 }
 
-function remember(file: string, entry: ParsedFile): void {
+function remember(file: string, entry: ParsedFile, overlayScan?: OverlayScan): void {
   forget(file);
   if (entry.bytes > MAX_SOURCE_BYTES) return;
+  // A scan as large as the resident set can evict every upcoming hit.
+  // Avoid displacing the next overlay in the same scan. Unrelated old
+  // entries, narrow reads and the strict guard still rotate through the LRU.
+  if (overlayScan && (files.size >= MAX_FILES || retainedBytes + entry.bytes > MAX_SOURCE_BYTES)) {
+    const oldest = files.keys().next().value;
+    const paths = overlayScan();
+    if (oldest && paths.size >= files.size && paths.has(oldest.slice(oldest.indexOf("\0") + 1))) return;
+  }
   files.set(file, entry);
   retainedBytes += entry.bytes;
   while (files.size > MAX_FILES || retainedBytes > MAX_SOURCE_BYTES) {
@@ -107,7 +122,9 @@ async function parseWithCompiledManifest(file: string, text: string, digest: str
   return { value, ...(otherModeValue !== undefined ? { otherModeValue } : {}) };
 }
 
-async function parseStableFile(file: string, meta: string, json = false): Promise<FileRead | null> {
+async function parseStableFile(
+  file: string, meta: string, { json = false, overlayScan }: CatalogReadOptions
+): Promise<FileRead | null> {
   const content = await readFile(file);
   if (metaSignature(await stat(file)) !== meta) return null;
   const text = content.toString("utf8");
@@ -127,16 +144,16 @@ async function parseStableFile(file: string, meta: string, json = false): Promis
     if (immutable && isDeepStrictEqual(value, parsed.otherModeValue)) {
       const entry = { meta, digest, bytes: content.length, value, bothModes: true };
       forget(residentKey(file, true));
-      remember(residentKey(file, false), entry);
+      remember(residentKey(file, false), entry, overlayScan);
       return entry;
     }
-    remember(residentKey(file, !json), { meta, digest, bytes: content.length, value: parsed.otherModeValue });
+    remember(residentKey(file, !json), { meta, digest, bytes: content.length, value: parsed.otherModeValue }, overlayScan);
   }
   // YAML 1.1 tags can construct mutable Date, Set and binary objects.
   // Fresh conversion preserves their types without sharing mutable state.
   if (!immutable) return { unsharedText: text };
   const entry = { meta, digest, bytes: content.length, value };
-  remember(residentKey(file, json), entry);
+  remember(residentKey(file, json), entry, overlayScan);
   return entry;
 }
 
@@ -156,8 +173,32 @@ export async function residentCatalogYamlByDigest(filePath: string, digest: stri
   return cached?.digest === digest ? cached.value : undefined;
 }
 
+/**
+ * A covered blob is read and verified independently on every invocation.
+ * Share only its immutable JSON parse in the existing byte-bounded LRU,
+ * never the caller's proof, connection visibility, grain or policy decision.
+ * Separate namespace from entries that are admitted by filesystem metadata.
+ */
+export async function parseVerifiedDetailManifest(
+  root: string, logicalPath: string, generation: string, bytes: Buffer
+): Promise<unknown> {
+  const key = "published-json\0" + JSON.stringify([root, logicalPath]);
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  const entry = files.get(key);
+  if (entry && entry.meta === generation && entry.digest === digest) {
+    files.delete(key);
+    files.set(key, entry);
+    return entry.value;
+  }
+  const value = await parseYamlOffMainThread(bytes.toString("utf8"), { json: true });
+  if (bytes.length <= MAX_SOURCE_BYTES && freezeValue(value)) {
+    remember(key, { meta: generation, digest, bytes: bytes.length, value });
+  }
+  return value;
+}
+
 /** Reuse file facts only. Callers own path admission, validation and authorization. */
-export async function readCatalogYaml(filePath: string, options: { json?: boolean } = {}): Promise<unknown> {
+export async function readCatalogYaml(filePath: string, options: CatalogReadOptions = {}): Promise<unknown> {
   return (await readCatalogYamlEntry(filePath, options)).value;
 }
 
@@ -169,7 +210,7 @@ export function hasPlainCatalogSlot(absolutePath: string): boolean {
 /** {@link readCatalogYaml} plus the SHA-256 hex digest of the bytes the value was parsed from. */
 export async function readCatalogYamlEntry(
   filePath: string,
-  options: { json?: boolean } = {}
+  options: CatalogReadOptions = {}
 ): Promise<{ value: unknown; digest: string }> {
   const file = await coalescedRealpath(filePath);
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -197,7 +238,7 @@ export async function readCatalogYamlEntry(
     if (work) {
       countEntryPerf("catalogYamlJoins");
     } else {
-      work = parseStableFile(file, meta, Boolean(options.json)).finally(() => pending.delete(key));
+      work = parseStableFile(file, meta, options).finally(() => pending.delete(key));
       pending.set(key, work);
     }
     const fresh = await work;

@@ -1,16 +1,54 @@
-# 周期问询与管理端并发下的服务连续性 Plan
+# REQ-0310 大目录问数、管理并发与索引切换的服务连续性 Plan
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 | Plan |
-| 版本 | v1.0 |
-| 日期 | 2026-12-24 |
-| 状态 | S3｜终稿已确权，开发授权已获得，实施中。见[委托人确权记录](../reviews/2026-12-24-req0310-incident-baseline.md) |
-| 稳定 ID | [REQ-0310](../backlog/entries/REQ-0310-runtime-stability.md) |
-| 目标版本 | v0.44.2 |
-| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §4 · 治理面 §5 · 治理面 §6 |
-| 授权边界 | 2026-12-24 委托人明示定稿并授权开发，Docker 重建及优化最多三轮，验证无误后向 main 提交 PR 核定。合并、标签、出包、Latest、共享环境变更及部署另行确认。 |
-| 验收 | [Spec](../specs/lucy-20261224-req0310-runtime-stability-spec.md) SC-01 至 SC-13 · [用例](../qa/uat/suites/req0310-runtime-stability/cases.md) · [版本出口](../releases/v0.44.2-scope.md) |
+| 文档类型 / 版本 | Plan / v1.1 |
+| 修订日期 | 2026-12-30 |
+| 稳定 ID | REQ-0310 |
+| 台账号 | 无 |
+| 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-043 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.1 代码已交付，待同一候选整套验收 |
+| 适用域 | 产品取舍、架构、WebUI |
+| 对齐依据 | [配对 Spec](../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) |
+| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §4 · 治理面 §5 · 治理面 §6 · AR-02 · AR-05 |
+| 设计章节 | [状态呈现](../../webui/docs/design-system/16-patterns-states.md) · [页面布局](../../webui/docs/design-system/20-patterns-page-layout.md) |
+| 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
+| 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
+| 关联 | [需求正文](../backlog/entries/REQ-0310-runtime-stability.md) · [Spec](../specs/lucy-20261224-req0310-runtime-stability-spec.md) |
+| 验收 | [套件](../qa/uat/suites/req0310-runtime-stability/suite.md) · [用例](../qa/uat/suites/req0310-runtime-stability/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/req0310-runtime-stability/fixtures.md#upgrade-0451) · v1.1 · RS-00～13 + RS-14～16 · NOT RUN |
+| 历史判定 | v1.0 · v0.44.2 · S3，原开发授权与历史专项证据限原范围，RS-00～13 整套 NOT RUN |
+
+
+**2026-12-30 稳定性增补**　S-M 研发验收使用 4 GiB。日间按原业务规模、权限、时延、恢复与审计要求逐项验收，完成后直接交接。REQ-0310 / RS-16 的[连续 8 小时混合负载](../qa/uat/suites/req0310-runtime-stability/cases.md#night-observation)另排夜间独立观察，不占用日间研发验收窗口。升级前分列复核日间结果与夜间证据，保留历史跑次及首败。夜间观察 NOT RUN，未授权云端部署。
+
+## 产品取舍
+
+任务：管理人员重建索引时，业务用户仍能读取已授权定义并继续问数，进程能区分负载停顿与受控排空。
+
+取舍：复用 0316 的审计维护与保留进程机制、0319 的有界等待及 0317 的连续性判据。优先消除同步解析，禁止关闭监管、修改探针阈值或增加重放。
+
+可验证结果：同代读源与查询结果等价，正向窗口 D4 零违约，故障注入按 D3 计时。若其余卡顿在禁用该热点的对照仍出现，保留失败并按阶段重新归因。
+
+<a id="upgrade-0451"></a>
+
+## v0.45.1 增量 · LUCY-043
+
+大目录的同步解析可能阻塞主线程。共享索引切换与内层执行重载需要统一准入，并记录监管判据以区分停顿和排空。
+
+本次沿用原需求和套件。下文旧版日期、版本、授权、跑次和排期仅作历史记录，未变的功能、约束与负控继续执行。当前范围以本节及头表为准。RS-00～13 与 RS-14～16 均须在同一候选验收，旧版通过不能抵扣；单项失败即阻断升级。
+
+### 本版施工顺序与停止条件
+
+开工前核实单项开发授权、实际主干与联调差异。在独立工作树先写失败断言，保留上一版本的对照。首败若不能定位，补受控取证，禁止猜测性放宽。旧分支与授权不直接沿用。
+
+1. 运行时负责人先在原版与当前联调候选复现读源阻塞，以原字节和相同时间戳比较冷读、复读及改写。复用读源和 Worker 交接测试，查 webui/server/proxy/read-source-resolution.ts 与 yaml-parse-async.ts，先保留失败，再逐段接入。开发授权后，因代理缓存不能替代真实执行进程读回，复用[已安装制品适配及上游提案](../reviews/2026-12-30-req0310-ktx-source-read-upstream-proposal.md)。仅 KTX 0.16.0，锚点漂移阻断，关闭复用可回退原读法。
+2. 发布负责人复核 webui/server/index.ts 与 semantic-execution-settle.ts，处理 受管与非受管切换差异。覆盖受管空集确认失败与删除，核对 REQ-0363。逐源失败不得标整批成功。先跑 RS-15，再与 0282 双授权及 0286 跨代组合。
+3. 运维与 QA 分开注入预算拒绝、审计库维护、探针超时和真正退出，核对 scripts/runtime/docker-entrypoint.sh 的父子时间轴。退回时停新切换、排空，保留发布日志和当前基线，验证恢复后合法新会话。版本能力对照取上一版本，旧 RG 清单仅供历史追溯。
+
+### 本版验收与完成定义
+
+QA 先做隔离 Day-0 正反对照，再跑 lean 故障注入、scale 双入口、真实前台 + API + 纯 MCP。mip linked。按实际改动核验。本项含共享准入、执行或全局热路径，须关联受影响的专项 MIP 实测。逐项归档 RS-00～13 与 RS-14～16，首败、修复及同条件复验分开。缺证据不得收口，触及 WebUI 须前台浏览器即时计时与 API 分列。发布负责人另核版本组合与回退，不把功能通过写成上线批准。
 
 ## 目标
 

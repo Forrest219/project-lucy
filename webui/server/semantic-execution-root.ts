@@ -3,6 +3,7 @@
 import { randomUUID, createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, readdir, lstat, rename, symlink, realpath, rm } from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import type { readCommittedExecutionInput } from "./publish-authority.js";
 
 export type CommittedInput = Extract<
@@ -83,6 +84,13 @@ export async function verifyExecutionView(root: string, input: CommittedInput, r
     view.tree !== expectedHash(input)
   )
     throw new Error("execution_generation_mismatch");
+  return verifyPinnedTree(root, view);
+}
+
+// Reconfirmation keeps the original immutable daemon receipt. The new
+// publication binds its own generation to that exact receipt in the journal.
+// The supervisor remains the sole writer of execution-view.json.
+export async function verifyPinnedTree(root: string, view: ExecutionView) {
   const dir = viewPath(root, view);
   if (
     (await realpath(dir)) !== path.join(await realpath(root), ".ktx-ui", path.basename(dir)) ||
@@ -92,6 +100,7 @@ export async function verifyExecutionView(root: string, input: CommittedInput, r
     throw new Error("execution_config_changed");
   const files = await readTree(dir);
   if (treeHash(files) !== view.tree) throw new Error("execution_tree_changed");
+  if (!isDeepStrictEqual(await readView(root), view)) throw new Error("execution_process_changed");
   return { view, files };
 }
 

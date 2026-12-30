@@ -83,13 +83,13 @@ export interface ToolRegistryEntry {
   readonly contextChannel?: boolean;
 }
 
-const VALUE_LOOKUP_GUIDE =
+export const VALUE_LOOKUP_GUIDE =
   "找值时若来源或维度不明确，先用可见业务名称向用户澄清。确认前不得猜测维度、查业务行或枚举取值，目标明确可直接按条件查询。找值前检查本次声明是否支持 filters 及所需字段是否可见。缺少 filters 或所需编码不可见，须说明缺口，仅依据可见信息作答。严禁无条件扫描、用其他字段猜码或跨源拼接。若 mayHaveMore 为 true、null 或缺失，当前批次不能证明取全或唯一。";
 
-const VALUE_LOOKUP_STOP_GUIDE =
+export const VALUE_LOOKUP_STOP_GUIDE =
   "找值时若当前查询声明缺 filters 就停止，不得无条件拉取或解释。";
 
-const READ_DEFINITION_GUIDE =
+export const READ_DEFINITION_GUIDE =
   "零行时若原字段说明无唯一指向，建议只问输入用途，禁止复述候选或猜测其他列。";
 
 export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
@@ -126,7 +126,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     title: "数据语义定义与新鲜度读取",
     description:
       VALUE_LOOKUP_STOP_GUIDE + READ_DEFINITION_GUIDE +
-      "读取当前 agent 已授权 source 的语义定义与新鲜度元数据（支持单源或 1–4 批量读取）。" + VALUE_LOOKUP_GUIDE,
+      "读取当前 agent 已授权来源的语义定义或新鲜度元数据。" + VALUE_LOOKUP_GUIDE,
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_read_source", "lucy_freshness"],

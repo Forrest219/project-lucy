@@ -1,14 +1,20 @@
-# UAT-SUITE-REQ0282-READ-SOURCE-ALIAS — `lucy_read_source` 已授权物理表名别名解析
+# UAT-SUITE-REQ0282-READ-SOURCE-ALIAS — 字段读取声明、授权分派与单源结果一致性
 
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-REQ0282-READ-SOURCE-ALIAS` |
-| 总账 ID | `REQ-0282`（P0，`v0.43.0` 发版阻断项） |
-| 目标 | 证明合法调用方按已授权物理表名（`schema.table`）、`connectionId.sourceName`、标准语义名及可选 `nameKind` 钉选调用 `lucy_read_source` 时，在真实纯 MCP 路径上返回同一份表结构；未知/未授权/显式 Schema 不匹配走统一不可区分拒绝；参数非法 fail-closed 且零上游执行 |
-| 合同回链 | [Spec v1.2](../../../../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md)（SC-01–SC-09）· [Plan v1.2](../../../../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) · 常青需求池 [REQ-0282](../../../../backlog/entries/REQ-0282-lucy-read-source-qualified-name-alias-resolution.md) · 勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
-| cases | [cases.md](cases.md) |
-| fixtures | [fixtures.md](fixtures.md) |
-| runs | [runs/](runs/) |
+| 总账 ID | REQ-0282 · P0 · v0.45.1 · LUCY-044 |
+| 合同回链 | [Spec v1.3](../../../../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) · [Plan v1.3](../../../../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) · [终审](../../../../reviews/2026-12-30-v0451-contract-review.md) |
+| 当前判定 | **NOT RUN** · v1.3 增量 S4.1，待同一候选整套验收 |
+| 历史判定 | v1.2 · v0.43.0 · S5，SC-01～09 原跑次 PASS，仅限历史候选 |
+| 必做面 | lean 纯 MCP 双 Profile，原 KTX／Hive 联合臂 · strict · mip linked |
+| 用例与夹具 | [用例](cases.md#upgrade-0451) · [夹具](fixtures.md#upgrade-0451) · v1.3 · SC-01～09 + SRC-10～12 |
+
+## 本版前置与判定
+
+以产品合同和合成夹具为依据，另含合同负控与性能对照。严格客户端只依据当前 tools/list 即可读到被授权的单个来源定义，无需猜测参数或额外申请权限。限隔离测试环境。基线与候选固定身份类别、入口、数据快照和配置，逐笔记录原任务、状态、语义真值、耗时及调用成本。对照为上一版本，候选留完整 SHA、镜像摘要、运行版本和策略代。换身份、改参、修正配置和替代路径单列，不能覆盖首败。
+
+原 SC-01～09 全保留，增量 SRC-10～12 必做。按实际改动核验。局部对照按相同问题、角色与快照交替各 10 轮。本版涉及共享授权或执行路径，另须关联专项实测。本版性能要求优先于下方旧说明。失败记 FAIL，仅缺前提或证据记 BLOCKED，未执行记 NOT RUN。归档到本套件 runs/ 下独立批次，保留首败和同条件复验。证据脱敏，禁止凭据、客户明细或原始 SQL。专属 Compose 项目与卷，结束后 down 保卷，撤销临时凭据。不以本版结果重写原版跑次。
 
 ## 必做／可选
 

@@ -503,6 +503,37 @@ async function resolveKtxInternalToken(): Promise<string | undefined> {
   }
 }
 
+function matchesExecutionEndpoint(endpoint: URL): boolean {
+  return ["127.0.0.1", "localhost", "[::1]"].includes(endpoint.hostname)
+    && Number(endpoint.port) === Number(process.env.KTX_MCP_PORT || 7878);
+}
+
+// KTX 0.16.0 retains each initialized transport until DELETE or daemon exit.
+// Bound cleanup inside this call's budget and leave time to return the proof.
+async function closeReadbackSession(
+  endpoint: string,
+  headers: Record<string, string>,
+  controller: AbortController,
+  deadline: number
+): Promise<void> {
+  const budget = Math.min(250, Math.floor((deadline - Date.now()) / 2));
+  if (budget <= 0 || controller.signal.aborted) return;
+  const timer = setTimeout(() => controller.abort(), budget);
+  try {
+    const aborted = new Promise<void>(resolve =>
+      controller.signal.addEventListener("abort", () => resolve(), { once: true })
+    );
+    const closed = fetch(endpoint, {
+      method: "DELETE", redirect: "error", headers, signal: controller.signal
+    }).then(response => response.body?.cancel());
+    await Promise.race([closed, aborted]);
+  } catch {
+    // Cleanup cannot change the tool outcome or justify replaying any request.
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Call one read-only tool on the resident KTX MCP upstream. This talks to the
  * daemon DIRECTLY (not through the Lucy proxy): the proxy answers
@@ -521,6 +552,8 @@ export async function callUpstreamTool(
 ): Promise<UpstreamToolCall> {
   const controller = new AbortController();
   const timeoutMs = remainingReloadMs(deadlineAt, 10_000);
+  const callDeadline = Math.min(deadlineAt, Date.now() + timeoutMs);
+  let closeSession: (() => Promise<void>) | undefined;
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const headers: Record<string, string> = {
@@ -559,6 +592,20 @@ export async function callUpstreamTool(
           : `KTX MCP initialize 返回 HTTP ${initializeResponse.status}`
       };
     }
+    const strict = toolName === "sl_read_source" && process.env.LUCY_EXECUTION_VIEWS === "1";
+    const url = new URL(endpoint);
+    const init = valueAsRecord(initializeEnvelope.result);
+    const server = valueAsRecord(init.serverInfo);
+    // Bind cleanup only to this successful, direct initialize response. Never
+    // take a session from the caller, a redirect or a later tool response.
+    if (strict && process.env.LUCY_BUNDLED_KTX_VERSION === "0.16.0" &&
+        matchesExecutionEndpoint(url) && url.pathname === "/mcp" && !url.search && !url.hash &&
+        !url.username && !url.password && !initializeResponse.redirected &&
+        initializeEnvelope.id === "lucy-reload-verify-initialize" && initializeEnvelope.jsonrpc === "2.0" &&
+        server.name === "ktx" && server.version === "0.16.0" && typeof init.protocolVersion === "string") {
+      const closeHeaders = { ...headers, "mcp-session-id": sessionId, "mcp-protocol-version": init.protocolVersion };
+      closeSession = () => closeReadbackSession(endpoint, closeHeaders, controller, callDeadline);
+    }
     const initializedResponse = await post(
       { jsonrpc: "2.0", method: "notifications/initialized" },
       sessionId
@@ -592,11 +639,9 @@ export async function callUpstreamTool(
         detail: typeof error.message === "string" ? error.message : "KTX MCP tools/call 返回了错误"
       };
     }
-    const strict = toolName === "sl_read_source" && process.env.LUCY_EXECUTION_VIEWS === "1";
     if (strict && (envelope.id !== "lucy-reload-verify-call" || envelope.jsonrpc !== "2.0" ||
         initializeEnvelope.id !== "lucy-reload-verify-initialize" || initializeEnvelope.jsonrpc !== "2.0" ||
-        !["127.0.0.1","localhost","[::1]"].includes(new URL(endpoint).hostname) ||
-        Number(new URL(endpoint).port)!==Number(process.env.KTX_MCP_PORT || 7878) ||
+        !matchesExecutionEndpoint(url) ||
         callResponse.redirected || initializeResponse.redirected)) {
       return {ok:false,kind:"error",detail:"执行层响应与本次读回不一致"};
     }
@@ -622,6 +667,7 @@ export async function callUpstreamTool(
       detail: controller.signal.aborted ? `KTX MCP 调用超时（${timeoutMs}ms）` : message
     };
   } finally {
+    await closeSession?.();
     clearTimeout(timer);
   }
 }

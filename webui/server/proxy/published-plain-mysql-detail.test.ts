@@ -56,7 +56,7 @@ vi.mock("./detail-fetch-mysql.js", () => ({
   readMysqlPublishedDetail: vi.fn(async (input: Parameters<typeof readMysqlPublishedDetail>[0]) => {
     const check = await input.beforeConnect?.();
     if (check && !check.ok) {
-      const detailExecution = input.diagnostic?.captureFirst(check.stage, check.cause);
+      const detailExecution = input.diagnostic?.captureFirst(check.stage, check.cause, { configReason: check.configReason });
       input.diagnostic?.close();
       return { ok: false, detailExecution };
     }
@@ -176,7 +176,7 @@ describe("REQ-0267 published plain MySQL detail planning", () => {
     expect(conflict).toMatchObject({
       status: "unavailable",
       connectionAttempted: false,
-      detailExecution: { stage: "config", cause: "config_drift", dispatch: { directRead: "not_sent" } }
+      detailExecution: { stage: "config", cause: "config_drift", configReason: "config_conflict", dispatch: { directRead: "not_sent" } }
     });
     expect(state.readCalls).toEqual([]);
   });
@@ -321,9 +321,27 @@ describe("REQ-0267 published plain MySQL detail execution boundary", () => {
     expect(changed).toMatchObject({
       status: "unavailable",
       connectionAttempted: false,
-      detailExecution: { stage: "config", cause: "config_drift", dispatch: { directRead: "not_sent" } }
+      detailExecution: { stage: "config", cause: "config_drift", configReason: "snapshot_changed", dispatch: { directRead: "not_sent" } }
     });
     expect(state.readCalls).toEqual([]);
+  });
+
+  it("URD-11 rejects an unreadable second snapshot before connection and keeps the original request retryable", async () => {
+    const snapshot = {
+      connectionId: "tblu", physicalTable: "tblu.qm_dau_weather_month", database: "tblu",
+      table: "qm_dau_weather_month", host: "db.internal", port: 3306, user: "reader",
+      password: "secret", ssl: null, digest: state.digest
+    };
+    state.snapshotResults.push({ status: "ok", snapshot }, { status: "unavailable", reason: "config_invalid" });
+    expect(await readPublishedPlainMysqlDetail(input())).toMatchObject({
+      status: "unavailable", connectionAttempted: false,
+      detailExecution: { cause: "config_drift", configReason: "snapshot_unavailable", dispatch: { directRead: "not_sent" } }
+    });
+    expect(state.readCalls).toHaveLength(0);
+    const retry = await readPublishedPlainMysqlDetail(input());
+    expect(retry.status).toBe("ok");
+    if (retry.status === "ok") retry.dispose();
+    expect(state.readCalls).toHaveLength(1);
   });
 
   it("discards rows when publication, authorization or config changes after the database returned", async () => {

@@ -1,23 +1,64 @@
-# 周期问询与管理端并发下的服务连续性 Spec
+# REQ-0310 大目录问数、管理并发与索引切换的服务连续性 Spec
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 | Spec |
-| 版本 | v1.0 |
-| 日期 | 2026-12-24 |
-| 阶段 | S3 |
-| 状态 | S3｜终稿已确权，开发授权已获得，实施中。见[委托人确权记录](../reviews/2026-12-24-req0310-incident-baseline.md) |
-| 关联需求 | [REQ-0310](../backlog/entries/REQ-0310-runtime-stability.md)，P0，LUCY-043 |
+| 文档类型 / 版本 | Spec / v1.1 |
+| 修订日期 | 2026-12-30 |
+| 稳定 ID | REQ-0310 |
 | 台账号 | 无 |
-| 目标版本 | v0.44.2 |
-| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §4 · 治理面 §5 · 治理面 §6 |
-| 关联 | [Plan](../plans/lucy-20261224-req0310-runtime-stability-plan.md) · [验收套件](../qa/uat/suites/req0310-runtime-stability/suite.md) · [事件基线](../reviews/2026-12-24-req0310-incident-baseline.md) · [补丁范围](../releases/v0.44.2-scope.md) |
+| 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-043 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.1 代码已交付，待同一候选整套验收 |
+| 适用域 | 产品取舍、架构、WebUI |
+| 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2～4 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 |
+| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · 治理面 §4 · 治理面 §5 · 治理面 §6 · AR-02 · AR-05 |
+| 设计章节 | [状态呈现](../../webui/docs/design-system/16-patterns-states.md) · [页面布局](../../webui/docs/design-system/20-patterns-page-layout.md) |
+| 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
+| 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
+| 关联 | [需求正文](../backlog/entries/REQ-0310-runtime-stability.md) · [Plan](../plans/lucy-20261224-req0310-runtime-stability-plan.md) |
+| 验收 | [套件](../qa/uat/suites/req0310-runtime-stability/suite.md) · [用例](../qa/uat/suites/req0310-runtime-stability/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/req0310-runtime-stability/fixtures.md#upgrade-0451) · v1.1 · RS-00～13 + RS-14～16 · NOT RUN |
+| 历史判定 | v1.0 · v0.44.2 · S3，原开发授权与历史专项证据限原范围，RS-00～13 整套 NOT RUN |
+
+
+**2026-12-30 稳定性增补**　S-M 研发验收使用 4 GiB。日间按原业务规模、权限、时延、恢复与审计要求逐项验收，完成后直接交接。REQ-0310 / RS-16 的[连续 8 小时混合负载](../qa/uat/suites/req0310-runtime-stability/cases.md#night-observation)另排夜间独立观察，不占用日间研发验收窗口。升级前分列复核日间结果与夜间证据，保留历史跑次及首败。夜间观察 NOT RUN，未授权云端部署。
+
+## 产品取舍
+
+任务：管理人员重建索引时，业务用户仍能读取已授权定义并继续问数，进程能区分负载停顿与受控排空。
+
+取舍：复用 0316 的审计维护与保留进程机制、0319 的有界等待及 0317 的连续性判据。优先消除同步解析，禁止关闭监管、修改探针阈值或增加重放。
+
+可验证结果：同代读源与查询结果等价，正向窗口 D4 零违约，故障注入按 D3 计时。若其余卡顿在禁用该热点的对照仍出现，保留失败并按阶段重新归因。
+
+<a id="upgrade-0451"></a>
+
+## v0.45.1 增量 · LUCY-043
+
+大目录的同步解析可能阻塞主线程。共享索引切换与内层执行重载需要统一准入，并记录监管判据以区分停顿和排空。
+
+本次沿用原需求和套件。下文旧版日期、版本、授权、跑次和排期仅作历史记录，未变的功能、约束与负控继续执行。当前范围以本节及头表为准。RS-00～13 与 RS-14～16 均须在同一候选验收，旧版通过不能抵扣；单项失败即阻断升级。
+
+- **SC-14 单源读取**。读入完整文件集后以实读字节摘要、解析模式和格式版本校验复用资格。普通清单可命中常驻或已编译对象，配置和覆盖文件不得写入编译库。单文件 ≥128 KiB 未命中交现有受限 YAML Worker。小文件沿原路径，批量处理仍须让出事件循环。Worker 失败、队满或超时不能退回主线程同步解析大文件，旧 Worker 晚到事件不能结算新任务。前后文件集、内容摘要、发布代与当前授权均须重验。缓存只共享解析事实。
+- **SC-15 切换**。持发布锁冻结受管模式与变化集，执行确认、等待队列完成和重载回执只用同一个判定。受管空变更也要核验。非受管空变更跳过。删除最后一个度量时该来源仍进入 changed，acceptedBySource 对应空数组，须读回同代空集。失去同代证明、读回失败或异常时不得放行旧定义。沿用 0319 队列上限 256 和取消规则，普通重载默认 4 秒。共享索引的两段屏障合计只给一次 40 秒入队预算。显式配置的 1～10 秒和更短在途重载截止优先，客户端超时仍算失败。排队不提前派发，唤醒按新代重做权限和来源校验，已派发或终态不明不重放。只阻断受影响范围，无法证明范围时保持原保护屏障。
+- **SC-16 监管与恢复**。按启动批次和代际关联监管决定、心跳、终态及网关观测，保留预算拒绝、应用主动 503、网关 502/503 和工具失败的区别。复现期只记受控阶段、耗时、计数和关联号。缺栈不能用最后一个在途请求定责。拒绝预算时不得停活进程，真实连续故障仍遵循 0316 熔断与恢复。
+
+### 增量判定流程
+
+```text
+needsReload = managedAtLock || changed.count > 0 || described.count > 0
+executionSettlement = needsReload ? settleOnce() : undefined
+settled = !needsReload || confirmedForThisGeneration(executionSettlement)
+finishSwitch(settled ? ready : failed)  # 异常、取消走 failed，终态只写一次
+return { triggeredExecutionReload: needsReload, executionSettlement }
+```
+
+**验收映射**　SC-14～16 依次对应 [RS-14～16](../qa/uat/suites/req0310-runtime-stability/cases.md#upgrade-0451)。mip linked。按实际改动核验。本项含共享准入、执行或全局热路径，须关联受影响的专项 MIP 实测。
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：约定负载内，单实例合法问询与管理读取可持续完成，单次异常退出后服务能安全恢复并留下可核对的记录。
-- 本条出口：SC-01 至 SC-13 的真实进程对照、观测负控、目录成本、混合场景校准、局部故障注入、权限负控、前台浏览器和受影响问询性能实测。
+- 本条出口：新增 SC-14～16 及 RS-14～16，与以下基线同验。SC-01 至 SC-13 的真实进程对照、观测负控、目录成本、混合场景校准、局部故障注入、权限负控、前台浏览器和受影响问询性能实测。
 - 不在本条出口：三版本整包混合负载长测、整包升级与回退、正式发布性能和客户部署验证由补丁范围单负责。
 - 上线关系：本条收口不表示可上线。
 

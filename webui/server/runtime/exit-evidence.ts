@@ -5,6 +5,8 @@ import path from "node:path";
 const pattern = /^(\d{10,13}-\d{1,10}-\d{1,10})\.(\d{9})\.(parent|fatal)\.json$/;
 const actions = new Set(["unexpected_exit", "instance_stop", "cooldown_elapsed", "startup_deadline", "confirmed_stall"]);
 
+const stallReasons = new Set(["unschedulable", "business_stall", "write_overdue", "requested"]);
+
 /** Admit only the two fixed schemas. Never copy arbitrary files or error text into the bundle. */
 export async function readExitEvidence(root: string | null, since: number, until: number) {
   const rows: object[] = [];
@@ -38,7 +40,19 @@ export async function readExitEvidence(root: string | null, since: number, until
         const base = { batch, generation, pid, tsMs, kind };
         if (kind === "parent" && Number.isInteger(status) && status >= 0 && status <= 255 &&
             actions.has(action) && ["none", "TERM", "KILL"].includes(parentSignal)) {
-          rows.push({ ...base, status, action, parentSignal });
+          const row = { ...base, status, action, parentSignal };
+          const { reasons } = record;
+          if (reasons === undefined) {
+            rows.push(row); // Older supervisors have no subreason.
+          } else if (action === "confirmed_stall" && Array.isArray(reasons) &&
+              reasons.length > 0 && reasons.length <= stallReasons.size &&
+              reasons.every(code => stallReasons.has(code)) && new Set(reasons).size === reasons.length) {
+            rows.push({ ...row, reasons });
+          } else {
+            // Flag incomplete evidence while retaining the independently valid wait status.
+            rejected++;
+            rows.push(row);
+          }
         } else if (kind === "fatal" && ["uncaughtException", "unhandledRejection"].includes(origin)) {
           rows.push({ ...base, origin });
         } else rejected++;

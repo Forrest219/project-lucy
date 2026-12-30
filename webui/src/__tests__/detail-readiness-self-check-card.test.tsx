@@ -391,6 +391,8 @@ describe("REQ-0286 DetailReadinessSelfCheckCard (E1–E18, SC-08 / SC-10)", () =
 
     const summary = await screen.findByTestId("detail-readiness-ready-summary");
     expect(summary.textContent).toContain("已加载 14 / 配置 14");
+    expect(summary.textContent).not.toContain("全部来源");
+    expect(screen.getByTestId("detail-execution-observation").textContent).toContain("尚未核验");
     expect(screen.queryByTestId("detail-readiness-reconfirm-cta")).toBeNull();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
   });
@@ -415,11 +417,12 @@ describe("REQ-0286 DetailReadinessSelfCheckCard (E1–E18, SC-08 / SC-10)", () =
     expect(card.className).toContain("bg-info-soft");
     expect(card.className).not.toContain("bg-danger-soft");
     expect(screen.getByTestId("detail-readiness-status-label").textContent).toBe(
-      "执行层连接待核验（明细可用）"
+      "执行层连接待核验"
     );
     const reason = screen.getByTestId("detail-readiness-info-cold-unknown-reason").textContent ?? "";
     expect(reason).toContain("发布权威已确认");
-    expect(reason).toContain("已加载来源查询不受影响");
+    expect(reason).not.toContain("已加载来源查询不受影响");
+    expect(screen.getByTestId("detail-readiness-status-label").textContent).not.toContain("明细可用");
     expect(reason).toContain("已加载 5 / 配置 13，未知 8");
     expect(card.textContent).not.toContain("发布权威或连接状态读取异常，已按 fail-closed 降级保护");
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -457,7 +460,7 @@ describe("REQ-0286 DetailReadinessSelfCheckCard (E1–E18, SC-08 / SC-10)", () =
     expect(card.getAttribute("data-tone")).toBe("info");
     expect(card.className).not.toContain("bg-danger-soft");
     expect(screen.getByTestId("detail-readiness-status-label").textContent).toBe(
-      "执行层待重载校验（明细可用）"
+      "执行层待重载校验"
     );
     expect(screen.getByTestId("detail-readiness-info-reload-pending-reason").textContent).toContain(
       "配置变更尚未完成执行层重载核验，不影响已确认代次的发布权威。"
@@ -706,6 +709,25 @@ describe("REQ-0286 DetailReadinessSelfCheckCard (E1–E18, SC-08 / SC-10)", () =
     expect(fetchMock.mock.calls.every(([, init]) => (init as RequestInit | undefined)?.method !== "POST")).toBe(true);
   });
 
+  it("SC-13: readiness does not hide configuration failures or offer another index sync", async () => {
+    const report = { ...makeReadyReport(), detailExecutionSummary: { verifiedSources: 1, configRejectedSources: 2 } };
+    vi.stubGlobal("fetch", createOnboardingFetch(report));
+    render(<DetailReadinessSelfCheckCard surface="publish-history" />);
+    const status = await screen.findByTestId("detail-execution-observation");
+    expect(status.textContent).toContain("1 个来源");
+    expect(status.textContent).toContain("2 个来源");
+    expect(status.textContent).toContain("管理员");
+    expect(screen.queryByText("同步索引并生效")).toBeNull();
+  });
+
+  it("SC-13: overview directs a confirmed config rejection to the administrator even if publication is ready", async () => {
+    renderOverview({ ...makeReadyReport(), detailExecutionSummary: { verifiedSources: 0, configRejectedSources: 1 } });
+    const hint = await screen.findByTestId("overview-detail-readiness-cold-hint");
+    expect(hint.textContent).toContain("请管理员核查");
+    expect(hint.textContent).not.toContain("明细可用");
+    expect(screen.queryByTestId("detail-readiness-self-check-card")).toBeNull();
+  });
+
   it("SC-10: /overview hides the card on ready and shows no cold hint", async () => {
     const { fetchMock: overviewFetch } = renderOverview(makeReadyReport());
 
@@ -728,7 +750,8 @@ describe("REQ-0286 DetailReadinessSelfCheckCard (E1–E18, SC-08 / SC-10)", () =
     const { fetchMock: overviewFetch } = renderOverview(makeTriggerReport());
 
     const hint = await screen.findByTestId("overview-detail-readiness-cold-hint");
-    expect(hint.textContent).toContain("执行层连接待核验（明细可用）");
+    expect(hint.textContent).toContain("执行层连接待核验");
+    expect(hint.textContent).not.toContain("明细可用");
     const link = hint.querySelector("a");
     expect(link?.getAttribute("href")).toBe("/publish/history");
     expect(link?.textContent).toContain("前往发布历史核验");

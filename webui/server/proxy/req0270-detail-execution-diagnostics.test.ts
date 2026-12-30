@@ -93,6 +93,15 @@ describe("REQ-0270 detailExecution latch and allowlist", () => {
     });
   });
 
+  it("URD-11 projects only controlled config subreasons into restricted audits", () => {
+    const diag = new DetailExecutionDiagnostic("test");
+    const first = diag.captureFirst("config", "config_drift", { configReason: "nullable_mismatch" });
+    expect(serializeDetailExecutionForAudit(first)).toMatchObject({ configReason: "nullable_mismatch" });
+    expect(serializeDetailExecutionForAudit({ ...first, configReason: "/private/raw" })).not.toHaveProperty("configReason");
+    expect(serializeDetailExecutionForAudit({ ...first, stage: "read" })).not.toHaveProperty("configReason");
+    expect(assertPublicBodyHasNoOptionDiagnostics(JSON.stringify({ data: { configReason: "nullable_mismatch" } }))).toBe(false);
+  });
+
   it("REQ-0308: writes unsupportedOptionKey only for unsupported_option and normalizes unknown values", () => {
     const clock = { t: 1000, now: () => clock.t };
     const optionCtx = new DetailExecutionDiagnostic("trace_option", clock);

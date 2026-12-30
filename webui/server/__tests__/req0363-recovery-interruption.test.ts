@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAuditDbForTests } from "../admin/audit.js";
 import {
   beginPublishConsumptionEvidence,
@@ -14,6 +14,7 @@ import {
 import { capturePublishConsumption, sha256 } from "../publish-workbench-state.js";
 import { readPublishAuthority, readCommittedExecutionInput } from "../publish-authority.js";
 import {
+  settleSemanticExecution,
   armSemanticExecutionStale,
   readStaleFileStrict,
   resetSemanticExecutionGateForTests
@@ -26,6 +27,8 @@ import {
   type CommittedInput
 } from "../semantic-execution-root.js";
 import {
+  prepareIndexReconfirmation,
+  unchangedIndexReceipt,
   executionRevision,
   readSettlement,
   recheckAfterRestart,
@@ -37,7 +40,16 @@ import {
   recoveryObligations
 } from "../semantic-execution-recover.js";
 import { resetConfigReloadCoalescerForTests } from "../runtime/config-reload-coalescer.js";
-import { resetMcpReloadWorkForTests } from "../runtime/mcp-process-work.js";
+import {
+  acquireMcpReloadWindow,
+  beginSharedIndexSwitch,
+  currentMcpReloadGeneration,
+  resetMcpReloadWorkForTests
+} from "../runtime/mcp-process-work.js";
+import { recordExecutionRuntimeObservation, resetExecutionRuntimeObservationsForTests } from "../mcp-runtime-state.js";
+import * as runtime from "../admin/mcp-runtime-reload.js";
+import * as worker from "../semantic-proof-worker.js";
+import * as acl from "../proxy/acl.js";
 
 const KEY = "customer-db/orders";
 const MANIFEST_REL = "semantic-layer/customer-db/_schema/dw.yaml";
@@ -197,6 +209,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
+  resetExecutionRuntimeObservationsForTests();
   resetSemanticExecutionGateForTests();
   resetConfigReloadCoalescerForTests();
   resetMcpReloadWorkForTests();
@@ -541,5 +555,207 @@ describe("REQ-0363 SC-08/SC-10 managed execution persistence", () => {
     await recheckAfterRestart(root);
     expect(await readFile(settlementPath, "utf8")).toBe(settledRaw);
     expect(await readFile(path.join(root, STALE_REL), "utf8")).toBe(gateRaw);
+  });
+});
+describe("REQ-0310 RS-13 managed zero-change index reconfirmation", () => {
+  async function serving() {
+    const revision = randomUUID();
+    const { releaseId } = await publish({
+      semanticExecution: { revision, changedSources: [], describedSources: [], describedTotal: 0 }
+    });
+    await prepareExecutionView(root, "boot");
+    const active = await committedInput();
+    const view = await readView(root);
+    await writeSettlement({
+      version: 1, releaseId, generation: active.generation, revision, sequence: 2,
+      startedAt: new Date().toISOString(), manifest: active.attempt.consumedDigest,
+      targets: [KEY], retired: [], phase: "settled", view,
+      results: { [KEY]: { status: "confirmed", definition: digest(OVERLAY), dependencies: [KEY] } }
+    });
+    vi.spyOn(worker, "loadProofProjection").mockResolvedValue([{ name: "orders", yaml: OVERLAY }]);
+    const read = vi.spyOn(runtime, "callUpstreamTool").mockResolvedValue({
+      ok: true, payload: { sourceName: "orders", yaml: OVERLAY }
+    });
+    const reload = vi.spyOn(runtime, "reloadExecutionRuntime").mockRejectedValue(new Error("unexpected_reload"));
+    const policy = vi.spyOn(acl, "confirmExecutionPolicy").mockResolvedValue(undefined);
+    return { read, reload, policy, view, first: active.generation };
+  }
+
+  const stdout = "reindex\tscopes=3\tscanned=16\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=59\n";
+  const receipt = { stdout, exitCode: 0, stderr: "" };
+
+  it("allows only a single complete successful KTX incremental no-change summary", () => {
+    expect(unchangedIndexReceipt(receipt)).toBe(true);
+    expect(unchangedIndexReceipt({ ...receipt, exitCode: 1 })).toBe(false);
+    for (const text of [
+      "", "done", "updated=0 deleted=0", stdout.replace("deleted=0", ""),
+      stdout.replace("updated=0", "rebuilt=0"), stdout.replace("updated=0", "updated=0x1"),
+      stdout.replace("updated=0", "updated=1"), stdout.replace("deleted=0", "deleted=2"),
+      stdout.replace("scanned=16", "scanned=0"), stdout.replace("embeddings=-", "embeddings=1"),
+      stdout.replace("deleted=0", "deleted=0\tdeleted=1"), stdout.replace("\n", "\tfailed=1\n"),
+      stdout + stdout, stdout + stdout.replace("updated=0", "updated=1")
+    ]) expect(unchangedIndexReceipt({ ...receipt, stdout: text })).toBe(false);
+  });
+
+  async function reconfirm(afterCommit?: () => Promise<void>, output = stdout) {
+    const capture = await capturePublishConsumption(root);
+    const reconfirmation = await prepareIndexReconfirmation(root, capture, false);
+    expect(reconfirmation).toBeDefined();
+    const barrier = beginSharedIndexSwitch();
+    try {
+      const { releaseId } = await publish({ semanticExecutionStatus: "unconfirmed" });
+      await afterCommit?.();
+      const outcome = await settleSemanticExecution({
+        projectRoot: root, actor: "test", releaseId, managedAtLock: true, trigger: "manual_reindex",
+        changed: [], acceptedBySource: {}, described: [], describedTotal: 0,
+        reconfirmation: { ...reconfirmation!, receipt: { ...receipt, stdout: output } }, updateReleaseRecord
+      });
+      barrier.finish(outcome.status === "confirmed" ? "ready" : "failed");
+      return outcome;
+    } finally {
+      barrier.finish("failed");
+    }
+  }
+
+  it("advances twice on one immutable boot with fresh live reads, policy, and generation proofs", async () => {
+    const { read, reload, policy, view, first } = await serving();
+    for (const offset of [1, 2]) {
+      expect(await reconfirm()).toMatchObject({ status: "confirmed", reloadScheduled: false });
+      expect(await readView(root)).toEqual(view);
+      expect(await readPublishAuthority(root)).toMatchObject({ state: "proven", generation: first + offset });
+      expect(await readSettlement(root)).toMatchObject({
+        generation: first + offset, phase: "settled", view, results: { [KEY]: { status: "confirmed" } }
+      });
+      expect(read).toHaveBeenCalledTimes(offset);
+      expect(policy).toHaveBeenCalledWith(root, view.boot);
+      expect(reload).not.toHaveBeenCalled();
+      expect(currentMcpReloadGeneration()).toBe(0);
+    }
+  });
+
+  it("does not reuse a view on force, missing capture, real drift, pending gates, or changed config", async () => {
+    const { read } = await serving();
+    const capture = await capturePublishConsumption(root);
+    expect(await prepareIndexReconfirmation(root, capture, true)).toBeUndefined();
+    expect(await prepareIndexReconfirmation(root, null, false)).toBeUndefined();
+    await writeRaw(OVERLAY_REL, OVERLAY + "# changed");
+    expect(await prepareIndexReconfirmation(root, await capturePublishConsumption(root), false)).toBeUndefined();
+    await writeRaw(OVERLAY_REL, OVERLAY);
+    await writeRaw("ktx.yaml", CONFIG + "# drift");
+    expect(await prepareIndexReconfirmation(root, capture, false)).toBeUndefined();
+    await writeRaw("ktx.yaml", CONFIG);
+    await armSemanticExecutionStale(root, "another-owner", [KEY]);
+    expect(await prepareIndexReconfirmation(root, capture, false)).toBeUndefined();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("retains the failed source when the daemon cannot read back the identical definition", async () => {
+    const { read } = await serving();
+    read.mockResolvedValueOnce({ ok: false, kind: "error", detail: "no reply" });
+    expect(await reconfirm()).toMatchObject({ status: "failed", reloadScheduled: false });
+    expect((await readStaleFileStrict(root)).sources[KEY]).toBeDefined();
+    expect((await readPublishAuthority(root)).state).toBe("unavailable");
+  });
+
+  function staleConnection() {
+    recordExecutionRuntimeObservation({
+      configDigest: digest(CONFIG), connectionId: "customer-db", status: "stale",
+      checkedAt: new Date().toISOString()
+    });
+  }
+
+  it.each(["stale", "reload_required"])("rejects same-digest %s before readback", async (signal) => {
+    const { read } = await serving();
+    if (signal === "stale") staleConnection();
+    else await runtime.persistReloadState(root, { activation: "reload_required", activationDigest: digest(CONFIG) });
+    expect(await prepareIndexReconfirmation(root, await capturePublishConsumption(root), false)).toBeUndefined();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("discards an expired pre-read when indexing outlasts the proof deadline", async () => {
+    const { reload } = await serving();
+    await reconfirm(async () => {
+      const afterDeadline = Date.now() + 60_001;
+      vi.spyOn(Date, "now").mockReturnValue(afterDeadline);
+    });
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect((await readPublishAuthority(root)).state).toBe("unavailable");
+  });
+
+  it.each(["stale", "reload_required", "missing receipt", "conflicting receipt"])(
+    "uses the normal reload when %s appears between readback and settlement", async (signal) => {
+      const { reload } = await serving();
+      await reconfirm(async () => {
+        if (signal === "stale") staleConnection();
+        if (signal === "reload_required")
+          await runtime.persistReloadState(root, { activation: "reload_required", activationDigest: digest(CONFIG) });
+      }, signal === "missing receipt" ? "" : signal === "conflicting receipt" ? stdout + "updated=1" : stdout);
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect((await readPublishAuthority(root)).state).toBe("unavailable");
+    }
+  );
+
+  async function expectRecoverable() {
+    const current = await committedInput();
+    const release = current.release;
+    expect(await readSettlement(root)).toMatchObject({ phase: "pending", targets: [KEY], results: {} });
+    expect((await recoveryObligations(root)).sources[KEY]?.releaseId).toBe(release.id);
+    expect(release.semanticExecutionStatus).toBe("failed");
+    await updateReleaseRecord(root, release.id, {
+      semanticExecution: { ...release.semanticExecution!, lastAttemptAt: "2026-01-01T00:00:00.000Z" }
+    });
+    vi.mocked(runtime.reloadExecutionRuntime).mockImplementationOnce(async () => {
+      const requestId = randomUUID();
+      await prepareExecutionView(root, requestId);
+      return { requestId, reloadStatus: "succeeded", configVerification: "verified",
+        requestedDigest: digest(CONFIG), startedAt: new Date().toISOString() };
+    });
+    const recovery = await recoverSemanticExecution(root, "owner", { mode: "reverify" });
+    expect(recovery.results).toMatchObject([{ sourceKey: KEY, outcome: "cleared" }]);
+    expect((await readPublishAuthority(root)).state).toBe("proven");
+  }
+
+  it("leaves only recoverable candidates when interrupted immediately after CAS", async () => {
+    await serving();
+    const { releaseId } = await publish({ semanticExecutionStatus: "unconfirmed" });
+    expect(await readSettlement(root)).toMatchObject({ phase: "pending", targets: [KEY], results: {} });
+    expect((await recoveryObligations(root)).sources[KEY]?.releaseId).toBe(releaseId);
+  });
+
+  it("fails closed and supports re-verification when the runtime generation changes before lease acquisition", async () => {
+    await serving();
+    expect(await reconfirm(async () => {
+      acquireMcpReloadWindow("competing-reload", Date.now() + 60_000).release();
+    })).toMatchObject({ status: "failed" });
+    expect((await readPublishAuthority(root)).state).toBe("unavailable");
+    await expectRecoverable();
+  });
+
+  it("does not accept a replacement boot between readback and settlement", async () => {
+    await serving();
+    expect(await reconfirm(async () => { await prepareExecutionView(root, "new-boot"); }))
+      .toMatchObject({ status: "failed" });
+    expect((await readPublishAuthority(root)).state).toBe("unavailable");
+    await expectRecoverable();
+  });
+
+  it("does not accept tree changes after readback", async () => {
+    const { view, policy } = await serving();
+    policy.mockImplementationOnce(async () => {
+      await writeRaw(".ktx-ui/execution-" + view.boot + "/" + OVERLAY_REL, OVERLAY + "# drift");
+    });
+    expect(await reconfirm()).toMatchObject({ status: "failed" });
+    expect((await readPublishAuthority(root)).state).toBe("unavailable");
+    await expectRecoverable();
+  });
+
+  it("preserves a late stale owner and refuses to issue a successful proof", async () => {
+    const { policy } = await serving();
+    policy.mockImplementationOnce(async () => {
+      await armSemanticExecutionStale(root, "late-owner", [KEY]);
+    });
+    await expect(reconfirm()).rejects.toThrow("execution_owner_changed");
+    expect((await readStaleFileStrict(root)).sources[KEY]?.releaseId).toBe("late-owner");
+    expect((await readPublishAuthority(root)).state).toBe("unavailable");
   });
 });

@@ -70,7 +70,7 @@ import { inquiryKindMatches, inquiryKindOfTurn, parseInquiryKindFilter } from ".
 import { readAuditWriteHealth } from "../proxy/audit-write-health.js";
 import { inferredRebuildStatus } from "./inferred-turn-maintainer.js";
 import { submitHeavyWork, WorkloadCapacityBusyError } from "../runtime/heavy-work-capacity.js";
-import { MIB, tryReserveBackgroundHelper } from "./reconciliation-memory-budget.js";
+import { reserveTraceReader } from "./trace-reader-admission.js";
 import {
   AuditTraceReadOverloadedError,
   AuditTraceReadTimeoutError,
@@ -1075,6 +1075,16 @@ function mapTraceCoreErrorOutcome(outcome: TraceCoreOutcome): TraceHandlerResult
   return errorResult(503, TRACE_ERROR_CODES.READ_UNAVAILABLE);
 }
 
+// Distinguish admission pressure from a trace-worker timeout without exposing
+// identity, filter, database paths or any query results in operational logs.
+let nextPressureLog = 0;
+function tracePressure(reason: string, snapshot?: Record<string, number>) {
+  const now = performance.now();
+  if (now < nextPressureLog) return;
+  nextPressureLog = now + 5000;
+  console.warn("[audit-trace-admission]", JSON.stringify({ reason, ...snapshot }));
+}
+
 async function runTraceCoreWithPermit(
   request: RequestLike,
   subjectId: string,
@@ -1101,6 +1111,8 @@ async function runTraceCoreWithPermit(
     maxRows?: number;
   }
 ): Promise<{ ok: true; outcome: TraceCoreOutcome } | { ok: false; result: TraceHandlerResult }> {
+  const deadline = performance.now() + 3000;
+  let memoryDenied = false;
   try {
     const outcome = await submitHeavyWork({
       class: "audit_trace_read",
@@ -1109,12 +1121,20 @@ async function runTraceCoreWithPermit(
       signal: request.signal,
       run: async (ctx) => {
         // REQ-0289 F09: on-demand trace-read Worker shares the memory reserve table.
-        const admission = await tryReserveBackgroundHelper("audit_trace_read", {
-          helperBytes: 256 * MIB
-        });
-        if (!admission.ok) throw new WorkloadCapacityBusyError();
+        const admission = await reserveTraceReader(deadline, ctx.signal);
+        // During drain the scheduler may abort independently of the HTTP request.
+        if (ctx.signal.aborted) {
+          if (admission.ok) admission.release();
+          throw Object.assign(new Error("audit trace read aborted"), { code: "HEAVY_WORK_ABORTED", statusCode: 499 });
+        }
+        if (!admission.ok) {
+          memoryDenied = true;
+          tracePressure(admission.reason, admission.snapshot);
+          throw new WorkloadCapacityBusyError();
+        }
         let handle: ReturnType<typeof spawnAuditTraceReadWorker>;
         try {
+          if (performance.now() >= deadline) throw new WorkloadCapacityBusyError();
           handle = spawnAuditTraceReadWorker(workerInput, { signal: ctx.signal });
         } catch (error) {
           admission.release();
@@ -1142,6 +1162,7 @@ async function runTraceCoreWithPermit(
     return { ok: true, outcome };
   } catch (error) {
     if (error instanceof WorkloadCapacityBusyError) {
+      if (!memoryDenied) tracePressure("workload_capacity_busy");
       return {
         ok: false,
         result: errorResult(

@@ -1,10 +1,15 @@
+import { EventEmitter } from "node:events";
+import type { ServerResponse } from "node:http";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { getAuditDb } from "../admin/audit.js";
-import { withPublishCoordinator } from "../publish-coordinator.js";
+import * as execution from "../semantic-execution-settle.js";
+import { readPublishBaseline } from "../publish-workbench-state.js";
+import { waitForReloadAdmission, mcpReloadAdmissionError, resetMcpReloadWorkForTests } from "../runtime/mcp-process-work.js";
+import { readPublishCoordinatorLock, withPublishCoordinator } from "../publish-coordinator.js";
 import { openPromotingContentRelease, readSemanticAssetRelease, updateReleaseRecord } from "../semantic-assets.js";
 import {
   previewSemanticRestore,
@@ -211,7 +216,10 @@ describe("semantic release restore — write set separation and CAS", () => {
       idempotencyKey: "index-fail",
       actor: "local-admin",
       syncMirror: async () => undefined,
-      reindex: async () => ({ ok: false, exitCode: 1 }),
+      reindex: async () => {
+        expect(mcpReloadAdmissionError()).toBeNull();
+        return { ok: false, exitCode: 1 };
+      },
       writeTerminalAudit: async () => undefined
     });
     expect(failed.release.status).toBe("reindex_failed");
@@ -236,7 +244,10 @@ describe("semantic release restore — write set separation and CAS", () => {
       scopeDigest: scope.scopeDigest,
       idempotencyKey: "retry-once",
       actor: "local-admin",
-      reindex: async () => ({ ok: true, exitCode: 0 })
+      reindex: async () => {
+        expect(mcpReloadAdmissionError()).toBeNull();
+        return { ok: true, exitCode: 0 };
+      }
     });
     expect(retried.release.id).toBe(failed.release.id);
     const audit = await getAuditDb();
@@ -252,5 +263,89 @@ describe("semantic release restore — write set separation and CAS", () => {
     expect(retried.release.activationStatus).toBe("confirmed");
     // The retry does not write the content again.
     expect(await readFile(path.join(root, "config", CONTENT_REL), "utf8")).toBe("table: before\n");
+  });
+});
+
+describe("managed restore shared index switch", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    resetMcpReloadWorkForTests();
+  });
+
+  it("releases both the waiting admission and the coordinator lock when indexing throws", async () => {
+    const root = await makeTwoSurfaceRoot();
+    const sourceId = await publishOverwrite(root, CONTENT_REL, "table: before\n", "table: after\n");
+    const preview = await previewSemanticRestore(root, sourceId, "local-admin");
+    vi.stubEnv("LUCY_EXECUTION_VIEWS", "1");
+    let pending: ReturnType<typeof waitForReloadAdmission>;
+    await expect(submitSemanticRestore(root, {
+      sourceReleaseId: sourceId, previewId: preview.previewId, planDigest: preview.planDigest,
+      idempotencyKey: "managed-error", actor: "local-admin",
+      reindex: async () => {
+        pending = waitForReloadAdmission(new EventEmitter() as ServerResponse);
+        throw new Error("index interrupted");
+      }
+    })).rejects.toThrow("index interrupted");
+    expect(await pending).toBe("reload_failed");
+    expect(await readPublishCoordinatorLock(root)).toBeNull();
+    expect(mcpReloadAdmissionError()).toBeNull();
+  });
+
+  it.each([
+    ["submit", "confirmed"],
+    ["submit", "failed"],
+    ["retry", "confirmed"],
+    ["retry", "throw"]
+  ] as const)("holds MCP admission through %s execution settlement (%s)", async (action, outcome) => {
+    const root = await makeTwoSurfaceRoot();
+    const sourceId = await publishOverwrite(root, CONTENT_REL, "table: before\n", "table: after\n");
+    const preview = await previewSemanticRestore(root, sourceId, "local-admin");
+    vi.stubEnv("LUCY_EXECUTION_VIEWS", "1");
+    const waiters: ReturnType<typeof waitForReloadAdmission>[] = [];
+    let firstAttempt = true;
+    const reindex = async () => {
+      waiters.push(waitForReloadAdmission(new EventEmitter() as ServerResponse));
+      if (action === "retry" && firstAttempt) {
+        firstAttempt = false;
+        return { ok: false, exitCode: 1 };
+      }
+      // The lock-time decision must also govern committing the consumed view.
+      vi.stubEnv("LUCY_EXECUTION_VIEWS", "0");
+      return { ok: true, exitCode: 0 };
+    };
+    const settle = vi.spyOn(execution, "settleSemanticExecution").mockImplementation(async () => {
+      waiters.push(waitForReloadAdmission(new EventEmitter() as ServerResponse));
+      if (outcome === "throw") throw new Error("settlement unavailable");
+      const now = new Date().toISOString();
+      return { status: outcome, reloadRequestId: "reload", windowStartedAt: now, windowFinishedAt: now };
+    });
+    const submitted = await submitSemanticRestore(root, {
+      sourceReleaseId: sourceId,
+      previewId: preview.previewId,
+      planDigest: preview.planDigest,
+      idempotencyKey: "managed-restore",
+      actor: "local-admin",
+      reindex,
+      writeTerminalAudit: async () => undefined
+    });
+    const releaseId = submitted.release.id;
+    if (action === "retry") {
+      expect(submitted.release.status).toBe("reindex_failed");
+      expect(await waiters.shift()).toBe("reload_failed");
+      expect(await readPublishCoordinatorLock(root)).toBeNull();
+      expect(mcpReloadAdmissionError()).toBeNull();
+      expect(settle).not.toHaveBeenCalled();
+      const scope = await readRestoreIndexScope(root, releaseId);
+      await retryRestoreIndex(root, {
+        releaseId, scopeDigest: scope.scopeDigest, idempotencyKey: "managed-retry", actor: "local-admin", reindex
+      });
+    }
+    expect(settle).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ managedAtLock: true, releaseId }));
+    expect((await readPublishBaseline(root))?.releaseId).toBe(releaseId);
+    const expected = outcome === "confirmed" ? "ready" : "reload_failed";
+    expect(await Promise.all(waiters)).toEqual([expected, expected]);
+    expect(await readPublishCoordinatorLock(root)).toBeNull();
+    expect(mcpReloadAdmissionError()).toBeNull();
   });
 });

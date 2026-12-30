@@ -9,13 +9,22 @@ import {
   regular,
   statePath,
   verifyExecutionView,
+  verifyPinnedTree,
   type CommittedInput,
   type ExecutionView
 } from "./semantic-execution-root.js";
-import { buildSourceGraph, nodeHash, strictYaml } from "./semantic-source-graph.js";
+import { buildProofGraph, loadProofProjection } from "./semantic-proof-worker.js";
+import { nodeHash, strictYaml } from "./semantic-source-graph.js";
 import type { SemanticExecutionSettleInput, SettlementOutcome } from "./semantic-execution-settle.js";
-import { acquireMcpReloadWindow, reloadInflightGraceMs } from "./runtime/mcp-process-work.js";
-import { callUpstreamTool, reloadExecutionRuntime } from "./admin/mcp-runtime-reload.js";
+import {
+  acquireIndexReconfirmation,
+  acquireMcpReloadWindow,
+  currentMcpReloadGeneration,
+  currentMcpReloadWindow,
+  reloadInflightGraceMs
+} from "./runtime/mcp-process-work.js";
+import { listExecutionRuntimeObservations } from "./mcp-runtime-state.js";
+import { callUpstreamTool, readReloadState, reloadExecutionRuntime } from "./admin/mcp-runtime-reload.js";
 import { readPublishBaseline, type PublishConsumptionSnapshot } from "./publish-workbench-state.js";
 
 type Result = {
@@ -33,6 +42,9 @@ type Journal = {
   startedAt: string;
   manifest: string;
   targets: string[];
+  // A pre-CAS interruption must leave recoverable keys even on a no-op.
+  // These are candidates for a fresh proof, never evidence of confirmation.
+  recheckOnly?: boolean;
   retired: string[];
   results: Record<string, Result>;
   phase: "pending" | "settled";
@@ -73,7 +85,7 @@ async function graphFor(root: string, files: Record<string, string | null>) {
     if (digest(value) !== hash) throw new Error("invalid_blob");
     bytes.set(key, value);
   }
-  return buildSourceGraph(bytes);
+  return buildProofGraph(bytes);
 }
 
 /** Journal the preimage before baseline CAS and blob pruning. A previously
@@ -86,7 +98,9 @@ export async function stageExecutionChange(
   const old = await readPublishBaseline(root);
   const previous = await readSettlement(root);
   const before = await graphFor(root, old?.files ?? {});
-  const after = await graphFor(root, capture.files);
+  // Identical blob maps have one graph. Still verify all committed blobs and
+  // carry forward pending targets and existing stale owners below.
+  const after = old && isDeepStrictEqual(old.files, capture.files) ? before : await graphFor(root, capture.files);
   const targets = new Set<string>();
   const retired = new Set(previous?.retired ?? []);
   for (const key of new Set([...before.sources.keys(), ...after.sources.keys()])) {
@@ -119,6 +133,9 @@ export async function stageExecutionChange(
   const stale = await readStaleFileStrict(root);
   if (stale.unreadable) throw new Error("stale_store_unreadable");
   for (const key of Object.keys(stale.sources)) targets.add(key);
+  const recheckOnly = !targets.size && previous?.phase === "settled" &&
+    previous.manifest === capture.digest && previous.generation === capture.baselineGeneration;
+  if (recheckOnly) for (const key of Object.keys(previous.results)) targets.add(key);
   const revision = randomUUID();
   await save(root, {
     version: 1,
@@ -130,6 +147,7 @@ export async function stageExecutionChange(
     releaseId,
     startedAt: new Date().toISOString(),
     targets: [...targets],
+    ...(recheckOnly ? { recheckOnly } : {}),
     retired: [...retired],
     results: {},
     owners: stale.sources
@@ -170,21 +188,16 @@ type LocalProjection = (
   project: unknown,
   input: { connectionId: string }
 ) => Promise<{ name: string; yaml: string }[]>;
-async function loadProjection(): Promise<LocalProjection> {
-  // The loader is read-only. It receives only the enumerated bytes of this view.
-  const modulePath = "/usr/local/lib/node_modules/@kaelio/ktx/dist/context/sl/local-sl.js";
-  return (await import(modulePath)).loadLocalSlSourceRecords;
-}
 export async function verifySources(
   files: Map<string, Buffer>,
   keys: string[],
   retired: string[],
   deadline: number,
-  load: LocalProjection,
+  load: LocalProjection | undefined,
   read: typeof callUpstreamTool,
   check: () => void
 ) {
-  const graph = buildSourceGraph(files);
+  const graph = await buildProofGraph(files, deadline);
   const projected = new Map<string, string>();
   const results: Record<string, Result> = {};
   const project = {
@@ -197,32 +210,40 @@ export async function verifySources(
       }
     }
   };
-  for (const connectionId of new Set([...keys, ...graph.sources.keys()].map((k) => k.split("/")[0]))) {
+  const ordered = [...new Set([...keys, ...graph.sources.keys()])];
+  const connections = new Set(ordered.map(key => key.split("/")[0]));
+  // A malformed file can be the only evidence of a connection. If there
+  // is no key to hold, an empty results object must not prove success.
+  for (const id of graph.invalid) {
+    if (!connections.has(id)) throw new Error("execution_unattributed_connection");
+  }
+  for (const connectionId of connections) {
     if (Date.now() >= deadline) break;
     try {
-      for (const record of await load(project, { connectionId }))
-        projected.set(connectionId + "/" + record.name, record.yaml);
+      const records = load
+        ? await load(project, { connectionId })
+        : await loadProofProjection(files, connectionId, deadline);
+      for (const record of records) projected.set(connectionId + "/" + record.name, record.yaml);
     } catch {
       graph.invalid.add(connectionId);
     }
   }
-  const ordered = [...new Set([...keys, ...graph.sources.keys()])];
   const missing = new Set<string>();
-  for (const key of ordered) {
+  async function verify(key: string) {
     check();
     const [connectionId, sourceName] = key.split("/");
     const node = graph.sources.get(key);
     const yaml = projected.get(key);
     const result: Result = (results[key] = { status: "pending", reason: "未取得完整读回" } as Result);
-    if (Date.now() >= deadline) continue;
+    if (Date.now() >= deadline) return;
     if (graph.invalid.has(connectionId) || node?.issue) {
       result.status = "failed";
       result.reason = node?.issue ?? "连接语义无法完整加载";
-      continue;
+      return;
     }
     if (!yaml && (!retired.includes(key) || node)) {
       result.reason = "缺少明确退役依据";
-      continue;
+      return;
     }
     const call = await read("sl_read_source", { connectionId, sourceName }, deadline);
     if (!call.ok) {
@@ -231,7 +252,7 @@ export async function verifySources(
         result.status = "failed";
         result.reason = "执行层缺少预期定义";
       }
-      continue;
+      return;
     }
     const value = call.payload as { sourceName?: string; yaml?: string; truncated?: boolean } | null;
     try {
@@ -249,6 +270,15 @@ export async function verifySources(
       result.reason = "执行层定义不符或仍有残留";
     }
   }
+  // Keep small releases sequential. For large manifests, allow the local
+  // adapter to snapshot concurrent requests together. Never advance the
+  // lease or check dependencies while a dispatched read is outstanding.
+  const width = ordered.length >= 96 ? 96 : 1;
+  for (let i = 0; i < ordered.length; i += width) {
+    const batch = await Promise.allSettled(ordered.slice(i, i + width).map(verify));
+    const error = batch.find(entry => entry.status === "rejected");
+    if (error) throw error.reason;
+  }
   for (const result of Object.values(results)) {
     if (result.dependencies?.some((ref) => results[ref]?.status !== "confirmed")) {
       result.status = "failed";
@@ -262,6 +292,101 @@ export async function verifySources(
   return results;
 }
 
+async function readback(
+  root: string, files: Map<string, Buffer>, keys: string[], retired: string[], deadline: number, check: () => void
+) {
+  const { forcedReadbackFromFault } = await import("./semantic-execution-settle.js");
+  // Fault fixtures may be consumed once. Preserve deterministic selection
+  // order without serializing the actual upstream reads.
+  let previousFaultCheck = Promise.resolve();
+  return verifySources(
+    files,
+    keys,
+    retired,
+    deadline,
+    undefined,
+    async (tool, args, end) => {
+      const checking = previousFaultCheck.then(() =>
+        forcedReadbackFromFault(root, args.connectionId + "/" + args.sourceName)
+      );
+      previousFaultCheck = checking.then(() => {}, () => {});
+      const fault = await checking;
+      check();
+      if (fault !== undefined) return { ok: false, kind: "error", detail: "readback_unavailable" };
+      return callUpstreamTool(tool, args, end);
+    },
+    check
+  );
+}
+
+export type IndexReconfirmation = {
+  generation: number;
+  manifest: string;
+  sequence: number;
+  view: ExecutionView;
+  results: Journal["results"];
+  runtimeGeneration: number;
+  deadline: number;
+};
+
+// Only KTX renderReindexPlain's single, successful incremental summary
+// qualifies. The UI parser deliberately supplies defaults for missing fields.
+export function unchangedIndexReceipt(receipt: import("./ktx.js").IngestResult): boolean {
+  if (receipt?.exitCode !== 0 || typeof receipt.stdout !== "string") return false;
+  const summary = /^reindex\tscopes=([1-9]\d*)\tscanned=([1-9]\d*)\tupdated=0\tdeleted=0\tembeddings=(?:0|-)\tduration_ms=(0|[1-9]\d*)\r?\n?$/.exec(receipt.stdout);
+  return !!summary && summary.slice(1).every(value => Number.isSafeInteger(Number(value)));
+}
+
+async function requiresReload(root: string, config: string) {
+  const state = await readReloadState(root, config);
+  return state.activation === "reload_required" ||
+    listExecutionRuntimeObservations(config).some(observation => observation.status === "stale");
+}
+
+export async function canReconfirmIndex(
+  root: string, candidate: NonNullable<SemanticExecutionSettleInput["reconfirmation"]>
+) {
+  return unchangedIndexReceipt(candidate.receipt) && !(await requiresReload(root, candidate.view.config)) &&
+    Date.now() < candidate.deadline;
+}
+
+/** While the publisher is serialized but BEFORE stopping admission, read
+ * back every source from the still-serving immutable daemon. Only identical
+ * committed bytes can use this result, and only once, for the next index
+ * generation. No partial proof, forced rebuild or outstanding repair qualifies. */
+export async function prepareIndexReconfirmation(
+  root: string, capture: PublishConsumptionSnapshot | null, force: boolean
+): Promise<IndexReconfirmation | undefined> {
+  if (force || !capture || currentMcpReloadWindow()) return;
+  const runtimeGeneration = currentMcpReloadGeneration();
+  const { readPublishAuthority } = await import("./publish-authority.js");
+  const proof = await readPublishAuthority(root);
+  if (proof.state !== "proven" || !proof.executionRevision ||
+      proof.generation !== capture.baselineGeneration || proof.manifestDigest !== capture.digest ||
+      !isDeepStrictEqual(proof.coveredFiles, capture.files)) return;
+  const prior = await readSettlement(root);
+  if (!prior?.view || prior.phase !== "settled" || !Object.keys(prior.results).length ||
+      prior.revision + ":" + prior.view.boot !== proof.executionRevision ||
+      prior.manifest !== capture.digest || prior.generation !== proof.generation ||
+      prior.releaseId !== proof.releaseId) return;
+  const deadline = Date.now() + 60_000;
+  const check = () => {
+    if (Date.now() >= deadline || currentMcpReloadWindow() || currentMcpReloadGeneration() !== runtimeGeneration)
+      throw new Error("reconfirmation_interrupted");
+  };
+  // A missing or damaged daemon tree requires normal reconstruction.
+  const pinned = await verifyPinnedTree(root, prior.view).catch(() => null);
+  if (!pinned || await requiresReload(root, prior.view.config)) return;
+  const results = await readback(root, pinned.files, Object.keys(prior.results), prior.retired, deadline, check);
+  check();
+  if (!isDeepStrictEqual(prior.view, await readView(root)) || !isDeepStrictEqual(proof, await readPublishAuthority(root)))
+    throw new Error("reconfirmation_superseded");
+  return {
+    generation: prior.generation, manifest: prior.manifest, sequence: prior.sequence,
+    view: prior.view, results, runtimeGeneration, deadline
+  };
+}
+
 /** Publish lock -> reload lease -> short stale-store transaction. An interrupted
  * attempt always leaves a pending journal; a late writer never clears a new owner. */
 export async function settleCommitted(input: SemanticExecutionSettleInput): Promise<SettlementOutcome> {
@@ -270,8 +395,7 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
   const {
     armSemanticExecutionStale,
     readStaleFileStrict,
-    withSemanticExecutionStaleTransaction,
-    forcedReadbackFromFault
+    withSemanticExecutionStaleTransaction
   } = await import("./semantic-execution-settle.js");
   const current = await readCommittedExecutionInput(root);
   if (current.state !== "committed" || current.baseline.releaseId !== releaseId)
@@ -282,9 +406,10 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
   const revision = randomUUID();
   const startedAt = new Date().toISOString();
   const last = current.release.semanticExecution;
+  const reconfirm = input.reconfirmation;
   const selected = new Set([...input.changed, ...input.described]);
   const obligations = new Set([...Object.keys(stale.sources), ...selected]);
-  if (previous)
+  if (previous && !(reconfirm && previous.recheckOnly === true && previous.phase === "pending"))
     for (const k of previous.targets) {
       if (previous.phase === "pending" || !["retired", "confirmed"].includes(previous.results[k]?.status))
         obligations.add(k);
@@ -303,14 +428,16 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
     startedAt,
     manifest: current.attempt.consumedDigest,
     phase: "pending",
-    targets,
+    targets: reconfirm
+      ? [...new Set([...targets, ...(previous?.targets ?? []), ...Object.keys(reconfirm.results)])]
+      : targets,
     retired: previous?.retired ?? [],
     results: {},
     owners: stale.sources
   };
-  const deadline = Date.now() + 60_000;
-  const reloadRequestId = "ser-" + revision;
-  const lease = acquireMcpReloadWindow(reloadRequestId, deadline);
+  const deadline = reconfirm?.deadline ?? Date.now() + 60_000;
+  const reloadRequestId = (reconfirm ? "recheck-" : "ser-") + revision;
+  let lease = reconfirm ? undefined : acquireMcpReloadWindow(reloadRequestId, deadline);
   let status: SettlementOutcome["status"] = "failed";
   let detail = "执行输入未确认，请恢复一致的发布记录及内容后重验";
   let finishedAt = startedAt;
@@ -330,7 +457,7 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
       describedSources: input.described,
       describedTotal: input.describedTotal,
       revision,
-      reloadRequestId,
+      ...(reconfirm ? {} : { reloadRequestId }),
       windowStartedAt: startedAt,
       lastAttemptAt: startedAt
     };
@@ -339,36 +466,43 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
       semanticExecution: facts
     });
     try {
+      if (reconfirm) lease = acquireIndexReconfirmation(reloadRequestId, deadline, reconfirm.runtimeGeneration);
+      if (!lease) throw new Error("execution_lease_missing");
       if (!(await lease.waitForIdle(Math.min(20000, reloadInflightGraceMs()))))
         throw new Error("drain_failed");
       lease.assertCanProceed();
-      const reload = await reloadExecutionRuntime({
-        projectRoot: root,
-        deadlineAt: deadline,
-        leaseOverride: lease
-      });
-      if (
-        reload.reloadStatus !== "succeeded" ||
-        reload.configVerification !== "verified" ||
-        (reload.activation ?? "current") !== "current"
-      )
-        throw new Error("reload_not_verified");
-      const { view, files } = await verifyExecutionView(root, current, reload.requestId);
-      journal.view = view;
-      const load = await loadProjection();
-      journal.results = await verifySources(
-        files,
-        [...selected, ...targets],
-        journal.retired,
-        deadline,
-        load,
-        async (tool, args, end) => {
-          const fault = await forcedReadbackFromFault(root, args.connectionId + "/" + args.sourceName);
-          if (fault !== undefined) return { ok: false, kind: "error", detail: "readback_unavailable" };
-          return callUpstreamTool(tool, args, end);
-        },
-        () => lease.assertCanProceed()
-      );
+      let request: string | undefined;
+      if (reconfirm) {
+        // A fresh pending journal was staged before CAS. Re-check the exact
+        // input after CAS, including the empty obligation set and daemon.
+        if (input.trigger !== "manual_reindex" || !previous || previous.phase !== "pending" ||
+            previous.sequence !== reconfirm.sequence + 1 || previous.releaseId !== releaseId ||
+            previous.generation !== current.generation || current.generation !== reconfirm.generation + 1 ||
+            previous.manifest !== reconfirm.manifest || current.attempt.consumedDigest !== reconfirm.manifest ||
+            previous.recheckOnly !== true || previous.targets.some(key => !Object.hasOwn(reconfirm.results, key)) ||
+            targets.length || Object.keys(armed.sources).length || !Object.keys(reconfirm.results).length ||
+            !(await canReconfirmIndex(root, reconfirm)) ||
+            expectedHash(current) !== reconfirm.view.tree || !isDeepStrictEqual(await readView(root), reconfirm.view))
+          throw new Error("reconfirmation_superseded");
+        journal.view = reconfirm.view;
+        journal.results = reconfirm.results;
+      } else {
+        const reload = await reloadExecutionRuntime({
+          projectRoot: root,
+          deadlineAt: deadline,
+          leaseOverride: lease
+        });
+        if (
+          reload.reloadStatus !== "succeeded" ||
+          reload.configVerification !== "verified" ||
+          (reload.activation ?? "current") !== "current"
+        )
+          throw new Error("reload_not_verified");
+        request = reload.requestId;
+        const { view, files } = await verifyExecutionView(root, current, request);
+        journal.view = view;
+        journal.results = await readback(root, files, [...selected, ...targets], journal.retired, deadline, lease.assertCanProceed);
+      }
       for (const key of targets)
         if (!selected.has(key)) journal.results[key] = { status: "pending", reason: "未选择重验" };
       for (const result of Object.values(journal.results)) {
@@ -379,10 +513,15 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
       }
       lease.assertCanProceed();
       const { confirmExecutionPolicy } = await import("./proxy/acl.js");
-      await confirmExecutionPolicy(root, view.boot);
-      const verified = await verifyExecutionView(root, current, reload.requestId);
-      if (!isDeepStrictEqual(view, verified.view)) throw new Error("execution_process_changed");
+      await confirmExecutionPolicy(root, journal.view.boot);
+      const verified = reconfirm
+        ? await verifyPinnedTree(root, reconfirm.view)
+        : await verifyExecutionView(root, current, request);
+      if (!isDeepStrictEqual(journal.view, verified.view)) throw new Error("execution_process_changed");
+      if (reconfirm && await requiresReload(root, reconfirm.view.config))
+        throw new Error("execution_config_stale");
       lease.assertCanProceed();
+      journal.targets = targets;
       journal.phase = "settled";
     } catch (error) {
       console.warn(
@@ -417,6 +556,7 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
       const live = await tx.read();
       if (
         live.unreadable ||
+        (reconfirm && success && Object.keys(live.sources).length !== 0) ||
         Object.keys(armed.sources).some((key) => !isDeepStrictEqual(armed.sources[key], live.sources[key])) ||
         (await readSettlement(root))?.revision !== revision
       )
@@ -449,7 +589,7 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
         revision,
         semanticExecutionStatus: status,
         trigger: input.trigger,
-        reloadRequestId,
+        ...(reconfirm ? { reconfirmedBoot: reconfirm.view.boot } : { reloadRequestId }),
         changedSourceCount: targets.length,
         windowStartedAt: startedAt,
         windowFinishedAt: finishedAt
@@ -457,7 +597,7 @@ export async function settleCommitted(input: SemanticExecutionSettleInput): Prom
     });
     return { status, detail, reloadRequestId, windowStartedAt: startedAt, windowFinishedAt: finishedAt };
   } finally {
-    lease.release(status === "confirmed" ? "ok" : "failed");
+    lease?.release(status === "confirmed" ? "ok" : "failed");
   }
 }
 
@@ -497,7 +637,7 @@ export async function recheckAfterRestart(root: string) {
       [],
       [],
       Date.now() + 30000,
-      await loadProjection(),
+      undefined,
       callUpstreamTool,
       () => {}
     );
@@ -512,7 +652,7 @@ export async function recheckAfterRestart(root: string) {
     }
     if (
       !held.size &&
-      (Object.values(results).some((r) => r.status !== "confirmed") || buildSourceGraph(files).invalid.size)
+      (Object.values(results).some((r) => r.status !== "confirmed") || (await buildProofGraph(files)).invalid.size)
     )
       return;
     await withPublishCoordinator(
@@ -577,7 +717,7 @@ export async function recheckAfterRestart(root: string) {
     Object.keys(journal.results),
     journal.retired,
     Date.now() + 30000,
-    await loadProjection(),
+    undefined,
     callUpstreamTool,
     () => {}
   );

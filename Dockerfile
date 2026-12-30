@@ -160,6 +160,11 @@ COPY webui/package.json webui/package-lock.json ./webui/
 # Keep --include=optional so vite build finds the platform oxide package.
 RUN sh /tmp/docker-build-mirrors.sh npm --prefix /app/webui ci --include=dev --include=optional
 
+# Only the pinned installed 0.16.0 distribution is patched. Keep this layer
+# after dependency installation to reuse both npm caches during UAT.
+COPY scripts/runtime/patch-ktx-source-read.cjs scripts/runtime/ktx-source-read.mjs /tmp/
+RUN node /tmp/patch-ktx-source-read.cjs && rm /tmp/patch-ktx-source-read.cjs /tmp/ktx-source-read.mjs
+
 COPY . .
 
 # Default runtime seed must be customer-safe only (customer-config.example).

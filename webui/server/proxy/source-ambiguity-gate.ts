@@ -9,7 +9,7 @@
  */
 
 import path from "node:path";
-import { readCatalogYaml } from "../catalog-yaml-cache.js";
+import { readCatalogYaml, type OverlayScan } from "../catalog-yaml-cache.js";
 import { loadContentPaths } from "../paths.js";
 import {
   canonicalSourceKeyEquals,
@@ -573,7 +573,8 @@ type OverlayNameBag = {
 
 async function loadOverlayNamesForSource(
   semanticLayerRoot: string,
-  source: EffectiveSource
+  source: EffectiveSource,
+  overlayScan: OverlayScan
 ): Promise<OverlayNameBag> {
   const overlayPath = path.join(
     semanticLayerRoot,
@@ -584,7 +585,7 @@ async function loadOverlayNamesForSource(
   // 并发问数时线程池排队、解析占用事件循环（f5e4b14d 复盘：ACL 后到上游发送前最长等待 512 秒）。
   let yaml: unknown;
   try {
-    yaml = await readCatalogYaml(overlayPath);
+    yaml = await readCatalogYaml(overlayPath, { overlayScan });
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") {
       return { measureNames: [], dimensionNames: [], readPartial: false };
@@ -674,7 +675,10 @@ export async function buildMatchableSourcesForGate(
     ])
   );
 
-  const namesBySource = await mapInBatches(sources, OVERLAY_NAME_BATCH, (source) => loadOverlayNamesForSource(semanticLayerRoot, source));
+  let paths: Set<string> | undefined;
+  const scan = () => paths ??= new Set(sources.map(s => path.join(semanticLayerRoot, s.connectionId, s.sourceName + ".yaml")));
+  const namesBySource = await mapInBatches(sources, OVERLAY_NAME_BATCH, (source) =>
+    loadOverlayNamesForSource(semanticLayerRoot, source, scan));
   const matchableSources: MatchableSource[] = [];
   for (const [index, source] of sources.entries()) {
     const key = descriptionIndexKey(source.connectionId, source.schema, source.sourceName);
@@ -798,7 +802,9 @@ export type CheckSourceAmbiguityGateInput = {
   repairEvidenceByName?: ReadonlyMap<string, Omit<RepairTargetEvidence, "target">>;
   /** 与 repairEvidenceByName 联用：sourceMap 不可靠时 schemaExists=null。 */
   sourceMapReliable?: boolean;
-  /** 生产须传入按完整身份的 schema／completion 探测（P1-35 D5）。 */
+  /** Current schema evidence for repair suggestions only, scoped to this request. */
+  loadRepairProbes?: () => Promise<ReadonlyMap<string, GateSchemaProbe>>;
+  /** Precomputed evidence for callers with an existing probe. */
   schemaProbeByIdentity?: ReadonlyMap<string, GateSchemaProbe>;
   fieldAmbiguity?: { field: string; repair: string } | null;
 };
@@ -967,6 +973,17 @@ async function denyWithCandidates(
   detail: string | undefined
 ): Promise<SourceAmbiguityGateOutcome> {
   const { input } = ctx;
+  let { sourceMapReliable, schemaProbeByIdentity } = input;
+  if (!input.repairEvidenceByName && input.loadRepairProbes) {
+    try {
+      schemaProbeByIdentity = await input.loadRepairProbes();
+      sourceMapReliable = true;
+    } catch {
+      // A partial scan cannot turn an ambiguous request into an allow.
+      schemaProbeByIdentity = undefined;
+      sourceMapReliable = false;
+    }
+  }
   const evidenceMap =
     input.repairEvidenceByName
     ?? buildRepairEvidenceForGate({
@@ -976,14 +993,14 @@ async function denyWithCandidates(
         tools: input.permissions.tools ?? [input.toolName]
       },
       toolName: input.toolName,
-      sourceMapReliable: input.sourceMapReliable,
-      schemaProbeByIdentity: input.schemaProbeByIdentity,
+      sourceMapReliable,
+      schemaProbeByIdentity,
       args: input.args
     });
   let closure = buildAmbiguityRepairClosure(toRepairTargetEvidence(rows, evidenceMap));
   // SC-E09 F1：探测整体不可用时给探测失败类说明（允许空 usable），不把「缺少真实 Schema 证据」当唯一原因，
   // 也不暗示钉选即可越过目录健康门。
-  if (input.sourceMapReliable === false && !input.repairEvidenceByName && closure.usableTargets.length === 0) {
+  if (sourceMapReliable === false && !input.repairEvidenceByName && closure.usableTargets.length === 0) {
     closure = { ...closure, factualError: PROBE_FAILURE_TEXT, text: PROBE_FAILURE_TEXT };
   }
   await persistAmbiguityCandidateSnapshot({

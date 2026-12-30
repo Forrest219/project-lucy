@@ -140,6 +140,25 @@ describe("lucy_query disambiguation and lucy_read_source aliases (SC-23)", () =>
     }
   });
 
+  it("keeps sorted catalog order across batches and fails closed on multiple bad files", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "req0310-batches-"));
+    try {
+      const dir = path.join(root, "demo");
+      await mkdir(dir);
+      const names = Array.from({ length: 67 }, (_, i) => "src" + String(i).padStart(2, "0"));
+      const file = (name: string) => path.join(dir, name + ".yaml");
+      await Promise.all(names.map(name => writeFile(file(name), "name: " + name + "\n")));
+      const read = async () => (await loadAmbiguityCatalogFromDir(root)).sources.map(x => x.sourceName);
+      expect(await read()).toEqual(names);
+      await Promise.all(["src39", "src38"].map(name => writeFile(file(name), "name: [")));
+      await expect(read()).rejects.toThrow("catalog_partial_load_error:demo/src38.yaml");
+      await Promise.all(["src39", "src38"].map(name => writeFile(file(name), "name: " + name + "\n")));
+      expect(await read()).toEqual(names);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("returns ACL-scoped qualified names and does not generate a join", () => {
     const guard = applyLucyCallGuard({
       toolName: "lucy_query",

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { Worker } from "node:worker_threads";
 
 /** Offload large YAML files (>=128 KiB) off the main event loop in runtime. */
@@ -19,7 +20,22 @@ export type WorkerManifestParseOutcome =
   | { status: "invalid_tables"; overlayKey: string | null }
   | { status: "ok"; overlayKey: string | null; tableNames: string[]; tableEntries: Record<string, { table: string }> };
 
+// Only charge the read-source path. Its compiled-manifest cache can delegate
+// JSON work to this same worker, so carry the budget across that async boundary.
+// Match the proxy's catalog capacity and semantic-read wait, including retries.
+const READ_SOURCE_CAPACITY = 20;
+const READ_SOURCE_WAIT_MS = 20_000;
+type ReadBudget = { signal?: AbortSignal; deadline: number; failure?: Error };
+const readBudget = new AsyncLocalStorage<ReadBudget>();
+
+export function withReadSourceWorkerBudget<T>(signal: AbortSignal | undefined, run: () => Promise<T>): Promise<T> {
+  return readBudget.run({ signal, deadline: performance.now() + READ_SOURCE_WAIT_MS }, run);
+}
+
 type InflightTask = {
+  budget?: ReadBudget;
+  payload: object;
+  cleanup: () => void;
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
 };
@@ -27,6 +43,8 @@ type InflightTask = {
 let activeWorker: Worker | null = null;
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
 let nextTaskId = 1;
+let runningId: number | undefined;
+let readSourceCount = 0;
 const inflight = new Map<number, InflightTask>();
 
 function reconstructError(payload: {
@@ -49,27 +67,70 @@ function clearIdleTimer(): void {
   }
 }
 
+// Only a physically stopped, idle parser counts as reclaimed. A new job
+// arriving during termination waits in the existing queue with its own budget.
+let retiringIdle: Worker | null = null;
+export async function releaseIdleYamlWorker(): Promise<boolean> {
+  const worker = activeWorker;
+  if (!worker || inflight.size || runningId !== undefined) return false;
+  clearIdleTimer();
+  activeWorker = null;
+  retiringIdle = worker;
+  try {
+    await worker.terminate();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    retiringIdle = null;
+    dispatch();
+  }
+}
+
 function scheduleIdleTerminate(): void {
   clearIdleTimer();
   if (!activeWorker || inflight.size > 0) return;
   activeWorker.unref();
   idleTimer = setTimeout(() => {
     idleTimer = null;
-    if (activeWorker && inflight.size === 0) {
-      const worker = activeWorker;
-      activeWorker = null;
-      void worker.terminate();
-    }
+    void releaseIdleYamlWorker();
   }, IDLE_TERMINATE_MS);
   idleTimer.unref();
 }
 
-function failAllInflight(reason: Error): void {
-  clearIdleTimer();
-  const entries = [...inflight.values()];
-  inflight.clear();
-  for (const task of entries) {
-    task.reject(reason);
+// Keep waiting tasks in the parent. A cancelled or stalled task can then
+// retire its worker without losing unrelated requests or replaying any job.
+function complete(id: number, error?: Error, value?: unknown): void {
+  const task = inflight.get(id);
+  if (!task) return;
+  inflight.delete(id);
+  if (id === runningId) runningId = undefined;
+  task.cleanup();
+  if (task.budget && performance.now() >= task.budget.deadline) {
+    error = new Error("YAML worker timeout");
+    task.budget.failure = error;
+  }
+  if (error) task.reject(error);
+  else task.resolve(value);
+  dispatch();
+}
+
+function dispatch(): void {
+  if (retiringIdle || runningId !== undefined) return;
+  const next = inflight.entries().next().value;
+  if (!next) return scheduleIdleTerminate();
+  const [id, task] = next;
+  // The event loop can deliver a message before an already-due timer.
+  if (task.budget && performance.now() >= task.budget.deadline) {
+    return complete(id, new Error("YAML worker timeout"));
+  }
+  runningId = id;
+  try {
+    const worker = ensureWorker();
+    worker.ref();
+    worker.postMessage({ id, ...task.payload });
+  } catch (error) {
+    complete(id, error instanceof Error ? error : new Error(String(error)));
   }
 }
 
@@ -85,26 +146,17 @@ function ensureWorker(): Worker {
     result?: unknown;
     error?: { message?: unknown; name?: unknown; linePos?: unknown };
   }) => {
-    const task = inflight.get(msg.id);
-    if (!task) return;
-    inflight.delete(msg.id);
-    if (inflight.size === 0) scheduleIdleTerminate();
-    if (msg.ok) {
-      task.resolve(msg.result);
-    } else {
-      task.reject(reconstructError(msg.error ?? {}));
-    }
+    if (activeWorker !== worker || msg.id !== runningId) return;
+    complete(msg.id, msg.ok ? undefined : reconstructError(msg.error ?? {}), msg.result);
   });
-  worker.on("error", (error) => {
-    if (activeWorker === worker) activeWorker = null;
-    failAllInflight(error instanceof Error ? error : new Error(String(error)));
-  });
-  worker.on("exit", (code) => {
-    if (activeWorker === worker) activeWorker = null;
-    if (inflight.size > 0) {
-      failAllInflight(new Error(`YAML parse worker exited unexpectedly with code ${code}`));
-    }
-  });
+  const retire = (error: Error) => {
+    // Idle termination is asynchronous. Ignore a retired worker's late events.
+    if (activeWorker !== worker) return;
+    activeWorker = null;
+    if (runningId !== undefined) complete(runningId, error);
+  };
+  worker.on("error", (error) => retire(error instanceof Error ? error : new Error(String(error))));
+  worker.on("exit", code => retire(new Error(`YAML parse worker exited unexpectedly with code ${code}`)));
   activeWorker = worker;
   return worker;
 }
@@ -116,17 +168,43 @@ function runInWorker<T>(payload: {
   compiledMaxBytes?: number;
   value?: unknown;
 }): Promise<T> {
+  const budget = readBudget.getStore();
+  if (budget) {
+    if (budget.failure) return Promise.reject(budget.failure);
+    if (budget.signal?.aborted) return Promise.reject(budget.signal.reason);
+    if (readSourceCount >= READ_SOURCE_CAPACITY || performance.now() >= budget.deadline) {
+      budget.failure = new Error(readSourceCount >= READ_SOURCE_CAPACITY ? "YAML worker capacity exhausted" : "YAML worker timeout");
+      return Promise.reject(budget.failure);
+    }
+    readSourceCount++;
+  }
   clearIdleTimer();
-  const worker = ensureWorker();
-  worker.ref();
-  const id = nextTaskId;
-  nextTaskId += 1;
+  const id = nextTaskId++;
   return new Promise<T>((resolve, reject) => {
+    const cancel = (error: Error) => {
+      if (!inflight.has(id)) return;
+      if (budget) budget.failure = error;
+      if (id === runningId && activeWorker) {
+        const worker = activeWorker;
+        activeWorker = null;
+        void worker.terminate();
+      }
+      complete(id, error);
+    };
+    const abort = () => cancel(new DOMException("YAML parse aborted", "AbortError"));
+    const timer = budget ? setTimeout(() => cancel(new Error("YAML worker timeout")),
+      Math.max(1, budget.deadline - performance.now())) : undefined;
+    budget?.signal?.addEventListener("abort", abort, { once: true });
     inflight.set(id, {
-      resolve: (value) => resolve(value as T),
-      reject
+      budget, payload, resolve: value => resolve(value as T), reject,
+      cleanup() {
+        if (!budget) return;
+        readSourceCount--;
+        clearTimeout(timer);
+        budget.signal?.removeEventListener("abort", abort);
+      }
     });
-    worker.postMessage({ id, ...payload });
+    dispatch();
   });
 }
 

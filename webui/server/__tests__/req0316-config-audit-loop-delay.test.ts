@@ -71,6 +71,9 @@ describe("REQ-0316 config audit must not stall the event loop", () => {
       expect(result.writeStatus).toBe("committed");
       expect(result.ticks).toBeGreaterThan(0);
       expect(result.maxDelayMs, stdout.trim()).toBeLessThan(50);
+      const peak = result.peakWindow;
+      expect(peak.intentMs + peak.terminalMs + peak.drainMs).toBeCloseTo(peak.wallMs, 5);
+      expect(Math.max(0, peak.wallMs - 10)).toBeCloseTo(result.maxDelayMs, 5);
     } finally {
       await rm(projectRoot, { recursive: true, force: true });
     }

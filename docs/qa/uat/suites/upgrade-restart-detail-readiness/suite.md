@@ -1,14 +1,22 @@
-# UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS — 升级/重启后明细主路径就绪自检与恢复引导
+# UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS — 升级后多源明细恢复与就绪状态校准
 
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS` |
-| 总账 ID | `REQ-0286`（P0，`v0.44.0` 首版 v1.1 已合入，`v0.44.1` v1.2 热修已完成 S5；不入既有核心分母） |
-| 合同回链 | [Spec v1.2](../../../../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md)（SC-01–SC-10）· [Plan v1.2](../../../../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) · 常青需求池 [REQ-0286](../../../../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md) · 勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
-| 当前判定 | **PASS（v1.1 + v1.2 范围）**（2026-12-20 Wave 1/2 隔离 Docker lean 跑次：[Wave 1](runs/2026-12-20-req0286-lean-docker/report.md) URD-R0/01–04/07 PASS；D1/D2 修订后 [Wave 2](runs/2026-12-20-req0286-urd05-06-rerun/report.md) URD-05/06 PASS；2026-12-23 v1.2 热修最终候选 `668370b2` 隔离 Docker lean 跑次：[2026-12-22-req0286-v1p2-hotfix](runs/2026-12-22-req0286-v1p2-hotfix/report.md)，URD-R0/01–10 全 PASS，真实前台 Chrome 1440×900、单测 13 文件 183/183、清理保卷） |
-| 必做面 | MCP · WebUI · API · strict · Docker lean |
-| 性能 | `mip local` · 记录启动只读自检耗时与零变更重索引前后交互/API 分列耗时；若实际 diff 触及共享授权屏障/全局响应提交则升级 `mip linked` |
-| cases / fixtures / runs | [cases.md](cases.md) · [fixtures.md](fixtures.md) · [runs/](runs/README.md) |
+| 总账 ID | REQ-0286 · P0 · v0.45.1 · LUCY-027 |
+| 合同回链 | [Spec v1.3](../../../../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) · [Plan v1.3](../../../../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) · [终审](../../../../reviews/2026-12-30-v0451-contract-review.md) |
+| 当前判定 | **NOT RUN** · v1.3 增量 S4.1，待同一候选整套验收 |
+| 历史判定 | v1.2 · v0.44.1 · S5，原 URD-R0、01～10 PASS，历史浏览器及复测报告保留 |
+| 必做面 | lean 及对应引擎隔离栈，真实前台 + API + 纯 MCP · strict · mip linked |
+| 用例与夹具 | [用例](cases.md#upgrade-0451) · [夹具](fixtures.md#upgrade-0451) · v1.3 · URD-R0、01～10 + URD-11～13 |
+
+## 本版前置与判定
+
+以产品合同和合成夹具为依据，另含合同负控与性能对照。升级、索引同步及重启后，获授权用户能以原参数读到真实明细。管理员能识别阻塞所在阶段并执行正确恢复动作。限隔离测试环境。基线与候选固定身份类别、入口、数据快照和配置，逐笔记录原任务、状态、语义真值、耗时及调用成本。对照为上一版本，候选留完整 SHA、镜像摘要、运行版本和策略代。换身份、改参、修正配置和替代路径单列，不能覆盖首败。
+
+原 URD-R0、01～10 全保留，增量 URD-11～13 必做。按实际改动核验。本项含共享准入、执行或全局热路径，须关联受影响的专项 MIP 实测。本版性能要求优先于下方旧说明。失败记 FAIL，仅缺前提或证据记 BLOCKED，未执行记 NOT RUN。归档到本套件 runs/ 下独立批次，保留首败和同条件复验。证据脱敏，禁止凭据、客户明细或原始 SQL。专属 Compose 项目与卷，结束后 down 保卷，撤销临时凭据。不以本版结果重写原版跑次。
+
+原版结果与链接见[测试台历史记录](../../INDEX.md#upgrade-0451-history)。
 
 ## 执行顺序
 

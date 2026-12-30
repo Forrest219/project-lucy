@@ -9,6 +9,7 @@ import { dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
 import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
+import { beginDetailExecutionObservation } from "../detail-execution-observation.js";
 import { readPublishedPlainDorisDetail } from "./published-plain-doris-detail.js";
 import { planPublishedPlainMysqlDetail, readPublishedPlainMysqlDetail } from "./published-plain-mysql-detail.js";
 import {
@@ -48,6 +49,8 @@ import {
 } from "../runtime/mcp-process-work.js";
 import { computeRetryAfterMs, sendUnavailableWithRetryAfter } from "../runtime/unavailable-retry-after.js";
 import {
+  buildMcpSessionExpiredPayload,
+  isSessionExpiredResponse,
   MCP_SESSION_EXPIRED,
   MCP_SESSION_EXPIRED_ACTION,
   MCP_SESSION_EXPIRED_SESSION_STATE
@@ -320,6 +323,10 @@ import {
   collectDeclaredOrderByAliasKeys,
   collectOrderByDeclarations,
   decideOrderByBindings,
+  hasUnprovenAggregateOrder,
+  inlineMeasureResultAlias,
+  ORDER_GROUPING_DENIAL,
+  orderedSourceIdentity,
   revalidateBoundOrderBy
 } from "./order-by-alias.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
@@ -1600,9 +1607,9 @@ function recordMcpTrace(input: {
   sourceRefs?: SourceRef[] | null;
 }): void {
   getAdminAuditDb()
-    .then((db) => {
+    .then(async (db) => {
       try {
-        recordMcpToolsCall(db, {
+        await recordMcpToolsCall(db, {
           traceId: input.traceId,
           spanId: input.spanId,
           actorId: input.identity.userId,
@@ -1617,7 +1624,7 @@ function recordMcpTrace(input: {
           metadata: input.argsSummary,
           resultSnapshot: input.resultSnapshot ?? null,
           sourceRefs: input.sourceRefs ?? null
-        });
+        }, "cooperative");
         // Spec 62 P0 Closure: sampled lazy purge — never blocks the MCP response.
         const sampleRate = Number(process.env.LUCY_TRACE_PURGE_SAMPLE_RATE ?? 0.01);
         if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" && Math.random() < sampleRate) {
@@ -2569,8 +2576,8 @@ export function inferSingleSourceQueryArgs(
   if (Array.isArray(args.measures)) {
     for (const measure of args.measures) {
       if (typeof measure === "string") {
-        const inlineAlias = /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(measure.trim());
-        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+        const inlineAlias = inlineMeasureResultAlias(measure);
+        if (inlineAlias) outputAliases.add(inlineAlias);
         continue;
       }
       if (measure && typeof measure === "object" && !Array.isArray(measure)) {
@@ -2578,8 +2585,8 @@ export function inferSingleSourceQueryArgs(
         const name = typeof record.name === "string" ? record.name.trim() : "";
         if (name && !SEMANTIC_KEY.test(name)) outputAliases.add(name);
         const expr = typeof record.expr === "string" ? record.expr.trim() : "";
-        const inlineAlias = expr ? /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(expr) : null;
-        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+        const inlineAlias = expr ? inlineMeasureResultAlias(expr) : null;
+        if (inlineAlias) outputAliases.add(inlineAlias);
       }
     }
   }
@@ -7507,9 +7514,11 @@ async function maybeWritePlainMysqlDetailResponse(input: {
   };
 
   let trackingLocalRead = false;
+  const observation = beginDetailExecutionObservation(input.view);
   let result: Awaited<ReturnType<typeof readPublishedPlainMysqlDetail>>;
   try {
     result = await readPublishedPlainMysqlDetail({
+      onConfigDigest: observation.onConfigDigest,
       view: input.view,
       connectionId: input.view.executionSource.connectionId,
       requestArgs: input.requestArgs,
@@ -7606,6 +7615,7 @@ async function maybeWritePlainMysqlDetailResponse(input: {
         forcedFilters: input.forcedFilters,
         detailAdaptation: input.adaptation,
         directRawDetailAdapter: "lucy_mysql_raw_detail",
+        onDetailAudit: observation.onAudit,
         failureFeedback,
         directRead: result.status === "ok" ? "sent" : result.detailExecution?.dispatch.directRead,
         budgetTicket: input.budgetTicket,
@@ -7758,6 +7768,16 @@ function appendBlockToResult(currentBody: string, block: string): string {
   return JSON.stringify(envelope);
 }
 
+// res.end() may stage bytes for the response gate. A completed upstream
+// request alone is not local MCP progress if the gate or client rejected it.
+function noteMcpProgressOnDelivery(res: ServerResponse): void {
+  const noteDelivered = () => {
+    if (res.statusCode >= 200 && res.statusCode < 300 && !responseDenied(res)) advanceChannelProgress("mcp");
+  };
+  if (res.writableFinished) noteDelivered();
+  else res.once("finish", noteDelivered);
+}
+
 async function writeLucySemanticResponse(
   identity: Identity,
   upstream: IncomingMessage,
@@ -7784,6 +7804,7 @@ async function writeLucySemanticResponse(
     detailAdaptation?: LucyDetailQueryAdaptation;
     /** True when this response came from the local plain-MySQL raw-detail reader. */
     directRawDetailAdapter?: "lucy_mysql_raw_detail";
+    onDetailAudit?: (detail: unknown, delivered: boolean) => void;
     directRead?: Parameters<typeof buildRawDetailUnavailableRpc>[0]["detailExecution"]["dispatch"]["directRead"];
     /** Final async revalidation immediately before the first response write. */
     beforeCommit?: () => Promise<
@@ -8409,6 +8430,12 @@ async function writeLucySemanticResponse(
     errorDetail = releaseFailure.reason;
     errorDetailReplaced = false;
   }
+  const deliveredResult = parsedBody?.result;
+  if (outcome === "ok" && !compilerReason && parsedBody?.id === requestId && isPlainRecord(deliveredResult)
+      && (Array.isArray(deliveredResult.content) && deliveredResult.content.length > 0
+        || isPlainRecord(deliveredResult.structuredContent))) {
+    noteMcpProgressOnDelivery(res);
+  }
   const structuredTables = sourceRefs.map((ref) => ref.physicalTable);
   const tables = [...new Set([...structuredTables, ...queryTables])];
   const responseMeta = releaseFailure ? { responseBytes: releaseFailure.bytes } : bufferedMeta;
@@ -8421,7 +8448,8 @@ async function writeLucySemanticResponse(
           ? "lucy_result_meta_failed"
           : (options.scopeIntersectionEmpty ? "scope_intersection_empty" : "allowed"))
         : await classifyUpstreamToolError(originalBody, toolArgs);
-  if (outcome === "ok" && !compilerReason) {
+  // Local MySQL bypasses KTX. Its result is not evidence that KTX loaded this connection.
+  if (outcome === "ok" && !compilerReason && !options.directRawDetailAdapter) {
     await recordSuccessfulQueryObservation(toolName, toolArgs);
   }
   // Spec 173 v0.3: attribution frozen at admission; no re-resolution at write time.
@@ -8517,6 +8545,7 @@ async function writeLucySemanticResponse(
     ...(outcome === "ok" ? extractOutputSummaryFields(parsedBody) : {})
   };
   recordAudit(baseEntry, sourceRefs, canonicalExecutionArgsRecord(toolArgs));
+  options.onDetailAudit?.(argsSummary?.detailExecution, decisionReason === "allowed" && outcome === "ok");
   const traceArgsSummary = semanticFailureContext?.reason === "field_exposure_unavailable"
     ? attachDetailExecutionToArgsSummary(argsSummary, buildFieldExposureRejectionDetailExecution({
         stage: "shape",
@@ -9066,6 +9095,8 @@ async function handlePostTraced(
   // P0-4 —— 改写前完整口径快照＋门禁当拍 pin 证据（随请求携带，禁止响应期重读）。
   let argsBeforeRewrite: Record<string, unknown> | undefined;
   let beforeSourceInference: Record<string, unknown> | undefined;
+  // Keep original spelling for recovery. Do not rebind from already rewritten aliases.
+  let orderedAggregate: { input: Record<string, unknown>; sources?: string } | undefined;
   let requestPinnedCaliber: RequestPinnedCaliberEvidence | undefined;
   // P1-35 v0.4 D13：门闩档②放行披露，随请求携带到 lucy_query 成功投影。
   let sourceSelectionForAv: SourceSelectionDisclosure | undefined;
@@ -9188,13 +9219,33 @@ async function handlePostTraced(
       argsSummary = preserveBudgetAuditArgs(argsSummary, summarizeArgsForAudit(toolName, next));
       return null;
     }
-    const original = deepCopyJson(argsBeforeRewrite ?? toolArgs);
-    const current = await aclCheck(identity, toolName, original);
+    let original = deepCopyJson(argsBeforeRewrite ?? toolArgs);
+    const orderChanged = { code: "ambiguous_field", message: "来源或排序定义在重验期间发生变化，请重新确认来源和分组排序。" };
+    const grants = orderedAggregate ? await effectivePermissions(identity) : undefined;
+    if (orderedAggregate) {
+      if (!grants?.ok) return orderChanged;
+      const raw = orderedAggregate.input;
+      const inferred = inferSingleSourceQueryArgs(grants.permissions, raw);
+      const rebound = decideOrderByBindings(inferred.args, collectOrderByDeclarations(raw));
+      if (!rebound.ok || revalidateBoundOrderBy(rebound.boundUserArgs, toolName)) return orderChanged;
+      original = rebound.boundUserArgs;
+    }
+    let currentSources: string | undefined;
+    const current = await aclCheck(identity, toolName, original,
+      orderedAggregate ? refs => { currentSources = orderedSourceIdentity(refs); } : undefined);
     noteCostDecision("revalidation");
     if (!current.allowed) return { code: current.reason ?? "denied", message: `Access denied: ${current.reason ?? "denied"}` };
+    if (orderedAggregate) {
+      if (!currentSources || currentSources !== orderedAggregate.sources) return orderChanged;
+      const input = current.normalizedArgs ?? original;
+      const connectionId = isPlainRecord(input) && typeof input.connectionId === "string" ? input.connectionId : undefined;
+      const normalized = await normalizeSchemaPrefixedFieldRefs(input, connectionId);
+      if (normalized.unresolvable || hasUnprovenAggregateOrder(normalized.args)) return orderChanged;
+      original = normalized.args;
+    }
     let next = toolName === "lucy_query" ? applyLucyQueryForcedFilters(original, current.forcedFilters) : original;
     if (queryGuardrailsEnabled() && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
-      const resolved = await effectivePermissions(identity);
+      const resolved = grants ?? await effectivePermissions(identity);
       if (resolved.ok) {
         noteCostDecision("revalidation", resolved.permissions.snapshotHash);
       }
@@ -9434,11 +9485,7 @@ async function handlePostTraced(
     // No re-resolution at write time. effective_* and original_* must already be set on entry.
     // The previous bindOpenSessionTurn(...) call here is撤销; do not re-introduce without T00-r2 contract change.
     if (entry.outcome === "ok" && rpcMethod === "tools/call") {
-      const noteDelivered = () => {
-        if (res.statusCode >= 200 && res.statusCode < 300) advanceChannelProgress("mcp");
-      };
-      if (res.writableFinished) noteDelivered();
-      else res.once("finish", noteDelivered);
+      noteMcpProgressOnDelivery(res);
     }
     const withTrace = rpcMethod === "tools/call" ? { ...entry, traceId } : entry;
     requestAuditWritten = true;
@@ -9848,7 +9895,8 @@ async function handlePostTraced(
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
-      || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
+      || (toolName === "lucy_explain_query" && (invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`)
+        || invalidArgumentsReason === ORDER_GROUPING_DENIAL.lucy_explain_query))
       ? recoveryForPlanningDenial({ detailReason, denyReason: invalidArgumentsReason, traceId })
       : undefined;
     const payload = recovery ? { ...(data ?? {}), recovery } : data;
@@ -10933,6 +10981,10 @@ async function buildDenialRepairPayload(
         && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
       // REQ-0284 Stage 3 — collect alias declarations from canonicalArgs before Stage 4 bare-field qualification.
       const preStage4Args = toolArgs as Record<string, unknown>;
+      if (!pendingOpsGovernance && hasNonEmptyLucyMeasures(preStage4Args)
+        && Array.isArray(preStage4Args.order_by) && preStage4Args.order_by.length) {
+        orderedAggregate = { input: deepCopyJson(preStage4Args) };
+      }
       const orderByDeclarations = collectOrderByDeclarations(preStage4Args);
       const inferredPermissions = await effectivePermissions(identity).catch(() => null);
       if (inferredPermissions?.ok) {
@@ -10985,6 +11037,11 @@ async function buildDenialRepairPayload(
       ? { allowed: true as const, reason: "allowed" }
       : toolName === "lucy_continue_question" && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]))
       ? { allowed: true as const, reason: "allowed" }
+      : orderedAggregate
+      ? await aclCheck(identity, toolName, toolArgs, refs => {
+          bindMcpAuthorizationRefs(refs);
+          orderedAggregate!.sources = orderedSourceIdentity(refs);
+        })
       : await aclCheck(identity, toolName, toolArgs, bindMcpAuthorizationRefs);
     if (decision.allowed) {
       aclSpan.end({ status: "ok", reasonCode: "allowed", attrs: { decision: "allow" } });
@@ -11320,11 +11377,11 @@ async function buildDenialRepairPayload(
           (toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs))
             ? toolArgs as Record<string, unknown>
             : {};
-        // P1-35 D5：按完整身份装配真实 schema／completion 探测（仅 done＝compiled）。
-        // SourceSummary：conn／schema／table(=sourceName)／qualifiedName(=physical)。
-        const schemaProbeByIdentity = new Map<string, GateSchemaProbe>();
-        let sourceMapReliable = true;
-        try {
+        // REQ-0310: only a candidate denial needs schema completion evidence.
+        // Keep term matching, visibility and catalog health on the main path.
+        const loadRepairProbes = async () => {
+          // P1-35 D5: use the full connection/schema/source/physical identity.
+          const schemaProbeByIdentity = new Map<string, GateSchemaProbe>();
           const projectRoot = await resolveProjectRoot();
           const listed = await listSources(projectRoot, { skipAuthorizedCounts: true });
           // 度量名取自上面已装配的 overlay（与 measureCount 同源）；读不到名字＝空＝不合法（fail-closed）。
@@ -11360,9 +11417,8 @@ async function buildDenialRepairPayload(
               });
             }
           }
-        } catch {
-          sourceMapReliable = false;
-        }
+          return schemaProbeByIdentity;
+        };
         const sagOutcome = await checkSourceAmbiguityGate({
           identityKey: budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""),
           sessionId: requestMeta.lucySessionId,
@@ -11370,8 +11426,7 @@ async function buildDenialRepairPayload(
           args: toolArgsRecord,
           permissions: sagResolved.permissions,
           matchableSources: enriched.matchableSources,
-          sourceMapReliable,
-          schemaProbeByIdentity
+          loadRepairProbes
         });
         if (sagOutcome.kind === "allow" && sagOutcome.selection) {
           sourceSelectionForAv = toSelectionDisclosure(sagOutcome.selection);
@@ -11479,6 +11534,15 @@ async function buildDenialRepairPayload(
         }
         // allow / skip_bound → 继续既有 guardrails／上游／explain
       }
+    }
+    // REQ-0284: both explain and execution (including Hive) pass this point
+    // after ACL / field exposure, schema-prefix binding and source ambiguity.
+    if ((toolName === "lucy_query" || toolName === "lucy_explain_query")
+      && hasUnprovenAggregateOrder(toolArgs)) {
+      await respondInvalidArguments(ORDER_GROUPING_DENIAL[toolName], undefined, {
+        retryable: false, failureDimension: "用法与语义"
+      });
+      return;
     }
     // REQ-0230 — 细粒度 ACL 通过后才物化／绑定；客户端 snapshot_id 在物化前拒绝。
     if (pendingOpsGovernance && toolName === "lucy_query") {
@@ -15762,11 +15826,59 @@ async function buildDenialRepairPayload(
   }
 }
 
+// REQ-0319 SC-05. Only GET handshakes reach this helper, after the durable
+// response gate is installed. No session id in the response, no request replay.
+function writeExpiredGet(res: ServerResponse): void {
+  const body = JSON.stringify(buildMcpSessionExpiredPayload());
+  res.writeHead(404, {
+    "content-type": "application/json", "cache-control": "no-store",
+    "content-length": Buffer.byteLength(body)
+  });
+  res.end(body);
+}
+
+async function handleGetNotFound(upstream: IncomingMessage, res: ServerResponse, identity: Identity): Promise<void> {
+  const type = normalizeHeader(upstream.headers["content-type"])?.split(";", 1)[0].trim().toLowerCase();
+  const opts = { agentId: identity.userId, workloadClass: resolveWorkloadClass(identity.workloadClass) };
+  if (upstream.headers["content-encoding"] || (type && type !== "text/plain" && type !== "application/json")) {
+    pipeResponse(upstream, res, opts);
+    return;
+  }
+  // A buffered writeHead starts the finite response deadline. Only the
+  // installed gate may settle the operation, including timeout and close.
+  res.writeHead(404, passthroughBodyHeaders(upstream));
+  onResponseCleanup(res, () => upstream.destroy());
+  let body: string;
+  try {
+    body = await readUpstreamBody(upstream, opts);
+  } catch {
+    if (!res.destroyed && !res.writableEnded && !res.headersSent) {
+      res.writeHead(502, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ error: { code: "upstream_unavailable" } }));
+    }
+    return;
+  }
+  if (isSessionExpiredResponse(404, body)) return writeExpiredGet(res);
+  res.end(body);
+}
+
 async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest): Promise<void> {
   const { identity } = admitted;
   const start = Date.now();
   const capture: AuditCapture = { attempts: [], assetRefs: [], observed: {} };
   const heldSession = resolveOutboundSession(identity, req.headers);
+  // After process loss there may be no usable session left. Preserve the
+  // owner's default when present and leave headerless discovery alone.
+  if (req.method === "GET" && !heldSession && normalizeHeader(req.headers["mcp-session-id"])) {
+    writeExpiredGet(res);
+    recordAudit({
+      ts: new Date().toISOString(), userId: identity.userId, client: identity.client,
+      tool: "GET", outcome: "error", errorDetail: MCP_SESSION_EXPIRED, durationMs: Date.now() - start,
+      requestId: "", operationId: admitted.ingress?.operationId, ingressEventId: admitted.ingress?.ingressEventId,
+      endpointId: admitted.ingress?.endpointId, attemptId: admitted.ingress?.attemptId, ingressKind: "stream"
+    });
+    return;
+  }
   // `DELETE /mcp` terminates the MCP session; a cached id would otherwise be
   // replayed on the next data call against a session KTX has already dropped.
   // Only a session this Token holds can be terminated here.
@@ -15789,10 +15901,14 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
     }
     throw err;
   }
-  pipeResponse(upstream, res, {
-    agentId: identity.userId,
-    workloadClass: resolveWorkloadClass(identity.workloadClass)
-  });
+  if (req.method === "GET" && heldSession && upstream.statusCode === 404) {
+    await handleGetNotFound(upstream, res, identity);
+  } else {
+    pipeResponse(upstream, res, {
+      agentId: identity.userId,
+      workloadClass: resolveWorkloadClass(identity.workloadClass)
+    });
+  }
   let settled = false;
   const settle = (): void => {
     if (settled) return;
@@ -16289,10 +16405,15 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     }
 
     const reloadPath = req.url?.split("?", 1)[0] ?? "";
-    if ((req.method === "POST" || req.method === "GET") && (reloadPath === "/mcp" || reloadPath === "/mcp/")) {
+    // A session close can race STOP just after the last query completes.
+    // Wait before claiming an RPC ticket, then check identity and session
+    // ownership as usual. Do not acknowledge a DELETE the upstream never saw.
+    if ((req.method === "POST" || req.method === "GET" || req.method === "DELETE") &&
+        (reloadPath === "/mcp" || reloadPath === "/mcp/")) {
       const pending = waitForReloadAdmission(res);
       const admissionOutcome = pending ? await pending : undefined;
-      if (admissionOutcome === "reload_failed") {
+      if (admissionOutcome === "aborted") return;
+      if (admissionOutcome === "reload_failed" || admissionOutcome === "timeout") {
         const sent = sendUnavailableWithRetryAfter(res, {
           code: EXECUTION_RUNTIME_RELOADING,
           message: EXECUTION_RUNTIME_RELOADING_MESSAGE,
@@ -16652,7 +16773,18 @@ export function buildProxy(options: BuildProxyOptions = {}) {
               }
             });
             onResponseCleanup(res, () => upstream.destroy());
-            pipeResponse(upstream, res);
+            if (upstream.statusCode === 404) {
+              await handleGetNotFound(upstream, res, admitted.identity);
+              recordAudit({
+                ts: new Date().toISOString(), userId: admitted.identity.userId, client: admitted.identity.client,
+                tool: "GET", outcome: "error", errorDetail: "upstream_status=404", durationMs: 0,
+                requestId: "", operationId: ingressIdentity.operationId, ingressEventId: ingressIdentity.ingressEventId,
+                endpointId: ingressIdentity.endpointId, attemptId: ingressIdentity.attemptId, ingressKind: "stream",
+                attempts: capture.attempts
+              });
+            } else {
+              pipeResponse(upstream, res);
+            }
           } catch (error) {
             if (!res.headersSent) {
               await ledger.failed(context, "subscription_upstream_unavailable");

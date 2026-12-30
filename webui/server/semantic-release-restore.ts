@@ -1,3 +1,4 @@
+import { beginSharedIndexSwitch } from "./runtime/mcp-process-work.js";
 import { managedExecution } from "./semantic-execution-root.js";
 import { sourceEditIssue } from "./semantic-source-graph.js";
 /**
@@ -603,8 +604,8 @@ async function readReplayState(
   };
 }
 
-async function assertRestoreScope(root: string, targets: string[]) {
-  if (!managedExecution()) return;
+async function assertRestoreScope(root: string, targets: string[], managedAtLock: boolean) {
+  if (!managedAtLock) return;
   const { readPublishPendingSnapshot } = await import("./publish-workbench-state.js");
   const pending = await readPublishPendingSnapshot(root, undefined, { bypassCache: true });
   const allowed = new Set(targets);
@@ -614,8 +615,8 @@ async function assertRestoreScope(root: string, targets: string[]) {
 }
 
 async function indexRestoreView(projectRoot:string, releaseId:string, attemptId:string, mode:"incremental"|"force",
-  reindex:SubmitRestoreInput["reindex"]) {
-  if (!managedExecution()) return {indexed:await (reindex ?? (async()=>({ok:false,exitCode:1})))(projectRoot,mode),capture:null};
+  reindex: SubmitRestoreInput["reindex"], managedAtLock: boolean) {
+  if (!managedAtLock) return {indexed:await (reindex ?? (async()=>({ok:false,exitCode:1})))(projectRoot,mode),capture:null};
   const {beginPublishConsumptionEvidence}=await import("./semantic-assets.js");
   const {armSharedIndexMutationBarrier,markUpstreamIndexAdvanced,settleSharedIndexMutationBarrier}=await import("./proxy/field-exposure.js");
   const capture=await beginPublishConsumptionEvidence(projectRoot,attemptId,releaseId);
@@ -637,8 +638,8 @@ async function indexRestoreView(projectRoot:string, releaseId:string, attemptId:
   }
 }
 async function commitRestoreView(root:string,id:string,attempt:string,
-  capture:Awaited<ReturnType<typeof indexRestoreView>>["capture"]) {
-  if (!managedExecution()) return;
+  capture: Awaited<ReturnType<typeof indexRestoreView>>["capture"], managedAtLock: boolean) {
+  if (!managedAtLock) return;
   const {commitPublishConsumptionEvidence}=await import("./semantic-assets.js");
   const {settleSharedIndexMutationBarrier}=await import("./proxy/field-exposure.js");
   await settleSharedIndexMutationBarrier({projectRoot:root,outcome:"index_succeeded_align",generationId:"gen-"+id});
@@ -699,11 +700,14 @@ export async function submitSemanticRestore(
     throw new SemanticRestoreError("semantic_publish_busy", "发布窗口被占用，整批恢复没有开始。");
   }
   const holder: PublishLockHolder = acquired.holder;
+  let indexSwitch: ReturnType<typeof beginSharedIndexSwitch> | undefined;
+  let indexReady = false;
   let releaseId: string | null = null;
   let settled = false;
   /** True once the formal writes and the mirror verification are done. */
   let formalWritesLanded = false;
   try {
+    const managedAtLock = managedExecution();
     await assertNoUnsettledContentRelease(projectRoot);
 
     // ── Inside the lock: redo the full three-state evaluation (Spec §5.3) ──
@@ -776,7 +780,7 @@ export async function submitSemanticRestore(
     const contentPaths = await resolveContentPaths(projectRoot);
     const sameSurface = await contentRootAndSiblingAreSameDir(projectRoot);
 
-    await assertRestoreScope(projectRoot, rebuilt.changedTargets.map(target => target.targetPath));
+    await assertRestoreScope(projectRoot, rebuilt.changedTargets.map(target => target.targetPath), managedAtLock);
     // ── Double-sided CAS: the ktx sibling baseline must match the content root ──
     for (const target of rebuilt.changedTargets) {
       const sibling = sameSurface
@@ -1072,8 +1076,16 @@ export async function submitSemanticRestore(
       throw error;
     }
 
-    await assertRestoreScope(projectRoot, rebuilt.changedTargets.map(target => target.targetPath));
-    const {indexed,capture}=await indexRestoreView(projectRoot,opened.releaseId,attemptId,rebuilt.reindexMode,input.reindex);
+    await assertRestoreScope(projectRoot, rebuilt.changedTargets.map(target => target.targetPath), managedAtLock);
+    // The durable barrier reopens after index alignment. Keep new MCP requests
+    // waiting until execution has independently confirmed the restored view.
+    if (managedAtLock) {
+      indexSwitch = beginSharedIndexSwitch();
+      await indexSwitch.drain();
+    }
+    const { indexed, capture } = await indexRestoreView(
+      projectRoot, opened.releaseId, attemptId, rebuilt.reindexMode, input.reindex, managedAtLock
+    );
     if (!indexed.ok) {
       // The files are restored. The index failed, so the activation stays
       // unconfirmed and the journal stays open for an index retry.
@@ -1145,14 +1157,16 @@ export async function submitSemanticRestore(
       attemptId
     });
     await updateReleaseRecord(projectRoot, opened.releaseId, { terminalAuditPending: false, attemptId });
-    await commitRestoreView(projectRoot,opened.releaseId,attemptId,capture);
+    await commitRestoreView(projectRoot, opened.releaseId, attemptId, capture, managedAtLock);
     settled = true;
     await completeRecoveryJournal(projectRoot, journal.journalId);
     // REQ-0148 — 恢复走到索引确认时进入同一套问数面装载；失败只留下问数面
     // 失败与拦截，不把索引打回未确认，也不回滚恢复后的 YAML。
-    if (managedExecution() || executionSets.changed.length > 0 || executionSets.described.length > 0) {
+    let executionConfirmed = false;
+    if (managedAtLock || executionSets.changed.length > 0 || executionSets.described.length > 0) {
       try {
-        await settleSemanticExecution({
+        const confirmation = await settleSemanticExecution({
+          managedAtLock,
           projectRoot,
           releaseId: opened.releaseId,
           actor: input.actor,
@@ -1164,6 +1178,7 @@ export async function submitSemanticRestore(
           readbackTruncated: executionSets.readbackTruncated,
           updateReleaseRecord
         });
+        executionConfirmed = confirmation.status === "confirmed";
       } catch (settleError) {
         console.error(
           `[lucy-semantic] restore ${opened.releaseId} semantic execution settlement threw:`,
@@ -1175,6 +1190,7 @@ export async function submitSemanticRestore(
     if (!release) {
       throw new SemanticRestoreError("semantic_snapshot_unavailable", "恢复批次记录在终态前消失。");
     }
+    indexReady = executionConfirmed;
     return { accepted: true, release };
   } catch (error) {
     if (!settled && releaseId) {
@@ -1205,7 +1221,11 @@ export async function submitSemanticRestore(
     }
     throw error;
   } finally {
-    await releasePublishCoordinatorLock(projectRoot, holder);
+    try {
+      indexSwitch?.finish(indexReady ? "ready" : "failed");
+    } finally {
+      await releasePublishCoordinatorLock(projectRoot, holder);
+    }
   }
 }
 
@@ -1681,7 +1701,10 @@ export async function retryRestoreIndex(
     throw new SemanticRestoreError("semantic_publish_busy", "发布窗口被占用，索引重试没有开始。");
   }
   const holder: PublishLockHolder = acquired.holder;
+  let indexSwitch: ReturnType<typeof beginSharedIndexSwitch> | undefined;
+  let indexReady = false;
   try {
+    const managedAtLock = managedExecution();
     // Re-check under the lock: the scope may have moved between the
     // confirmation and the retry.
     const locked = await readRestoreIndexScope(projectRoot, input.releaseId);
@@ -1691,14 +1714,20 @@ export async function retryRestoreIndex(
         "索引范围已变化，请重新确认范围后再重试索引。"
       );
     }
-    await assertRestoreScope(projectRoot, release.restoreIndexScope?.restoreWriteSet ?? []);
+    await assertRestoreScope(projectRoot, release.restoreIndexScope?.restoreWriteSet ?? [], managedAtLock);
+    if (managedAtLock) {
+      indexSwitch = beginSharedIndexSwitch();
+      await indexSwitch.drain();
+    }
     const attemptId = `att_${randomUUID()}`;
     await updateReleaseRecord(projectRoot, input.releaseId, {
       status: "reindexing",
       activationStatus: "unconfirmed",
       recoveryRequired: false
     });
-    const {indexed,capture}=await indexRestoreView(projectRoot,input.releaseId,attemptId,locked.reindexMode,input.reindex);
+    const { indexed, capture } = await indexRestoreView(
+      projectRoot, input.releaseId, attemptId, locked.reindexMode, input.reindex, managedAtLock
+    );
     if (!indexed.ok) {
       // The original failed attempt and its audit stay. The record keeps
       // `reindex_failed` so the operator can retry again.
@@ -1754,15 +1783,17 @@ export async function retryRestoreIndex(
       terminalAuditPending: true
     });
     await updateReleaseRecord(projectRoot, input.releaseId, { terminalAuditPending: false, attemptId });
-    await commitRestoreView(projectRoot,input.releaseId,attemptId,capture);
+    await commitRestoreView(projectRoot, input.releaseId, attemptId, capture, managedAtLock);
     // REQ-0148 — 索引重试走到终态时进入与正式发布同一套问数面装载。
+    let executionConfirmed = false;
     {
       const stored = release.semanticExecution;
       const changed = stored?.changedSources ?? [];
       const described = stored?.describedSources ?? [];
-      if (managedExecution() || changed.length > 0 || described.length > 0) {
+      if (managedAtLock || changed.length > 0 || described.length > 0) {
         try {
-          await settleSemanticExecution({
+          const confirmation = await settleSemanticExecution({
+            managedAtLock,
             projectRoot,
             releaseId: input.releaseId,
             actor: input.actor,
@@ -1774,6 +1805,7 @@ export async function retryRestoreIndex(
             readbackTruncated: stored?.readbackTruncated,
             updateReleaseRecord
           });
+          executionConfirmed = confirmation.status === "confirmed";
         } catch (settleError) {
           console.error(
             `[lucy-semantic] restore index retry ${input.releaseId} settlement threw:`,
@@ -1786,9 +1818,14 @@ export async function retryRestoreIndex(
     if (!settled) {
       throw new SemanticRestoreError("semantic_snapshot_unavailable", "恢复批次记录在终态前消失。");
     }
+    indexReady = executionConfirmed;
     return { accepted: true, release: settled };
   } finally {
-    await releasePublishCoordinatorLock(projectRoot, holder);
+    try {
+      indexSwitch?.finish(indexReady ? "ready" : "failed");
+    } finally {
+      await releasePublishCoordinatorLock(projectRoot, holder);
+    }
   }
 }
 

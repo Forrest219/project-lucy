@@ -1,5 +1,6 @@
 import { managedExecution } from "./semantic-execution-root.js";
 import { registerRecoveryIngress } from "./recovery/admission.js";
+import { beginSharedIndexSwitch } from "./runtime/mcp-process-work.js";
 import { registerDailyWriter } from "./runtime/daily-writer.js";
 import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
@@ -496,7 +497,8 @@ import {
   type SettlementOutcome
 } from "./semantic-execution-settle.js";
 import {
-  computeSemanticExecutionSets,
+  computeSemanticExecutionSetsAsync,
+  type PublicationManifests,
   type SemanticExecutionFileText,
   type SemanticExecutionSourceSets
 } from "./semantic-execution-defs.js";
@@ -509,7 +511,8 @@ import {
  * 由内部读回裁决）。不使用 changedSources 整表名单，也不用整文件哈希。
  */
 async function computeManualReindexExecutionSets(
-  projectRoot: string
+  projectRoot: string,
+  manifests: PublicationManifests
 ): Promise<SemanticExecutionSourceSets> {
   const [baseline, pendingSnapshot] = await Promise.all([
     readPublishBaseline(projectRoot),
@@ -559,7 +562,7 @@ async function computeManualReindexExecutionSets(
     before.push({ targetPath: logicalPath, text: beforeText });
     after.push({ targetPath: logicalPath, text: await readConfigText(contentPaths, logicalPath) });
   }
-  return computeSemanticExecutionSets(before, after);
+  return computeSemanticExecutionSetsAsync(before, after, manifests);
 }
 
 async function readConfigText(
@@ -4606,6 +4609,7 @@ export function buildServer(options: {
     } catch {
       evalDomains = mapImpactToEvalDomains(consumedFiles.map((file) => file.filePath));
     }
+    let indexSwitch: ReturnType<typeof beginSharedIndexSwitch> | undefined;
     try {
       // The history record is part of the same critical section as the index
       // (L25-11 §7.2). Writing it after the coordinator returns would let
@@ -4613,6 +4617,7 @@ export function buildServer(options: {
       const outcome = await withPublishCoordinator(
         "manual_reindex",
         async () => {
+          const managedAtLock = managedExecution();
           // Spec §6 — the confirmation is bound to a content version. The
           // version is re-checked INSIDE the publish window, because the
           // content can change between the confirmation and the submission.
@@ -4643,7 +4648,7 @@ export function buildServer(options: {
               409
             );
           }
-          if (managedExecution() && !confirmedPendingDigest) {
+          if (managedAtLock && !confirmedPendingDigest) {
             const { recoveryObligations }=await import("./semantic-execution-recover.js");
             const pending=await recoveryObligations(projectRoot);
             const now=await readPublishPendingSnapshot(projectRoot,undefined,{bypassCache:true});
@@ -4662,7 +4667,17 @@ export function buildServer(options: {
           );
           // REQ-0148 — 基线推进前按单源度量定义计算确认集：before=基线 blob，
           // after=当前盘面。无定义且无描述变化的重载不得触碰执行层。
-          const executionSets = await computeManualReindexExecutionSets(projectRoot);
+          const manifests: PublicationManifests = new Map();
+          const executionSets = await computeManualReindexExecutionSets(projectRoot, manifests);
+          const definitionsChanged = executionSets.changed.length > 0 || executionSets.described.length > 0;
+          const needsSettlement = managedAtLock || definitionsChanged;
+          // REQ-0310 RS-13/15. The immutable daemon can serve during readback.
+          // No shortcut around real indexing, binding, baseline CAS or proof.
+          const reconfirmation = managedAtLock && !definitionsChanged
+            ? await (await import("./semantic-execution-proof.js")).prepareIndexReconfirmation(
+                projectRoot, consumption, force
+              )
+            : undefined;
           // ─── P0-1（O1 §4.1②／§4.1⑦）—— 绑定注册表在同一发布窗口内提交 ───
           // 顺序固定：先读候选并校验（失败 → 整批不成功，**不得**借 KTX 成功推进
           // 绑定基线）→ KTX 重建索引 → 绑定注册表提交（①②③）→ 基线 CAS。
@@ -4678,6 +4693,8 @@ export function buildServer(options: {
           }
           // D23／SC-26 Strat-B：手动 reindex 与 publish runReindex 共用同一屏障。
           // STOP→DRAIN→mutate；成功对齐代次再 OPEN；索引已成功／绑定不一致则禁 OPEN。
+          indexSwitch = beginSharedIndexSwitch();
+          await indexSwitch.drain();
           const armed = await armSharedIndexMutationBarrier({ projectRoot });
           if (!armed) {
             throw new SemanticAssetValidationError(
@@ -4744,8 +4761,7 @@ export function buildServer(options: {
               finishedAt,
               reindexRecord,
               previousGeneration: pendingSnapshot.baselineGeneration,
-              pendingFilesCount: pending.files.length,
-              triggeredExecutionReload: false
+              pendingFilesCount: pending.files.length
             };
           }
           // 索引 mutate 已成功：耐久拉开 upstream≠serving，激活／align 前禁 index_failed→OPEN。
@@ -4804,7 +4820,7 @@ export function buildServer(options: {
             // execution layer, so the record must reach a confirmed execution
             // status; otherwise the publish authority keeps denying a release
             // that touched `semantic-layer/` (`execution_view_unconfirmed`).
-            if (!managedExecution() && executionSets.changed.length === 0 && executionSets.described.length === 0) {
+            if (!needsSettlement) {
               await updateReleaseRecord(projectRoot, historyRecord.id, {
                 semanticExecutionStatus: "confirmed"
               });
@@ -4817,13 +4833,16 @@ export function buildServer(options: {
             );
             // REQ-0148 — 待发布内容含度量定义或描述变化时，「同步索引并生效」
             // 进入与正式发布同一套的问数面装载；无这些变化时不触碰执行层。
-            if (managedExecution() || executionSets.changed.length > 0 || executionSets.described.length > 0) {
+            if (needsSettlement) {
               try {
                 executionSettlement = await settleSemanticExecution({
+                  managedAtLock,
+                  ...(reconfirmation ? { reconfirmation: { ...reconfirmation, receipt: reindex } } : {}),
                   projectRoot,
                   releaseId: historyRecord.id,
                   actor: actorIdFromRequest(request),
                   trigger: "manual_reindex",
+                  manifests,
                   changed: executionSets.changed,
                   acceptedBySource: executionSets.acceptedBySource,
                   described: executionSets.described,
@@ -4837,6 +4856,14 @@ export function buildServer(options: {
                   settleError instanceof Error ? settleError.message : settleError
                 );
               }
+              if (reconfirmation && executionSettlement?.status !== "confirmed") {
+                throw new SemanticAssetValidationError(
+                  "semantic_recovery_required",
+                  "索引已更新，但执行层未通过确认，请重验已发布定义。",
+                  [],
+                  409
+                );
+              }
             }
           } catch (error) {
             if (!admissionSettled) {
@@ -4847,6 +4874,7 @@ export function buildServer(options: {
             }
             throw error;
           }
+          indexSwitch.finish(!needsSettlement || executionSettlement?.status === "confirmed" ? "ready" : "failed");
           invalidateSourcePendingCache(projectRoot);
           return {
             historyRecord,
@@ -4854,12 +4882,11 @@ export function buildServer(options: {
             reindexRecord,
             previousGeneration: pendingSnapshot.baselineGeneration,
             pendingFilesCount: pending.files.length,
-            triggeredExecutionReload: managedExecution() || executionSets.changed.length > 0 || executionSets.described.length > 0,
             executionSettlement
           };
         },
         { projectRoot }
-      );
+      ).finally(() => indexSwitch?.finish("failed"));
       // REQ-0156: explicitly allowed to hit the incremental digest cache —
       // this is the post-reindex "after" report. File digests are unchanged by
       // reindexing and the baseline is re-read fresh, so the pending digest
@@ -4879,10 +4906,8 @@ export function buildServer(options: {
           updatedCount: counts.updatedCount,
           deletedCount: counts.deletedCount
         }).catch(() => undefined);
-        recordReindexExecutionHealthRefresh({
-          checkedAt: outcome.finishedAt,
-          triggeredExecutionReload: outcome.triggeredExecutionReload
-        });
+        // A requested settlement can fail before any execution reload takes place.
+        recordReindexExecutionHealthRefresh({ checkedAt: outcome.finishedAt });
       }
       const readinessReport = await runDetailReadinessSelfCheck(projectRoot);
       // REQ-030-025 D5/D10/D14/O3 — post-publish advisory smoke enqueue.

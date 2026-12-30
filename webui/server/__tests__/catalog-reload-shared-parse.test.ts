@@ -52,3 +52,18 @@ it("keeps empty and invalid manifests as parse failures", async () => {
   expect(failed).toEqual(["s1", "s2"]);
   expect(run.warnings.some((w) => w.code === "SCHEMA_MANIFEST_EMPTY" && w.schema === "s3")).toBe(true);
 });
+
+it("shares frozen parser facts only for the same project, generation, file and verified bytes", async () => {
+  const { parseVerifiedDetailManifest } = await import("../catalog-yaml-cache");
+  const file = "semantic-layer/demo/_schema/test.yaml";
+  const a = Buffer.from("tables: {orders: {table: a}}");
+  const b = Buffer.from("tables: {orders: {table: b}}");
+  const first = await parseVerifiedDetailManifest(root, file, "r1", a) as { tables: { orders: object } };
+  expect(Object.isFrozen(first.tables.orders)).toBe(true);
+  expect(await parseVerifiedDetailManifest(root, file, "r1", Buffer.from(a))).toBe(first);
+  expect(await parseVerifiedDetailManifest(root + "2", file, "r1", a)).not.toBe(first);
+  expect(await parseVerifiedDetailManifest(root, file + "2", "r1", a)).not.toBe(first);
+  expect(await parseVerifiedDetailManifest(root, file, "r2", a)).not.toBe(first);
+  expect(await parseVerifiedDetailManifest(root, file, "r2", b)).toEqual({ tables: { orders: { table: "b" } } });
+  await expect(parseVerifiedDetailManifest(root, file, "r2", Buffer.from("tables: ["))).rejects.toThrow();
+});

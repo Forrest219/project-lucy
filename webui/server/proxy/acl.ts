@@ -77,6 +77,7 @@ import {
   type RowGrant,
   type ResolvedRowPolicyPredicate
 } from "./row-policy.js";
+import { orderByExposureArgs } from "./order-by-alias.js";
 import { buildRlsGuardContext } from "./rls-guard-context.js";
 import { resolveRlsAnalyticalFlags, type NormalizedSqlDialect } from "./scoped-sql-literal.js";
 import {
@@ -3683,7 +3684,7 @@ export async function recheckQueryFieldExposureAfterAdaptation(
     ? { ...args as Record<string, unknown>, filters: [...filters, ...(options.forcedFilters?.or.flat() ?? [])] }
     : args;
   const verdict = validateQueryFieldsAgainstExposure(
-    finalArgs, sourceMapLookup(options.view.sourceMap), options.view.exposureSnapshot
+    orderByExposureArgs(finalArgs), sourceMapLookup(options.view.sourceMap), options.view.exposureSnapshot
   );
   return { denyReason: verdict.denyReason };
 }
@@ -6845,9 +6846,10 @@ export async function authorizeAndRewrite(
         );
         if (finalRows.kind === "scoped") protectedSourceNames.push(capability.sourceName);
       }
+      const exposureInput = orderByExposureArgs(args);
       const exposureArgs = protectedSourceNames.length > 0
-        ? exposureArgsForProtectedRequest(args, protectedSourceNames)
-        : args;
+        ? exposureArgsForProtectedRequest(exposureInput, protectedSourceNames)
+        : exposureInput;
       const exposureVerdict = validateQueryFieldsAgainstExposure(exposureArgs, lookup, exposureSnapshot);
       if (exposureVerdict.denyReason != null) {
         return { allowed: false, reason: exposureVerdict.denyReason };

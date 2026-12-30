@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { Document, isMap, parseDocument, Scalar, YAMLMap, YAMLParseError as YamlSyntaxError, YAMLSeq, type ParsedNode } from "yaml";
-import { readCatalogYaml } from "./catalog-yaml-cache";
+import { readCatalogYaml, type OverlayScan } from "./catalog-yaml-cache";
 import { computeCompletion } from "./completion";
 import { previewDiff } from "./diff";
 import { assertReadable, ForbiddenPathError, safeWrite } from "./fs-safe";
@@ -352,10 +352,10 @@ export async function readYamlDocument(projectRoot: string, relPath: string): Pr
   return { doc: parseYaml(text, relPath), text };
 }
 
-async function readCatalogRecord(projectRoot: string, relPath: string): Promise<Record<string, unknown>> {
+async function readCatalogRecord(projectRoot: string, relPath: string, overlayScan?: OverlayScan): Promise<Record<string, unknown>> {
   const absPath = await assertReadable(await loadContentPaths(), projectRoot, relPath);
   try {
-    return valueAsRecord(await readCatalogYaml(absPath, { json: true }));
+    return valueAsRecord(await readCatalogYaml(absPath, { json: true, overlayScan }));
   } catch (error) {
     if (error instanceof YamlSyntaxError) throw new YamlParseError(`Failed to parse ${relPath}: ${error.message}`);
     throw error;
@@ -397,11 +397,11 @@ async function listSchemaFiles(projectRoot: string): Promise<SchemaFile[]> {
   return files.sort((a, b) => `${a.conn}/${a.schema}`.localeCompare(`${b.conn}/${b.schema}`));
 }
 
-async function readOverlay(projectRoot: string, conn: string, table: string): Promise<Record<string, unknown>> {
+async function readOverlay(projectRoot: string, conn: string, table: string, overlayScan?: OverlayScan): Promise<Record<string, unknown>> {
   const relPath = path.posix.join("semantic-layer", conn, `${table}.yaml`);
   try {
     countEntryPerf("overlayReads");
-    return await readCatalogRecord(projectRoot, relPath);
+    return await readCatalogRecord(projectRoot, relPath, overlayScan);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return {};
@@ -601,6 +601,16 @@ export async function listSourcesWithManifests(
     );
 
     const shouldYieldOverlay = process.env.VITEST !== "true";
+    let overlayPaths: Set<string> | undefined;
+    const overlayScan = options.skipAuthorizedCounts ? () => {
+      if (!overlayPaths) {
+        overlayPaths = new Set<string>();
+        for (const [conn, names] of overlayFilesByConn) {
+          for (const name of names) overlayPaths.add(path.join(semanticLayerRoot, conn, name));
+        }
+      }
+      return overlayPaths;
+    } : undefined;
     let overlayScanned = 0;
     for (const { file, tables } of schemaFiles) {
       const existingOverlays = overlayFilesByConn.get(file.conn);
@@ -611,7 +621,7 @@ export async function listSourcesWithManifests(
         overlayScanned += 1;
         const hasOverlayFile = existingOverlays?.has(`${table}.yaml`) ?? false;
         const overlayMtime = hasOverlayFile ? await statOverlay(projectRoot, file.conn, table) : null;
-        const overlay = overlayMtime ? await readOverlay(projectRoot, file.conn, table) : {};
+        const overlay = overlayMtime ? await readOverlay(projectRoot, file.conn, table, overlayScan) : {};
         pending.push({
           file,
           table,

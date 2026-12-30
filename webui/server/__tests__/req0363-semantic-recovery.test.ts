@@ -551,3 +551,55 @@ describe("REQ-0363 typed missing-source response", () => {
     }
   });
 });
+
+describe("REQ-0310 large execution readback", () => {
+  const names = Array.from({ length: 201 }, (_, i) => "src" + i);
+  const records = names.map(name => ({ name, yaml: yaml(name) }));
+  const batch = names.map(name => "a/" + name);
+  it("bounds concurrent reads, accounts for every source once and isolates failures", async () => {
+    const seen = new Set<unknown>();
+    let active = 0;
+    let peak = 0;
+    const end = Date.now() + 5000;
+    const results = await verifySources(new Map(), batch, [], end, async () => records, async (tool, args, deadline) => {
+      expect(deadline).toBe(end);
+      expect(seen.has(args.sourceName)).toBe(false);
+      seen.add(args.sourceName);
+      peak = Math.max(peak, ++active);
+      await Promise.resolve();
+      active--;
+      return args.sourceName === "src97" ? miss : read(tool, args);
+    }, () => {});
+    expect(seen.size).toBe(batch.length);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(96);
+    expect(results["a/src97"].status).toBe("failed");
+    expect(Object.values(results).filter(v => v.status === "confirmed")).toHaveLength(200);
+  });
+  it("waits for dispatched work on interruption and starts no further batch", async () => {
+    let active = 0;
+    let started = 0;
+    await expect(verifySources(new Map(), batch, [], Date.now() + 5000, async () => records, async (tool, args) => {
+      active++;
+      started++;
+      await new Promise(resolve => setTimeout(resolve, 10));
+      active--;
+      return read(tool, args);
+    }, () => { if (started === 3) throw new Error("stopped"); })).rejects.toThrow("stopped");
+    expect(started).toBe(3);
+    expect(active).toBe(0);
+  });
+});
+
+it("never confirms an unreadable connection that has no attributable source key", async () => {
+  const broken = new Map([["semantic-layer/z/_schema/bad.yaml", Buffer.from("tables: [")]]);
+  for (const inputs of [broken, new Map([...tree, ...broken])]) {
+    await expect(verifySources(inputs, [], [], Date.now() + 5000, project, read, () => {}))
+      .rejects.toThrow("execution_unattributed_connection");
+  }
+  const attributed = await verifySources(
+    new Map([...tree, ...broken]), ["z/gone"], [], Date.now() + 5000, project, read, () => {}
+  );
+  expect(attributed["z/gone"].status).toBe("failed");
+  expect(attributed["a/s0"].status).toBe("confirmed");
+});
