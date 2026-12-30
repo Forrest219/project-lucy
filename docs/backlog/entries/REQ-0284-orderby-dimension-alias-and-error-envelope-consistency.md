@@ -6,10 +6,10 @@
 | 稳定 ID | `REQ-0284` |
 | 类型 | 事故修复 |
 | 优先级 | P0 · 升级阻断 |
-| 阶段 | S4.1｜v1.0 代码已交付，待同一候选整套验收 |
+| 阶段 | S5｜功能合同已收口（v1.0 / LUCY-058；实机 33/33 PASS + 回归 14 套件 303/303 PASS；≠ 可上线） |
 | 目标版本 | [v0.45.1 增补](../README.md#p0-0451) |
 | 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
-| 本次合同 | LUCY-058 · [Spec](../../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) · [Plan](../../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) · [UAT](../../qa/uat/suites/orderby-alias-error-envelope/suite.md) · [终审](../../reviews/2026-12-30-v0451-contract-review.md) |
+| 本次合同 | LUCY-058 · [Spec](../../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) · [Plan](../../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) · [UAT](../../qa/uat/suites/orderby-alias-error-envelope/suite.md) · [终审](../../reviews/2026-12-30-v0451-contract-review.md) · [S5 跑次](../../qa/uat/suites/orderby-alias-error-envelope/runs/2026-12-30-req0284-v0451-s5/report.md) · [收口记录](../../reviews/2026-12-30-req0284-v0451-s5-closure.md) |
 | 历史判定 | v0.6-draft · v0.44.0 · S4.1，PR #160 已合入，原 UAT NOT RUN，原独立签字缺口保留，本次不追认旧跑次 |
 
 ## 来源与背景
