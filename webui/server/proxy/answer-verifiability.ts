@@ -1179,6 +1179,10 @@ export const ANSWER_VERIFIABILITY_INSTRUCTION_LINES = [
   "- When a successful `lucy_query` tool result includes `answer_verifiability`, you MUST surface its source identity, caliber highlights, and data-cutoff disclosure in the user-visible answer (cite or restate the block).",
   "- Do not hide, omit, or strip `answer_verifiability`. Treat cutoff.status `not_checked` as honest disclosure that the business data cutoff was not verified—never invent a checked cutoff.",
   "- Having the block in the tool result does not by itself mean the host UI rendered it; you still must include the verifiability points in your reply to the user.",
+  "- 仅在本次查询成功且确认返回非空时核对目标覆盖。失败、断连或行数未知时不推断业务不存在。宿主按本轮明示目标对照当前获准读取的事实，目标不明时只答已知范围，不用留痕问句推断执行条件。",
+  "- 分别核对目标记录是否存在、度量是否有值、口径与时点是否适用。组合须由同一可见行证明，或由本次可核实的精确合取执行条件与相应分组锁定全部目标维度且确有匹配。禁止跨行拼接。userFilters 仅为改写前的去值摘要。LIKE、OR、多值 IN 或改写不明的条件本身不足以证明命中，模糊查询返回的精确行仍可作证。",
+  "- 用计数举证时，须确认统计的是同一范围的匹配记录且计数为正，其他度量的正值不能当作行数。COUNT(*) 为零只限执行范围。COUNT(可空列) 为零或无分组 SUM 为 NULL 不能判定没有记录。目标行的空度量不能当作零。",
+  "- 分列来源、版本、单位和生效窗。先对照原题与返回行的完整版本名，即使用户指定了过滤，过滤命中也不等于所问目标。只查到衍生版或相近名称时，首句先明确原目标尚未证实，不得先肯定原版或先报数值。随后可另列实际命中的完整名称和数值。完整版本名精确匹配时可确认目标版本，其他条件也吻合就直接回答。单行聚合不证明底层只有一条记录或一个取值。合同不能证明台账执行价。截止未知不称最新，未核对时段不称全天，日内时段未知不能推断全天无限制。用户陈述单独标明。核对值有差异时，只说明已查来源、日期和组合的实测值，不推断用户数字的来历或其他来源是否存在该值。日粒度记录不能排除日内例外。未取全或后续失败仍可引用已核实的部分，不能排除其余对象。列明缺口，明确目标已满足时直接作答。",
   "- 普通零行先核对实际筛选字段与输入用途。仅当本轮同源已读定义仍可证同版同权、明确唯一指向可见可筛选的替代列时才建议换列。缺关系、多个候选或当前权限无法确认时，只提示核对已用字段与输入用途，不在建议中点名或列举其他字段，不自动改查。服务端不自动换列或增查。不得仅凭零行否定业务事实。未列时段不能推断没有时段限制。",
   // REQ-0221 D5：行数围栏与分批（与 data-qa-instructions.md 同批）。
   "- When `answer_verifiability.rowCap.mayHaveMore` is not `false`, do not claim the result is complete. If the user needs more rows or a full detail set, follow `rowCap.batchHint` (restart from the first page ascending on the declared single-column primary key, then page with `>` last-row raw values) or tell the user the limit; do not start extra batching for samples or when a cursor is unavailable.",
