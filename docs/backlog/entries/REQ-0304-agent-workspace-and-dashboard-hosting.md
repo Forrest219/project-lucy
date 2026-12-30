@@ -28,6 +28,10 @@ S2｜v1.0 终稿已确权，未获开发授权。目标版本待排期，不入�
 - 专用运行身份通过 Lucy 统一策略提取数据。创建人离职触发负责人交接。首期使用内置调度器。
 - 不提供通用 BI 编辑器、任意脚本托管、生产 ETL、按人动态行过滤或受限行数据复制。不依赖或修改 REQ-0248／0249／0250。
 
+## 与应用托管的分工
+
+[REQ-0373](REQ-0373-agent-app-hosting.md) 已单独确认交互式 HTML 快照的产品方向，限可核准的 Lucy 数据。ECharts 与沙箱内自定义脚本只适用于该路径。[ADJ-019～028](../../governance/arch-decisions.md) 保留本条 ADJ-006～014 与 SC-23，加工空间和声明式看板都保留，既有入口仍拒绝 HTML 和脚本。共用版本与授权模型不扩大准入范围。见[逐条对照](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#contracts)。不改变本条 S2、排期或授权。
+
 ## 关联
 
 [Spec](../../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) · [Plan](../../plans/lucy-20261222-agent-workspace-and-dashboard-hosting-plan.md) · [架构](../../design/design-2026-12-22-agent-workspace-and-dashboard-hosting.md) · [手册](../../design/design-2026-12-22-agent-workspace-dev-handbook.md) · [裁定](../../governance/arch-decisions.md) · [UAT](../../qa/uat/suites/agent-workspace-dashboards/suite.md)（NOT RUN） · [需求池](../README.md)
