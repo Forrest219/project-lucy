@@ -1701,10 +1701,13 @@ defaults:
       "data_query_explain",
       "lucy_catalog",
       "lucy_read_source",
-      "lucy_freshness",
       "lucy_query",
       "lucy_explain_query"
     ]));
+    // REQ-0252 SC-02 / REQ-0282 SC-11 — a canonical data_schema_get grant is
+    // the reader path only; freshness is never implied.
+    expect(visible).not.toContain("lucy_freshness");
+    expect(visible).not.toContain("entity_details");
     expect(visible).not.toContain("dictionary_search");
 
     const queryDecision = await authorizeAndRewrite(identity("canonical_agent"), "lucy_query", {

@@ -1,0 +1,30 @@
+{
+  "version": {
+    "productVersion": "0.45.1",
+    "lucyVersion": "0.45.1",
+    "gitSha": "df404f10d78c073bc328ff6841afed9b6e1be0ed",
+    "gitDirty": false,
+    "bundledKtxVersion": "0.16.0",
+    "releaseChannel": "preview",
+    "candidateVersion": null,
+    "displayVersion": "0.45.1 Preview"
+  },
+  "initialHealthStatus": "ok",
+  "viewerProbe": {
+    "status": 400,
+    "error": {
+      "code": "ADMIN_ROLE_INVALID",
+      "message": "站点角色仅支持 owner／operator（兼容旧值 admin→operator）"
+    }
+  },
+  "initialReindex": {
+    "status": 200,
+    "ms": 4674,
+    "reconfirmationMode": "generation_reconfirmed_no_content_change",
+    "summaryMessage": "已重新确认代次；无内容变更",
+    "previousGeneration": 11,
+    "newGeneration": 12
+  },
+  "initialBaselineGeneration": 12,
+  "peopleTruthCount": 4
+}

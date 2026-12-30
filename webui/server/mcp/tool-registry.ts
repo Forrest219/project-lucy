@@ -992,9 +992,20 @@ export function formatToolNameForSession(name: string, profile: ToolProfile): st
   return preferredLegacy?.alias ?? match.entry.canonicalName;
 }
 
+/**
+ * Legacy handler names implied by a canonical grant.
+ *
+ * `data_schema_get` is a consolidated surface over independently granted
+ * handlers: a canonical grant is the reader path only and must never imply
+ * `lucy_freshness` or `entity_details` (REQ-0252 SC-02 / REQ-0282 SC-11).
+ * Freshness stays independently grantable through its legacy name.
+ */
 export function expandCanonicalGrantToLegacy(toolName: string): readonly string[] {
   const canonical = BY_CANONICAL.get(toolName);
   if (!canonical) return [toolName];
+  if (canonical.canonicalName === "data_schema_get") {
+    return canonical.minLegacyGrant.filter((legacy) => legacy !== "lucy_freshness");
+  }
   return canonical.minLegacyGrant;
 }
 

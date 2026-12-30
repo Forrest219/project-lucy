@@ -6,10 +6,10 @@
 | 稳定 ID | `REQ-0282` |
 | 类型 | 事故修复 |
 | 优先级 | P0 · 升级阻断 |
-| 阶段 | S4.1｜v1.3 代码已交付，待同一候选整套验收 |
+| 阶段 | S5｜v1.3 功能合同已收口（SC-01～09 + SRC-10～12 全真 UAT PASS） |
 | 目标版本 | [v0.45.1 增补](../README.md#p0-0451) |
 | 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
-| 本次合同 | LUCY-044 · [Spec](../../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) · [Plan](../../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) · [UAT](../../qa/uat/suites/req0282-read-source-alias-resolution/suite.md) · [终审](../../reviews/2026-12-30-v0451-contract-review.md) |
+| 本次合同 | LUCY-044 · [Spec](../../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) · [Plan](../../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md) · [UAT](../../qa/uat/suites/req0282-read-source-alias-resolution/suite.md) · [S5 收口](../../reviews/2026-12-30-req0282-v0451-s5-closure.md) · [终审](../../reviews/2026-12-30-v0451-contract-review.md) |
 | 历史判定 | v1.2 · v0.43.0 · S5，SC-01～09 原跑次 PASS，仅限历史候选 |
 
 ## 来源与背景

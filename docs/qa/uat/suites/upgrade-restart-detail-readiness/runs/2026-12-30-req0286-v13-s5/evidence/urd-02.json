@@ -1,0 +1,20 @@
+{
+  "reindexMs": 4757,
+  "previousGeneration": 12,
+  "newGeneration": 13,
+  "updatedCount": 0,
+  "deletedCount": 0,
+  "reconfirmationMode": "generation_reconfirmed_no_content_change",
+  "summaryMessage": "已重新确认代次；无内容变更",
+  "proofStateAfter": "proven",
+  "detailExecutionSummaryAfter": {
+    "verifiedSources": 0,
+    "configRejectedSources": 0
+  },
+  "mcpRecovery": {
+    "status": 200,
+    "ms": 67.5,
+    "rowCount": 4,
+    "sqlTruthCount": 4
+  }
+}
