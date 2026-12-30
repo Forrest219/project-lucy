@@ -30,3 +30,5 @@
 同步主干 `24cc86e47` 后，保留 LUS-001、003、005 的正式入口和 002、004 的在途编号。范围单原件保持不动，从其[勘误入口](../backlog/README.md#scope-errata-20261228)可到达[四项裁定](../backlog/README.md#req0198-b0)。
 
 [0252 目录补修与 0357 用途发现](https://github.com/Forrest219/project-lucy/blob/24cc86e470e2bf5f1c40fdfb181c433e751cf357/docs/qa/uat/INDEX.md#L64-L66)在该主干分别为 S4.1／BLOCKED 和 S2／NOT RUN。0252 已有筛选与续查实现，万表和专项 MIP 仍缺证。联合候选的功能收口记录不转记主干。T9 仍须核对 REST 授权、排序、位置过期及容量淘汰，保留两档估算与 8＋1 人周预留。0198 仍为 S2／NOT RUN，F6 待证。
+
+同步 [#339](https://github.com/Forrest219/project-lucy/pull/339) 后，[主干 cc8b5bb9f](https://github.com/Forrest219/project-lucy/blob/cc8b5bb9f85ca8cddb50cf7756552093db09de14/docs/qa/uat/INDEX.md#L64-L66) 的 0357 已为 S5／PASS。0252 仍为 S4.1／BLOCKED。用途发现通过不能替代目录续查和 REST 独立授权的验证，D1～D4 及 F6 状态不变。

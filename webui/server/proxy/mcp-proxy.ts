@@ -4581,6 +4581,8 @@ export function staticCoreRuleLines(options: {
     ...(contextAdoptionInstructionsEnabled() ? CONTEXT_ADOPTION_RULE_LINES : []),
     "- Use the MCP gateway tool surface only; do not invent data when a data tool fails.",
     `- Call ${catalogTool} before choosing a connection or source unless the route is already explicit in the user request.`,
+    "- 先分清业务词、对象标识和版本。目录只匹配元数据，勿用行值搜索目录。旧说明可能缺词或只写字段名，单一命中不证明口径齐全。对照当前可见来源和已读定义，必要时用一个更短的业务词核对遗漏的用途。已明确来源或目标已覆盖就直接作答。",
+    "- 来源不明确且本次目录声明支持 query 和来源视图时，先用核心业务词按字面检索，避免把时点等修饰语拼成整句。按已发布用途区分候选，发现不代表可读或可查。无匹配或预览截断可细化词、按原条件和页长用 next_cursor 续页或读已知定义，不自动遍历，不能推断业务无数据。仅连接视图只列连接。",
     "- Only use connections and sources listed in this session's visible scope.",
     "- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.",
     "- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Fact lookups take columns, grain, and measures only from `lucy_read_source`. Call `entity_details`, `sl_validate`, `discover_data`, or `dictionary_search` only if they appear in this session's `tools/list`. `lucy_explain_query` is only for permission/guardrail diagnostics, not a pre-query dry run.",
