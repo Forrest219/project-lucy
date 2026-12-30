@@ -88,6 +88,8 @@ test("only a permitted stall replacement persists that tick's reasons", async t 
     // Run real supervisor, decision parsing, replacement and first wait. Replace
     // only the server process and external dependencies with local fixtures.
     'function node() { if [[ "$1" == --import ]]; then exec sleep 5; else command node "$@"; fi; }',
+    'LUCY_KTX_INSTANCE_PID=200 LUCY_KTX_INSTANCE_STARTED_AT=1',
+    'source "$1"',
     'lucy_capture_ktx_instance_identity() { :; }',
     'lucy_reset_webui_supervisor_state() { :; }',
     'prepare_reconciliation_worker_bundle() { :; }',
@@ -103,7 +105,7 @@ test("only a permitted stall replacement persists that tick's reasons", async t 
     'lucy_webui_budget_denied_hold() { :; }',
     'sleep() { if [[ "$1" == 0.2 ]]; then command sleep 0.02; else lucy_signal_webui TERM; lucy_reap_webui "$LUCY_PID"; exit; fi; }',
     'lucy_supervise_webui_and_ktx'
-  ].join("\n")], { env, encoding: "utf8", timeout: 5000 });
+  ].join("\n"), "bash", path.join(path.dirname(monitor), "webui-replace-watchdog.sh")], { env, encoding: "utf8", timeout: 5000 });
   const TICK = JSON.stringify({ replaceRecommended: true, reasons: ["write_overdue", "requested"] });
   const first = path.join(dir, batch + ".000000001.parent.json");
   for (const [ALLOW, tick, action] of [

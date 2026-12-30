@@ -7734,6 +7734,16 @@ function appendBlockToResult(currentBody: string, block: string): string {
   return JSON.stringify(envelope);
 }
 
+// res.end() may stage bytes for the response gate. A completed upstream
+// request alone is not local MCP progress if the gate or client rejected it.
+function noteMcpProgressOnDelivery(res: ServerResponse): void {
+  const noteDelivered = () => {
+    if (res.statusCode >= 200 && res.statusCode < 300 && !responseDenied(res)) advanceChannelProgress("mcp");
+  };
+  if (res.writableFinished) noteDelivered();
+  else res.once("finish", noteDelivered);
+}
+
 async function writeLucySemanticResponse(
   identity: Identity,
   upstream: IncomingMessage,
@@ -8366,6 +8376,12 @@ async function writeLucySemanticResponse(
     outcome = "error";
     errorDetail = releaseFailure.reason;
     errorDetailReplaced = false;
+  }
+  const deliveredResult = parsedBody?.result;
+  if (outcome === "ok" && !compilerReason && parsedBody?.id === requestId && isPlainRecord(deliveredResult)
+      && (Array.isArray(deliveredResult.content) && deliveredResult.content.length > 0
+        || isPlainRecord(deliveredResult.structuredContent))) {
+    noteMcpProgressOnDelivery(res);
   }
   const structuredTables = sourceRefs.map((ref) => ref.physicalTable);
   const tables = [...new Set([...structuredTables, ...queryTables])];
@@ -9404,11 +9420,7 @@ async function handlePostTraced(
     // No re-resolution at write time. effective_* and original_* must already be set on entry.
     // The previous bindOpenSessionTurn(...) call here is撤销; do not re-introduce without T00-r2 contract change.
     if (entry.outcome === "ok" && rpcMethod === "tools/call") {
-      const noteDelivered = () => {
-        if (res.statusCode >= 200 && res.statusCode < 300) advanceChannelProgress("mcp");
-      };
-      if (res.writableFinished) noteDelivered();
-      else res.once("finish", noteDelivered);
+      noteMcpProgressOnDelivery(res);
     }
     const withTrace = rpcMethod === "tools/call" ? { ...entry, traceId } : entry;
     requestAuditWritten = true;

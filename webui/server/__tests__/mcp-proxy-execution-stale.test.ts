@@ -206,6 +206,8 @@ describe("MCP execution stale classification", () => {
       const toolArguments = { connectionId: "zijin", sourceName: "funds",
         ...(tool === "lucy_read_source" ? {} : { measures: ["funds.fund_count"] }),
         ...(mode === "catalog-refresh" ? { dimensions: [{ field: "campaign_id" }] } : {}) };
+      const { readLivenessProgress } = await import("../runtime/authorization-write-liveness.js");
+      const progressBefore = readLivenessProgress().mcp.progress;
       const id = "write-wait-" + mode;
       const controller = new AbortController();
       const request = fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`, {
@@ -297,6 +299,10 @@ describe("MCP execution stale classification", () => {
             }
             expect(db.prepare("SELECT count(*) AS n FROM access_log WHERE request_id=?").get(id)).toMatchObject({ n: 1 });
           } finally { db.close(); }
+        }
+        if (mode !== "lucy_explain_query") {
+          const delivered = mode === "lucy_query" || mode === "lucy_read_source";
+          expect(readLivenessProgress().mcp.progress - progressBefore).toBe(delivered ? 1 : 0);
         }
         if (mode === "revoke" || mode === "term") expect(businessCalls).toBe(0);
       } finally {
@@ -447,6 +453,8 @@ describe("MCP execution stale classification", () => {
       });
       expect(response.status).toBe(200);
       const row = await waitForAuditRow("stale-query");
+      const { readLivenessProgress } = await import("../runtime/authorization-write-liveness.js");
+      expect(readLivenessProgress().mcp.progress).toBe(0);
       expect(row.outcome).toBe("error");
       expect(row.decision_reason).toBe("execution_config_stale");
 
@@ -515,7 +523,7 @@ describe("MCP execution stale classification", () => {
     }
   });
 
-  it("records successful lucy_query evidence for the current config digest", async () => {
+  it.each(["delivered", "blocked"])("counts a successful lucy_query only after delivery (%s)", async (mode) => {
     const upstream = createServer(async (req, res) => {
       await readRequestBody(req);
       res.writeHead(200, { "content-type": "application/json" });
@@ -530,11 +538,14 @@ describe("MCP execution stale classification", () => {
     process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
 
     const { buildProxy } = await import("../proxy/mcp-proxy");
-    const { server, host } = buildProxy();
+    const { readLivenessProgress } = await import("../runtime/authorization-write-liveness.js");
+    const { server, host } = buildProxy(mode === "blocked"
+      ? { responseCommit: { maxBufferBytes: 1, wallClockMs: 30_000 } }
+      : {});
     await new Promise<void>((resolve) => server.listen(0, host, resolve));
     try {
       const proxyPort = (server.address() as AddressInfo).port;
-      await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+      const response = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -555,7 +566,15 @@ describe("MCP execution stale classification", () => {
           }
         })
       });
+      if (mode === "blocked") {
+        expect(response.status).toBe(502);
+        expect(await response.json()).toMatchObject({ error: { data: { code: "RESPONSE_TOO_LARGE" } } });
+        expect(readLivenessProgress().mcp.progress).toBe(0);
+        return;
+      }
+      expect(response.status).toBe(200);
       const row = await waitForAuditRow("successful-query");
+      expect(readLivenessProgress().mcp.progress).toBe(1);
       expect(row.outcome).toBe("ok");
       const state = await import("../mcp-runtime-state");
       const observation = state.getExecutionRuntimeObservation(
