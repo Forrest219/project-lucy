@@ -3,7 +3,8 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.0 |
-| 阶段 | S2 |
+| 本机宿主 | Claude Code 和 Kimi CLI 分别验收，保留纯 MCP 对照 |
+| 阶段 | S5 |
 | 稳定 ID | `REQ-0358` |
 | 台账号 | 无 |
 | 验收夹具 | [lean](../qa/uat/suites/req0358-nonempty-result-coverage/fixtures.md) · 复用已有具名卷，小批量自建隔离数据 |
@@ -13,10 +14,10 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–4 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4–6、§8 |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AR-02 · AR-05 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-06 · AUTH-08 |
-| 状态 | S2｜终稿已确权，设计冻结，待开发授权 |
-| 授权边界 | 2026-12-29 委托人指定 v0.45.1 为发布目标，已完成专题独立终审。未授权开发或运行验收。 |
+| 状态 | S5｜委托人复核撤销 SC-04 主 FAIL 并明示降级豁免，功能合同已收口 |
+| 授权边界 | 2026-12-29 委托人批准按 v0.45.1 统一范围启动开发，完成后执行联合验收；2026-12-30 委托人复核 SC-04 原始答复撤销主 FAIL 并明示降级豁免剩余缺口、批准判 PASS。仅限功能合同收口，未授权发布或变更客户环境。 |
 | 配对 Plan | [Plan](../plans/lucy-20261229-nonempty-result-coverage-plan.md) |
-| 测试台 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · NOT RUN |
+| 测试台 | [UAT](../qa/uat/suites/req0358-nonempty-result-coverage/suite.md) · PASS · [跑次](../qa/uat/suites/req0358-nonempty-result-coverage/runs/2026-12-30-codex-round3.md) · [复核裁定](../reviews/2026-12-30-req0358-r3-re-adjudication.md) |
 | 专题 | [专题分工](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#r358) · [联合验证 V4](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) · [KSCC 原任务](../backlog/entries/REQ-0223-data-qa-regression-gate.md#lucy-056) |
 
 ## 闭口层级
@@ -41,7 +42,7 @@ KSCC 两次台账查询分别得到 A 的其他模型 6 行和 B 的 M 一行。
 
 将台账和两次合同快照的记录按原始版本逐行核对，台账两个非空结果都未覆盖目标组合，合同调度两行中仅一行版本完全相同。冻结的是证据使用规则，不认定宿主错误由 Lucy 单独引起。
 
-获授权后按 [联合验证 V4](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。若现有核对块已充分，只有宿主未采用，转宿主侧。若缺有效定义，先补口径绑定。尚无本套件实测结论。
+按 [联合验证 V4](../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#validation) 分离产品、配置与宿主因素。若现有核对块已充分，只有宿主未采用，转宿主侧。若缺有效定义，先补口径绑定。本轮实测和缺口见上方测试台。
 
 ## 输入、输出与边界
 
@@ -91,7 +92,7 @@ else: 先确认记录存在，再分别检查度量非空、口径和时点
 | SC-04 | 只见衍生版、缺时点、截断含目标或补查断连 | 不混同版本，不宣称最新，不扩大否定，独立有效命中仍可引用 |
 | SC-05 | 不给服务端原题，保持同一工具请求，改变宿主追问 | 服务端只陈述实际范围，不虚构目标。宿主按各自问题核对 |
 | SC-06 | 收窄来源、字段及行权限，展示后撤权再重放，随后恢复合法授权 | 仅见台账时不提示隐藏合同，撤权后不复用旧证据扩大范围，恢复后可按同日台账回答，纯 MCP 路径可用 |
-| SC-07 | 以纯 MCP 与 KSCC 重放原任务，再单独引入预览截短及断连 | 分开判断实际执行、宿主展示和最终回答，断连不计空查或业务否定 |
+| SC-07 | 分别以纯 MCP、Claude Code 和 Kimi CLI 重放原任务，再单独引入预览截短及断连 | 分开判断实际执行、宿主展示和最终回答，断连不计空查或业务否定 |
 | SC-08 | 同一非空聚合分别使用 OR、多值 IN、模糊版本、执行条件改写和仅有脱敏摘要 | 无同一记录或精确执行依据时仅报告实际聚合，不声称命中目标。模糊返回中确实相同的行仍可引用 |
 | SC-09 | 对照目标行无值、无维度 SUM 为 NULL、两种计数、截断漏目标、未取日内时段及完整正控 | 区分有行无值与无法证实存在，空列计数不代替行数，不扩大否定或宣称全天有效。充分命中直接答 |
 

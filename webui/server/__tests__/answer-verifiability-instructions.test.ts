@@ -27,3 +27,33 @@ describe("answer-verifiability instructions（SC-08）", () => {
     expect(dynamic).toContain("not_checked");
   });
 });
+
+it("REQ-0358: gives the host the same coverage boundaries on dynamic and fallback paths", async () => {
+  const md = await readFile(path.join(process.cwd(), "config", "data-qa-instructions.md"), "utf8");
+  for (const phrase of [
+    "同一可见行",
+    "精确合取",
+    "改写前的去值摘要",
+    "COUNT(可空列)",
+    "未取全",
+    "未核对时段",
+    "先对照原题与返回行的完整版本名",
+    "明确原目标尚未证实",
+    "不得先肯定原版",
+    "完整版本名精确匹配时可确认目标版本",
+    "日内时段未知不能推断全天无限制",
+    "用户陈述",
+    "行数未知",
+    "不推断用户数字的来历",
+    "日粒度记录不能排除日内例外",
+    "其他条件也吻合就直接回答",
+    "即使用户指定了过滤，过滤命中也不等于所问目标",
+    "首句先明确原目标尚未证实",
+    "随后可另列实际命中的完整名称和数值",
+    "单行聚合不证明底层只有一条记录或一个取值"
+  ]) {
+    const rule = ANSWER_VERIFIABILITY_INSTRUCTION_LINES.find(line => line.includes(phrase));
+    expect(rule, phrase).toBeDefined();
+    expect(md).toContain(rule);
+  }
+});
