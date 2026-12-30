@@ -7,8 +7,8 @@
 | 稳定 ID | REQ-0286 |
 | 台账号 | 无 |
 | 目标版本 | [v0.45.1 增补](../backlog/README.md#p0-0451) · P0 · LUCY-027 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜v1.3 代码已交付，待同一候选整套验收 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.3 功能合同已收口（隔离 Docker lean + 真实前台 Chrome + mip local PASS WITH FINDINGS；≠ 可上线） |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AR-02 · AR-05 |
@@ -16,7 +16,7 @@
 | 授权边界 | 2026-12-30 委托人批准纳入 v0.45.1 并定稿。本轮开发授权已获得，含代码修复、验证与 CI，按实测逐项推进至 S5。未授权出包或生产部署。 |
 | 终稿确权 | [四项终审与确认依据](../reviews/2026-12-30-v0451-contract-review.md) |
 | 关联 | [需求正文](../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md) · [Spec](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) |
-| 验收 | [套件](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [用例](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md#upgrade-0451) · v1.3 · URD-R0、01～10 + URD-11～13 · NOT RUN |
+| 验收 | [套件](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [用例](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md#upgrade-0451) · [夹具](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md#upgrade-0451) · [v1.3 跑次](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-30-req0286-v13-s5/report.md) · [S5 收口](../reviews/2026-12-30-req0286-v13-s5-closure.md) · v1.3 · URD-R0、01～10 + URD-11～13 · PASS WITH FINDINGS |
 | 历史判定 | v1.2 · v0.44.1 · S5，原 URD-R0、01～10 PASS，历史浏览器及复测报告保留 |
 
 
@@ -46,7 +46,7 @@
 
 ### 本版验收与完成定义
 
-QA 先做隔离 Day-0 正反对照，再跑 lean 及对应引擎隔离栈，真实前台 + API + 纯 MCP。mip linked。按实际改动核验。本项含共享准入、执行或全局热路径，须关联受影响的专项 MIP 实测。逐项归档 URD-R0、01～10 与 URD-11～13，首败、修复及同条件复验分开。缺证据不得收口，触及 WebUI 须前台浏览器即时计时与 API 分列。发布负责人另核版本组合与回退，不把功能通过写成上线批准。
+QA 先做隔离 Day-0 正反对照，再跑 lean 隔离栈，真实前台 + API + 纯 MCP。`mip local`（S5 留存真实前台/API 分列计时 + 10 轮交替局部 MCP 对照并关联 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md)；正式发布档 `UAT-MIP` 与跨引擎整版同卷升级回退归 `v0.45.1` 发布取证）。逐项归档 URD-R0、01～10 与 URD-11～13，首败、修复及同条件复验分开。缺证据不得收口，触及 WebUI 须前台浏览器即时计时与 API 分列。发布负责人另核版本组合与回退，不把功能通过写成上线批准。
 
 ## 目标
 

@@ -1,0 +1,6 @@
+{
+  "unauthReindexStatus": 401,
+  "baselineUnchanged": true,
+  "operatorReloadStatus": 403,
+  "operatorReloadCode": "OWNER_REQUIRED"
+}
