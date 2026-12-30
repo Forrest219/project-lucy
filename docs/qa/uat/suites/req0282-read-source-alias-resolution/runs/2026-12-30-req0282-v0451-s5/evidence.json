@@ -1,0 +1,536 @@
+{
+  "suite": "UAT-SUITE-REQ0282-READ-SOURCE-ALIAS",
+  "verdict": "PASS",
+  "passed": 36,
+  "failed": 0,
+  "candidate": {
+    "gitSha": "ebb23049a9859321a75973077ad64b6fb16ec70b",
+    "gitDirty": false,
+    "lucyVersion": "0.45.1",
+    "bundledKtxVersion": "0.16.0"
+  },
+  "baseline": {
+    "gitSha": "6141cdb0b96b0362d7b65f1f2e2f5f922569a066",
+    "gitDirty": false,
+    "lucyVersion": "0.45.1"
+  },
+  "perfSummary": [
+    {
+      "scenario": "data_schema_get 语义名",
+      "rounds": 10,
+      "baseMedianMs": 32.22,
+      "candMedianMs": 31.68,
+      "baseP95Ms": 38.89,
+      "candP95Ms": 37.39,
+      "baseErr": 0,
+      "candErr": 0
+    },
+    {
+      "scenario": "data_schema_get 物理表名",
+      "rounds": 10,
+      "baseMedianMs": 28.37,
+      "candMedianMs": 29.7,
+      "baseP95Ms": 39.24,
+      "candP95Ms": 31.44,
+      "baseErr": 0,
+      "candErr": 0
+    },
+    {
+      "scenario": "data_schema_get nameKind=table",
+      "rounds": 10,
+      "baseMedianMs": 27.62,
+      "candMedianMs": 30.34,
+      "baseP95Ms": 30.26,
+      "candP95Ms": 38.06,
+      "baseErr": 0,
+      "candErr": 0
+    },
+    {
+      "scenario": "data_query_run 聚合对照",
+      "rounds": 10,
+      "baseMedianMs": 297.86,
+      "candMedianMs": 296.65,
+      "baseP95Ms": 319.07,
+      "candP95Ms": 314.23,
+      "baseErr": 0,
+      "candErr": 0
+    }
+  ],
+  "checks": [
+    {
+      "id": "R0-cand-health",
+      "group": "R0",
+      "status": "PASS",
+      "detail": {
+        "lucyVersion": "0.45.1",
+        "gitSha": "ebb23049a9859321a75973077ad64b6fb16ec70b",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0",
+        "uptimeS": 440
+      },
+      "at": "2026-12-30T09:27:42.188Z"
+    },
+    {
+      "id": "R0-base-health",
+      "group": "R0",
+      "status": "PASS",
+      "detail": {
+        "lucyVersion": "0.45.1",
+        "gitSha": "6141cdb0b96b0362d7b65f1f2e2f5f922569a066",
+        "gitDirty": false
+      },
+      "at": "2026-12-30T09:27:42.189Z"
+    },
+    {
+      "id": "R0-identities",
+      "group": "R0",
+      "status": "PASS",
+      "detail": {
+        "syntheticRoles": 7
+      },
+      "at": "2026-12-30T09:27:43.461Z"
+    },
+    {
+      "id": "BASELINE-FIRST-FAIL-SC11",
+      "group": "BASELINE",
+      "status": "PASS",
+      "detail": {
+        "baselineGitSha": "6141cdb0b96b0362d7b65f1f2e2f5f922569a066",
+        "baselineIncorrectlyExposesViewFreshness": true,
+        "baselineFreshnessCallIsError": false,
+        "note": "Proves pre-fix baseline leaked lucy_freshness through canonical data_schema_get grant"
+      },
+      "at": "2026-12-30T09:27:43.499Z"
+    },
+    {
+      "id": "SC08-legacy-schema",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "nameKind": {
+          "type": "string",
+          "enum": [
+            "source",
+            "table"
+          ]
+        }
+      },
+      "at": "2026-12-30T09:27:43.535Z"
+    },
+    {
+      "id": "SC08-semantic",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "legacyMs": 48.03,
+        "canonicalMs": 39.18,
+        "legacyError": false,
+        "canonicalError": false
+      },
+      "at": "2026-12-30T09:27:43.622Z"
+    },
+    {
+      "id": "SC08-physical",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "legacyMs": 34.39,
+        "canonicalMs": 34.29,
+        "legacyError": false,
+        "canonicalError": false
+      },
+      "at": "2026-12-30T09:27:43.691Z"
+    },
+    {
+      "id": "SC08-conn-source",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "legacyMs": 32.26,
+        "canonicalMs": 34.6,
+        "legacyError": false,
+        "canonicalError": false
+      },
+      "at": "2026-12-30T09:27:43.758Z"
+    },
+    {
+      "id": "SC08-namekind-source",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "legacyMs": 33.66,
+        "canonicalMs": 34.93,
+        "legacyError": false,
+        "canonicalError": false
+      },
+      "at": "2026-12-30T09:27:43.827Z"
+    },
+    {
+      "id": "SC08-namekind-table",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "legacyMs": 33.62,
+        "canonicalMs": 30.24,
+        "legacyError": false,
+        "canonicalError": false
+      },
+      "at": "2026-12-30T09:27:43.892Z"
+    },
+    {
+      "id": "SC08-identical-10x",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "count": 10,
+        "uniqueBodies": 1
+      },
+      "at": "2026-12-30T09:27:43.892Z"
+    },
+    {
+      "id": "SC08-unknown",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "reason": "source_not_found",
+        "category": "input"
+      },
+      "at": "2026-12-30T09:27:43.909Z"
+    },
+    {
+      "id": "SC08-schema-miss",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "reason": "source_not_found"
+      },
+      "at": "2026-12-30T09:27:43.926Z"
+    },
+    {
+      "id": "SC08-bad-namekind",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "reason": "invalid_arguments"
+      },
+      "at": "2026-12-30T09:27:43.933Z"
+    },
+    {
+      "id": "SC08-conflict",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "reason": "invalid_arguments"
+      },
+      "at": "2026-12-30T09:27:43.938Z"
+    },
+    {
+      "id": "SC07-query-regression",
+      "group": "SC-08",
+      "status": "PASS",
+      "detail": {
+        "ms": 297.35,
+        "isError": false
+      },
+      "at": "2026-12-30T09:27:44.236Z"
+    },
+    {
+      "id": "SRC10-strict-schema",
+      "group": "SRC-10",
+      "status": "PASS",
+      "detail": {
+        "count": 1,
+        "required": [
+          "connectionId",
+          "sourceName"
+        ],
+        "propKeys": [
+          "connectionId",
+          "sourceName",
+          "nameKind"
+        ],
+        "hasOutputSchema": false,
+        "legacyNames": [
+          "connection_list",
+          "lucy_catalog",
+          "lucy_read_source",
+          "lucy_query",
+          "kx_catalog",
+          "lucy_begin_question",
+          "lucy_continue_question"
+        ]
+      },
+      "at": "2026-12-30T09:27:44.274Z"
+    },
+    {
+      "id": "SRC10-catalog-read-and-reject",
+      "group": "SRC-10",
+      "status": "PASS",
+      "detail": {
+        "catHasOrders": true,
+        "strictReadMs": 31.14,
+        "hasResultsFabrication": false,
+        "entitiesReason": "invalid_arguments",
+        "sourcesReason": "invalid_arguments"
+      },
+      "at": "2026-12-30T09:27:44.327Z"
+    },
+    {
+      "id": "SRC11-uat_0282_reader_canon",
+      "group": "SRC-11",
+      "status": "PASS",
+      "detail": {
+        "noView": true,
+        "noLegFresh": true,
+        "defOk": true,
+        "freshDenied": "tool_forbidden",
+        "legFreshDenied": "tool_forbidden",
+        "legEntityDenied": "tool_forbidden"
+      },
+      "at": "2026-12-30T09:27:44.427Z"
+    },
+    {
+      "id": "SRC11-uat_0282_reader_legacy",
+      "group": "SRC-11",
+      "status": "PASS",
+      "detail": {
+        "noView": true,
+        "noLegFresh": true,
+        "defOk": true,
+        "freshDenied": "tool_forbidden",
+        "legFreshDenied": "tool_forbidden",
+        "legEntityDenied": "tool_forbidden"
+      },
+      "at": "2026-12-30T09:27:44.531Z"
+    },
+    {
+      "id": "SRC11-freshness-only",
+      "group": "SRC-11",
+      "status": "PASS",
+      "detail": {
+        "schemaOk": true,
+        "freshOk": true,
+        "defDenied": "tool_forbidden",
+        "legFreshOk": true,
+        "legReadDenied": "tool_forbidden"
+      },
+      "at": "2026-12-30T09:27:44.603Z"
+    },
+    {
+      "id": "SRC11-both",
+      "group": "SRC-11",
+      "status": "PASS",
+      "detail": {
+        "schemaOk": true,
+        "defOk": true,
+        "freshOk": true,
+        "badView": "invalid_arguments",
+        "mixNk": "invalid_arguments",
+        "mixSchema": "invalid_arguments"
+      },
+      "at": "2026-12-30T09:27:44.689Z"
+    },
+    {
+      "id": "SRC11-entity-and-none",
+      "group": "SRC-11",
+      "status": "PASS",
+      "detail": {
+        "entCanonicalTools": [
+          "data_catalog_list"
+        ],
+        "entCallReason": "tool_forbidden",
+        "noneCanonicalTools": [
+          "data_catalog_list",
+          "data_query_run",
+          "data_session_continue",
+          "data_session_begin"
+        ],
+        "noneCallReason": "tool_forbidden"
+      },
+      "at": "2026-12-30T09:27:44.745Z"
+    },
+    {
+      "id": "SRC12-dynamic-grant-revoke-recover",
+      "group": "SRC-12",
+      "status": "PASS",
+      "detail": {
+        "freshAfterAddOk": true,
+        "oldSessReadDenied": "tool_forbidden",
+        "oldSessFreshDenied": "tool_forbidden",
+        "listAfterRevokeTools": [
+          "data_catalog_list",
+          "data_query_run",
+          "data_session_continue",
+          "data_session_begin"
+        ],
+        "readAfterRestoreOk": true,
+        "freshStillDeniedAfterRestore": "tool_forbidden"
+      },
+      "at": "2026-12-30T09:27:45.239Z"
+    },
+    {
+      "id": "SC09-scoped-5form-and-noleak",
+      "group": "SC-09",
+      "status": "PASS",
+      "detail": {
+        "count": 10,
+        "uniqueBodies": 1,
+        "noSampleLeak": true
+      },
+      "at": "2026-12-30T09:27:45.588Z"
+    },
+    {
+      "id": "SC09-scoped-query-east",
+      "group": "SC-09",
+      "status": "PASS",
+      "detail": {
+        "ms": 294.72,
+        "snippet": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"d"
+      },
+      "at": "2026-12-30T09:27:45.883Z"
+    },
+    {
+      "id": "SC09-b1-referenced-col-reject",
+      "group": "SC-09",
+      "status": "PASS",
+      "detail": {
+        "ok": false,
+        "rejected": true,
+        "step": "publish",
+        "status": 422,
+        "code": "VALIDATION_GATE_FAILED",
+        "text": "{\"ok\":false,\"error\":{\"code\":\"VALIDATION_GATE_FAILED\",\"message\":\"validate gate 失败：join join_1 引用了未暴露列 superstore_orders.region（引用方文件=semantic-layer/demo-mysql/superstore_orders.yaml；目标列=region）\"},\"data\":{\"errors\":[{\"code\":\"CONTRACT_VIOLATION"
+      },
+      "at": "2026-12-30T09:27:45.901Z"
+    },
+    {
+      "id": "SC09-hidden-column-projection",
+      "group": "SC-09",
+      "status": "PASS",
+      "detail": {
+        "count": 5,
+        "uniqueBodies": 1,
+        "containsCustomerName": false,
+        "releaseId": "rel_20261230_092745_912_1c2ab163"
+      },
+      "at": "2026-12-30T09:27:50.833Z"
+    },
+    {
+      "id": "SC09-concurrent-publish-coherence",
+      "group": "SC-09",
+      "status": "PASS",
+      "detail": {
+        "total": 20,
+        "coherent": 16,
+        "failClosed": 4,
+        "mixed": 0,
+        "pub2Ok": true,
+        "releaseId": "rel_20261230_092751_108_0a8ec534"
+      },
+      "at": "2026-12-30T09:27:52.530Z"
+    },
+    {
+      "id": "SC09-hidden-column-restore",
+      "group": "SC-09",
+      "status": "PASS",
+      "detail": {
+        "restoreOk": true,
+        "restoreDetail": {
+          "ok": true,
+          "step": "confirm",
+          "releaseId": "rel_20261230_092756_693_48e46bfa",
+          "status": "published",
+          "activationStatus": "confirmed"
+        },
+        "restoredCustomerNameVisible": true
+      },
+      "at": "2026-12-30T09:28:01.489Z"
+    },
+    {
+      "id": "PERF-data_schema_get 语义名",
+      "group": "PERF",
+      "status": "PASS",
+      "detail": {
+        "scenario": "data_schema_get 语义名",
+        "rounds": 10,
+        "baseMedianMs": 32.22,
+        "candMedianMs": 31.68,
+        "baseP95Ms": 38.89,
+        "candP95Ms": 37.39,
+        "baseErr": 0,
+        "candErr": 0
+      },
+      "at": "2026-12-30T09:28:02.243Z"
+    },
+    {
+      "id": "PERF-data_schema_get 物理表名",
+      "group": "PERF",
+      "status": "PASS",
+      "detail": {
+        "scenario": "data_schema_get 物理表名",
+        "rounds": 10,
+        "baseMedianMs": 28.37,
+        "candMedianMs": 29.7,
+        "baseP95Ms": 39.24,
+        "candP95Ms": 31.44,
+        "baseErr": 0,
+        "candErr": 0
+      },
+      "at": "2026-12-30T09:28:02.901Z"
+    },
+    {
+      "id": "PERF-data_schema_get nameKind=table",
+      "group": "PERF",
+      "status": "PASS",
+      "detail": {
+        "scenario": "data_schema_get nameKind=table",
+        "rounds": 10,
+        "baseMedianMs": 27.62,
+        "candMedianMs": 30.34,
+        "baseP95Ms": 30.26,
+        "candP95Ms": 38.06,
+        "baseErr": 0,
+        "candErr": 0
+      },
+      "at": "2026-12-30T09:28:03.545Z"
+    },
+    {
+      "id": "PERF-data_query_run 聚合对照",
+      "group": "PERF",
+      "status": "PASS",
+      "detail": {
+        "scenario": "data_query_run 聚合对照",
+        "rounds": 10,
+        "baseMedianMs": 297.86,
+        "candMedianMs": 296.65,
+        "baseP95Ms": 319.07,
+        "candP95Ms": 314.23,
+        "baseErr": 0,
+        "candErr": 0
+      },
+      "at": "2026-12-30T09:28:10.092Z"
+    },
+    {
+      "id": "R0-process-continuity",
+      "group": "R0",
+      "status": "PASS",
+      "detail": {
+        "uptimeStartS": 440,
+        "uptimeEndS": 468,
+        "noRestart": true
+      },
+      "at": "2026-12-30T09:28:10.094Z"
+    },
+    {
+      "id": "CLEANUP-revoke-tokens",
+      "group": "CLEANUP",
+      "status": "PASS",
+      "detail": {
+        "totalMinted": 10,
+        "revokedCount": 10
+      },
+      "at": "2026-12-30T09:28:10.279Z"
+    }
+  ],
+  "generatedAt": "2026-12-30T09:28:10.279Z"
+}
