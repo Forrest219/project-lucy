@@ -2,6 +2,10 @@
 
 [v0.45.1 已批准增补范围](backlog/README.md#p0-0451) · 原六项、0363 与四项 P0 合计 11 项，0318 已顺延，见[0.46 范围](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)。
 
+产品迭代参考　[用户故事库与写法](stories/README.md) · [从 Lucy 问数到 Moz 定时加工再分析](stories/LUS-001-query-to-daily-analysis.md)
+
+Lucy × Moz 每日分析　[价值评估](reviews/2026-12-28-lus001-value-review.md) · [联合迭代计划](roadmap/lucy-20261228-lus001-joint-iteration.md) · [端到端验收](qa/uat/suites/lus001-daily-analysis/suite.md) · 第一轮设计 [REQ-0350](specs/lucy-20261228-daily-completeness-spec.md) [P0-1 计划](plans/lucy-20261228-daily-completeness-plan.md) · [REQ-0351](specs/lucy-20261228-recurring-intent-spec.md) [P0-2 计划](plans/lucy-20261228-recurring-intent-plan.md) · [共同合同](design/lus001-round1-contract.md) · [独立终审](reviews/2026-12-28-lus001-round1-final-review.md)
+
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
 - [v0.45.1 开线六项](releases/v0.45.1-scope.md#decision) · [追加第七项 LUCY-057](backlog/entries/REQ-0363-semantic-source-recovery.md#lucy-057) · [作者、目录与问答联验](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint) · 开发中
