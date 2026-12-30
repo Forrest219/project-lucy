@@ -127,6 +127,8 @@ export type NamedFieldRef = {
   carrier: FieldRefCarrier;
   /** Column-ish token after last `.` when source-qualified; else whole raw. */
   columnHint: string;
+  /** True when extracted from a custom `measures[].expr` formula (column ref, not semantic measure key). */
+  isMeasureExpr?: boolean;
 };
 
 export type ResolveRefResult =
@@ -1295,12 +1297,12 @@ export function collectNamedFieldRefs(args: unknown): NamedFieldRef[] {
   const a = args as Record<string, unknown>;
   const refs: NamedFieldRef[] = [];
 
-  const pushField = (raw: string, carrier: FieldRefCarrier) => {
+  const pushField = (raw: string, carrier: FieldRefCarrier, isMeasureExpr?: boolean) => {
     const trimmed = raw.trim();
     if (!trimmed) return;
     const parts = trimmed.split(".");
     const columnHint = parts.length >= 2 ? parts[parts.length - 1]! : trimmed;
-    refs.push({ raw: trimmed, carrier, columnHint });
+    refs.push(isMeasureExpr ? { raw: trimmed, carrier, columnHint, isMeasureExpr: true } : { raw: trimmed, carrier, columnHint });
   };
 
   for (const d of (a.dimensions as Array<{ field?: string }> | undefined) ?? []) {
@@ -1344,7 +1346,7 @@ export function collectNamedFieldRefs(args: unknown): NamedFieldRef[] {
         const mr = m as Record<string, unknown>;
         if (typeof mr.expr === "string" && mr.expr.trim()) {
           for (const match of mr.expr.matchAll(/\b([A-Za-z_][\w]*)\.([A-Za-z_][\w]*)\b/g)) {
-            pushField(`${match[1]}.${match[2]}`, "measures");
+            pushField(`${match[1]}.${match[2]}`, "measures", true);
           }
         }
       }
@@ -1361,12 +1363,25 @@ export function collectNamedFieldRefs(args: unknown): NamedFieldRef[] {
   return refs;
 }
 
+export type SourceDeclaredFields = {
+  readonly columns: ReadonlySet<string>;
+  readonly measures?: ReadonlySet<string>;
+  readonly segments?: ReadonlySet<string>;
+};
+
 export type SourceMapLookup = {
   /** Resolve sourceName (+ optional connection) to identity; null if unknown. */
   resolveSource?: (
     sourceName: string,
     connectionId?: string
   ) => { connectionId: string; schema: string; sourceName: string } | null;
+  /**
+   * REQ-0284 §2.2.5 — Positive declared field inventory (manifest + overlay)
+   * for a resolved source. Consulted ONLY when the source is in `trimmed` mode
+   * so hidden columns (`excluded_by_exposure`) and unknown columns
+   * (`not_in_visible_allowlist`) share one public `field_not_exposed` envelope.
+   */
+  declaredFields?: (ref: SourceRef) => SourceDeclaredFields | null;
 };
 
 export function resolveRefToIdentityAndColumn(
@@ -1527,16 +1542,48 @@ export function validateQueryFieldsAgainstExposure(
       };
     }
     if (decision.fullInventory) continue;
-    if (decision.excluded.has(normalizeColumnName(resolved.column))) {
+    const normalizedCol = normalizeColumnName(resolved.column);
+    if (decision.excluded.has(normalizedCol)) {
       return {
         denyReason: FIELD_NOT_EXPOSED,
         attribution: {
+          internalReason: "excluded_by_exposure",
           carrier: ref.carrier,
           column: resolved.column,
           source: resolved.sourceName
         },
         exposureDigest: exposure.digest
       };
+    }
+    const declared = lookup.declaredFields?.({
+      connectionId: resolved.conn,
+      schema: resolved.schema,
+      sourceName: resolved.sourceName
+    });
+    if (declared && declared.columns.size > 0) {
+      const inAllowlist =
+        ref.carrier === "segments"
+          ? declared.segments === undefined || declared.segments.has(normalizedCol)
+          : ref.carrier === "measures" && !ref.isMeasureExpr
+            ? declared.measures === undefined
+              || declared.measures.has(normalizedCol)
+              || declared.columns.has(normalizedCol)
+            : ref.carrier === "order_by"
+              ? declared.columns.has(normalizedCol)
+                || (declared.measures?.has(normalizedCol) ?? false)
+              : declared.columns.has(normalizedCol);
+      if (!inAllowlist) {
+        return {
+          denyReason: FIELD_NOT_EXPOSED,
+          attribution: {
+            internalReason: "not_in_visible_allowlist",
+            carrier: ref.carrier,
+            column: resolved.column,
+            source: resolved.sourceName
+          },
+          exposureDigest: exposure.digest
+        };
+      }
     }
   }
   return { denyReason: null, exposureDigest: lastDigest };
