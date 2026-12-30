@@ -155,6 +155,9 @@ import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscop
 import { resolveCanonicalSourceKey } from "./acl.js";
 import { parseFilterStringField } from "./caliber-binding.js";
 import { normalizeSchemaPrefixedFieldRefs } from "./schema-prefixed-field-reference.js";
+import { containsStringFilterItem, validateAndExpandBetweenFilters } from "./between-filter-expansion.js";
+import { scanDottedIdentifiers } from "./filter-lexical-scanner.js";
+import { classifyUpstreamFilterCompileError, UPSTREAM_FILTER_COMPILE_ERROR } from "./upstream-filter-compile-error.js";
 import { projectDetailResult } from "./detail-result-projection.js";
 import { cachedLucyCatalog, detachedCatalogBuilds } from "./catalog-cache.js";
 import {
@@ -387,7 +390,7 @@ import {
   type BudgetAutoEscapeRound,
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
-import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, QUERY_GUARD_INPUT_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
+import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, evaluateExplainFilterFieldGuard, QUERY_GUARD_INPUT_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
 import { applySegmentNullMeasureRowFilter } from "./segment-null-row-guard.js";
 import { getCachedManagedContentFenceVerifier, resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
 import { offResponseCleanup, onResponseCleanup } from "./response-cleanup.js";
@@ -2070,7 +2073,17 @@ function semanticQueryInputProperties(maxLimit: number) {
         type: "object",
         properties: {
           field: { type: "string", minLength: 1 },
-          op: { type: "string" },
+          op: {
+            type: "string",
+            enum: [
+              "=", "!=", ">", ">=", "<", "<=",
+              "eq", "ne", "gt", "gte", "lt", "lte",
+              "in", "not_in", "contains", "like", "starts_with", "ends_with",
+              "is_null", "is_not_null", "between"
+            ],
+            description:
+              'Filter operator. Prefer "=", "!=", ">", ">=", "<", "<=", "in", "not_in", "contains", "like", "starts_with", "ends_with", "is_null", "is_not_null", or "between" (with a 2-element scalar array [start, end] in value/values). Standard aliases eq/ne/gt/gte/lt/lte are also accepted.'
+          },
           value: {},
           values: { type: "array" }
         },
@@ -3296,36 +3309,121 @@ function semanticFieldRefParts(field: string): { source: string; column: string 
 }
 
 const DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED = "field_reference_format_unsupported";
+const GENERIC_FIELD_REFERENCE_HINT =
+  "请使用 sourceName.field 引用可见字段，或先调用 data_catalog_list / data_schema_get 核对当前可见来源。";
 
-async function qualifiedDetailFieldHint(args: unknown): Promise<string | undefined> {
-  if (!isPlainRecord(args) || hasNonEmptyLucyMeasures(args)
-    || !lucyDetailQueryEscapeEnabled() || !isFormedLucyDetailQuery(args)) return undefined;
-  const filters = Array.isArray(args.filters) ? args.filters : [args.filters];
-  const fieldRefs = ["dimensions", "order_by", "orderBy"].flatMap((key) => {
-    const value = args[key];
-    return Array.isArray(value) ? value : [];
-  }).concat(filters).flatMap((item) => {
-    const field = typeof item === "string" ? parseFilterStringField(item, true)
-      : isPlainRecord(item) ? item.field : undefined;
-    const parts = typeof field === "string" ? semanticFieldRefParts(field) : null;
-    return parts ? [parts] : [];
-  });
-  const qualifiedSources = fieldRefs.map(({ source }) => source).filter((source) => source.includes("."));
-  if (qualifiedSources.length === 0) return undefined;
-
-  const generalHint = "明细查询使用 sourceName.field。请从 lucy_catalog 选择有权访问且可唯一识别的来源。";
-  if (typeof args.connectionId !== "string") return generalHint;
-  const [schema, name, extra] = qualifiedSources[0].toLowerCase().split(".");
-  if (extra !== undefined || !name
-    || fieldRefs.some(({ source }) => ![name, `${schema}.${name}`].includes(source.toLowerCase()))) {
-    return generalHint;
+function collectAllSemanticFieldRefsFromArgs(args: Record<string, unknown>): Array<{ source: string; column: string }> {
+  const refs: Array<{ source: string; column: string }> = [];
+  const pushRef = (raw: string) => {
+    const parts = semanticFieldRefParts(raw);
+    if (parts) refs.push(parts);
+  };
+  const pushFromText = (text: string) => {
+    for (const token of scanDottedIdentifiers(text)) {
+      if (token.isFunctionCall) continue;
+      if (token.segments.length >= 2) pushRef(token.text);
+    }
+  };
+  for (const key of ["dimensions", "order_by", "orderBy"] as const) {
+    const arr = args[key];
+    if (!Array.isArray(arr)) continue;
+    for (const item of arr) {
+      if (isPlainRecord(item) && typeof item.field === "string") pushRef(item.field);
+    }
   }
+  if (Array.isArray(args.measures)) {
+    for (const item of args.measures) {
+      if (typeof item === "string") pushRef(item);
+      else if (isPlainRecord(item) && typeof item.expr === "string") pushFromText(item.expr);
+    }
+  }
+  if (Array.isArray(args.segments)) {
+    for (const item of args.segments) {
+      if (typeof item === "string") pushRef(item);
+    }
+  }
+  const walkFilters = (value: unknown, depth: number) => {
+    if (depth > 12 || value === undefined || value === null) return;
+    if (typeof value === "string") {
+      pushFromText(value);
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) walkFilters(item, depth);
+      return;
+    }
+    if (!isPlainRecord(value)) return;
+    if (typeof value.field === "string") pushRef(value.field);
+    if (Array.isArray(value.and)) walkFilters(value.and, depth + 1);
+    if (Array.isArray(value.or)) walkFilters(value.or, depth + 1);
+  };
+  walkFilters(args.filters, 1);
+  return refs;
+}
+
+/**
+ * REQ-0372 (M2 / AUTH-03) — permission-scoped hint for unresolvable 3+ part field references.
+ * Only suggests omitting the schema prefix when the referenced source is authorized and visible
+ * to `identity`; unauthorized and non-existent sources receive the identical generic hint.
+ */
+async function qualifiedFieldReferenceHint(
+  args: unknown,
+  identity: Identity,
+  options: { detailOnly?: boolean } = {}
+): Promise<string | undefined> {
+  if (!isPlainRecord(args)) return options.detailOnly ? undefined : GENERIC_FIELD_REFERENCE_HINT;
+  if (options.detailOnly) {
+    if (hasNonEmptyLucyMeasures(args) || !lucyDetailQueryEscapeEnabled() || !isFormedLucyDetailQuery(args)) {
+      return undefined;
+    }
+  }
+  const fieldRefs = collectAllSemanticFieldRefsFromArgs(args);
+  const qualifiedSources = fieldRefs.map(({ source }) => source).filter((source) => source.includes("."));
+  if (qualifiedSources.length === 0) return options.detailOnly ? undefined : GENERIC_FIELD_REFERENCE_HINT;
+
+  if (typeof args.connectionId !== "string" || !args.connectionId.trim()) return GENERIC_FIELD_REFERENCE_HINT;
+  const connId = args.connectionId.trim();
+  const [schema, name, extra] = qualifiedSources[0]!.toLowerCase().split(".");
+  if (
+    extra !== undefined ||
+    !name ||
+    fieldRefs.some(({ source }) => ![name, `${schema}.${name}`].includes(source.toLowerCase()))
+  ) {
+    return GENERIC_FIELD_REFERENCE_HINT;
+  }
+
+  // AUTH-03: verify caller actually holds read visibility on (connId, name) before disclosing prefix hint.
+  const perms = await effectivePermissions(identity).catch(() => null);
+  if (!perms?.ok) return GENERIC_FIELD_REFERENCE_HINT;
+  const connLower = connId.toLowerCase();
+  const visibleMatch =
+    perms.permissions.capabilities.some(
+      (cap) =>
+        cap.connectionId.toLowerCase() === connLower &&
+        cap.sourceName.toLowerCase() === name
+    ) ||
+    perms.permissions.sources.some(
+      (src) =>
+        src.connectionId.toLowerCase() === connLower &&
+        src.sourceName.toLowerCase() === name
+    ) ||
+    (perms.permissions.legacyAllow &&
+      (perms.permissions.connections.length === 0 ||
+        perms.permissions.connections.includes("*") ||
+        perms.permissions.connections.some((c) => c.toLowerCase() === connLower)) &&
+      (perms.permissions.tables.includes("*") ||
+        perms.permissions.tables.some((t) => {
+          const norm = t.trim().toLowerCase();
+          return norm === name || norm === `${schema}.${name}` || norm.endsWith(`.${name}`);
+        })));
+  if (!visibleMatch) return GENERIC_FIELD_REFERENCE_HINT;
+
   const sourceMap = await committedSourceMap().catch(() => null);
-  if (!sourceMap || sourceMap.compileError) return generalHint;
-  const short = await resolveCanonicalSourceKey(args.connectionId, name, { sourceMap });
+  if (!sourceMap || sourceMap.compileError) return GENERIC_FIELD_REFERENCE_HINT;
+  const short = await resolveCanonicalSourceKey(connId, name, { sourceMap });
   return short?.schema.toLowerCase() === schema
     ? "请使用同一来源的 sourceName.field 重新发起请求，省略字段引用中的 schema 前缀。"
-    : generalHint;
+    : GENERIC_FIELD_REFERENCE_HINT;
 }
 
 function firstDetailAnchorField(record: Record<string, unknown>): string | null {
@@ -3799,7 +3897,22 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   return undefined;
 }
 
-async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters?: ForcedFiltersPayload): Promise<Record<string, unknown>> {
+type ExplainFilterDiagnostics = {
+  hasStringFilters: boolean;
+  normalizedSchemaPrefixCount: number;
+  expandedBetweenCount: number;
+  warnings: Array<{ code: "string_filter_passthrough_risk"; message: string }>;
+};
+
+const EXPLAIN_STRING_FILTER_RISK_MESSAGE =
+  "字符串 filters 仅经过有限词法前缀规范化与字段校验，复杂方言或表达式仍由上游引擎编译；建议优先使用结构化 filters（field 使用 sourceName.field + 显式 op）以获得完整前置校验与确定性错误提示。";
+
+async function lucyExplainQuery(
+  identity: Identity,
+  args: unknown,
+  forcedFilters?: ForcedFiltersPayload,
+  filterDiagnostics?: ExplainFilterDiagnostics
+): Promise<Record<string, unknown>> {
   const sourceRefs = await extractSourceRefs("lucy_explain_query", args, { fresh: true });
   const permissions = await effectivePermissions(identity);
   const requestedLimit = args && typeof args === "object" && !Array.isArray(args)
@@ -4005,6 +4118,7 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
       ? { sourceConflict: sourceConflicts[0], sourceConflicts }
       : {}),
     ...(detailPlanning ? { detailPlanning } : {}),
+    ...(filterDiagnostics ? { filter_diagnostics: filterDiagnostics } : {}),
     resultRows: null,
     sampleRows: null,
     aggregateResults: null,
@@ -8126,6 +8240,30 @@ async function writeLucySemanticResponse(
     }
   }
 
+  // REQ-0372 G4 (B5 / m2) — capture raw upstream error bytes BEFORE any body mutation
+  // (applyDialectRecovery / filter_pushdown / withRecovery / finalizeDecodedFailure)
+  // so audit `errorDetail` reflects real upstream payload size & sha256, never rewritten Chinese fallback.
+  const extractRawUpstreamErrorForAudit = (): string | undefined => {
+    const candidate = observedUpstreamPayload ?? (() => {
+      try {
+        return JSON.parse(originalBody) as unknown;
+      } catch {
+        return decodeSseMessage(originalBody) as unknown;
+      }
+    })();
+    if (isPlainRecord(candidate)) {
+      const err = candidate.error;
+      const result = isPlainRecord(candidate.result) ? candidate.result : undefined;
+      if (err !== undefined && err !== null) return JSON.stringify(err);
+      if (result?.isError === true) {
+        return JSON.stringify(result.content ?? result.structuredContent ?? result);
+      }
+      return undefined;
+    }
+    return originalBody.trim() ? originalBody : undefined;
+  };
+  const preMutationUpstreamErrorText = extractRawUpstreamErrorForAudit();
+
   // REQ-0246 D2/D4 — 方言归因必须先于过滤下推守卫。命中方言错误时不得
   // 替换为“过滤条件下推”hint；D4 的每问询收敛也只在这里计数。
   if (toolName === "lucy_query" && (dialectEngine === "sqlserver" || dialectEngine === "starrocks")) {
@@ -8253,9 +8391,21 @@ async function writeLucySemanticResponse(
   const aggregateReason = observedRecovery?.executionStatus === "failed" && upstreamHttpStatus === 200
     && !semanticFailureContext && !dialectClassification && !options.directRead
     ? aggregateFailureReason(observedUpstreamPayload, toolArgs) : undefined;
+  // REQ-0372 G4 (B5) — strict allowlisted string-filter compile error classification.
+  const filterCompileReason = observedRecovery?.executionStatus === "failed" && upstreamHttpStatus === 200
+    && !semanticFailureContext && !dialectClassification && !aggregateReason && !options.directRead
+    ? classifyUpstreamFilterCompileError(observedUpstreamPayload, options.argsBeforeRewrite ?? toolArgs)
+    : undefined;
   const recovery: DetailRecovery | undefined = aggregateReason && observedRecovery
     ? { ...observedRecovery, owner: "asker", action: "fix_input", hint: aggregateHints[aggregateReason].action }
-    : observedRecovery;
+    : filterCompileReason && observedRecovery
+      ? {
+          ...observedRecovery,
+          owner: "asker",
+          action: "fix_input",
+          hint: "请改用结构化 filters（field 使用 sourceName.field、省略库名前缀），或先调用 data_schema_get 核对可用列名后再重试。"
+        }
+      : observedRecovery;
   if (recovery) {
     const rewritten = withRecovery(body, recovery);
     if (rewritten !== body) {
@@ -8264,13 +8414,61 @@ async function writeLucySemanticResponse(
     }
   }
 
+  // REQ-0372 B5: two-stage scrub-then-refine — always start with origin:"upstream"
+  // on unscrubbed upstream body; finalizeDecodedFailure scrubs first and refines locally.
+  const effectiveUpstreamReason = aggregateReason ?? filterCompileReason;
   const finalized = finalizeDecodedFailure(body, semanticFailureContext ?? {
     origin: "upstream",
-    ...(aggregateReason ? { category: "input" as const, reason: aggregateReason } : {}),
+    ...(effectiveUpstreamReason ? { category: "input" as const, reason: effectiveUpstreamReason } : {}),
     ...(dialectClassification ? { category: dialectClassification.owner === "governance" ? "governance" : "input" } : {}),
     traceId
-  }, semanticDialectRecovery ?? recovery, semanticDialectRetryable, Boolean(semanticDialectRecovery), upstreamHttpStatus >= 400);
+  }, semanticDialectRecovery ?? recovery, filterCompileReason ? false : semanticDialectRetryable, Boolean(semanticDialectRecovery), upstreamHttpStatus >= 400);
   if (finalized !== body) { body = finalized; forceJson = true; }
+  // REQ-0372 G4 (B5) — ensure post-scrub failure envelopes stably retain Lucy-owned
+  // structured error-code fields (`reason`, `failureCategory`, `retryable`, `traceId`)
+  // without breaking `observedRecovery` retryability on unknown errors.
+  try {
+    const postScrub = JSON.parse(body) as unknown;
+    if (isPlainRecord(postScrub)) {
+      const carrier = isPlainRecord(postScrub.result) && postScrub.result.isError === true
+        ? postScrub.result
+        : isPlainRecord(postScrub.error)
+          ? postScrub.error
+          : null;
+      if (carrier) {
+        const dataRec = isPlainRecord(carrier.data) ? carrier.data : {};
+        const fb = isPlainRecord(dataRec.feedback) ? dataRec.feedback : null;
+        const derivedCategory = typeof fb?.category === "string"
+          ? fb.category
+          : filterCompileReason || aggregateReason
+            ? "input"
+            : "unknown";
+        if (typeof dataRec.reason !== "string" || !dataRec.reason) {
+          dataRec.reason = filterCompileReason ?? aggregateReason ?? "upstream_query_error";
+        }
+        if (typeof dataRec.failureCategory !== "string" || !dataRec.failureCategory) {
+          dataRec.failureCategory = derivedCategory;
+        }
+        if (typeof dataRec.retryable !== "boolean") {
+          if (filterCompileReason || aggregateReason) {
+            dataRec.retryable = false;
+          } else if (recovery) {
+            dataRec.retryable = recovery.action === "retry_same_request";
+          } else if (derivedCategory === "unknown") {
+            dataRec.retryable = false;
+          }
+        }
+        if (traceId && (typeof dataRec.traceId !== "string" || !dataRec.traceId)) {
+          dataRec.traceId = traceId;
+        }
+        carrier.data = dataRec;
+        body = JSON.stringify(postScrub);
+        forceJson = true;
+      }
+    }
+  } catch {
+    // Keep already-scrubbed body on parse error
+  }
   // Recreate only our own skip marker. Never copy arbitrary upstream metadata.
   if (emptyResultError && !semanticFailureContext && forceJson) {
     const safe = JSON.parse(body);
@@ -8343,9 +8541,9 @@ async function writeLucySemanticResponse(
     const parsedResult = parsed?.result as Record<string, unknown> | undefined;
     if (parsedError || parsedResult?.isError) {
       outcome = "error";
-      // REQ-0219 §2.1 — 外部错误文本（上游响应摘录）替换为受控占位；不存原文。
+      // REQ-0219 §2.1 + REQ-0372 G4 — 外部错误文本（改写前的上游原始响应摘录）替换为受控占位；不存原文。
       if (errorDetail === undefined || errorDetail === null) {
-        const rawExternalDetail = JSON.stringify(parsedError ?? parsedResult?.content);
+        const rawExternalDetail = preMutationUpstreamErrorText ?? JSON.stringify(parsedError ?? parsedResult?.content);
         const { replaced } = replaceExternalErrorDetail(rawExternalDetail);
         errorDetail = replaced;
         errorDetailReplaced = true;
@@ -8390,11 +8588,13 @@ async function writeLucySemanticResponse(
     ? dialectClassification.tag
     : compilerReason
       ? "filter_pushdown"
-      : outcome === "ok"
-        ? (metaFailed
-          ? "lucy_result_meta_failed"
-          : (options.scopeIntersectionEmpty ? "scope_intersection_empty" : "allowed"))
-        : await classifyUpstreamToolError(originalBody, toolArgs);
+      : filterCompileReason
+        ? filterCompileReason
+        : outcome === "ok"
+          ? (metaFailed
+            ? "lucy_result_meta_failed"
+            : (options.scopeIntersectionEmpty ? "scope_intersection_empty" : "allowed"))
+          : await classifyUpstreamToolError(originalBody, toolArgs);
   // Local MySQL bypasses KTX. Its result is not evidence that KTX loaded this connection.
   if (outcome === "ok" && !compilerReason && !options.directRawDetailAdapter) {
     await recordSuccessfulQueryObservation(toolName, toolArgs);
@@ -9041,6 +9241,10 @@ async function handlePostTraced(
   let queryPermissionSnapshotHash: string | undefined;
   // P0-4 —— 改写前完整口径快照＋门禁当拍 pin 证据（随请求携带，禁止响应期重读）。
   let argsBeforeRewrite: Record<string, unknown> | undefined;
+  let rawArgsBeforeBetween: Record<string, unknown> | undefined;
+  let expandedBetweenCount = 0;
+  let rewrittenSchemaPrefixCount = 0;
+  let decisionNormalizedArgsReconciled = false;
   let beforeSourceInference: Record<string, unknown> | undefined;
   // Keep original spelling for recovery. Do not rebind from already rewritten aliases.
   let orderedAggregate: { input: Record<string, unknown>; sources?: string } | undefined;
@@ -9166,7 +9370,7 @@ async function handlePostTraced(
       argsSummary = preserveBudgetAuditArgs(argsSummary, summarizeArgsForAudit(toolName, next));
       return null;
     }
-    let original = deepCopyJson(argsBeforeRewrite ?? toolArgs);
+    let original = deepCopyJson(rawArgsBeforeBetween ?? argsBeforeRewrite ?? toolArgs);
     const orderChanged = { code: "ambiguous_field", message: "来源或排序定义在重验期间发生变化，请重新确认来源和分组排序。" };
     const grants = orderedAggregate ? await effectivePermissions(identity) : undefined;
     if (orderedAggregate) {
@@ -9177,6 +9381,10 @@ async function handlePostTraced(
       if (!rebound.ok || revalidateBoundOrderBy(rebound.boundUserArgs, toolName)) return orderChanged;
       original = rebound.boundUserArgs;
     }
+    // REQ-0372 (B1 / M2) — replay pure syntactic between expansion before ACL on revalidation.
+    const revalBetween = validateAndExpandBetweenFilters(toolName, original);
+    if (!revalBetween.ok) return { code: revalBetween.reason, message: revalBetween.reason };
+    original = revalBetween.args;
     let currentSources: string | undefined;
     const current = await aclCheck(identity, toolName, original,
       orderedAggregate ? refs => { currentSources = orderedSourceIdentity(refs); } : undefined);
@@ -9184,12 +9392,17 @@ async function handlePostTraced(
     if (!current.allowed) return { code: current.reason ?? "denied", message: `Access denied: ${current.reason ?? "denied"}` };
     if (orderedAggregate) {
       if (!currentSources || currentSources !== orderedAggregate.sources) return orderChanged;
-      const input = current.normalizedArgs ?? original;
-      const connectionId = isPlainRecord(input) && typeof input.connectionId === "string" ? input.connectionId : undefined;
-      const normalized = await normalizeSchemaPrefixedFieldRefs(input, connectionId);
-      if (normalized.unresolvable || hasUnprovenAggregateOrder(normalized.args)) return orderChanged;
-      original = normalized.args;
     }
+    const revalInput = current.normalizedArgs ?? original;
+    const revalConn = isPlainRecord(revalInput) && typeof revalInput.connectionId === "string"
+      ? revalInput.connectionId
+      : undefined;
+    const revalNormalized = await normalizeSchemaPrefixedFieldRefs(revalInput, revalConn);
+    if (revalNormalized.unresolvable || (orderedAggregate && hasUnprovenAggregateOrder(revalNormalized.args))) {
+      return orderChanged;
+    }
+    original = revalNormalized.args;
+    const revalUserFilters = isPlainRecord(original) ? original.filters : undefined;
     let next = toolName === "lucy_query" ? applyLucyQueryForcedFilters(original, current.forcedFilters) : original;
     if (queryGuardrailsEnabled() && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
       const resolved = grants ?? await effectivePermissions(identity);
@@ -9262,7 +9475,13 @@ async function handlePostTraced(
           return { code: raw.reason, message: raw.repair };
         }
       }
-      const guard = applyLucyCallGuard({ toolName, args: next, visibleGrant, catalog: resolution.catalog });
+      const guard = applyLucyCallGuard({
+        toolName,
+        args: next,
+        userFilters: revalUserFilters,
+        visibleGrant,
+        catalog: resolution.catalog
+      });
       if (guard.action === "stop") return { code: guard.reason, message: guard.repair };
       next = guard.args;
     }
@@ -9932,6 +10151,22 @@ async function handlePostTraced(
     }
     if (aliasResult.args !== toolArgs) {
       toolArgs = aliasResult.args;
+      setAuditExecArgs(toolArgs);
+    }
+    // REQ-0372 G5-A (B1) — pure syntactic op="between" validation & expansion BEFORE aclCheck
+    // so both RLS scoped-filter-guard (inside aclCheck) and unprotected validators see gte/lte.
+    // Zero catalog/ACL lookup guarantees zero AUTH-03 hidden-column side-channel.
+    if (isPlainRecord(toolArgs)) {
+      rawArgsBeforeBetween = deepCopyJson(toolArgs);
+    }
+    const betweenResult = validateAndExpandBetweenFilters(toolName, toolArgs);
+    if (!betweenResult.ok) {
+      await respondInvalidArguments(betweenResult.reason);
+      return;
+    }
+    if (betweenResult.changed) {
+      expandedBetweenCount = betweenResult.expandedCount;
+      toolArgs = betweenResult.args;
       setAuditExecArgs(toolArgs);
     }
   }
@@ -11110,29 +11345,23 @@ async function buildDenialRepairPayload(
       );
       return;
     }
-    // REQ-0137 §3.2.2 — on the unprotected path (FinalRows = TRUE) the filter op /
-    // value / group semantics deferred out of validateLucyToolArgs are enforced
-    // here; the protected path was already judged by the RLS guard inside ACL.
-    if (
-      rpcMethod === "tools/call" &&
-      (toolName === "lucy_query" || toolName === "lucy_explain_query") &&
-      decision.rowPolicyProtectedSource !== true
-    ) {
-      const unprotectedFilterReason = validateUnprotectedLucyFilterSemantics(toolName, toolArgs);
-      if (unprotectedFilterReason) {
-        await respondInvalidArguments(unprotectedFilterReason);
-        return;
-      }
-    }
-    // ─── P0-1 问题类型口径绑定：注入前门禁 ───
-    // 闸序（Spec D6）：**ACL →（若有可解析 Active Binding）口径集合 → 行权限注入／
-    // 既有 guardrails**。偏离 → `caliber_binding_violation`，**不转发上游**。
-    // 口径校验基于**注入前**的原始 Agent 入参（行权限谓词不参与）。
+    // ─── P0-1 问题类型口径绑定 + REQ-0263/REQ-0372 规范化 ───
+    // 闸序（Spec D6 + REQ-0372 B1）：
+    // ACL → 合并 decision.normalizedArgs → 三段前缀词法规范化 → 非受保护语义校验 → 口径门禁 → forced_filters 注入。
     if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
-      // REQ-0263 —— `schema.table.column` 钉选前缀在 ACL 通过后、口径门禁前
-      // 规范化为 `table.column`；仅当 schema 前缀与权威 sourceMap 的 canonical
-      // schema 一致时改写。无法安全解析的成形明细请求沿用既有显式拒绝，
-      // 不静默放宽；聚合查询遇不可解析前缀保持既有上游行为。
+      // REQ-0372 B1: reconcile decision.normalizedArgs BEFORE prefix normalization so
+      // later forced_filters injection does not clobber normalized args.
+      if (
+        decision.normalizedArgs &&
+        typeof decision.normalizedArgs === "object" &&
+        !Array.isArray(decision.normalizedArgs)
+      ) {
+        toolArgs = decision.normalizedArgs;
+        decisionNormalizedArgsReconciled = true;
+      }
+      // REQ-0263 + REQ-0372 —— `schema.table.column` 钉选前缀在 ACL 通过后、口径门禁前
+      // 词法级规范化为 `table.column`（覆盖 dimensions / order_by / filters / segments / measures）；
+      // 无法安全解析的 3+ 段前缀无论聚合还是明细统一本地显式拒绝（AUTH-03 零探测提示）。
       const refArgs = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
         ? toolArgs as Record<string, unknown>
         : undefined;
@@ -11141,21 +11370,35 @@ async function buildDenialRepairPayload(
         : undefined;
       const normalizedRefs = await normalizeSchemaPrefixedFieldRefs(toolArgs, refConnectionId);
       if (normalizedRefs.unresolvable) {
-        const staleFormatHint = await qualifiedDetailFieldHint(toolArgs);
+        const staleFormatHint = await qualifiedFieldReferenceHint(toolArgs, identity);
         await respondInvalidArguments(
           `invalid_arguments:${toolName}:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`,
-          staleFormatHint
+          staleFormatHint,
+          { retryable: false, detail_reason: DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED }
         );
         return;
       }
       if (normalizedRefs.normalizedCount > 0) {
+        rewrittenSchemaPrefixCount = normalizedRefs.rewrittenRefCount;
         toolArgs = normalizedRefs.args;
         setAuditExecArgs(toolArgs);
       }
-      const formatHint = await qualifiedDetailFieldHint(toolArgs);
+      const formatHint = await qualifiedFieldReferenceHint(toolArgs, identity, { detailOnly: true });
       if (formatHint) {
-        await respondInvalidArguments(`invalid_arguments:${toolName}:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`, formatHint);
+        await respondInvalidArguments(
+          `invalid_arguments:${toolName}:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`,
+          formatHint,
+          { retryable: false, detail_reason: DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED }
+        );
         return;
+      }
+      // REQ-0137 §3.2.2 + REQ-0372 B1 — run unprotected filter semantics AFTER prefix normalization.
+      if (rpcMethod === "tools/call" && decision.rowPolicyProtectedSource !== true) {
+        const unprotectedFilterReason = validateUnprotectedLucyFilterSemantics(toolName, toolArgs);
+        if (unprotectedFilterReason) {
+          await respondInvalidArguments(unprotectedFilterReason);
+          return;
+        }
       }
       const caliberGate = await checkCaliberBindingGate({
         identity,
@@ -11556,10 +11799,10 @@ async function buildDenialRepairPayload(
           sessionId: requestMeta.lucySessionId
         });
       }
-      // REQ-0137 §3.0(5) / §3.2.3 — forward the guard-normalized args
-      // (AST-rebuilt expr + CanonicalFilterTree compiled to parenthesized SQL),
-      // never the raw user strings.
+      // REQ-0137 §3.0(5) / §3.2.3 + REQ-0372 B1 — forward the guard-normalized args
+      // without clobbering post-ACL schema-prefix normalization already reconciled above.
       const rewrittenArgs =
+        !decisionNormalizedArgsReconciled &&
         decision.normalizedArgs &&
         typeof decision.normalizedArgs === "object" &&
         !Array.isArray(decision.normalizedArgs)
@@ -12313,8 +12556,61 @@ async function buildDenialRepairPayload(
           return;
         }
       }
+      // REQ-0372 B2: unprotected explain runs the exact same filter-field guard as lucy_query
+      // using the fenced/strict ambiguity catalog, while RLS explain preserves its wouldDeny envelope.
+      let explainFilterDiagnostics: ExplainFilterDiagnostics | undefined;
+      if (toolName === "lucy_explain_query") {
+        if (queryGuardrailsEnabled() && decision.rowPolicyProtectedSource !== true) {
+          const explainPerms = await effectivePermissions(identity);
+          const explainGrant = explainPerms.ok ? buildVisibleSourceGrant(explainPerms.permissions) : null;
+          if (explainGrant) {
+            const contentPaths = await loadContentPaths();
+            const projectRoot = await resolveProjectRoot();
+            const semanticLayerDir = await servingSemanticDir(projectRoot, path.resolve(projectRoot, contentPaths.semanticLayer));
+            const explainCatalogOutcome = await resolveAmbiguityCatalogForGuard({
+              scope: "ordinary",
+              projectRoot,
+              contentPaths,
+              semanticLayerDir,
+              signal: readWait.signal,
+              deadlineMs: readWait.budgetDeadlineMonoMs,
+              now: questionBudget.monoNow,
+              ...(getCachedManagedContentFenceVerifier()
+                ? { verifyManagedContentFence: getCachedManagedContentFenceVerifier() }
+                : {})
+            });
+            if (!("cancelled" in explainCatalogOutcome) && !explainCatalogOutcome.integrityError) {
+              const explainFilterStop = evaluateExplainFilterFieldGuard({
+                args: toolArgs,
+                userFilters: isPlainRecord(toolArgs) ? toolArgs.filters : undefined,
+                visibleGrant: explainGrant,
+                catalog: explainCatalogOutcome.catalog
+              });
+              if (explainFilterStop) {
+                await respondInvalidArguments(
+                  explainFilterStop.reason,
+                  explainFilterStop.repair,
+                  explainFilterStop.data
+                );
+                return;
+              }
+            }
+          }
+        }
+        const rawHasStringFilters = containsStringFilterItem(
+          rawArgsBeforeBetween?.filters ?? (isPlainRecord(toolArgs) ? toolArgs.filters : undefined)
+        );
+        explainFilterDiagnostics = {
+          hasStringFilters: rawHasStringFilters,
+          normalizedSchemaPrefixCount: rewrittenSchemaPrefixCount,
+          expandedBetweenCount,
+          warnings: rawHasStringFilters
+            ? [{ code: "string_filter_passthrough_risk", message: EXPLAIN_STRING_FILTER_RISK_MESSAGE }]
+            : []
+        };
+      }
       const data = toolName === "lucy_explain_query"
-        ? await lucyExplainQuery(identity, toolArgs, decision.forcedFilters)
+        ? await lucyExplainQuery(identity, toolArgs, decision.forcedFilters, explainFilterDiagnostics)
         : await lucyFreshness(identity, toolArgs);
       // REQ-0137 §3.5.5 — explain reports its shape label; mirror it into the audit row.
       if (
@@ -14044,6 +14340,7 @@ async function buildDenialRepairPayload(
       guard = applyLucyCallGuard({
         toolName,
         args: toolArgs,
+        userFilters: originalUserFilters,
         visibleGrant,
         catalog: resolution.catalog
       });

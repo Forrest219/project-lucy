@@ -124,7 +124,8 @@ const LOCAL_GUARD_FIX_INPUT_REASONS = new Set([
   "granularity_type_mismatch",
   "invalid_measure_field",
   "invalid_dimension_field",
-  "measures_expr_subquery_forbidden"
+  "measures_expr_subquery_forbidden",
+  "upstream_filter_compile_error"
 ]);
 
 function recovery(

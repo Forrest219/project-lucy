@@ -19,7 +19,8 @@ import {
   METRIC_NOT_FOUND_MESSAGE,
   METRIC_READ_TOOL,
   METRIC_SEARCH_ALIAS,
-  METRIC_SEARCH_TOOL
+  METRIC_SEARCH_TOOL,
+  normalizeCanonicalMeasureRef
 } from "../proxy/metric-tools.js";
 import { classifyBudgetTier } from "../proxy/question-experience.js";
 import { accessGrade } from "../proxy/usage-classification.js";
@@ -552,5 +553,178 @@ describe("metric-mcp-tools (Wave 2b: MCP proxy sidecar discovery)", () => {
     const instructions = await readFile(instructionsPath, "utf8");
     expect(instructions).toContain("metric_search");
     expect(instructions).toContain("不强制前置调用");
+  });
+
+  it("REQ-0372 SC-01: normalizes metric_search/metric_get physical table binding to original-cased canonical sourceName & query_measure_ref without side-channel", async () => {
+    await writeYaml(path.join(semanticDir, "doris-main/_schema/dm.yaml"), {
+      tables: {
+        Dm_Uid_Info_I_D: {
+          columns: [{ name: "dt", type: "time" }],
+          measures: [{ name: "cn_spend_yuan", expr: "SUM(cn_spend_yuan)" }]
+        }
+      }
+    });
+    await writeYaml(path.join(metricsDir, "ads.yaml"), {
+      schema_version: 1,
+      domain: "ads",
+      display_name: "广告",
+      metrics: [
+        {
+          id: "ads.cn_spend_bare",
+          name: "cn_spend_bare",
+          display_name: "国内消耗",
+          schema_version: 1,
+          domain: "ads",
+          synonyms: ["消耗"],
+          description: "国内广告消耗（裸 measure_ref）",
+          governance: { status: "certified", owner: "运营" },
+          binding: {
+            status: "bound",
+            connection: "doris-main",
+            source: "dm.Dm_Uid_Info_I_D",
+            measure_ref: "cn_spend_yuan"
+          }
+        },
+        {
+          id: "ads.cn_spend_three_part",
+          name: "cn_spend_three_part",
+          display_name: "国内消耗三段",
+          schema_version: 1,
+          domain: "ads",
+          synonyms: ["消耗"],
+          description: "国内广告消耗（匹配 schema 三段 measure_ref）",
+          governance: { status: "certified", owner: "运营" },
+          binding: {
+            status: "bound",
+            connection: "doris-main",
+            source: "dm.Dm_Uid_Info_I_D",
+            measure_ref: "dm.Dm_Uid_Info_I_D.cn_spend_yuan"
+          }
+        },
+        {
+          id: "ads.cn_spend_wrong_schema",
+          name: "cn_spend_wrong_schema",
+          display_name: "国内消耗错前缀",
+          schema_version: 1,
+          domain: "ads",
+          synonyms: ["消耗"],
+          description: "三段 measure_ref 含不匹配 schema 前缀时触发 broken_link 且不误剥",
+          governance: { status: "certified", owner: "运营" },
+          binding: {
+            status: "bound",
+            connection: "doris-main",
+            source: "dm.Dm_Uid_Info_I_D",
+            measure_ref: "dw.Dm_Uid_Info_I_D.cn_spend_yuan"
+          }
+        }
+      ]
+    });
+
+    const rolePerms = makePermissions({
+      connections: ["doris-main"],
+      tables: ["dm.Dm_Uid_Info_I_D"],
+      sources: [
+        {
+          connectionId: "doris-main",
+          schema: "dm",
+          sourceName: "Dm_Uid_Info_I_D",
+          table: "Dm_Uid_Info_I_D"
+        }
+      ]
+    });
+
+    // 1. Role capability/source tuple: preserves original mixed case & provides query_measure_ref
+    const searchRes = await executeMetricSearch({ query: "国内消耗" }, rolePerms, { projectRoot: root });
+    expect(searchRes.ok).toBe(true);
+    if (searchRes.ok) {
+      const bare = searchRes.data.items.find((i) => i.id === "ads.cn_spend_bare");
+      expect(bare?.source).toBe("Dm_Uid_Info_I_D");
+      expect(bare?.measure_ref).toBe("cn_spend_yuan");
+      expect(bare?.query_measure_ref).toBe("Dm_Uid_Info_I_D.cn_spend_yuan");
+
+      const three = searchRes.data.items.find((i) => i.id === "ads.cn_spend_three_part");
+      expect(three?.source).toBe("Dm_Uid_Info_I_D");
+      expect(three?.measure_ref).toBe("Dm_Uid_Info_I_D.cn_spend_yuan");
+      expect(three?.query_measure_ref).toBe("Dm_Uid_Info_I_D.cn_spend_yuan");
+
+      const wrong = searchRes.data.items.find((i) => i.id === "ads.cn_spend_wrong_schema");
+      expect(wrong?.bindingHealth).toBe("broken_link");
+      expect(wrong?.source).toBeUndefined();
+      // Direct helper guard: mismatched schema prefix must never be stripped even without broken_link
+      expect(
+        normalizeCanonicalMeasureRef("dw.Dm_Uid_Info_I_D.cn_spend_yuan", {
+          sourceName: "Dm_Uid_Info_I_D",
+          schema: "dm"
+        })
+      ).toEqual({ measure_ref: "dw.Dm_Uid_Info_I_D.cn_spend_yuan" });
+    }
+
+    const readBare = await executeMetricRead({ id: "ads.cn_spend_bare" }, rolePerms, { projectRoot: root });
+    expect(readBare.ok).toBe(true);
+    if (readBare.ok) {
+      expect(readBare.data.binding?.source).toBe("Dm_Uid_Info_I_D");
+      expect(readBare.data.binding?.measure_ref).toBe("cn_spend_yuan");
+      expect(readBare.data.binding?.query_measure_ref).toBe("Dm_Uid_Info_I_D.cn_spend_yuan");
+    }
+
+    // 2. Legacy allowlist fallback via injected sourceMap
+    const legacyPerms = makePermissions({
+      legacyAllow: true,
+      connections: ["doris-main"],
+      tables: ["dm.dm_uid_info_i_d"],
+      sources: [],
+      capabilities: []
+    });
+    const fakeSourceMap = {
+      forward: new Map([
+        [
+          "doris-main\0dm_uid_info_i_d",
+          {
+            connectionId: "doris-main",
+            schema: "dm",
+            schemaDisplay: "dm",
+            sourceName: "Dm_Uid_Info_I_D",
+            physicalTable: "dm.dm_uid_info_i_d"
+          }
+        ]
+      ]),
+      reverse: new Map(),
+      version: "test",
+      loadedAt: 0
+    };
+    const legacyRead = await executeMetricRead({ id: "ads.cn_spend_bare" }, legacyPerms, {
+      projectRoot: root,
+      sourceMap: fakeSourceMap
+    });
+    expect(legacyRead.ok).toBe(true);
+    if (legacyRead.ok) {
+      expect(legacyRead.data.binding?.source).toBe("Dm_Uid_Info_I_D");
+      expect(legacyRead.data.binding?.query_measure_ref).toBe("Dm_Uid_Info_I_D.cn_spend_yuan");
+    }
+
+    // 3. Ambiguous multi-source match fails closed (keeps configured binding.source without guessing)
+    const ambiguousPerms = makePermissions({
+      connections: ["doris-main"],
+      tables: ["dm.Dm_Uid_Info_I_D"],
+      sources: [
+        { connectionId: "doris-main", schema: "dm", sourceName: "Dm_Uid_A", table: "Dm_Uid_Info_I_D" },
+        { connectionId: "doris-main", schema: "dm", sourceName: "Dm_Uid_B", table: "Dm_Uid_Info_I_D" }
+      ]
+    });
+    const ambRead = await executeMetricRead({ id: "ads.cn_spend_bare" }, ambiguousPerms, { projectRoot: root });
+    expect(ambRead.ok).toBe(true);
+    if (ambRead.ok) {
+      expect(ambRead.data.binding?.source).toBe("dm.Dm_Uid_Info_I_D");
+      expect(ambRead.data.binding?.query_measure_ref).toBeUndefined();
+    }
+
+    // 4. Revoked permission immediately returns uniform metric_not_found
+    const revokedPerms = makePermissions({ connections: ["doris-main"], tables: [], sources: [] });
+    const revokedRead = await executeMetricRead({ id: "ads.cn_spend_bare" }, revokedPerms, { projectRoot: root });
+    expect(revokedRead).toEqual({
+      ok: false,
+      error: "metric_not_found",
+      message: METRIC_NOT_FOUND_MESSAGE
+    });
   });
 });
