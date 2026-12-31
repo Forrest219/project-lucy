@@ -7,10 +7,10 @@
 | 目标版本 | `v0.46.0`（2026-12-28 委托人批准自 `v0.45.0` 推迟） |
 | 状态 | S4.2｜2026-12-13 Kimi Code 三轮 UAT 失败，末轮 01／02 答对，02E／05／06 仍失败。2026-12-14 仅修订验收文档，判定器与夹具待对齐，未复跑；2026-12-28 目标版本自 `v0.45.0` 推迟至 `v0.46.0`。 |
 | 阶段 | S4.2 |
-| 授权边界 | 2027-01-01 委托人取消 UAT 额度限制，宿主改为 Claude Code（取代 kscc／Kimi Code），授权修正失真信息。须待 113／114 收口后，在新候选上重冻构建再复跑；历史 Kimi／kscc 跑次仅作诊断，不迁移结论。 |
+| 授权边界 | 2027-01-01 委托人取消 UAT 额度限制，宿主改为 Claude Code（取代 kscc／Kimi Code），REQ-030-113 已收口 S5 且解除对 REQ-030-114 的 S5 前置依赖（见 [裁决记录](../reviews/2027-01-01-req030-113-s5-closure-record.md)）；在新候选上重冻构建复跑 098。 |
 | 验收 | SC-01–08 逐项证据见本文「验收」小节；S5 准入以测试台必做项全过＋落盘跑次为准 |
 | 合同 | [Spec](../specs/lucy-20261123-default-business-context-adoption-spec.md) · [实施 Plan](lucy-20261123-default-business-context-adoption-plan.md) |
-| 出口 | 098 的 S5 须 [113](../specs/lucy-20261214-query-argument-normalization-spec.md) 与 [114](../specs/lucy-20261214-query-context-delivery-spec.md) 分别收口，且本组 R0、SC-02–08 必做全过并有独立跑次。SC-01 仅诊断。 |
+| 出口 | 098 的 S5 须 [113](../specs/lucy-20261214-query-argument-normalization-spec.md) 收口（已 S5），且本组 R0、SC-02–08 必做全过并有独立跑次（2027-01-01 已解除对 114 的前置依赖）。SC-01 仅诊断。 |
 | 不主张 | ≠ UAT PASS；≠ 功能合同收口；≠ 可上线；≠ 改变 0.40 准入纪律（波次 1 全绿前不给非核心发新运行代码授权） |
 
 ## 目标
