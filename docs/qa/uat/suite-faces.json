@@ -4,7 +4,7 @@
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
     "UAT-SUITE-REQ0378-NAMED-SHARING": {
-      "dir": "req0378-named-sharing",
+      "dir": "req0394-named-sharing",
       "faces": ["webui", "api", "mcp"],
       "tier": "strict",
       "mip": {
@@ -13,7 +13,7 @@
       }
     },
     "UAT-SUITE-REQ0374-HTML-SNAPSHOT-MVP": {
-      "dir": "req0374-html-snapshot-hosting-mvp",
+      "dir": "req0393-html-snapshot-hosting-mvp",
       "faces": ["webui", "api", "mcp"],
       "tier": "strict",
       "mip": {

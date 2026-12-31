@@ -1,8 +1,8 @@
-# REQ-0374 A1 个人静态 HTML 报告托管
+# REQ-0393 A1 个人静态 HTML 报告托管
 
 | 元数据 | 内容 |
 |---|---|
-| 稳定 ID | REQ-0374 |
+| 稳定 ID | REQ-0393（历史编号 REQ-0374） |
 | 类型 | 需求 · A1 创作与托管 |
 | 优先级 | P1（建议，不入既有核心分母） |
 | 阶段 | S1｜[Spec](../../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [Plan](../../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) |
@@ -25,7 +25,7 @@
 
 - 任务　作者把固定双期指标与分类表保存为仅本人可读的书签。
 - 证据　[范围复核](../../reviews/2027-01-01-req0373-static-scope-review.md)记录静态样本、合成身份的适用边界及未决项。下文 M0 与 Lite 保留当轮记录。
-- 决定　A1 v0.6 独立承接 M1，20 例与 E1～E27 均待验。不依赖 B1-a 或 A3。 [REQ-0389 A3](REQ-0389-interactive-snapshot-reports.md) 仅登记 S0。未批准开发。
+- 决定　A1 v0.6 独立承接 M1，20 例与 E1～E27 均待验。不依赖 B1-a 或 A3。 [REQ-0395 A3](REQ-0395-interactive-snapshot-reports.md) 仅登记 S0。未批准开发。
 
 ## M0 第一轮记录（2027-01-01）
 
@@ -49,10 +49,10 @@
 
 ## 任务与依据
 
-创作侧仅接受新建的分离模板与获准 Lucy 固定快照。普通作者用独立本人会话确认、阅读、停止和删除。沿用[愿景](../../governance/vision.md) §1、§5、§6 与[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)。[R22、R23](../../stories/LUS-005-agent-app-hosting.md#replay) → [测试套件](../../qa/uat/suites/req0374-html-snapshot-hosting-mvp/suite.md)（NOT RUN）。[候选顺序](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)不写入版本范围单。
+创作侧仅接受新建的分离模板与获准 Lucy 固定快照。普通作者用独立本人会话确认、阅读、停止和删除。沿用[愿景](../../governance/vision.md) §1、§5、§6 与[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)。[R22、R23](../../stories/LUS-005-agent-app-hosting.md#replay) → [测试套件](../../qa/uat/suites/req0393-html-snapshot-hosting-mvp/suite.md)（NOT RUN）。[候选顺序](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)不写入版本范围单。
 
 ## 边界
 
-A1 的停止为终止托管。另建报告另发个人链接。多人分享见 [B1-a](REQ-0378-named-sharing.md)，同链接改版及回退见 [C1](REQ-0379-report-revisions.md)，历史文件转换见 [A2](REQ-0380-html-migration.md)。无自动更新、动态查询、通用代码部署。0304 SC-23、Live Report Phase 0B 及 0311 既有合同不变。
+A1 的停止为终止托管。另建报告另发个人链接。多人分享见 [B1-a](REQ-0394-named-sharing.md)，同链接改版及回退见 [C1](REQ-0379-report-revisions.md)，历史文件转换见 [A2](REQ-0380-html-migration.md)。无自动更新、动态查询、通用代码部署。0304 SC-23、Live Report Phase 0B 及 0311 既有合同不变。
 
 [Demo MVP](../../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md) 采用 A1 v0.8 草案，见[技术合同](../../design/design-2027-01-01-app-hosting-core-contracts.md)。M1 核对自然语言创作、数字、隔离与复访，M2 由 B1-a 另行核准收件人。个人确认不会生成分享资格。

@@ -1,6 +1,6 @@
 # B1-a 分享与撤回夹具
 
-复用 [A1 环境及数据](../req0374-html-snapshot-hosting-mvp/fixtures.md#demo)。同一隔离项目、可信 HTTPS，第二设备可达。Docker lean 2C/4Gi，独立浏览器资料和会话，不共用登录。禁止在真实业务环境注入故障。
+复用 [A1 环境及数据](../req0393-html-snapshot-hosting-mvp/fixtures.md#demo)。同一隔离项目、可信 HTTPS，第二设备可达。Docker lean 2C/4Gi，独立浏览器资料和会话，不共用登录。禁止在真实业务环境注入故障。
 
 | 代号 | 角色与初始条件 |
 |---|---|
@@ -17,7 +17,7 @@
 <a id="lite"></a>
 ## M2 · 单人夹具
 
-- 按 [M1](../req0374-html-snapshot-hosting-mvp/fixtures.md#lite) 另备独立对象。A 的无脚本报告仅含 `demo-mysql.superstore_orders` 的 East 未删除订单，2026-11-01～11-30 与 12-01～12-30 的销售额、利润、去重订单数，以及 12 月当期按品类分组的同三项指标。交付 current、previous、categories、period，隐藏依赖 order_id、order_date、region、is_deleted 连同 sales、profit、category 均要逐列核权。不得向页面交付原始订单明细。
+- 按 [M1](../req0393-html-snapshot-hosting-mvp/fixtures.md#lite) 另备独立对象。A 的无脚本报告仅含 `demo-mysql.superstore_orders` 的 East 未删除订单，2026-11-01～11-30 与 12-01～12-30 的销售额、利润、去重订单数，以及 12 月当期按品类分组的同三项指标。交付 current、previous、categories、period，隐藏依赖 order_id、order_date、region、is_deleted 连同 sales、profit、category 均要逐列核权。不得向页面交付原始订单明细。
 - 现场仅批准 B，人数上限 1。O、A、B 具可独立核验的不同人员映射，B 单条策略完整覆盖。C 范围完整但不在名单。E 单独在空席条件下列名，仅有 West，排除人数与名单干扰。R 沿用原问数身份。另测少比较期、缺任一来源列、两个不完整角色和三方同人冲突。
 - 正式运行仍需独立设备与登录、真实权威、不可变报告血缘及撤销证据。完整夹具另设同一 person_ref 关联两个不同 viewer_uid，对照同人去重和授权不迁移。上表华东、杭州与 D 保留，禁止跨夹具混用范围。
 

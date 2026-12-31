@@ -1,8 +1,8 @@
-# REQ-0389 A3 固定快照交互增强
+# REQ-0395 A3 固定快照交互增强
 
 | 元数据 | 内容 |
 |---|---|
-| 稳定 ID | REQ-0389 |
+| 稳定 ID | REQ-0395 |
 | 类型 | 需求 · A3 交互增强 |
 | 优先级 | P2（建议，后续储备，不入既有核心分母） |
 | 阶段 | S0｜无独立 Spec |
@@ -13,13 +13,13 @@
 
 - 任务　[销售晨会的第二个问题](../../stories/LUS-005-agent-app-hosting.md#interactive)。分析师在同一固定快照中选择城市、品类或日期，判断变化集中在哪一类。切换过程不新增查询。
 - 证据　[原 M0](../../reviews/2027-01-01-req0373-demo-m0-round1-review.md)的默认脚本装配失败、绘图超时和订单行退货归因反例仍开放。[静态样本](../../reviews/2027-01-01-req0373-demo-lite-s2-readiness.md)可展示固定数字，不能证明交互隔离成立。缺少业务双方对 J18 必留动作的确认。
-- 决定　依 [ADJ-035](../../governance/arch-decisions.md)另列 A3。依赖 [A1](REQ-0374-html-snapshot-hosting-mvp.md) 的可信快照与本人托管能力。A1、B1-a 均不依赖本项。先验证真实晨会是否必须交互，再决定是否开 S1。
+- 决定　依 [ADJ-035](../../governance/arch-decisions.md)另列 A3。依赖 [A1](REQ-0393-html-snapshot-hosting-mvp.md) 的可信快照与本人托管能力。A1、B1-a 均不依赖本项。先验证真实晨会是否必须交互，再决定是否开 S1。
 
 ## 任务与依据
 
 仅考虑新建固定快照的交互。候选包括趋势、排名、分类联动、排序、缩放、悬停、重置及受控事件。离线 ECharts、地图与许可、脚本运行方式均需另评。退货率须先证明选中行归属、去重、批次与覆盖，不得把迟批算零。双客户端扩展另评，不能用 Kimi 的静态样本证明 Claude 的交互路径。
 
-[A2](REQ-0380-html-migration.md)处理旧件迁移。J18 原包仍拒绝，仅复核独立获准的单区域重建。实名分发另依赖 [B1-a](REQ-0378-named-sharing.md)，不得沿用原静态批准发布变化后的内容。改版、动态查询与刷新仍归 C1、E、D。沿用[愿景](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)与[母蓝图](REQ-0373-agent-app-hosting.md)。
+[A2](REQ-0380-html-migration.md)处理旧件迁移。J18 原包仍拒绝，仅复核独立获准的单区域重建。实名分发另依赖 [B1-a](REQ-0394-named-sharing.md)，不得沿用原静态批准发布变化后的内容。改版、动态查询与刷新仍归 C1、E、D。沿用[愿景](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)与[母蓝图](REQ-0373-agent-app-hosting.md)。
 
 ## 进入 S1 前的对照
 

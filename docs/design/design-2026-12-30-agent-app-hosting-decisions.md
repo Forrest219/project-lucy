@@ -22,7 +22,7 @@
 <a id="product"></a>
 ## 一、产品定位与使用方式
 
-> 以下保留历次裁定的跨版本背景。原“首期”涉及脚本、图表、地图、交互及 J18 重建的部分由 [A3 交互增强](../backlog/entries/REQ-0389-interactive-snapshot-reports.md) 承接。旧件处理归 A2。A1 与 B1-a 的范围及验收以 ADJ-035 和现行合同为准。
+> 以下保留历次裁定的跨版本背景。原“首期”涉及脚本、图表、地图、交互及 J18 重建的部分由 [A3 交互增强](../backlog/entries/REQ-0395-interactive-snapshot-reports.md) 承接。旧件处理归 A2。A1 与 B1-a 的范围及验收以 ADJ-035 和现行合同为准。
 
 | 首轮决定 | 已确认的范围 | 原因与对照 |
 |---|---|---|

@@ -2,17 +2,17 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v0.8 |
-| 日期 / 基线 | 2027-01-01 · 文档及源码 56da1c1ef，主干治理对照 a6470e2c3，合入前复核同号草案 |
-| 稳定 ID | [REQ-0374](../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)）· [实施计划](../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) |
-| 阶段 | S1 |
-| 状态 | S1｜v0.8 草案，A1 普通 HTML 本人托管独立交付。终稿未确权，未获开发授权 |
-| 授权边界 | 委托人批准继续多方并行验证与评审。仅限设计证据和文档。未确权、未授权开发、导航变更、产品 UAT 或发布。见[静态准入复审](../reviews/2027-01-01-req0373-static-s2-gate.md)及[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md) |
+| 文档类型 / 版本 | 功能 Spec / v0.9 |
+| 日期 / 基线 | 2027-01-01 · 主干基线 7a042b5cb，架构裁定 ADJ-036（历史编号 REQ-0374） |
+| 稳定 ID | [REQ-0393](../backlog/entries/REQ-0393-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)）· [实施计划](../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) |
+| 阶段 | S3 |
+| 状态 | S3｜v0.9 终稿已确权（S2 APPROVED），委托人授权推进 M1 范围定型、开发、验证与提 PR |
+| 授权边界 | 委托人于 2027-01-01 确认 D1～D4 并授权完成 M1 开发、验证与提 PR；不改导航 IA，不访问客户实例，不合并/发布。S2 终审见[M1 独立终审](../reviews/2027-01-01-req0393-m1-s2-independent-review.md) |
 | 目标版本 | —（最早候选窗口 v0.51，不入当前列车核心分母） |
 | 台账号 | 无 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [应用托管路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [产品与架构决策](../design/design-2026-12-30-agent-app-hosting-decisions.md) · [核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md) |
-| 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-005 · ADJ-019 · ADJ-020 · ADJ-021 · ADJ-022 · ADJ-023 · ADJ-024 · ADJ-025 · ADJ-026 · ADJ-027 · ADJ-028 · ADJ-029 · ADJ-030 · ADJ-031 · ADJ-032 · ADJ-034 · ADJ-035 |
+| 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-005 · ADJ-019 · ADJ-020 · ADJ-021 · ADJ-022 · ADJ-023 · ADJ-024 · ADJ-025 · ADJ-026 · ADJ-027 · ADJ-028 · ADJ-029 · ADJ-030 · ADJ-031 · ADJ-032 · ADJ-034 · ADJ-035 · ADJ-036 |
 | 设计章节 | [页面布局](../../webui/docs/design-system/20-patterns-page-layout.md) · [状态模式](../../webui/docs/design-system/16-patterns-states.md) · [新页蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) · [合规模板](../../webui/docs/design-system/30-pr-compliance-template.md) |
 | 夹具档／复用 | lean（复用隔离命名卷，企业级最低 2C/4Gi 资源基线；负载前、中、后纯 MCP 对照） |
 
@@ -20,14 +20,14 @@
 
 - 任务：[LUS-005 US-21、R22～23](../stories/LUS-005-agent-app-hosting.md#personal)。分析师让自己的 Agent 把一区双期指标与分类表保存为个人报告，次日关闭 Agent 仍能从书签复访，按日期与覆盖范围决定能否引用。
 - 取舍：[ADJ-034、035](../governance/arch-decisions.md) 替代 ADJ-032 的首期范围。沿用原文件名和套件标识，v0.1 的 SC、元素及多人审批用例不继承通过结论。以下为待证设计，主干未提供完整查询回执、作者会话或浏览器实测。
-- 可验证结果：本人可确认并复访，转发不扩权，撤权后停显。不能确认来源、本人或隔离能力时，保留本机成果与合法问数。见[用例](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/cases.md)。
+- 可验证结果：本人可确认并复访，转发不扩权，撤权后停显。不能确认来源、本人或隔离能力时，保留本机成果与合法问数。见[用例](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/cases.md)。
 
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：新建 P04-2 分离模板和固定快照，个人独立登录确认、查看、终止与删除，含必要的授权、审计、清理、恢复及资源保护。
 - 本条出口：M1 独立验收覆盖 SC-01～20、E1～E27 和[综合清单](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md#lite) L01～06、L10。关闭分享仍可完整验收。
-- 不在本条出口：原件迁移 A2、[A3 交互增强](../backlog/entries/REQ-0389-interactive-snapshot-reports.md)、实名名单及分发审批 B1、分区 B2、改版与回退 C1、反馈交接 C2、刷新及在线取数 D/E、资产运营 F。无原件内嵌快照、匿名查看、自动免审或后台写回。REQ-0304 SC-23 与 Live Report Phase 0B 保持原合同。
+- 不在本条出口：原件迁移 A2、[A3 交互增强](../backlog/entries/REQ-0395-interactive-snapshot-reports.md)、实名名单及分发审批 B1、分区 B2、改版与回退 C1、反馈交接 C2、刷新及在线取数 D/E、资产运营 F。无原件内嵌快照、匿名查看、自动免审或后台写回。REQ-0304 SC-23 与 Live Report Phase 0B 保持原合同。
 - 上线关系：本条收口不表示可上线。
 
 ## 合同适用范围
@@ -37,7 +37,7 @@
 <a id="lite"></a>
 ## M1 普通 HTML 本人托管（原 Lite 范围）
 
-分析师希望在销售晨会上打开同一份固定报告，对照两期销售额、利润和订单量，再查看本期各商品分类。先用[固定示例](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/fixtures.md#lite)验证该任务。A1 只到本人确认、复访与止损。同事可读须另过 B1-a 的实名、整份授权与分发审批。
+分析师希望在销售晨会上打开同一份固定报告，对照两期销售额、利润和订单量，再查看本期各商品分类。先用[固定示例](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/fixtures.md#lite)验证该任务。A1 只到本人确认、复访与止损。同事可读须另过 B1-a 的实名、整份授权与分发审批。
 
 [核心合同](../design/design-2027-01-01-app-hosting-core-contracts.md#lite)限定唯一版式协议。Agent 负责无数据单页 HTML 与有限 CSS。平台校验标题与槽位，按可信结果转义填入期间、两期各三项指标及本期分类表。外层负责身份、范围、日期、状态、操作和停显。仅支持这个模板子集，拒绝任意网页上传、脚本、事件、图表库、地图及外部资源。
 
@@ -182,6 +182,13 @@ allow:
 - 恢复先冻结个人交付，与备份外的当前权威绑定、来源代次和撤销记录核对，重放缺失事件，校验文件及清理回执后逐份开放。无法证明历史连续（含全库回退）则废弃旧载荷，按当前权限另建。重授不复活。单份故障不冻结无关问数。恢复证据来源和失联策略列入 S2 复核。
 - 候选预算待实证。模板上限 16 KiB、100 个元素，且整个 JSON 请求 ≤实例代理上限（默认 1 MiB），超限拒绝，不抬高全局上限。快照解压后总计 ≤5 MiB、每模块 ≤5000 行。单实例最多 200 份未清理对象，含草稿。受控临时结果及文件合计 2 GiB，剩余空间低于 512 MiB 停止新增。构建 2、读取 4 个并发槽，独立限流，满时返回重试提示，保留撤权与清理资源。不得同步阻塞问数，复访只读取本地快照。
 
+### 5.1 M1 确权收口补充（ADJ-036 · D1～D3）
+
+- **D2 隔离、滚动与可访问复制**：静态报告正文承载于空权限 `sandbox=""` `srcdoc` `iframe`，并固定设置 `pointer-events: none`、`tabIndex: -1` 与 `aria-hidden="true"`，由外层可聚焦滚动容器承担长内容滚动与键盘导航；外层可信壳提供「复制核准汇总」按钮及面向屏幕阅读器的 `sr-only` 结构化核准指标摘要，并叠加 `window.blur` / `visibilitychange` / `pagehide` / `document.hasFocus()` 同步遮挡与失焦卸载。
+- **D3a 内部许可演示发布集与通用校验器**：服务端提供通用的来源版本与逐日完成清单校验器，首期内置由内部演示数据责任方声明的 `demo-mysql.superstore_orders`（`East`、未删除行、`2026-12-01..12-30` 对比 `2026-11-01..11-30`、`Asia/Shanghai`、60 天显式状态清单）授权发布集；缺日、重复日、版本漂移或未声明来源默认拒绝签发回执。
+- **D3b 保守恢复合同**：默认单进程拓扑下正常可证重启保留已确认个人报告供次日复访；一旦恢复准入检测到恢复事件、实例/版本不连续或缺少连续性依据，立即 fail-closed 冻结并废弃旧快照与会话、保留审计与清理回执，引导作者按现权重新托管。
+- **M2 最小预留契约**：A1 持久化与内部只读契约固定保留 `instance_id`、`report_id`、`slug`、`version`、`author_uid`、`binding_id`、`snapshot_id`、`content_digest`、`lineage_json`、`revocation_epoch`、`operation_id`、`cleanup_deadline`；`/api/viewer/apps*` 仅认 author 会话。
+
 ## 核心流程（伪代码）
 
 ```text
@@ -238,7 +245,7 @@ on policyEventOrReconcile():
 
 ## 6. 成功标准
 
-本版编号与 [UAT 用例](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/cases.md) 一一对应。失败、未验证及批准例外分列。
+本版编号与 [UAT 用例](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/cases.md) 一一对应。失败、未验证及批准例外分列。
 
 | 编号 | 场景 | 可证伪结果 | 故事 |
 |---|---|---|---|
@@ -362,10 +369,10 @@ on policyEventOrReconcile():
 
 ### Follow-up Needed
 
-现有三条路由六问通过独立文档评审，新增的取数决定纳入本次复评，见[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md)，S3 后执行设计系统 lint，按 Plan 验证 E1～E27。
+现有三条路由六问通过独立文档评审，新增的取数决定纳入本次复评，见[M1 独立终审](../reviews/2027-01-01-req0393-m1-s2-independent-review.md)（含 D2 锁定 iframe + 外层复制与无障碍复评），随 S3 实施执行 `lint:design-system` 与 E1～E27 前台 Chrome 实测。
 
 ## Terminology Compliance
 
 This feature follows [Lucy terminology](../../webui/docs/00-product-terminology-standard.md).
 
-New terms: 允许本次取数（限本次读取和暂存）、关联号（查找取数请求）、待确认（本人尚未确认托管）、停止托管（旧链接不再可读）、个人报告（仅本人）、固定快照（不会随复访更新）、业务截至日（数据覆盖的业务日期）。不得标为实时看板或共享报告。工具名、对象名、字段、区域码、slug 及技术标识节点加 `translate="no"`。
+New terms: 复制核准汇总（外层一键复制服务端核准指标、期界与来源标识）、允许本次取数（限本次读取和暂存）、关联号（查找取数请求）、待确认（本人尚未确认托管）、停止托管（旧链接不再可读）、个人报告（仅本人）、固定快照（不会随复访更新）、业务截至日（数据覆盖的业务日期）。不得标为实时看板或共享报告。工具名、对象名、字段、区域码、slug 及技术标识节点加 `translate="no"`。

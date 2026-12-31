@@ -2,12 +2,12 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 类型与日期 | 设计附件 v0.5 · 2027-01-01 · 复审基线 56da1c1ef，治理对照 a6470e2c3 |
-| 状态 | S1 草案，随 [A1 v0.8](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) 与 [B1-a v0.6](../specs/lucy-20261231-named-sharing-spec.md) 分别终审，不设独立需求或阶段 |
+| 类型与日期 | 设计附件 v0.6 · 2027-01-01 · 主干基线 7a042b5cb，架构裁定 ADJ-036 |
+| 状态 | A1 部分随 [A1 v0.9](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) 通过 S2 独立终审并冻结公共契约；B1-a 部分随 [B1-a v0.6](../specs/lucy-20261231-named-sharing-spec.md) 保持 S1 |
 | 授权边界 | 静态范围补证，原失败保留。本文只作两份 S1 的候选接口，未授权实施。见[静态准入复审](../reviews/2027-01-01-req0373-static-s2-gate.md)及[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md) |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [产品决策](design-2026-12-30-agent-app-hosting-decisions.md) · [Demo](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md) |
-| 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-019 · ADJ-023 · ADJ-024 · ADJ-027 · ADJ-031 · ADJ-032 · ADJ-034 · ADJ-035 |
+| 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-019 · ADJ-023 · ADJ-024 · ADJ-027 · ADJ-031 · ADJ-032 · ADJ-034 · ADJ-035 · ADJ-036 |
 | 设计章节 | [页面布局](../../webui/docs/design-system/20-patterns-page-layout.md) · [状态](../../webui/docs/design-system/16-patterns-states.md) · [新页蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) |
 
 ## 产品取舍
@@ -28,7 +28,7 @@
 <a id="lite"></a>
 ## M1 与 M2 的静态报告约束
 
-[综合清单](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md#lite)沿用 Lite 编号。以下是两份合同共用的静态路径，适用于 §1～6。静态 A1 可以独立交付。实名分享在此之上逐人授权。[A3 交互增强](../backlog/entries/REQ-0389-interactive-snapshot-reports.md) 单独待评。保留[既有可行性记录](../reviews/2027-01-01-req0373-demo-lite-s2-readiness.md)。
+[综合清单](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md#lite)沿用 Lite 编号。以下是两份合同共用的静态路径，适用于 §1～6。静态 A1 可以独立交付。实名分享在此之上逐人授权。[A3 交互增强](../backlog/entries/REQ-0395-interactive-snapshot-reports.md) 单独待评。保留[既有可行性记录](../reviews/2027-01-01-req0373-demo-lite-s2-readiness.md)。
 
 | 接点 | 候选规则及失败出口 |
 |---|---|
@@ -188,7 +188,7 @@
 | previous | [] | sales, profit, orders | 上期总计 |
 | categories | [category] | category, sales, profit, orders | 本期逐分类 |
 
-orders 为去重订单数。period 是平台生成的期间说明，不能作第四个块。举例见[A1 夹具](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/fixtures.md#demo)。
+orders 为去重订单数。period 是平台生成的期间说明，不能作第四个块。举例见[A1 夹具](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/fixtures.md#demo)。
 
 <a id="authoring"></a>
 ## 3. 普通 HTML 与发布

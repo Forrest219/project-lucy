@@ -3,8 +3,8 @@
 | 字段 | 值 |
 |---|---|
 | Suite ID / 版本 | `UAT-SUITE-REQ0374-HTML-SNAPSHOT-MVP` / v0.8 |
-| 关联 | [REQ-0374](../../../../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md) · [Spec](../../../../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [Plan](../../../../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) · [测试台](../../INDEX.md) |
-| 当前状态 | **NOT RUN**，S1 草案。已做静态设计补证与独立复审，S2 退回，未获开发、产品 UAT 或发布授权 |
+| 关联 | [REQ-0393](../../../../backlog/entries/REQ-0393-html-snapshot-hosting-mvp.md) · [Spec](../../../../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [Plan](../../../../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) · [测试台](../../INDEX.md) |
+| 当前状态 | **NOT RUN**，S3（v0.9 已过 [M1 S2 独立终审](../../../../reviews/2027-01-01-req0393-m1-s2-independent-review.md)，开发中；待实现后执行产品 UAT） |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [约定](../../CONVENTIONS.md) · [技术判据](../../../../design/design-2027-01-01-app-hosting-core-contracts.md) |
 | 验收面 | strict · WebUI、API、MCP。Docker lean 2C/4Gi，桌面 Chrome 1440×900 |
 

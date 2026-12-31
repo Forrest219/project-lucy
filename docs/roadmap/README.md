@@ -47,7 +47,7 @@
 
 | 文档 | 说明 |
 |---|---|
-| [从普通 HTML 个人报告到可持续使用的数据应用](lucy-20261230-agent-app-hosting-roadmap.md) | [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · S0，六域十三项，B1 分两项需求。v0.50 验证、v0.51～v0.56 为候选窗口，未排期。A1 仅本人复访，[A3 交互增强](../backlog/entries/REQ-0389-interactive-snapshot-reports.md) 另列 S0。 |
+| [从普通 HTML 个人报告到可持续使用的数据应用](lucy-20261230-agent-app-hosting-roadmap.md) | [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · S0，六域十三项，B1 分两项需求。v0.50 验证、v0.51～v0.56 为候选窗口，未排期。A1 仅本人复访，[A3 交互增强](../backlog/entries/REQ-0395-interactive-snapshot-reports.md) 另列 S0。 |
 | [应用托管 Demo MVP 综合交付及验收清单](lucy-20261231-app-hosting-demo-mvp-checklist.md) | REQ-0373 · A1 与 B1-a 独立验收后联验，[B1-b](../backlog/entries/REQ-0387-enterprise-sharing-governance.md) 另列 S0。静态 M1 先行，见[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md)、[清单](lucy-20261231-app-hosting-demo-mvp-checklist.md#lite)，[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md) · [静态准入复审](../reviews/2027-01-01-req0373-static-s2-gate.md) · [Lite 准入评审](../reviews/2027-01-01-req0373-demo-lite-s2-readiness.md)暂缓 S2。原 M0 第一轮未通过，M1、M2 为 NOT RUN，未排期、未授权开发。 |
 | [LUS-001 从首次问数到次日复用](lucy-20261228-lus001-joint-iteration.md) | S0｜Lucy × Moz 联合 P0 分工与验收顺序，未排版本 · [评估](../reviews/2026-12-28-lus001-value-review.md) |
 | [2026-12-27 502/503 稳定性收口总纲（Program Roadmap）](lucy-20261227-502-503-stability-closure-program.md) | **v1.0（2026-12-27，S3 开发授权已获得）**：统筹 REQ-0319（S3，本地 Docker 收口）、REQ-0327 v0.5 集成分支与腾讯云日测套件；记录 Codex CLI 评审修订、孤儿 A 口径、合并顺序与 G0–G5 门禁；腾讯云现场升级由专人复测；≠ 可上线 |

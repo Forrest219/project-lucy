@@ -2,15 +2,15 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 实施 Plan / v0.8 |
-| 日期 / 基线 | 2027-01-01 · 文档及源码 56da1c1ef，主干治理对照 a6470e2c3，合入前复核同号草案 |
-| 稳定 ID | [REQ-0374](../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)） |
-| 状态 | S1｜v0.8 草案，A1 普通 HTML 本人托管独立交付。终稿未确权，未获开发授权 |
+| 文档类型 / 版本 | 实施 Plan / v0.9 |
+| 日期 / 基线 | 2027-01-01 · 主干基线 7a042b5cb，架构裁定 ADJ-036（历史编号 REQ-0374） |
+| 稳定 ID | [REQ-0393](../backlog/entries/REQ-0393-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)） |
+| 状态 | S3｜v0.9 已通过 S2 独立终审，依委托人授权进入 M1 开发、测试与提 PR |
 | 范围依据 | 静态本人交付与实名分享分开，交互增强另列。见[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md) |
-| 授权边界 | 委托人批准继续多方并行验证与评审。仅限设计证据和文档。未确权、未授权开发、导航变更、产品 UAT 或发布。见[静态准入复审](../reviews/2027-01-01-req0373-static-s2-gate.md)及[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md) |
+| 授权边界 | 委托人于 2027-01-01 确认 D1～D4 并授权 M1 开发、验证与提 PR；不改导航 IA，不合并/发布。S2 终审见[M1 独立终审](../reviews/2027-01-01-req0393-m1-s2-independent-review.md) |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [应用托管路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md) |
-| 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-005 · ADJ-019 · ADJ-020 · ADJ-021 · ADJ-022 · ADJ-023 · ADJ-024 · ADJ-025 · ADJ-026 · ADJ-027 · ADJ-028 · ADJ-029 · ADJ-030 · ADJ-031 · ADJ-032 · ADJ-034 · ADJ-035 |
+| 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-005 · ADJ-019 · ADJ-020 · ADJ-021 · ADJ-022 · ADJ-023 · ADJ-024 · ADJ-025 · ADJ-026 · ADJ-027 · ADJ-028 · ADJ-029 · ADJ-030 · ADJ-031 · ADJ-032 · ADJ-034 · ADJ-035 · ADJ-036 |
 | 设计章节 | [页面布局](../../webui/docs/design-system/20-patterns-page-layout.md) · [状态模式](../../webui/docs/design-system/16-patterns-states.md) · [新页蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) · [合规模板](../../webui/docs/design-system/30-pr-compliance-template.md) |
 
 ## 产品取舍
@@ -21,14 +21,14 @@
 
 ## 目标
 
-按 [Spec](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) 交付 A1。以 [用例](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/cases.md) 作为逐批验收入口。原 Phase 1a 多人草案和原 SC 对照不作本版证据。
+按 [Spec](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) 交付 A1。以 [用例](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/cases.md) 作为逐批验收入口。原 Phase 1a 多人草案和原 SC 对照不作本版证据。
 
 ## 开工前置
 
 <a id="lite"></a>
 ### M1 终审前补证与停止条件
 
-按[静态合同](../design/design-2027-01-01-app-hosting-core-contracts.md#lite)和[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md)复核。原 M0 交互证据转交 [A3 交互增强](../backlog/entries/REQ-0389-interactive-snapshot-reports.md)，保留原失败。以下均须在独立终审前有依据，验证另行授权。
+按[静态合同](../design/design-2027-01-01-app-hosting-core-contracts.md#lite)和[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md)复核。原 M0 交互证据转交 [A3 交互增强](../backlog/entries/REQ-0395-interactive-snapshot-reports.md)，保留原失败。以下均须在独立终审前有依据，验证另行授权。
 
 | 责任 | 必备设计依据 | 停止条件 |
 |---|---|---|
@@ -98,7 +98,7 @@
 
 ## 验收
 
-使用 [fixtures.md](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/fixtures.md) 的 Docker lean，2C/4Gi，复用隔离命名卷，小批量自建对照。按[套件](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/suite.md)先跑 Day-0，再做跨日、故障和资源验证。无补证不改判。按[治理分级](../governance/spec-and-ledger-governance.md)在开工及合入前复核实际差异，触及共享权限热路径、缓存、调度、执行引擎或跨请求放大时执行受影响专项 MIP。普通局部对照不得代替专项。
+使用 [fixtures.md](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/fixtures.md) 的 Docker lean，2C/4Gi，复用隔离命名卷，小批量自建对照。按[套件](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/suite.md)先跑 Day-0，再做跨日、故障和资源验证。无补证不改判。按[治理分级](../governance/spec-and-ledger-governance.md)在开工及合入前复核实际差异，触及共享权限热路径、缓存、调度、执行引擎或跨请求放大时执行受影响专项 MIP。普通局部对照不得代替专项。
 
 ### 本轮复核与停止条件
 

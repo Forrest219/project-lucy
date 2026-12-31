@@ -30,10 +30,10 @@
 [A1 本人复访](#personal)对应 R22～23，[B1-a 逐人分享](../specs/lucy-20261231-named-sharing-spec.md)对应 R2、R10、R11。先验证转发拒绝，再只改变有效授权重试，最后撤权复验。批量治理归 B1-b。见[联验清单](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md)，此故事未实测。
 
 <a id="enterprise-sharing"></a>
-**B1-b · 人员调整后的名单**　销售运营希望按组织核对一份固定报告的收件人差异。治理人员先移除调离人员，明确审批新增人选，复查通知失败和撤回结果。新员工不能仅凭组织变化获得旧报告。即使企业身份服务暂不可用，也不能按姓名借用其他账号。对应 [REQ-0387](../backlog/entries/REQ-0387-enterprise-sharing-governance.md)，沿用 US-03、09～11 和 R2、R10、R11 的边界，扩展复演单独登记。Demo 只验 [REQ-0378 B1-a](../backlog/entries/REQ-0378-named-sharing.md)。
+**B1-b · 人员调整后的名单**　销售运营希望按组织核对一份固定报告的收件人差异。治理人员先移除调离人员，明确审批新增人选，复查通知失败和撤回结果。新员工不能仅凭组织变化获得旧报告。即使企业身份服务暂不可用，也不能按姓名借用其他账号。对应 [REQ-0387](../backlog/entries/REQ-0387-enterprise-sharing-governance.md)，沿用 US-03、09～11 和 R2、R10、R11 的边界，扩展复演单独登记。Demo 只验 [REQ-0394 B1-a](../backlog/entries/REQ-0394-named-sharing.md)。
 
 <a id="interactive"></a>
-**A3 · 晨会追问**　如果负责人追问“这类亏损集中在哪座城市”，我希望在同一批数据里选城市，核对其他分类，再恢复原表。未覆盖的组合要明确提示。先确认静态表是否够用。见[A3 交互增强](../backlog/entries/REQ-0389-interactive-snapshot-reports.md)，US-01 的增强场景及 R9、R16 单独待验。
+**A3 · 晨会追问**　如果负责人追问“这类亏损集中在哪座城市”，我希望在同一批数据里选城市，核对其他分类，再恢复原表。未覆盖的组合要明确提示。先确认静态表是否够用。见[A3 交互增强](../backlog/entries/REQ-0395-interactive-snapshot-reports.md)，US-01 的增强场景及 R9、R16 单独待验。
 
 以下六步是跨版本旅程。R9、16、19～21 在 M1 仅取拒绝旧件与超范围输入、数据完整性及独立停显对照。R10 在 M2 仅验静态版整份范围。新建静态报告归 A1，已有文件迁移归 A2，图表与本地联动归 A3，实名分享归 B1，分区归 B2。其余见[交付清单](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)。J18 原包仍拒绝。
 

@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 实施 Plan / v0.6 |
 | 日期 / 基线 | 2027-01-01 · 文档及源码 56da1c1ef，主干治理对照 a6470e2c3，合入前复核同号草案 |
-| 稳定 ID | [REQ-0378](../backlog/entries/REQ-0378-named-sharing.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)） |
+| 稳定 ID | [REQ-0394](../backlog/entries/REQ-0394-named-sharing.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)） |
 | 状态 | S1｜v0.6 草案，B1-a 依赖静态 M1，实名分享独立验收。终稿未确权，未获开发授权 |
 | 范围依据 | 静态本人交付与实名分享分开，交互增强另列。见[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md) |
 | 授权边界 | 委托人批准继续多方并行验证与评审。仅限设计证据和文档。未确权、未授权开发、导航变更、产品 UAT 或发布。见[静态准入复审](../reviews/2027-01-01-req0373-static-s2-gate.md)及[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md) |
@@ -28,7 +28,7 @@
 
 [清单](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md#lite)和[合同](../design/design-2027-01-01-app-hosting-core-contracts.md#lite)限定 M2 演示样本为单收件人 B、固定两期 East 汇总和当期品类、无脚本。两波验证及记录只用于可行性复核，a1～a4 未启动。SQLite 合成模型主实验 64 项、进程重开补充 9 项符合预期，覆盖批准前后、范围缺失、撤回与重登判断。模型以临时会话代替登录，另用浏览器回放与 SQLite 直连联验分别观察。直连撤回后约 19.1 秒停显，仍无法证明产品已接入。
 
-以已通过 M1 的 static_html_v1 报告为输入。重验静态版本、三块血缘、同版摘要和批准代次，无法证明则不受理，A 的合法自用保留。无需 A3。后续产品联验按 [L07～L09](../qa/uat/suites/req0378-named-sharing/cases.md#lite) 依次核对真实三方登录、逐人审批与同链接交付、撤回和在读停止。逐项保留服务端与浏览器独立证据，任一未证不得演示为已实现。完整回归另测 D 不受影响、故障恢复和全部状态。
+以已通过 M1 的 static_html_v1 报告为输入。重验静态版本、三块血缘、同版摘要和批准代次，无法证明则不受理，A 的合法自用保留。无需 A3。后续产品联验按 [L07～L09](../qa/uat/suites/req0394-named-sharing/cases.md#lite) 依次核对真实三方登录、逐人审批与同链接交付、撤回和在读停止。逐项保留服务端与浏览器独立证据，任一未证不得演示为已实现。完整回归另测 D 不受影响、故障恢复和全部状态。
 
 ## 开工前置
 
@@ -67,7 +67,7 @@
 
 ## 验收
 
-按[夹具](../qa/uat/suites/req0378-named-sharing/fixtures.md)和[套件](../qa/uat/suites/req0378-named-sharing/suite.md)在 Docker lean 2C/4Gi 先验 A1 对照，再逐人申请、批准、双机复访和撤回。综合批次 4 对应 a1～a3，5～6 对应 a4。开发前及合入前按实际改动复判 MIP，触及共享授权热路径、调度、缓存、引擎或跨请求放大须升级专项并同步登记。
+按[夹具](../qa/uat/suites/req0394-named-sharing/fixtures.md)和[套件](../qa/uat/suites/req0394-named-sharing/suite.md)在 Docker lean 2C/4Gi 先验 A1 对照，再逐人申请、批准、双机复访和撤回。综合批次 4 对应 a1～a3，5～6 对应 a4。开发前及合入前按实际改动复判 MIP，触及共享授权热路径、调度、缓存、引擎或跨请求放大须升级专项并同步登记。
 
 ### 本轮复核与停止条件
 
