@@ -1381,3 +1381,140 @@ describe("SC-06 起草误用 review 的纠错反馈", () => {
     expect(finding?.message).toContain("materials");
   });
 });
+
+describe("结构化 measures 与 definition 文本同业务度量去重（REQ-0375 S4.2）", () => {
+  const target = {
+    kind: "semantic",
+    connection_id: "shop",
+    schema: "sales",
+    table: "orders"
+  };
+  const columns = [
+    { name: "order_id", type: "integer", description: "订单号" },
+    { name: "paid_cents", type: "integer", description: "实收金额，整数分" },
+    { name: "refund_cents", type: "integer", description: "退款金额，整数分" }
+  ];
+  const explicitRefundExpr =
+    "CAST(SUM(refund_cents) AS DECIMAL) / NULLIF(SUM(paid_cents), 0)";
+
+  function measureNames(result: ReturnType<typeof executeAuthoring>): string[] {
+    const doc = parseYaml(result.candidate!) as { measures: Array<{ name: string; expr: string }> };
+    return doc.measures.map((item) => item.name);
+  }
+
+  function measureExpr(result: ReturnType<typeof executeAuthoring>, name: string): string | undefined {
+    const doc = parseYaml(result.candidate!) as { measures: Array<{ name: string; expr: string }> };
+    return doc.measures.find((item) => item.name === name)?.expr;
+  }
+
+  it("同业务名且口径声明一致时保留原显式公式，不重复生成派生度量", () => {
+    const result = executeAuthoring({
+      intent: "create",
+      target,
+      materials: {
+        columns,
+        grain: "一行一单",
+        measures: [
+          {
+            name: "sales_amount",
+            expression: "SUM(paid_cents) / 100.0",
+            description: "销售额，实收分汇总除以100",
+            unit: "元"
+          },
+          {
+            name: "refund_rate",
+            expression: explicitRefundExpr,
+            description: "退款率，退款分汇总除以实收分汇总，分母为零返回空值"
+          }
+        ],
+        definition:
+          "销售额为实收分汇总除以100；退款率为退款分汇总除以实收分汇总，分母为零返回空值。",
+        source: "用户提供的业务口径"
+      }
+    });
+
+    expect(result.status).toBe("ready");
+    expect(measureNames(result)).toEqual(["sales_amount", "refund_rate", "row_count"]);
+    expect(measureExpr(result, "refund_rate")).toBe(explicitRefundExpr);
+  });
+
+  it("负控：业务名不同不合并，即使口径文本一致", () => {
+    const result = executeAuthoring({
+      intent: "create",
+      target,
+      materials: {
+        columns,
+        grain: "一行一单",
+        measures: [
+          {
+            name: "refund_rate",
+            expression: explicitRefundExpr,
+            description: "退款率，退款分汇总除以实收分汇总，分母为零返回空值"
+          }
+        ],
+        definition: "退货率为退款分汇总除以实收分汇总，分母为零返回空值。",
+        source: "用户提供的业务口径"
+      }
+    });
+
+    expect(measureNames(result)).toContain("refund_rate");
+    expect(measureNames(result)).toContain("退货率");
+    expect(measureExpr(result, "refund_rate")).toBe(explicitRefundExpr);
+  });
+
+  it("负控：同名但口径声明不同不合并（同列不同公式）", () => {
+    const result = executeAuthoring({
+      intent: "create",
+      target,
+      materials: {
+        columns,
+        grain: "一行一单",
+        measures: [
+          {
+            name: "refund_rate",
+            expression: explicitRefundExpr,
+            description: "退款率，退款分汇总除以实收分汇总，分母为零返回空值"
+          }
+        ],
+        definition: "退款率为实收分汇总除以退款分汇总，分母为零返回空值。",
+        source: "用户提供的业务口径"
+      }
+    });
+
+    expect(measureNames(result)).toEqual(
+      expect.arrayContaining(["refund_rate", "退款率"])
+    );
+    expect(measureExpr(result, "refund_rate")).toBe(explicitRefundExpr);
+    expect(measureExpr(result, "退款率")).not.toBe(explicitRefundExpr);
+  });
+
+  it.each([
+    ["分子分母反转", "CAST(SUM(paid_cents) AS DECIMAL) / NULLIF(SUM(refund_cents), 0)"],
+    ["额外系数", explicitRefundExpr + " * 2"],
+    ["列来源不同", "CAST(SUM(other.refund_cents) AS DECIMAL) / NULLIF(SUM(other.paid_cents), 0)"]
+  ])("同名同文但 SQL %s 不合并，保留原公式", (_, expression) => {
+    const result = executeAuthoring({
+      intent: "create",
+      target,
+      materials: {
+        columns,
+        grain: "一行一单",
+        measures: [
+          {
+            name: "refund_rate",
+            expression,
+            description: "退款率，退款分汇总除以实收分汇总，分母为零返回空值"
+          }
+        ],
+        definition: "退款率为退款分汇总除以实收分汇总，分母为零返回空值。",
+        source: "用户提供的业务口径"
+      }
+    });
+
+    expect(measureNames(result)).toEqual(
+      expect.arrayContaining(["refund_rate", "退款率"])
+    );
+    expect(measureExpr(result, "refund_rate")).toBe(expression);
+    expect(measureExpr(result, "退款率")).not.toBe(expression);
+  });
+});

@@ -1123,6 +1123,110 @@ function protectSimpleSumDivision(expr: string): string | undefined {
   return `sum(${match[1]}) / nullif(sum(${match[2]}), 0)`;
 }
 
+function declarationLeadsWithName(value: string | undefined, name: string): boolean {
+  if (!value || !name) return false;
+  const trimmed = value.trim();
+  if (trimmed === name) return true;
+  return new RegExp(`^${escapeRegExp(name)}(?:\\s*[，,：:；;。]|\\s+)`, "u").test(trimmed);
+}
+
+function stripLeadingDeclarationName(value: string, name: string): string {
+  const trimmed = value.trim();
+  return trimmed
+    .replace(new RegExp(`^${escapeRegExp(name)}\\s*[，,：:；;。]\\s*`, "u"), "")
+    .replace(new RegExp(`^${escapeRegExp(name)}\\s+`, "u"), "");
+}
+
+function normalizeCaliberDeclaration(value: string): string {
+  return value
+    .replace(/\s+/gu, "")
+    .replace(/[，,]/gu, ",")
+    .replace(/[；;]/gu, ";")
+    .replace(/[：:]/gu, ":")
+    .replace(/[。.]+$/gu, "")
+    .replace(/[,;]+$/gu, "");
+}
+
+const SQL_REF = "[A-Za-z_][A-Za-z0-9_]*(?:\\s*\\.\\s*[A-Za-z_][A-Za-z0-9_]*)*";
+const CAST_SUM_RATIO_RE = new RegExp(
+  `^\\s*cast\\s*\\(\\s*sum\\s*\\(\\s*(${SQL_REF})\\s*\\)\\s+as\\s+decimal\\s*\\)\\s*/\\s*nullif\\s*\\(\\s*sum\\s*\\(\\s*(${SQL_REF})\\s*\\)\\s*,\\s*0\\s*\\)\\s*$`,
+  "iu"
+);
+const SIMPLE_SUM_RATIO_RE = new RegExp(
+  `^\\s*sum\\s*\\(\\s*(${SQL_REF})\\s*\\)\\s*/\\s*nullif\\s*\\(\\s*sum\\s*\\(\\s*(${SQL_REF})\\s*\\)\\s*,\\s*0\\s*\\)\\s*$`,
+  "iu"
+);
+
+// 提取严格 sum 比率结构（分子、分母），去掉当前限定前缀并小写；其它形态返回 undefined。
+function sumRatioColumns(
+  expr: string,
+  pattern: RegExp,
+  qualifier: string | undefined
+): [string, string] | undefined {
+  const match = pattern.exec(expr);
+  if (!match) return undefined;
+  const normalize = (ref: string): string => {
+    const compact = ref.replace(/\s+/gu, "");
+    const prefix = qualifier ? `${qualifier}.`.toLowerCase() : "";
+    const local =
+      prefix && compact.toLowerCase().startsWith(prefix) ? compact.slice(prefix.length) : compact;
+    return local.toLowerCase();
+  };
+  return [normalize(match[1]), normalize(match[2])];
+}
+
+interface StructuredMetric {
+  name: string;
+  description?: string;
+  text?: string;
+  expr: string;
+}
+
+// 仅当显式结构化公式为 CAST(SUM(a) AS DECIMAL)/NULLIF(SUM(b),0)，且文本衍生公式
+// 为同向同列同来源的 sum(a)/nullif(sum(b),0) 时，才视为“有明确业务名对应且口径声明
+// 相同”的重复候选；不改写任何 SQL，不同业务名、口径或结构均不合并。
+function isNamedCaliberDuplicate(
+  derivedName: string,
+  derivedExpr: string,
+  derivedText: string | undefined,
+  structured: StructuredMetric[],
+  qualifier: string | undefined
+): boolean {
+  const derivedNorm = derivedText ? normalizeCaliberDeclaration(derivedText) : "";
+  if (!derivedNorm) return false;
+  const derivedCols = sumRatioColumns(derivedExpr, SIMPLE_SUM_RATIO_RE, qualifier);
+  if (!derivedCols) return false;
+  return structured.some((item) => {
+    const structuredCols = sumRatioColumns(item.expr, CAST_SUM_RATIO_RE, qualifier);
+    if (
+      !structuredCols ||
+      structuredCols[0] !== derivedCols[0] ||
+      structuredCols[1] !== derivedCols[1]
+    ) {
+      return false;
+    }
+    const nameCorresponds =
+      item.name.trim().toLowerCase() === derivedName.trim().toLowerCase() ||
+      declarationLeadsWithName(item.description, derivedName) ||
+      declarationLeadsWithName(item.text, derivedName);
+    if (!nameCorresponds) return false;
+    const declarations: string[] = [];
+    for (const raw of [item.description, item.text]) {
+      if (!raw) continue;
+      declarations.push(raw);
+      if (declarationLeadsWithName(raw, derivedName)) {
+        declarations.push(stripLeadingDeclarationName(raw, derivedName));
+      }
+      if (item.name && declarationLeadsWithName(raw, item.name)) {
+        declarations.push(stripLeadingDeclarationName(raw, item.name));
+      }
+    }
+    return declarations.some(
+      (declaration) => normalizeCaliberDeclaration(declaration) === derivedNorm
+    );
+  });
+}
+
 /** 表达式已含零分母保护（nullif 或显式 case 判零）。 */
 function hasZeroDenominatorGuard(expr: string): boolean {
   if (/\/\s*nullif\s*\([^,]+,\s*0(?:\.0+)?\s*\)/iu.test(expr)) return true;
@@ -1163,6 +1267,7 @@ function compileMetrics(
   };
   // 仅比较简单聚合公式。保留结构化指标的原始表达式，不折叠字符串、其它来源或不同运算。
   const structuredFormulas = new Set<string>();
+  const structuredMetrics: StructuredMetric[] = [];
   const formulaKey = (formula: string): string => {
     if (!/^[\w.,()+*/\s-]+$/u.test(formula)) return formula;
     const local = qualifier
@@ -1329,7 +1434,21 @@ function compileMetrics(
     // 视为同义重复（仅名称/语言不同），不再生成第二套度量。
     const key = formulaKey(expr);
     if (spec.fromDefinitionText && structuredFormulas.has(key)) continue;
-    if (!spec.fromDefinitionText) structuredFormulas.add(key);
+    if (
+      spec.fromDefinitionText &&
+      isNamedCaliberDuplicate(name, expr, text, structuredMetrics, qualifier)
+    ) {
+      continue;
+    }
+    if (!spec.fromDefinitionText) {
+      structuredFormulas.add(key);
+      structuredMetrics.push({
+        name,
+        description: spec.description,
+        text: spec.text,
+        expr
+      });
+    }
     result.metrics.push({
       name,
       expr,
