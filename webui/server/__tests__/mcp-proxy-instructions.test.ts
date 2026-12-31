@@ -909,6 +909,10 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
 
       // 容量满路径（上一条卡死工作仍占用唯一许可）：须另一 identity，避免同 Token 合流。
       expect(mcp.instructionsWorkActiveCount()).toBe(1);
+      // The 200 ms override exercises the deadline branch only. Admission
+      // counts from ingress, so a slow second identity can otherwise exhaust
+      // it before the full slot is checked. Keep the 800 ms response bound.
+      mcp.instructionsDecisionTestHooks.deadlineMs = undefined;
       const capStartedAt = Date.now();
       const capacityBasic = await instructionsOf(await postInitialize(proxyPort, "p175-hang-cap", undefined, TOKEN_OTHER));
       expect(Date.now() - capStartedAt).toBeLessThan(800);

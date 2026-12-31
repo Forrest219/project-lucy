@@ -23,12 +23,15 @@ import {
   PREVIEW_MARKER,
   PREVIEW_TEXT,
   PRODUCT_VERSION_RE,
+  isGreaterProductVersion,
   createFsTree
 } from "./version-projection.mjs";
 import {
   analyzeLineState,
   changelogSectionRange,
   gitRun,
+  isMaintenanceLine,
+  maintenanceXY,
   normalizeReleaseText,
   notesFilePath,
   parseAllScopeRecords
@@ -282,7 +285,16 @@ export function planRelease(version, root = ROOT, options = {}) {
     else stateDetail = `${active.version} ${active.status}`;
     checks.push({ name: "target-state", ok: Boolean(stateOk), detail: stateDetail });
     if (!stateOk) blockers.push(`目标状态必须为切版中（当前：${stateDetail}）`);
-    if (state.pending) blockers.push("仍存在待开线记录，切版预检要求目标已开线");
+    // A later plan may coexist with the active cutover (§2.1). Never use it as the release identity.
+    if (stateOk && state.pending && scopeErrors.length === 0) {
+      const next = state.pending.version;
+      if (!isGreaterProductVersion(next, version)) {
+        blockers.push(`待开线目标 ${next} 必须大于切版版本 ${version}`);
+      }
+      if (isMaintenanceLine(line) && !next.startsWith(`${maintenanceXY(line)}.`)) {
+        blockers.push(`待开线目标 ${next} 不属于维护线 ${line}`);
+      }
+    }
 
     // No preview marker and matching release notes.
     const changelogPath = path.join(root, "CHANGELOG.md");

@@ -78,6 +78,10 @@ describe("REQ-0316 role writes must not stall the event loop", () => {
 
     const app = buildServer();
     await app.ready();
+    // Vitest starts the diagnostic collector immediately onReady, unlike
+    // production. Finish that tick before measuring the first real role POST.
+    const diagnostics = (app as { diagnosticSnapshot?: { waitUntilIdle(): Promise<void> } }).diagnosticSnapshot;
+    await diagnostics?.waitUntilIdle();
     let status = 0;
     const delayMs = await measureLoopDelay(async () => {
       const res = await request(app.server)

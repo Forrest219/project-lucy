@@ -160,6 +160,7 @@ function git(repo, ...args) {
 }
 
 function makeRunnerRepo(t, {
+  line = "main",
   status = "切版中",
   preview = false,
   notes = true,
@@ -187,7 +188,7 @@ function makeRunnerRepo(t, {
     }, null, 2) + "\n"
   };
   if (scope) {
-    files["docs/releases/v1.2.3-scope.md"] = `# v1.2.3 范围单\n\n| 元数据 | 内容 |\n|---|---|\n| 开发目标线 | main |\n| 开发目标版本 | 1.2.3 |\n| 目标状态 | ${status} |\n`;
+    files["docs/releases/v1.2.3-scope.md"] = `# v1.2.3 范围单\n\n| 元数据 | 内容 |\n|---|---|\n| 开发目标线 | ${line} |\n| 开发目标版本 | 1.2.3 |\n| 目标状态 | ${status} |\n`;
   }
   if (notes && !preview) {
     files["docs/releases/v1.2.3-release-notes.md"] = "## 1.2.3\n\nFinalized notes.\n";
@@ -266,6 +267,43 @@ test("release:plan connected line requires cutover state, no preview, matching n
   const dirty = planRelease("1.2.3", fixture.dir, { approvalFile: approval });
   assert.equal(dirty.exitCode, 1);
   assert.ok(dirty.blockers.some((blocker) => blocker.includes("工作区不干净")));
+});
+
+test("release:plan distinguishes an active cutover from a future plan on the same line", t => {
+  const withPlans = (versions, options) => {
+    const { dir } = makeRunnerRepo(t, options);
+    const line = options?.line ?? "main";
+    for (const version of versions) {
+      writeFileSync(path.join(dir, "docs/releases", `v${version}-scope.md`),
+        `# v${version} 范围单\n\n| 元数据 | 内容 |\n|---|---|\n| 开发目标线 | ${line} |\n| 开发目标版本 | ${version} |\n| 目标状态 | 待开线 |\n`);
+    }
+    git(dir, "add", "docs/releases");
+    git(dir, "commit", "-qm", "register plan");
+    const approvalFile = approvalFileFor(t, git(dir, "rev-parse", "HEAD"), { line });
+    return (version = "1.2.3", approval = approvalFile) =>
+      planRelease(version, dir, { approvalFile: approval });
+  };
+
+  assert.equal(withPlans(["1.2.4"], { line: "release/1.2" })().exitCode, 0);
+  const plan = withPlans(["1.10.0"]);
+  const ready = plan();
+  assert.equal(ready.exitCode, 0, JSON.stringify(ready.blockers));
+  assert.equal(ready.writePermission, false);
+  assert.equal(plan("1.10.0").exitCode, 1);
+  assert.equal(plan("1.2.3", approvalFileFor(t, "a".repeat(40))).exitCode, 1);
+  for (const [versions, options, reason] of [
+    [["1.2.2"], {}, /待开线目标/],
+    [["1.3.0"], { line: "release/1.2" }, /不属于维护线/],
+    [["1.03.0"], {}, /开发目标版本/],
+    [["1.3.0", "1.4.0"], {}, /多条待开线/],
+    [["1.3.0"], { status: "开发中" }, /目标状态/],
+    [["1.3.0"], { scope: false }, /无活动版本/],
+    [["1.2.3"], {}, /无活动版本/]
+  ]) {
+    const result = withPlans(versions, options)();
+    assert.equal(result.exitCode, 1);
+    assert.ok(result.blockers.some(message => reason.test(message)), JSON.stringify(result.blockers));
+  }
 });
 
 test("cutover approval is validated from a trusted file outside the repo; user flags cannot bypass it", (t) => {

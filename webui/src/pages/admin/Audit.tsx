@@ -1,4 +1,5 @@
 import { Fragment, startTransition, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -2807,7 +2808,9 @@ export function Audit() {
     view: tab,
     traceRead: activeTraceRead,
     filterSignature: `${activeFilterSignature}|${reloadNonce}`,
-    onConflictLimit: () => setListMode("stale"),
+    // Commit the pause before focus/reconnect can see the stale notice with
+    // the previous React Query observers and polling timers still enabled.
+    onConflictLimit: () => flushSync(() => setListMode("stale")),
     requestListRefresh: () => {
       // A stale offset cannot be replayed with the old anchor.
       if (page > 0) {

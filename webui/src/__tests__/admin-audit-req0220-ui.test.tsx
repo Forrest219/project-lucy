@@ -285,7 +285,7 @@ describe("REQ-0220 Audit main list enhanced UI", () => {
 });
 
 describe("DTO-4 read conflicts", () => {
-  function conflictServer(view: string, failure = 409) {
+  function conflictServer(view: string, failure = 409, facetTokens: Array<string | null> = []) {
     const lists: URL[] = [];
     const path = view === "turns" ? "/api/admin/audit/turns" : "/api/admin/audit";
     const ok = (data: object) => new Response(JSON.stringify({ ok: true, data }));
@@ -296,6 +296,7 @@ describe("DTO-4 read conflicts", () => {
       const q = url.searchParams;
       if (url.pathname === "/api/admin/agents") return ok({ agents: [], version: 1, summary: {} });
       if (url.pathname === "/api/admin/audit/facets") {
+        facetTokens.push(q.get("readToken"));
         if (lists.length <= 2) return error(409, "AUDIT_READ_VIEW_INVALIDATED");
         return ok({ status: "ready", values: [] });
       }
@@ -331,8 +332,41 @@ describe("DTO-4 read conflicts", () => {
     expect(screen.queryByTestId("audit-trace-facets-stale")).toBeNull();
   });
 
-  it("starts a fresh read when the user changes the filter after conflicts", async () => {
-    const lists = conflictServer("turns");
+  it.each(["turns", "calls"])("pauses %s as soon as the stale notice is visible", async view => {
+    // Dispatch browser events in the first microtask after the notice commits.
+    // A findBy* wait alone can miss the interval before passive effects run.
+    let dispatched = false;
+    const observer = new MutationObserver(() => {
+      if (!screen.queryByTestId("audit-trace-facets-stale")) return;
+      observer.disconnect();
+      window.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("offline"));
+      window.dispatchEvent(new Event("online"));
+      dispatched = true;
+    });
+    observer.observe(document.body, { subtree: true, childList: true });
+    try {
+      const facetTokens: Array<string | null> = [];
+      const lists = conflictServer(view, 409, facetTokens);
+      await screen.findByTestId("audit-trace-facets-stale");
+      expect(dispatched).toBe(true);
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      });
+      expect(new Set(facetTokens)).toEqual(new Set(["round-1", "round-2"]));
+      expect(lists).toHaveLength(2);
+      fireEvent.click(screen.getByTestId("audit-trace-facets-manual-refresh"));
+      await waitFor(() => expect(facetTokens).toContain("round-3"));
+      expect(lists).toHaveLength(3);
+      expect(lists[2].searchParams.has("readToken")).toBe(false);
+      expect(screen.queryByTestId("audit-trace-facets-stale")).toBeNull();
+    } finally {
+      observer.disconnect();
+    }
+  });
+
+  it.each(["turns", "calls"])("starts a fresh %s read when the user changes the filter after conflicts", async view => {
+    const lists = conflictServer(view);
     await screen.findByTestId("audit-trace-facets-stale");
     fireEvent.click(screen.getByTestId("audit-access-class-probe"));
     await waitFor(() => expect(lists.at(-1)!.searchParams.get("accessClass")).toBe("probe"));

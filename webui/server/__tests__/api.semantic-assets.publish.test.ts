@@ -25,6 +25,19 @@ import path from "node:path";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// A late dynamic import can warm semantic-assets between resetModules() and
+// the next test's setup. Keep the KTX exports stable across those imports and
+// change only the per-test implementation, never the module factory.
+const { validateSource, reindexProject } = vi.hoisted(() => ({
+  validateSource: vi.fn<typeof import("../ktx").validateSource>(),
+  reindexProject: vi.fn<typeof import("../ktx").reindexProject>()
+}));
+vi.mock("../ktx", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../ktx")>(),
+  validateSource,
+  reindexProject
+}));
+
 let projectRoot: string;
 let previousRoot: string | undefined;
   let previousContentRoot: string | undefined;
@@ -88,7 +101,15 @@ async function waitForReleaseStatus(
     const res = await request(app.server).get(
       `/api/semantic-assets/releases/${releaseId}/status`
     );
-    if (res.body?.data?.release?.status === expected) return res;
+    if (res.body?.data?.release?.status === expected) {
+      // Terminal status can precede settlement and lock release. Do not remove
+      // the fixture or reset modules while this publish is still writing.
+      await vi.waitFor(async () => {
+        await expect(lstat(path.join(projectRoot, ".ktx-ui", "semantic-publish.lock")))
+          .rejects.toMatchObject({ code: "ENOENT" });
+      }, { timeout: Math.max(1, deadline - Date.now()), interval: 25 });
+      return res;
+    }
     if (Date.now() >= deadline) return res;
     await new Promise((r) => setTimeout(r, 25));
   }
@@ -99,6 +120,10 @@ beforeEach(async () => {
   previousRoot = process.env.KTX_PROJECT_ROOT;
   previousContentRoot = process.env.LUCY_CONTENT_ROOT;
   vi.clearAllMocks();
+  validateSource.mockReset().mockResolvedValue({
+    ok: true, exitCode: 0, stdout: "", stderr: "", issues: []
+  });
+  reindexProject.mockReset().mockResolvedValue({ exitCode: 0, stdout: "", stderr: "" });
 });
 
 afterEach(async () => {
@@ -138,22 +163,9 @@ describe("POST /api/semantic-assets/publish", () => {
     const reindexDone = new Promise<void>((r) => {
       resolveReindex = r;
     });
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({
-          ok: true,
-          exitCode: 0,
-          stdout: "",
-          stderr: "",
-          issues: []
-        })),
-        reindexProject: vi.fn(async () => {
-          await reindexDone;
-          return { exitCode: 0, stdout: "indexed", stderr: "" };
-        })
-      };
+    reindexProject.mockImplementation(async () => {
+      await reindexDone;
+      return { exitCode: 0, stdout: "indexed", stderr: "" };
     });
 
     const app = await buildFreshServer();
@@ -194,6 +206,7 @@ describe("POST /api/semantic-assets/publish", () => {
     expect(after.status).toBe(200);
     expect(after.body.data.release.status).toBe("published");
     expect(after.body.data.release.reindex?.ok).toBe(true);
+    expect(reindexProject).toHaveBeenCalledExactlyOnceWith(projectRoot, { force: false });
 
     await app.close();
   }, 30000);
@@ -202,23 +215,10 @@ describe("POST /api/semantic-assets/publish", () => {
     projectRoot = await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({
-          ok: true,
-          exitCode: 0,
-          stdout: "",
-          stderr: "",
-          issues: []
-        })),
-        reindexProject: vi.fn(async () => ({
-          exitCode: 2,
-          stdout: "",
-          stderr: "ktx reindex crashed"
-        }))
-      };
+    // Exercise an already-loaded consumer, as can happen with background imports.
+    await import("../semantic-assets");
+    reindexProject.mockResolvedValue({
+      exitCode: 2, stdout: "", stderr: "ktx reindex crashed"
     });
 
     const app = await buildFreshServer();
@@ -233,6 +233,7 @@ describe("POST /api/semantic-assets/publish", () => {
       .send({ validationId, confirmOverwrite: true });
     const releaseId = publishRes.body.data.release.id as string;
     const status = await waitForReleaseStatus(app, releaseId, "reindex_failed");
+    expect(reindexProject).toHaveBeenCalledExactlyOnceWith(projectRoot, { force: false });
     expect(status.body.data.release.status).toBe("reindex_failed");
     expect(status.body.data.release.reindex?.ok).toBe(false);
     expect(status.body.data.release.reindex?.exitCode).toBe(2);
@@ -261,14 +262,6 @@ describe("POST /api/semantic-assets/publish", () => {
       "utf8"
     );
 
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({ ok: true, exitCode: 0, stdout: "", stderr: "", issues: [] })),
-        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "", stderr: "" }))
-      };
-    });
 
     const app = await buildFreshServer();
     await app.ready();
@@ -298,16 +291,9 @@ describe("POST /api/semantic-assets/publish", () => {
     const reindexDone = new Promise<void>((resolve) => {
       resolveReindex = resolve;
     });
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({ ok: true, exitCode: 0, stdout: "", stderr: "", issues: [] })),
-        reindexProject: vi.fn(async () => {
-          await reindexDone;
-          return { exitCode: 0, stdout: "indexed", stderr: "" };
-        })
-      };
+    reindexProject.mockImplementation(async () => {
+      await reindexDone;
+      return { exitCode: 0, stdout: "indexed", stderr: "" };
     });
 
     const app = await buildFreshServer();
@@ -358,14 +344,6 @@ describe("POST /api/semantic-assets/publish", () => {
       "utf8"
     );
 
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({ ok: true, exitCode: 0, stdout: "", stderr: "", issues: [] })),
-        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "", stderr: "" }))
-      };
-    });
 
     const app = await buildFreshServer();
     await app.ready();
@@ -398,20 +376,12 @@ describe("POST /api/semantic-assets/publish", () => {
     // The validate HTTP route never calls `ktx sl validate` — only the
     // publish re-validation does. So the mocked `validateSource` here only
     // runs at publish time. Make it fail so the gate blocks the promote.
-    const validateSource = vi.fn(async () => ({
+    validateSource.mockResolvedValue({
       ok: false,
       exitCode: 1,
       stdout: "",
       stderr: "expr is invalid",
       issues: [{ message: "expr is invalid" }]
-    }));
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource,
-        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "", stderr: "" }))
-      };
     });
 
     const app = await buildFreshServer();
@@ -443,17 +413,12 @@ describe("POST /api/semantic-assets/publish", () => {
     projectRoot = await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
-    const validateSource = vi.fn(async () => ({
+    validateSource.mockResolvedValue({
       ok: false,
       exitCode: 1,
       stdout: "",
       stderr: "manifest broke international_country_metrics",
       issues: [{ message: "manifest broke international_country_metrics" }]
-    }));
-    const reindexProject = vi.fn(async () => ({ exitCode: 0, stdout: "", stderr: "" }));
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return { ...actual, validateSource, reindexProject };
     });
 
     const app = await buildFreshServer();
@@ -490,14 +455,6 @@ describe("POST /api/semantic-assets/publish", () => {
     projectRoot = await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({ ok: true, exitCode: 0, stdout: "", stderr: "", issues: [] })),
-        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "", stderr: "" }))
-      };
-    });
 
     const app = await buildFreshServer();
     await app.ready();
@@ -536,14 +493,6 @@ describe("POST /api/semantic-assets/publish", () => {
     projectRoot = await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
-    vi.doMock("../ktx", async () => {
-      const actual = await vi.importActual<typeof import("../ktx")>("../ktx");
-      return {
-        ...actual,
-        validateSource: vi.fn(async () => ({ ok: true, exitCode: 0, stdout: "", stderr: "", issues: [] })),
-        reindexProject: vi.fn(async () => ({ exitCode: 0, stdout: "", stderr: "" }))
-      };
-    });
 
     const app = await buildFreshServer();
     await app.ready();
@@ -555,21 +504,11 @@ describe("POST /api/semantic-assets/publish", () => {
     const publishRes = await request(app.server)
       .post("/api/semantic-assets/publish")
       .send({ validationId, confirmOverwrite: true });
-    // The sidecar is written when the release completes; poll for it instead
-    // of assuming a fixed delay is enough.
-    const sidecarPath = path.join(
-      projectRoot,
-      ".ktx-ui",
-      "semantic-asset-releases.json"
+    const status = await waitForReleaseStatus(app, publishRes.body.data.release.id, "published");
+    expect(status.body.data.release.status).toBe("published");
+    const sidecarRaw = await readFile(
+      path.join(projectRoot, ".ktx-ui", "semantic-asset-releases.json"), "utf8"
     );
-    let sidecarRaw = "";
-    const sidecarDeadline = Date.now() + 5_000;
-    for (;;) {
-      sidecarRaw = await readFile(sidecarPath, "utf8").catch(() => "");
-      if (sidecarRaw.includes("sha256")) break;
-      if (Date.now() >= sidecarDeadline) break;
-      await new Promise((r) => setTimeout(r, 25));
-    }
     const sidecar = JSON.parse(sidecarRaw) as { records: Array<Record<string, unknown>> };
     expect(sidecar.records.length).toBe(1);
     const record = sidecar.records[0] ?? {};
@@ -583,8 +522,6 @@ describe("POST /api/semantic-assets/publish", () => {
     expect(typeof record.diff).toBe("string");
     // File metadata is preserved.
     expect(sidecarRaw).toContain("sha256");
-
-    void publishRes;
 
     await app.close();
   });
