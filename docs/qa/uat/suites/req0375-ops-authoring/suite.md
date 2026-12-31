@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0375-OPS-AUTHORING
 
-REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · **FAIL** · [2026-12-31 Docker Day-0](runs/2026-12-31-docker-day0/report.md) · 两宿主首轮均自动准备但未取得订单差异，S4.2。
+REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · **FAIL** · [2026-12-31 Docker 修复复验](runs/2026-12-31-docker-retest/report.md) · 双宿主订单预览恢复，SC-06 Codex 规程与评测组合未通过复核，S4.2。
 
 [原始任务](../../../../backlog/entries/REQ-0375-ops-authoring.md#来源与背景) · [Spec](../../../../specs/lucy-20261231-ops-authoring-spec.md) · [Plan](../../../../plans/lucy-20261231-ops-authoring-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 

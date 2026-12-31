@@ -11,7 +11,7 @@
 <a id="ops-authoring-0461"></a>
 ## v0.46.1 配置作者 Skill 自动调用 · 2026-12-31
 
-委托人批准将 [REQ-0375](entries/REQ-0375-ops-authoring.md) 列为 [v0.46.1 范围单](../releases/v0.46.1-scope.md)的核心功能及发版阻断项，优先级 P1。六项作者按同一需求计入核心分母。用户只接入 Lucy Ops MCP 即可按任务自动调用，无需另装或点名。保持 [v0.46.0](#neutral-046) 六项范围不变。已授权开发、UAT 和推送独立分支，已授权 [v0.5 整改与独立 CR](../reviews/2026-12-31-req0375-v05-cr.md)，已恢复 [Docker Day-0](../qa/uat/suites/req0375-ops-authoring/runs/2026-12-31-docker-day0/report.md)，SC-01 实测 FAIL，进入 S4.2。不得合并 main、开线或发布。
+委托人批准将 [REQ-0375](entries/REQ-0375-ops-authoring.md) 列为 [v0.46.1 范围单](../releases/v0.46.1-scope.md)的核心功能及发版阻断项，优先级 P1。六项作者按同一需求计入核心分母。用户只接入 Lucy Ops MCP 即可按任务自动调用，无需另装或点名。保持 [v0.46.0](#neutral-046) 六项范围不变。已授权开发、UAT 和推送独立分支，已授权 [v0.5 整改与独立 CR](../reviews/2026-12-31-req0375-v05-cr.md)，已完成五次 [Docker 修复复验](../qa/uat/suites/req0375-ops-authoring/runs/2026-12-31-docker-retest/report.md)，双宿主订单预览恢复，SC-06 Codex 规程与评测组合未通过复核，维持 S4.2。不得合并 main、开线或发布。
 
 <a id="neutral-046"></a>
 ## v0.46.0 受治理的数据消费 · 2026-12-30
