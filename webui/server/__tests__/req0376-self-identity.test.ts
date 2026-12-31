@@ -999,6 +999,40 @@ describe("REQ-0376 identity credential matching", () => {
 // ─── Proxy end-to-end ────────────────────────────────────────────────────────
 
 describe("REQ-0376 proxy end-to-end", () => {
+  it("distinguishes explicit rechecks from static identity only for visible self-service tools", async () => {
+    const proxy = await startProxy();
+    try {
+      for (const [token, profile, granted] of [
+        [TOKEN_A1, "canonical", true], [TOKEN_A2, "legacy", true],
+        [TOKEN_B, "canonical", false], [TOKEN_LEGACY_WILDCARD, "legacy", false]
+      ] as const) {
+        const response = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json", authorization: `Bearer ${token}`,
+            "x-mcp-tool-profile": profile
+          },
+          body: JSON.stringify({
+            jsonrpc: "2.0", id: "recheck", method: "initialize",
+            params: { clientInfo: { name: "test-client", version: "1.0.0" } }
+          })
+        });
+        expect(response.status).toBe(200);
+        const body = await response.json() as { result: { instructions: string } };
+        const text = body.result.instructions;
+        expect(text).toContain("without calling a tool");
+        if (granted) {
+          expect(text).toContain("重新确认");
+          expect(text).toContain("调用一次 self_identity_get");
+        } else {
+          expect(text).not.toContain("self_identity_get");
+        }
+      }
+    } finally {
+      await proxy.close();
+    }
+  });
+
   it("tools/list projects self_identity_get only when explicitly granted; canonical and legacy same name", async () => {
     const proxy = await startProxy();
     try {

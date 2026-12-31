@@ -5189,7 +5189,16 @@ async function instructionsForSession(
 ): Promise<string | undefined> {
   if (!text) return text;
   const visible = await sessionListedToolNames(identity, sessionId, profile);
-  const filtered = filterInstructionToolReferences(text + databaseQueryGuide(visible, profile), visible, profile);
+  // Keep the REQ-0179 snapshot stable. Only recommend a live check when the session can perform it.
+  const recheckGuide = visible.has(SELF_IDENTITY_GET_TOOL)
+    ? "\n\n## Live identity verification\n普通身份问题按 Current Identity 回答并注明连接时点。"
+      + "用户明确要求重新确认当前 Agent、角色或权限，或询问当前凭据、签发和到期信息时，"
+      + `调用一次 ${SELF_IDENTITY_GET_TOOL}（空参数），按 as_of 注明核对时点。握手快照不能代替复核。`
+      + "复核失败时说明无法确认。普通问数无需自查。"
+    : "";
+  const filtered = filterInstructionToolReferences(
+    text + databaseQueryGuide(visible, profile) + recheckGuide, visible, profile
+  );
   // REQ-0179: identity injection MUST run after tool-name filtering, otherwise role
   // ids like `lucy_admin` / `data_sales` would be rewritten as unlisted tool names.
   return injectCurrentIdentityIfEnabled(identity, filtered);
