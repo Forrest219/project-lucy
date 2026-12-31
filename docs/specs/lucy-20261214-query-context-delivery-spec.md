@@ -6,7 +6,7 @@
 | 日期 / 功能编号 | 2026-12-14 / P1-93／REQ-030-114 |
 | 目标版本 | v0.44.0 · 不入核心分母 |
 | 阶段 | S4.2 |
-| 状态 | S4.2｜v1.0 运行代码与单测已合入 `main`（PR #160 `c4cca01f`：`context-delivery.ts`、`semantic-tasks.ts` 与 `mcp-proxy.ts` 接线及单测落地）；UAT：FAIL（部分执行，不可判 PASS；2026-12-25 隔离 Docker `lean` 候选 `main@2a8feae9`：冒烟 8/8 PASS，负向探针发现 2 项实现缺口，多项未执行，修复仅本地注入复验未提交；见 [跑次](../qa/uat/suites/query-context-delivery/runs/2026-12-25-isolated-lean-qcd/report.md)）；不得 S5；≠ 可上线。 |
+| 状态 | S4.2｜v1.0 运行代码与单测已合入 `main`（PR #160 `c4cca01f`：`context-delivery.ts`、`semantic-tasks.ts` 与 `mcp-proxy.ts` 接线及单测落地）；UAT：FAIL（部分执行，不可判 PASS；2026-12-25 隔离 Docker `lean` 候选 `main@2a8feae9`：冒烟 8/8 PASS，负向探针发现 2 项实现缺口，多项未执行，**2027-01-01 更正**：该修复已于 12-27 以 `9c6285095` 合入 `main`（契约校验顺序、目录按对象 ACL 过滤、重复标识 409、悬空引用 400、超 B 预算 partial 块），回归见 `context-delivery-defects.test.ts`；来源级／度量级直接绑定仍未实现，已列为独立后续项，须重跑后再判；宿主改 Claude Code；见 [跑次](../qa/uat/suites/query-context-delivery/runs/2026-12-25-isolated-lean-qcd/report.md)）；不得 S5；≠ 可上线。 |
 | 终审 | 2026-12-14 · [Codex CLI 终审记录](../reviews/2026-12-14-req030-113-114-spec-final-review.md) |
 | 授权边界 | 运行代码与单测已随 PR #160（`c4cca01f`）合入 `main`；UAT：FAIL（部分执行，见跑次）；≠ 可上线。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-04 · AUTH-05 |

@@ -5449,6 +5449,9 @@ async function readSemanticRecoveryDenial(
   }
 }
 
+/** REQ-030-114 regression seam: argument validation only. */
+export const __contextTaskArgsTest = { validate: validateLucyToolArgs };
+
 /** Private component seams; no route or product API is added. */
 export const __semanticReadWaitTest = {
   createContext: createSemanticReadWaitContext,
