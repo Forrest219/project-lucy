@@ -518,7 +518,7 @@ export const configPrepareDescriptor = {
       },
       materials: {
         description:
-          "可选。用户提供的已知结构、业务规则、来源标识、已有内容或希望修改的字段；原样保留字段名、值与大小写。" +
+          "可选。用户提供的已知结构、业务规则、来源标识、已有内容或希望修改的字段；原样保留字段名、值与大小写。未提供且未获授权读回的字段类型请省略。不得用惯例补齐缺失的分母、单位或公式，零分母处理不代表分母定义。" +
           "推荐结构：{ columns:[{name,type,description}], grain, measures:[{name,expression,description,unit,denominator?}], definition, source }" +
           "（兼容 metrics 键）；Wiki 用 { title, content }；表范围用 { tables, schema, source }；规程/Eval 用 { description, ... }。" +
           "单目标可传对象；多目标可传与 targets 等长的数组（每项对象或 null）。" +

@@ -791,7 +791,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     canonicalName: "gov_config_prepare",
     title: "配置准备（自动作者）",
     description:
-      "用户用自然语言要求配置表范围、Manifest、语义指标、Wiki 或起草业务规程和评测时，先按目标和材料调用本工具。自动准备或复核候选，不提交。只追问缺少的事实。用户要求查看差异时，仅对 ready 且获授权的配置候选调用下一步预览工具，显式传 dry_run=true。规程和评测仅返回草稿。提交必须另获明确确认。",
+      "用户用自然语言要求配置表范围、Manifest、语义指标、Wiki 或起草业务规程和评测时，先按目标和材料调用本工具。自动准备或复核候选，不提交。缺少必要事实时，先原样提交已有材料，不得推测比率分母等口径。收到 needs_input 时只追问缺项。用户要求查看差异时，仅对 ready 且获授权的配置候选调用下一步预览工具，显式传 dry_run=true。规程和评测仅返回草稿。提交必须另获明确确认。",
     domain: "governance",
     toolClass: "ControlPlane",
     minLegacyGrant: [],

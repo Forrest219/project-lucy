@@ -144,7 +144,7 @@ import {
 } from "../mcp/tool-profile.js";
 import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolListing, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import {
   canonicalMetricToolName,
   executeMetricRead,
@@ -226,10 +226,10 @@ import { semanticReadHintsFromArgs, semanticRecoveryReadState, type SemanticReco
 import { matchedActivePublishWriteStages } from "../publish-coordinator.js";
 // L25-16 — 控制面工具由代理**本地**服务，绝不转发给 KTX。
 // 工具名单与描述来自 `ops/control-plane.ts`（单一事实源）。
-import { CONTROL_PLANE_TOOLS, isControlPlaneTool } from "../ops/control-plane.js";
+import { CONTROL_PLANE_TOOLS, getOpsToolSpec, isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
 import { isProbeToolName } from "../ops/probes/registry.js";
-import { WAVE_A_OPS_WRITE_TOOL_NAMES } from "../ops/ops-grants.js";
+import { WAVE_A_OPS_WRITE_TOOL_NAMES, matchOpsGrantForTarget } from "../ops/ops-grants.js";
 import { controlToolUnavailableEnvelope, type ControlToolInvocation } from "../runtime/control-tool-channel.js";
 import type { OpsEnvelope } from "../ops/ops-envelope.js";
 import { opsDeny } from "../ops/ops-envelope.js";
@@ -9020,6 +9020,62 @@ function localInitializePayload(requestId: string | number, instructions: string
   };
 }
 
+const READ_DISCOVERY_TOOL_NAME = "gov_source_semantic_get";
+
+/**
+ * REQ-0375 B 零搬运入口：只从既有有效授权快照推导 `gov_source_semantic_get`
+ * 的唯一显式可读连接。无新增 I/O、不扩张 ACL；缺条件（工具不可见、多连接、
+ * 通配或域不匹配）一律返回 null，不提示。
+ *
+ * 安全性：`gov_source_semantic_get` 可见性本身要求至少一个 ktx.yaml 已配置
+ * 连接完整匹配某条 grant（`roleOpsToolNames`）。当全部匹配 grant 只覆盖这一个
+ * 显式连接时，该连接必然就是使其可见的已配置连接。
+ */
+export function resolveReadDiscoveryConnection(
+  permissions: EffectivePermissions | null | undefined,
+  visibleTools: ReadonlySet<string>
+): string | null {
+  if (!permissions || !visibleTools.has(READ_DISCOVERY_TOOL_NAME)) return null;
+  if (!permissions.opsTools.includes(READ_DISCOVERY_TOOL_NAME)) return null;
+  const spec = getOpsToolSpec(READ_DISCOVERY_TOOL_NAME);
+  if (!spec) return null;
+  const connections = new Set<string>();
+  for (const grant of permissions.opsGrants ?? []) {
+    if (!grant.tools.includes(spec.name)) continue;
+    if (!grant.connections || grant.connections.length === 0) continue;
+    const grantMatches = grant.connections.some(
+      (connectionId) => matchOpsGrantForTarget([grant], spec, connectionId).matched
+    );
+    if (!grantMatches) continue;
+    for (const connectionId of grant.connections) {
+      // Only interpolate a plain identifier into client instructions.
+      if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(connectionId)) return null;
+      connections.add(connectionId);
+    }
+  }
+  if (connections.size !== 1) return null;
+  return [...connections][0] ?? null;
+}
+
+/** 在已投影的工具列表上追加实例级描述；返回新数组/新对象，不修改入参缓存。 */
+export function decorateToolsListWithReadDiscovery(
+  tools: readonly WireToolDef[],
+  connectionId: string | null
+): WireToolDef[] {
+  if (!connectionId) return [...tools];
+  return tools.map((tool) => {
+    if (!tool || tool.name !== READ_DISCOVERY_TOOL_NAME || typeof tool.description !== "string") {
+      return tool;
+    }
+    return {
+      ...tool,
+      description:
+        `${tool.description} 当前唯一可读连接 connection_id="${connectionId}"；` +
+        "需要查找原件时用 view=list 查看表，再用 view=detail 读取定义。仅用户要求查看修改差异时才准备并预览差异。"
+    };
+  });
+}
+
 async function localToolsListPayload(
   identity: Identity,
   requestId: string | number,
@@ -9027,7 +9083,8 @@ async function localToolsListPayload(
   turnId?: string,
   profile: ToolProfile = "canonical"
 ): Promise<Record<string, unknown>> {
-  const visibleTools = new Set(await allowedToolNames(identity));
+  const listing = await allowedToolListing(identity);
+  const visibleTools = new Set(listing.names);
   // REQ-0218 D2：inactive 且「可登记」时列出 begin；其余非 active 情形维持隐藏。
   const beginVisibility = await resolveBeginListVisibility(identity, sessionId, turnId);
   if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
@@ -9037,7 +9094,12 @@ async function localToolsListPayload(
   const rawTools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
     .filter((local) => visibleTools.has(local.name))
     .map((local) => local.build()) as WireToolDef[];
-  const tools = projectToolsListForProfile(rawTools, profile);
+  const projected = projectToolsListForProfile(rawTools, profile);
+  const readDiscoveryConnection = resolveReadDiscoveryConnection(
+    listing.permissions,
+    visibleTools
+  );
+  const tools = decorateToolsListWithReadDiscovery(projected, readDiscoveryConnection);
   return {
     jsonrpc: "2.0",
     id: requestId,
@@ -9098,7 +9160,8 @@ async function writeToolsListResponse(
       upstreamFailure: upstreamFailure.reason
     };
   }
-  const visibleTools = new Set(await allowedToolNames(identity));
+  const listing = await allowedToolListing(identity);
+  const visibleTools = new Set(listing.names);
   // REQ-0218 D2：inactive 且「可登记」时列出 begin；其余非 active 情形维持隐藏。
   const beginVisibility = await resolveBeginListVisibility(identity, sessionId, turnId);
   if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
@@ -9110,10 +9173,21 @@ async function writeToolsListResponse(
   let errorDetail: string | undefined;
   let forceJson = false;
   try {
+    const readDiscoveryConnection = resolveReadDiscoveryConnection(
+      listing.permissions,
+      visibleTools
+    );
     const applyProfileProjection = (envelope: Record<string, unknown>): Record<string, unknown> => {
       const result = envelope.result as { tools?: WireToolDef[] } | undefined;
       if (result && Array.isArray(result.tools)) {
-        return { ...envelope, result: { ...result, tools: projectToolsListForProfile(result.tools, profile) } };
+        const projected = projectToolsListForProfile(result.tools, profile);
+        return {
+          ...envelope,
+          result: {
+            ...result,
+            tools: decorateToolsListWithReadDiscovery(projected, readDiscoveryConnection)
+          }
+        };
       }
       return envelope;
     };

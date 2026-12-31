@@ -4879,10 +4879,18 @@ export function hasMetricQaSurface(permissions: EffectivePermissions): boolean {
 }
 
 export async function allowedToolNames(identity: Identity): Promise<string[]> {
+  return (await allowedToolListing(identity)).names;
+}
+
+/** Keep grant-scoped descriptor hints on the same permission snapshot as visibility. */
+export async function allowedToolListing(identity: Identity): Promise<{
+  names: string[];
+  permissions: EffectivePermissions | null;
+}> {
   // Spec 98 §8.2 — listTools must use committed EffectivePolicy (same as authorizeAndRewrite).
   const runtime = await ensurePolicyRuntime();
   const resolved = await effectivePermissions(identity);
-  if (!resolved.ok) return [];
+  if (!resolved.ok) return { names: [], permissions: null };
   const policy = aclPolicy(runtime.config);
 
   // REQ-0252 — canonical role grants (e.g. `data_query_run`) must also expose their
@@ -4949,7 +4957,7 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
       }
     }
   }
-  return uniqueSorted(listed);
+  return { names: uniqueSorted(listed), permissions: resolved.permissions };
 }
 
 // ─── EffectivePolicy compile / submit (Spec 98 §8 / WP-I5) ───────────────────
