@@ -109,3 +109,18 @@ QCD-05a–h 预算矩阵、F1–F4 故障注入、跨版本阈值、七类身份
 - **推翻本草案的结果**：Claude Code 重跑后 07b／07e 全部通过。此时不必改验收，只换宿主。
 - **主路径可用性（4 画像）**：D2 修复时，须同时验证「有权用户仍能看到目录」与「纯 MCP 用户仍可用」。
 - **单宿主风险**：只用 Claude Code 后，结论对其他宿主无代表性。发布说明不得声称跨宿主采纳率。
+
+## 7. 2027-01-01 实测结果与主理人建议（clean 候选 `de5ae9aa` + Claude Code `2.1.346`）
+
+已在隔离 Docker `lean`（`cpus: 2`, `mem_limit: 4g`, `gitDirty=false`, `project-lucy:uat-v0460-de5ae9aa`）上完成 113／114 重跑并清理停机（保留卷）：
+
+1. **REQ-030-113（[跑次报告](../qa/uat/suites/query-argument-normalization/runs/2027-01-01-isolated-lean-qan-claude-code/report.md)）**：
+   - 修复了 `REQ-0372`（`5c31caad9`）引入的真实回归 `qan02.conditional_chinese_agg_2`（提交 `de5ae9aa`，单测 19/19 通过），**协议面 49/49 全绿**（Day-0 18/18、Fulltable 18/18、QAN-05.3 8/8、QAN-08 `mip local` 5/5）。
+   - **Claude Code QAN-07 零旁路**（07a 普通题零知识读取 PASS、07c 双范围 PASS、07d 撤权拦截与恢复 PASS、07e 暂停固定报文对照与新说明恢复 PASS），但 **07b 与 07e 首轮仍不向用户澄清/暂停**（与 Kimi 复现同一跨宿主现象：模型先读 schema 直接选表）。
+   - **触发 §3.1 第二步**：建议将 07b/07e「宿主必须先澄清/暂停」正式降为观察项，必做门禁锁定服务端拒绝、候选重放、零旁路、撤权不回退与明确范围准确区分 → 即可放行 **REQ-030-113 进 S5**。
+2. **REQ-030-114（[跑次报告](../qa/uat/suites/query-context-delivery/runs/2027-01-01-isolated-lean-qcd-claude-code/report.md)）**：
+   - 冒烟 8/8 PASS；D1/D2/D4/D5/D6 已在 clean 镜像上全部验证 PASS（18/19）；仅 D3（来源级/度量级直接绑定）仍未实现。
+   - **关键新发现**：标准 Claude Code CLI（`2.1.346`）不声明实验能力 `lucy/contextBlocks`，因此服务端按 08a 兼容策略对 Claude Code 全程零分块下发；但 Claude Code 自身已能通过原生 `skill_search` / `skill_get` 稳定答对晨检（07b）与晨报（07c）。
+   - **瓶颈明确**：在仅评估标准 Claude Code 的前提下，114 当前协议无法在目标宿主自动触发。主理人建议：**二选一**——要么（A）为 Claude Code 增加 08b 专用多文本块开启配置并验证兼容，要么（B）**解绑 098 对 114 的 S5 前置依赖**，将 114 缩面为纯协议/专用客户端能力（先让 113 与 098 率先在 Claude Code 上推进至 S5）。
+3. **测试基建顺带发现**：`scripts/e2e/adapters/claude-code.mjs` 的 `${env:LUCY_E2E_TOKEN}` 写法在 Claude Code `2.1.346` 下会导致 MCP 连接失败，须改 `${LUCY_E2E_TOKEN}` 并配合 `--disable-slash-commands` 防止本机用户技能串入。
+

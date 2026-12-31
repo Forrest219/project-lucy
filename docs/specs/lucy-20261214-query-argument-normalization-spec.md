@@ -6,7 +6,7 @@
 | 日期 / 功能编号 | 2026-12-14 / P1-92／REQ-030-113 |
 | 目标版本 | v0.44.0 · 不入核心分母 |
 | 阶段 | S4.2 |
-| 状态 | S4.2｜v1.0 运行代码与单测已合入 `main`（PR #160 `c4cca01f`：查询参数归一化逻辑与单测落地）；UAT：FAIL（部分执行，2026-12-25 隔离 Docker `lean` 候选 `main@2a8feae9`：协议面 PASS，QAN-07 原生宿主（Kimi Code）FAIL，多项未执行；**2027-01-01 起宿主改为 Claude Code，须在 Claude Code 上重跑 QAN-07，Kimi 结果不迁移**；见 [跑次](../qa/uat/suites/query-argument-normalization/runs/2026-12-25-isolated-lean-qan/report.md)）；不得 S5；≠ 可上线。 |
+| 状态 | S4.2｜v1.0 运行代码与单测已合入 `main`（PR #160 `c4cca01f`）；2027-01-01 隔离 Docker `lean` + Claude Code 2.1.346 重跑（候选 `de5ae9aa`，`gitDirty=false`，已修复 REQ-0372 引入的 `qan02.conditional_chinese_agg_2` 回归）：**协议面 49/49 PASS**，Claude Code QAN-07 零旁路（07a/07c/07d 撤权恢复/07e 固定报文与恢复通过，但 **07b 首轮未澄清、07e 首轮未暂停**），总判定 **FAIL（部分执行）**，触发草案 §3.1 第二步待裁决；见 [2027-01-01 跑次](../qa/uat/suites/query-argument-normalization/runs/2027-01-01-isolated-lean-qan-claude-code/report.md) · [2026-12-25 底账](../qa/uat/suites/query-argument-normalization/runs/2026-12-25-isolated-lean-qan/report.md)；不得 S5；≠ 可上线。 |
 | 终审 | 2026-12-14 · [Codex CLI 终审记录](../reviews/2026-12-14-req030-113-114-spec-final-review.md) |
 | 授权边界 | 运行代码与单测已随 PR #160（`c4cca01f`）合入 `main`；UAT：FAIL（部分执行，见跑次）；≠ 可上线。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
