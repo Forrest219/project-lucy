@@ -2,7 +2,7 @@
 // and reviews for that specific SHA can authorize the actual merge.
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { classify, diffPaths, pathTier } from "./ci-scope.mjs";
+import { classify, inspectDiff, pathTier } from "./ci-scope.mjs";
 import { collectFutureTargets } from "./future-version-merge-gate.mjs";
 import { classifyTransition } from "../release/version-target-governance.mjs";
 
@@ -13,12 +13,12 @@ export function preview({ repo = process.cwd(), head = "HEAD", headRef, base = "
   const headSha = resolve(head);
   const branch = headRef ?? git("rev-parse", "--abbrev-ref", "HEAD");
   const { mergeBase, targets } = collectFutureTargets({ repoRoot: repo, baseSha, headSha, headRef: branch });
-  const paths = diffPaths(mergeBase, repo, headSha);
-  const { tier } = classify(paths);
+  const { paths, nonRegular } = inspectDiff(mergeBase, repo, headSha);
+  const { tier } = classify(nonRegular.length ? [] : paths);
   const current = baseSha === mergeBase;
   return {
     baseSha, headSha, current, tier, targets,
-    causes: paths.filter(file => pathTier(file) === tier),
+    causes: [...new Set([...nonRegular, ...paths.filter(file => pathTier(file) === tier)])],
     transition: current ? classifyTransition({ repo, baseSha, headSha, line: "main" }) : null
   };
 }
@@ -27,7 +27,8 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const [, , head, headRef] = process.argv;
   const plan = preview({ head, headRef });
   console.log("[ci:preflight] origin/main=%s head=%s local tier=%s", plan.baseSha, plan.headSha, plan.tier);
-  console.log("决定档位的路径（最多 8 个）", JSON.stringify(plan.causes.slice(0, 8)));
+  if (plan.causes.length) console.log("决定档位的路径（最多 8 个）", JSON.stringify(plan.causes.slice(0, 8)));
+  else console.log("没有已提交的文件差异，按全量处理。");
   if (!plan.current) {
     console.warn("当前分支未包含本地 origin/main。仅预览分支差异，轮到合并时再同步和复核版本状态。");
     process.exitCode = 1;

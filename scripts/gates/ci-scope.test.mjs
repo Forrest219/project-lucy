@@ -130,6 +130,12 @@ test("preflight uses the outgoing tree, flags approval and never pretends a stal
   const base = commit("VERSION", "0.46.0\n");
   const head = commit("CHANGELOG.md", "notes");
   const later = commit("Dockerfile", "FROM scratch");
+  symlinkSync("CHANGELOG.md", path.join(repo, "README.md"));
+  git("add", "README.md");
+  git("commit", "--no-gpg-sign", "-qm", "symlink");
+  const unusual = preview({ repo, base: later, headRef: "docs/links" });
+  assert.equal(unusual.tier, "full");
+  assert.deepEqual(unusual.causes, ["README.md"]);
   const plan = preview({ repo, base, head, headRef: "docs/v0.50" });
   assert.equal(plan.current, true);
   assert.deepEqual(plan.causes, ["CHANGELOG.md"]);

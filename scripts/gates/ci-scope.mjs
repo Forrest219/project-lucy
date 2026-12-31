@@ -43,17 +43,23 @@ export function classify(paths) {
 
 // Disable rename detection so both paths count. Reject symlinks, submodules,
 // executables, type changes and malformed raw records even under docs/.
-export function diffPaths(base, cwd, head = "HEAD") {
+export function inspectDiff(base, cwd, head = "HEAD") {
   const raw = execFileSync("git", ["diff", "--raw", "--no-abbrev", "-z", "--no-renames", "--no-ext-diff",
     "--ignore-submodules=none", base, head, "--"], { cwd, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
   const entries = raw.split("\0");
   if (entries.pop() !== "" || entries.length % 2) throw new Error("Malformed Git diff");
   const paths = [];
+  const nonRegular = [];
   for (let i = 0; i < entries.length; i += 2) {
-    if (!/^:(?:100644|000000) (?:100644|000000) [a-f0-9]+ [a-f0-9]+ [AMD]$/.test(entries[i])) return [];
+    if (!/^:(?:100644|000000) (?:100644|000000) [a-f0-9]+ [a-f0-9]+ [AMD]$/.test(entries[i])) nonRegular.push(entries[i + 1]);
     paths.push(entries[i + 1]);
   }
-  return paths;
+  return { paths, nonRegular };
+}
+
+export function diffPaths(base, cwd) {
+  const { paths, nonRegular } = inspectDiff(base, cwd);
+  return nonRegular.length ? [] : paths;
 }
 
 export function decide(event, payload, diff = diffPaths) {
