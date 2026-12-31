@@ -1,6 +1,6 @@
 # REQ-0359 · 2026-12-29 兼容复验
 
-**BLOCKED** · v0.45.1 · S4 · `0e3d3e9ad` · [首轮及未覆盖项](2026-12-29-codex-v0451.md) · [用例](../cases.md) · [夹具](../fixtures.md) · [同版配置、调用、首败及恢复](../../../../../reviews/2026-12-29-v0451-legacy-retest.md)
+**BLOCKED** · v0.45.1 · S4 · `0e3d3e9ad` · [首轮及未覆盖项](2026-12-29-codex-v0451.md) · [用例](../cases.md) · [夹具](../fixtures.md) · [同版配置、调用、首败及恢复](https://github.com/Forrest219/project-lucy/blob/7e76df5b5035655e5ff7da68626d153f80fa9656/docs/reviews/2026-12-29-v0451-legacy-retest.md)
 
 本地隔离 Compose，SQLite lean 业务、受限和分支角色。万表另用独立副本。原判未覆盖项除下述增量外仍保留。结束后按项目 down，保留具名卷。
 
