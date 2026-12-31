@@ -76,4 +76,14 @@ describe("independent business definitions", () => {
     const altered = [{...metrics[0], expression: paid + " / 100"}, metrics[1]];
     expect(review(good, {...materials, metrics: altered}).status).toBe("needs_review");
   });
+  it("retains scope when a requested rule fails compilation or has no overlay destination", () => {
+    const partial = review(good, { ...materials, metrics: [...metrics, { name: "pending_metric" }] });
+    expect(partial.authoring.verification?.completeness).toBe("failed");
+    const manifest = executeAuthoring({ intent: "create", target: {...target, kind: "manifest"}, materials });
+    expect(manifest.authoring.verification?.completeness).toBe("failed");
+    expect(manifest.findings.map(f => f.code)).toContain("MISSING_FIELD");
+    expect(review(good, {...materials, grade: "C+"}).authoring.verification?.evidence).toBe("unconfirmed");
+    const cast = review(good.replace(paid, "sum(CAST(bills.charged AS DECIMAL))"));
+    expect(cast.authoring.verification?.business_logic).toBe("unverified");
+  });
 });

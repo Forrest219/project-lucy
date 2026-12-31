@@ -442,7 +442,7 @@ describe("semantic_author / semantic_review 核心样例", () => {
     const result = executeAuthoring({
       intent: "create",
       target: { kind: "manifest", connection_id: "shop", schema: "sales", table: "orders" },
-      materials: ORDER_MATERIALS
+      materials: { columns: ORDER_MATERIALS.columns, grain: ORDER_MATERIALS.grain }
     });
     expect(result.status).toBe("ready");
     const doc = parseYaml(result.candidate!) as Record<string, any>;
@@ -1024,7 +1024,7 @@ describe("v0.5 原件、零搬运只审与历史恢复", () => {
     const result = executeAuthoring({
       intent: "update",
       target: { kind: "manifest", connection_id: "shop", schema: "sales", table: "orders" },
-      materials: ORDER_MATERIALS,
+      materials: { columns: ORDER_MATERIALS.columns, grain: ORDER_MATERIALS.grain },
       original: { origin: "read", manifest_yaml: ORIGINAL_MANIFEST, overlay_yaml: ORIGINAL_OVERLAY }
     });
     expect(result.status).toBe("ready");

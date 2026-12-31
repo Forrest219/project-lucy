@@ -98,13 +98,15 @@ function checkBusinessMetrics(
   materials: MaterialView, view: SemanticView, original?: SemanticView
 ): AuthorVerification {
   api.note("metric_consistency");
-  // Manifest authoring writes physical structure only. Overlay measures have a separate owner.
-  if (target.kind === "manifest" && !view.measures.length) {
-    return { structure: ctx.findings.some(f => f.severity === "blocking") ? "failed" : "passed",
-      completeness: "not_applicable", business_logic: "not_applicable", evidence: "not_applicable" };
-  }
   const expected = compileMetrics(materials, target.table?.split(".").pop());
   const selected = new Map(expected.metrics.map(metric => [metric.name, metric]));
+  // A required name survives failed compilation. Do not invent a second obligation
+  // for a duplicate natural-language explanation of the same structured measure.
+  const requested = new Set(selected.keys());
+  for (const spec of materials.metrics) {
+    if (spec.name && !spec.fromDefinitionText) requested.add(spec.name);
+  }
+  for (const item of [...expected.unresolved, ...expected.missingDenominator]) requested.add(item.name);
   const business = view.measures.filter(item => item.name !== "row_count");
   const existing = new Map(original?.measures.map(item => [item.name, item]));
   const applicable = business.length || materials.metrics.length;
@@ -113,7 +115,7 @@ function checkBusinessMetrics(
     structure: ctx.findings.some(f => f.severity === "blocking" &&
       /(?:yaml|structure|column|physical|grain|overlay|relationship|row_count|metric_expression)/.test(f.rule_id))
       ? "failed" : "passed",
-    completeness: !applicable ? "not_applicable" : selected.size ? "passed" : "unverified",
+    completeness: !applicable ? "not_applicable" : requested.size ? "passed" : "unverified",
     business_logic: !applicable ? "not_applicable" : selected.size ? "passed" : "unverified",
     evidence: !applicable ? "not_applicable" : selected.size ? "passed" : "missing"
   };
@@ -131,7 +133,7 @@ function checkBusinessMetrics(
     });
   };
   if (expected.unresolved.length || expected.missingName ||
-      expected.metrics.length !== selected.size || /^(C|D)$/i.test(materials.grade ?? "") ||
+      expected.metrics.length !== selected.size || (materials.grade && (!/^(A|B)$/i.test(materials.grade) || !materials.source)) ||
       ctx.findings.some(f => f.rule_id === "semantic_review.independence" && f.code === "UNCONFIRMED")) {
     result.evidence = "unconfirmed";
     unknown(expected.unresolved[0]?.name ?? "metrics", "独立口径冲突、等级不足或无法编译。");
@@ -146,8 +148,13 @@ function checkBusinessMetrics(
     seen.add(name);
     const rule = selected.get(name);
     if (!rule) {
-      if (selected.size && !ctx.restore && canonicalJson(existing.get(name) ?? null) === canonicalJson(item)) continue;
-      if (selected.size && !ctx.restore) mismatch(name, "", "超出本次变更范围。", true);
+      if (requested.has(name)) {
+        result.evidence = "unconfirmed";
+        unknown(name, "该度量缺少可核对的规则。");
+        continue;
+      }
+      if (requested.size && !ctx.restore && canonicalJson(existing.get(name) ?? null) === canonicalJson(item)) continue;
+      if (requested.size && !ctx.restore) mismatch(name, "", "超出本次变更范围。", true);
       if (result.evidence !== "unconfirmed") result.evidence = "missing";
       if (result.business_logic !== "failed") result.business_logic = "unverified";
       if (!expected.missingDenominator.length && !expected.unresolved.length) {
@@ -160,7 +167,9 @@ function checkBusinessMetrics(
     const lhs = metricFormula(rule.expr, scope);
     const rhs = metricFormula(str(item.expr) ?? "", scope);
     if (!lhs || !rhs) unknown(name, "无法证明来源、精度或公式等价。");
-    else if (lhs !== rhs && !api.has("UNIT_MISMATCH", "measures." + name + ".expr", name)) {
+    else if (lhs !== rhs && (lhs.includes("decimal(") || rhs.includes("decimal("))) {
+      unknown(name, "无法证明数值转换前后精度一致。");
+    } else if (lhs !== rhs && !api.has("UNIT_MISMATCH", "measures." + name + ".expr", name)) {
       mismatch(name, ".expr", "候选表达式与独立业务定义不一致。");
     }
     const ratio = lhs && /^\(sum\((\w+)\)\/nullif\(sum\((\w+)\),0\)\)$/.exec(lhs);
@@ -180,17 +189,28 @@ function checkBusinessMetrics(
       unknown(name, "说明中的比率方向无法唯一匹配。");
     }
   }
-  for (const name of selected.keys()) {
+  for (const name of requested) {
     if (seen.has(name)) continue;
+    if (expected.missingDenominator.some(item => item.name === name)) {
+      result.evidence = "missing";
+      result.completeness = "failed";
+      if (!api.has("MISSING_DENOMINATOR_DEFINITION")) {
+        api.finding("MISSING_DENOMINATOR_DEFINITION", "blocking", "缺少比率分母定义。", {
+          item: name, field: "measures." + name, checkId: "denominator_definition", gap: "denominator"
+        });
+      }
+      continue;
+    }
     result.completeness = "failed";
     if (result.business_logic !== "failed") result.business_logic = "unverified";
-    api.finding("MISSING_FIELD", "blocking", "缺少明确要求的度量。", {
+    api.finding("MISSING_FIELD", "blocking",
+      expected.unresolved.find(item => item.name === name)?.message ?? "缺少明确要求的度量。", {
       item: name, field: "measures." + name, checkId: "metric_consistency"
     });
   }
-  if (selected.size && !ctx.restore) {
+  if (requested.size && !ctx.restore) {
     for (const name of existing.keys()) {
-      if (typeof name === "string" && name !== "row_count" && !seen.has(name) && !selected.has(name)) {
+      if (typeof name === "string" && name !== "row_count" && !seen.has(name) && !requested.has(name)) {
         mismatch(name, "", "未选存量度量被删除。", true);
       }
     }
@@ -4049,7 +4069,8 @@ function handleSemanticTarget(
     api.note("independence");
     const fieldRules = readRuleObject(materials.rules);
     if (fieldRules.length === 0) {
-      if (!materials.hasStructuredDefinition && view.measures.length === 0 && view.columns.length > 0) {
+      if (!materials.hasStructuredDefinition && view.measures.length === 0 && view.columns.length > 0 &&
+          !(kind === "manifest" && materials.columns.length > 0)) {
         api.finding(
           "NO_RULES",
           "warning",
