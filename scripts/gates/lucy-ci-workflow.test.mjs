@@ -242,25 +242,35 @@ describe("daily workflow (lucy-ci.yml)", () => {
     }
   });
 
-  it("preserves protected fan-in, three workers on separate runners and fail-closed receipts", () => {
+  it("preserves protected fan-in, tier-specific partitions on separate runners and fail-closed receipts", () => {
     const { vitest, "spec-and-webui": join } = daily.workflow.jobs;
     assert.deepEqual(join.needs, ["ci-scope", "spec-checks", "vitest"]);
     assert.equal(join.if, "always()");
-    assert.deepEqual(vitest.strategy.matrix.shard, [1, 2, 3]);
+    assert.equal(vitest.strategy.matrix.shard, "${{ fromJSON(needs.ci-scope.outputs.shards) }}");
+    assert.equal(daily.workflow.jobs["ci-scope"].outputs.shards, "${{ steps.plan.outputs.shards }}");
     assert.equal(vitest.strategy["fail-fast"], false);
-    assert.deepEqual(Object.keys(vitest.outputs).sort(), ["shard1", "shard2", "shard3"]);
+    assert.deepEqual(Object.keys(vitest.outputs).sort(), ["shard1", "shard2", "shard3", "shard4"]);
     const run = env => spawnSync("bash", ["-e", "-c", join.steps[0].run], { env }).status;
-    const valid = { SCOPE: "success", CHECKS: "success", TESTS: "success", TIER: "full", FIRST: "full", SECOND: "full", THIRD: "full" };
+    const valid = { SCOPE: "success", CHECKS: "success", TESTS: "success", TIER: "full", FIRST: "full", SECOND: "full", THIRD: "full", FOURTH: "full" };
     assert.equal(run(valid), 0);
     for (const field of Object.keys(valid)) assert.notEqual(run({ ...valid, [field]: "" }), 0);
     for (const result of ["cancelled", "skipped", "failure"]) assert.notEqual(run({ ...valid, TESTS: result }), 0);
-    for (const [index, field] of ["FIRST", "SECOND", "THIRD"].entries()) {
+    for (const [index, field] of ["FIRST", "SECOND", "THIRD", "FOURTH"].entries()) {
       assert.notEqual(run({ ...valid, [field]: "docs" }), 0);
-      assert.ok(join.steps[0].env[field].includes("needs.vitest.outputs.shard" + (index + 1)));
+      const key = "shard" + (index + 1);
+      assert.ok(join.steps[0].env[field].includes("needs.vitest.outputs." + key));
+      assert.ok(vitest.outputs[key].includes("steps.receipt.outputs." + key));
+    }
+    for (const tier of ["docs", "ui", "runtime", "full"]) {
+      const fourth = ["runtime", "full"].includes(tier) ? tier : "";
+      const receipts = { ...valid, TIER: tier, FIRST: tier, SECOND: tier, THIRD: tier, FOURTH: fourth };
+      assert.equal(run(receipts), 0);
+      assert.notEqual(run({ ...receipts, FOURTH: fourth ? "" : tier }), 0);
     }
     assert.match(jobRuns(vitest), /npm test -- --config vitest\.ci\.config\.ts --shard=/);
-    assert.match(jobRuns(vitest), /matrix\.shard }}\/3 /);
-    assert.match(jobRuns(daily.workflow.jobs["spec-checks"]), /--check --shards 3/);
+    assert.match(jobRuns(vitest), /matrix\.shard }}\/\$\{\{ strategy\.job-total }} /);
+    const plan = daily.workflow.jobs["spec-checks"].steps.find(s => s.run?.includes("vitest-shard-plan.mjs --check"));
+    assert.equal(plan.env.CI_SHARDS, "${{ needs.ci-scope.outputs.shards }}");
   });
 
   it("uses a verified weekly N-1 archive only on exact hits and keeps scheduled builds cold", () => {

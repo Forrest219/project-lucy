@@ -10,8 +10,8 @@ const durations = new Map(Object.entries(weights));
 class BalancedSequencer extends BaseSequencer {
   async shard(files: TestSpecification[]) {
     const { root, shard } = this.ctx.config;
-    if (!shard || shard.count !== 3 || ![1, 2, 3].includes(shard.index)) {
-      throw new Error("Expected a daily CI shard from 1/3 to 3/3");
+    if (!shard || ![3, 4].includes(shard.count) || !Number.isInteger(shard.index) || shard.index < 1 || shard.index > shard.count) {
+      throw new Error("Expected a valid index for a three- or four-way daily CI shard");
     }
     // Include suite startup even for tiny or newly discovered files. Every
     // runner must derive the same assignment regardless of directory order.

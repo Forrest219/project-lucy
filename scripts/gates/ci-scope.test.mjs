@@ -85,12 +85,19 @@ test("scope receipts must match the plan including all partitions and all exclus
   for (const tier of ["docs", "ui", "runtime", "full"]) {
     const selected = selectedJobs(tier);
     const needs = Object.fromEntries(selectedJobs("full").map(job => [job, { outputs: { outcome: selected.includes(job) ? "success" : "skipped" } }]));
-    needs["ci-scope"] = { outputs: { tier, selected: JSON.stringify(selected) } };
+    const indices = ["runtime", "full"].includes(tier) ? [1, 2, 3, 4] : [1, 2, 3];
+    needs["ci-scope"] = { outputs: { tier, selected: JSON.stringify(selected), shards: JSON.stringify(indices) } };
     needs["mcp-inquiry-performance-pr"].outputs = { required: "false", outcome: "skipped" };
-    needs.vitest.outputs = { shard1: tier, shard2: tier, shard3: tier };
+    needs.vitest.outputs = Object.fromEntries(indices.map(i => ["shard" + i, tier]));
+    const mismatch = structuredClone(needs);
+    mismatch["ci-scope"].outputs.shards = "[1,2]";
+    assert.throws(() => verify(mismatch), /shard/i);
+    const wrong = structuredClone(needs);
+    wrong.vitest.outputs.shard4 = tier === "full" ? "runtime" : "full";
+    assert.throws(() => verify(wrong), /partition/i);
     assert.doesNotThrow(() => verify(needs));
-    for (const [key, field] of [["ci-scope", "tier"], ["ci-scope", "selected"], ["vitest", "shard1"],
-      ["vitest", "shard2"], ["vitest", "shard3"], ["docker-smoke", "outcome"], ["k8s-static", "outcome"],
+    for (const [key, field] of [["ci-scope", "tier"], ["ci-scope", "selected"], ["ci-scope", "shards"],
+      ...indices.map(i => ["vitest", "shard" + i]), ["docker-smoke", "outcome"], ["k8s-static", "outcome"],
       ["mcp-inquiry-performance-pr", "required"]]) {
       const broken = structuredClone(needs);
       delete broken[key].outputs[field];

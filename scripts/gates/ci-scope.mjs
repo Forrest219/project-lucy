@@ -17,6 +17,12 @@ export function selectedJobs(tier) {
   return tiers.slice(0, tiers.indexOf(tier) + 1).flatMap(key => checks[key]);
 }
 
+// Keep the existing lightweight matrix for UI and documentation receipts.
+export function vitestShards(tier) {
+  if (!tiers.includes(tier)) throw new Error("Unknown CI tier");
+  return tier === "runtime" || tier === "full" ? [1, 2, 3, 4] : [1, 2, 3];
+}
+
 export function pathTier(file) {
   if (typeof file !== "string" || /[\\%\x00-\x1f\x7f\uFFFD]/u.test(file) ||
       file.split("/").some(part => !part || part.startsWith("."))) return "full";
@@ -87,8 +93,14 @@ export function verify(needs) {
   const mip = needs["mcp-inquiry-performance-pr"]?.outputs;
   if (!["true", "false"].includes(mip?.required) || mip.outcome !== (mip.required === "true" ? "success" : "skipped"))
     throw new Error("Missing or inconsistent MIP execution receipt");
-  for (const shard of ["shard1", "shard2", "shard3"]) {
-    if (needs.vitest?.outputs?.[shard] !== tier) throw new Error("Invalid partition receipt: " + shard);
+  const shards = vitestShards(tier);
+  if (needs["ci-scope"].outputs.shards !== JSON.stringify(shards)) throw new Error("Invalid shard plan");
+  const receipts = needs.vitest?.outputs ?? {};
+  for (const i of shards) {
+    if (receipts["shard" + i] !== tier) throw new Error("Invalid partition receipt: " + i);
+  }
+  if (shards.length === 3 && receipts.shard4) {
+    throw new Error("Unexpected partition receipt: 4");
   }
 }
 
@@ -101,13 +113,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { tier, reason } = decide(GITHUB_EVENT_NAME, JSON.parse(readFileSync(GITHUB_EVENT_PATH, "utf8")));
   const selected = selectedJobs(tier);
   const excluded = selectedJobs("full").filter(name => !selected.includes(name));
+  const shards = vitestShards(tier);
   const report = [
     "### Lucy CI · " + tier + " (" + reason + ")",
+    "Vitest partitions: " + shards.length + (tier === "docs" ? " (exempt)" : ""),
     "Selected: " + selected.join(", "),
     "Out of scope (no test evidence): " + (excluded.join(", ") || "none"),
     "MIP performs its own risk decision. Use ci-full to expand daily checks.",
   ].join("\n\n") + "\n";
   console.log(report);
-  appendFileSync(GITHUB_OUTPUT, "tier=" + tier + "\nselected=" + JSON.stringify(selected) + "\n");
+  appendFileSync(GITHUB_OUTPUT, "tier=" + tier + "\nselected=" + JSON.stringify(selected) + "\nshards=" + JSON.stringify(shards) + "\n");
   appendFileSync(GITHUB_STEP_SUMMARY, report);
 }

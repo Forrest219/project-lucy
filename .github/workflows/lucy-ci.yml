@@ -55,6 +55,7 @@ jobs:
     outputs:
       tier: ${{ steps.plan.outputs.tier }}
       selected: ${{ steps.plan.outputs.selected }}
+      shards: ${{ steps.plan.outputs.shards }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -192,9 +193,10 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
         if: needs.ci-scope.outputs.tier != 'docs'
         working-directory: webui
-      - run: node scripts/gates/vitest-shard-plan.mjs --check --shards 3
+      - run: node scripts/gates/vitest-shard-plan.mjs --check
         env:
           CI_TIER: ${{ needs.ci-scope.outputs.tier }}
+          CI_SHARDS: ${{ needs.ci-scope.outputs.shards }}
         if: needs.ci-scope.outputs.tier != 'docs'
       - run: npm run build
         if: needs.ci-scope.outputs.tier != 'docs'
@@ -207,11 +209,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON(needs.ci-scope.outputs.shards) }}
     outputs:
       shard1: ${{ steps.receipt.outputs.shard1 }}
       shard2: ${{ steps.receipt.outputs.shard2 }}
       shard3: ${{ steps.receipt.outputs.shard3 }}
+      shard4: ${{ steps.receipt.outputs.shard4 }}
     env:
       TIER: ${{ needs.ci-scope.outputs.tier }}
     steps:
@@ -245,7 +248,7 @@ jobs:
             ui_filters=$(node ../scripts/gates/vitest-shard-plan.mjs --ui-filters)
             read -r -a filters <<< "$ui_filters"
           fi
-          npm test -- --config vitest.ci.config.ts --shard=${{ matrix.shard }}/3 "${filters[@]}"
+          npm test -- --config vitest.ci.config.ts --shard=${{ matrix.shard }}/${{ strategy.job-total }} "${filters[@]}"
       - name: Report partition outcome or explicit documentation exemption
         id: receipt
         env:
@@ -269,9 +272,17 @@ jobs:
           FIRST: ${{ needs.vitest.outputs.shard1 }}
           SECOND: ${{ needs.vitest.outputs.shard2 }}
           THIRD: ${{ needs.vitest.outputs.shard3 }}
+          FOURTH: ${{ needs.vitest.outputs.shard4 }}
         run: |
           test "$SCOPE:$CHECKS:$TESTS" = success:success:success
-          test -n "$TIER" && test "$FIRST" = "$TIER" && test "$SECOND" = "$TIER" && test "$THIRD" = "$TIER"
+          for receipt in "$FIRST" "$SECOND" "$THIRD"; do
+            test "$receipt" = "$TIER"
+          done
+          case "$TIER" in
+            full|runtime) test "$FOURTH" = "$TIER" ;;
+            docs|ui) test -z "$FOURTH" ;;
+            *) exit 1 ;;
+          esac
 
   workflow-contracts:
     # Workflow syntax plus the DAG / permission / anti-bypass contracts of the split.
@@ -423,7 +434,7 @@ jobs:
       # PROJECT_NOT_FOUND. Same materialisation as the Vitest job.
       - run: cp ktx.yaml.example ktx.yaml
         if: env.ACTIVE == 'true'
-      # Run alongside Vitest. The protected spec-and-webui check owns all three shards.
+      # Run alongside Vitest. The protected spec-and-webui check owns all selected shards.
       - run: npm run smoke:p0:docker -- --skip-webui-suite
         id: required_check
         if: env.ACTIVE == 'true'
