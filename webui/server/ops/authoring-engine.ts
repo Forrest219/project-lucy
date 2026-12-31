@@ -5855,7 +5855,9 @@ export function executeAuthoring(input: AuthorInput): AuthorResult {
           api.finding(
             "ORIGINAL_UNVERIFIED",
             "blocking",
-            "存量差异缺少由服务端取回的可信原件，无法核实；不生成覆盖计划",
+            safeInput.intent === "review"
+              ? "存量差异缺少由服务端取回的可信原件，无法核实；不生成覆盖计划。如为起草新草稿（含业务规程、Eval），请改用 intent=create 并把已确认依据放进 materials，不要用 intent=review 搭配 candidate/base_version 起草。"
+              : "存量差异缺少由服务端取回的可信原件，无法核实；不生成覆盖计划",
             { field: "original", checkId: "original_verification" }
           );
         } else if (safeInput.intent === "review" && !candProvided && !originalForTarget && !version.provided) {
@@ -5863,7 +5865,7 @@ export function executeAuthoring(input: AuthorInput): AuthorResult {
           api.finding(
             "ORIGINAL_UNVERIFIED",
             "blocking",
-            "复核缺少候选或服务端可信原件，只能给出待核建议",
+            "复核缺少候选或服务端可信原件，只能给出待核建议。如为起草新草稿（含业务规程、Eval），请改用 intent=create 并把已确认依据放进 materials。",
             { field: "original", checkId: "original_verification" }
           );
         } else if (safeInput.intent === "update" && !originalForTarget && !version.provided) {

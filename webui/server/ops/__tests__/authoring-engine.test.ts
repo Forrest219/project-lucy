@@ -1296,3 +1296,88 @@ describe("v0.5 原件、零搬运只审与历史恢复", () => {
     );
   });
 });
+
+describe("SC-06 起草误用 review 的纠错反馈", () => {
+  const procTarget = {
+    kind: "procedure",
+    subject: { kind: "semantic", connection_id: "shop", schema: "sales", table: "orders" }
+  };
+  const evalTarget = {
+    kind: "eval",
+    subject: { kind: "semantic", connection_id: "shop", schema: "sales", table: "orders" }
+  };
+
+  it("以 review 起草规程/Eval 仍判 needs_review，并指引用 intent=create 与 materials", () => {
+    for (const target of [procTarget, evalTarget]) {
+      const result = executeAuthoring({
+        intent: "review",
+        target,
+        materials: {
+          description: "按已确认口径起草",
+          triggers: ["口径异常"],
+          content: "按已确认口径执行。"
+        }
+      });
+      expect(result.status, target.kind).toBe("needs_review");
+      expect(result.candidate, target.kind).toBeUndefined();
+      const finding = result.findings.find((item) => item.code === "ORIGINAL_UNVERIFIED");
+      expect(finding, `${target.kind}: 应保留阻断项`).toBeTruthy();
+      expect(finding?.severity, target.kind).toBe("blocking");
+      expect(finding?.message, target.kind).toContain("intent=create");
+      expect(finding?.message, target.kind).toContain("materials");
+      expect(result.next_step, target.kind).toEqual({ action: "clarify", missing: ["original"] });
+    }
+  });
+
+  it("完整材料使用 intent=create 与 materials 时规程与 Eval 均为 ready", () => {
+    const proc = executeAuthoring({
+      intent: "create",
+      target: procTarget,
+      materials: {
+        title: "口径异常处理规程",
+        triggers: ["口径异常"],
+        sources: ["orders"],
+        wiki_docs: [],
+        prerequisites: { sources: ["orders"], measures: ["refund_rate"], wiki_docs: [] }
+      }
+    });
+    expect(proc.status).toBe("ready");
+    expect(step(proc, "procedure_author")?.result).toBe("passed");
+
+    const evalResult = executeAuthoring({
+      intent: "create",
+      target: evalTarget,
+      materials: {
+        domain: "sales",
+        suite_id: "sales_eval_v1",
+        title: "口径评测",
+        skill_version: "v0.1",
+        cases: [
+          {
+            id: "case-1",
+            case_type: "single_turn",
+            question: "口径异常时怎么处理？",
+            explanation: "依据已确认口径核对明细。"
+          }
+        ]
+      }
+    });
+    expect(evalResult.status).toBe("ready");
+    expect(step(evalResult, "eval_author")?.result).toBe("passed");
+  });
+
+  it("review 携带 candidate 与 base_version 仍不得起草，并反馈 create 路径", () => {
+    const result = executeAuthoring({
+      intent: "review",
+      target: procTarget,
+      candidate: "纯文本草稿",
+      base_version: "20261231T000000000Z-12345678"
+    });
+    expect(result.status).toBe("needs_review");
+    const finding = result.findings.find((item) => item.code === "ORIGINAL_UNVERIFIED");
+    expect(finding).toBeTruthy();
+    expect(finding?.severity).toBe("blocking");
+    expect(finding?.message).toContain("intent=create");
+    expect(finding?.message).toContain("materials");
+  });
+});

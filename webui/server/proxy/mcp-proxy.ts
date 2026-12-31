@@ -9073,7 +9073,7 @@ export function decorateToolsListWithReadDiscovery(
       description:
         `${tool.description} 当前唯一可读连接 connection_id="${connectionId}"；` +
         "需要查找原件时用 view=list 查看表，再用 view=detail 读取定义。" +
-        (canPrepare ? "用户要求复核、起草规程或评测时，读取后还需调用 gov_config_prepare。仅用户要求查看修改差异时才准备并预览差异。" : "")
+        (canPrepare ? "用户要求复核已有对象时读取后还需调用 gov_config_prepare（intent=review）；起草规程或评测等新草稿时读取后还需调用 gov_config_prepare，使用 intent=create 并把已确认依据放进 materials。仅用户要求查看修改差异时才准备并预览差异。" : "")
     };
   });
 }

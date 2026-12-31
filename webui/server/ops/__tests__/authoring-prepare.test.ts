@@ -308,6 +308,12 @@ describe("configPrepareDescriptor", () => {
     expect(configPrepareDescriptor.description).toContain("update");
     expect(configPrepareDescriptor.description).toContain("真实差异");
     expect(configPrepareDescriptor.description).toContain("不得只展示候选草稿");
+    // SC-06：起草必须指引 create + materials，明确 review 仅用于复核。
+    expect(configPrepareDescriptor.description).toContain("intent=create");
+    expect(configPrepareDescriptor.description).toContain("materials");
+    expect(configPrepareDescriptor.description).toMatch(
+      /不得用[^。]*review[^。]*candidate[^。]*base_version[^。]*起草/
+    );
     const schema = configPrepareDescriptor.inputSchema as {
       type: string;
       additionalProperties: boolean;
@@ -325,6 +331,11 @@ describe("configPrepareDescriptor", () => {
       "targets"
     ]);
     expect(schema.properties.intent.enum).toEqual(["create", "update", "review"]);
+    expect(schema.properties.intent.description).toMatch(/create[^。]*起草/);
+    expect(schema.properties.intent.description).toMatch(/review[^。]*复核/);
+    expect(schema.properties.materials.description).toContain("intent=create");
+    expect(schema.properties.candidate.description).toMatch(/intent=create/);
+    expect(schema.properties.base_version.description).toMatch(/intent=create/);
     expect(schema.properties.targets.items.oneOf).toHaveLength(6);
     const materialsExamples = schema.properties.materials.examples as Array<Record<string, unknown>>;
     expect(Array.isArray(materialsExamples)).toBe(true);
@@ -386,6 +397,26 @@ describe("严格字段与限额校验", () => {
       const envelope = await invokeConfigPrepare(makeInvocation(args), grants);
       expect(envelope.ok, JSON.stringify(args)).toBe(false);
       if (!envelope.ok) expect(envelope.error.code).toBe("ops_config_prepare_invalid_arguments");
+    }
+    expect(mocks.runAuthor).not.toHaveBeenCalled();
+  });
+
+  it("多目标传标量 base_version/candidate 时拒绝并指引起草改用 intent=create 与 materials", async () => {
+    const targets = [SEMANTIC_TARGET, { ...SEMANTIC_TARGET, table: "refunds" }];
+    for (const [field, value] of [
+      ["base_version", "20261231T000000000Z-12345678"],
+      ["candidate", "纯文本草稿"]
+    ] as const) {
+      const envelope = await invokeConfigPrepare(
+        makeInvocation({ intent: "review", targets, [field]: value }),
+        []
+      );
+      expect(envelope.ok, field).toBe(false);
+      if (!envelope.ok) {
+        expect(envelope.error.code, field).toBe("ops_config_prepare_invalid_arguments");
+        expect(String(envelope.error.message), field).toContain("intent=create");
+        expect(String(envelope.error.message), field).toContain("materials");
+      }
     }
     expect(mocks.runAuthor).not.toHaveBeenCalled();
   });
