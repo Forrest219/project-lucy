@@ -759,12 +759,19 @@ async function listedToolNames(_port: number, token: string = TOKEN): Promise<Se
 
 async function filteredBasicInstructions(port: number, token: string = TOKEN): Promise<string> {
   const mcp = await import("../proxy/mcp-proxy");
+  const acl = await import("../proxy/acl.js");
+  const currentIdentity = await import("../proxy/current-identity.js");
   const visible = await listedToolNames(port, token);
   // Default-profile handshakes add the query guide only for a listed query tool.
   const guide = mcp.databaseQueryGuide(visible, "canonical");
   if (visible.has("data_query_run")) expect(guide).toMatch(/source\.measure.*source\.segment/);
   else expect(guide).toBe("");
-  return mcp.filterInstructionToolReferences(mcp.buildBasicInstructions() + guide, visible);
+  const filtered = mcp.filterInstructionToolReferences(mcp.buildBasicInstructions() + guide, visible);
+  // REQ-0179: production injects Current Identity after tool-name filtering.
+  const identity = await (await import("../proxy/identity.js")).identifyRequest(`Bearer ${token}`);
+  const userId = identity?.userId ?? "";
+  const projection = acl.getCommittedCurrentIdentity(userId) ?? currentIdentity.fallbackCurrentIdentity(userId);
+  return currentIdentity.injectCurrentIdentitySection(filtered, projection);
 }
 
 const SOURCE_LINE = "mysql-aliyun.dataforai.superstore_orders";

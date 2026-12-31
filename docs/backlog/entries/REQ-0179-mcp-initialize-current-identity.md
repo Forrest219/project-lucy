@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0179` |
 | 类型 | 需求 |
 | 优先级 | P1（建议，不入既有核心分母） |
-| 阶段 | **S2**（终稿已确权 v0.4；2026-12-25 Batch 3 独立对抗评审通过，报告见 `docs/reviews/2026-12-25-req0179-s2-independent-review.md`） |
+| 阶段 | **S5**（功能合同已收口 v0.4；2026-12-31 隔离 Docker lean UAT 与 23 项单测全部 PASS，见 [跑次报告](../../qa/uat/suites/mcp-initialize-current-identity/runs/2026-12-31-req0179-lean-uat.md) 与 [收口记录](../../reviews/2026-12-31-req0179-s5-closure-record.md)；原终审见 `docs/reviews/2026-12-25-req0179-s2-independent-review.md`） |
 | 目标版本 | `v0.46.0`（2026-12-28 自 `v0.45.0` 推迟） |
-| 授权边界 | **S2 终稿确权 ≠ S3 开发授权 ≠ UAT PASS ≠ 可上线**。**不是** REQ-0182 子波；未获委托人 S3 开发授权前不得改运行代码或执行 UAT。UAT：NOT RUN。2026-12-28 委托人批准目标版本自 `v0.45.0` 推迟至 `v0.46.0`。 |
+| 授权边界 | 2026-12-31 获委托人 S3 开发授权并完成实现与隔离 Docker UAT，**S5 功能合同收口 ≠ 可上线**。**不是** REQ-0182 子波。UAT：**PASS**。 |
 
 ## 来源与背景
 
@@ -38,3 +38,7 @@
 ## 2026-12-12 套件优化
 
 按委托人批准纳入[MCP P0／P1套件优化](../../reviews/2026-12-12-mcp-p0-p1-spec-suite-optimization.md)，本次仅修订Spec／Plan并标记v0.45.0计划；Spec头部仍为S0，终稿与运行开发授权不由本次文档授权代替，未执行UAT。原历史记录只说明当时范围。
+
+## 2026-12-31 同版联验
+
+[REQ-0376](REQ-0376-self-identity.md)另承接 `self_identity_get`。本条仍只负责握手时的 Agent 和角色，沿用 v0.4 S2 的展示、降级与禁披露约束。静态身份问句可直接引用握手，明确要求刷新、凭据或生效范围时由新工具按调用时核对。两者共享身份格式与夹具，各自授权、验收和判定。[联验场景](../../qa/uat/suites/self-identity/cases.md)含同版一致、变更后复查与重新连接。补齐 Plan 与 UAT 的 SC-11～15 映射，保留本条 Spec v0.4 终稿及授权边界。
