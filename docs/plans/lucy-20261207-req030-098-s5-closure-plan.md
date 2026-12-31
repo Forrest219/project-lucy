@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 执行编排 Plan / v0.13（对应 v1.5.4） |
 | 日期 / 功能编号 | 2026-12-08 / P1-77／REQ-030-098 |
 | 目标版本 | `v0.46.0`（2026-12-28 委托人批准自 `v0.45.0` 推迟） |
-| 状态 | S4.2｜2026-12-13 Kimi Code 三轮 UAT 失败，末轮 01／02 答对，02E／05／06 仍失败。2026-12-14 仅修订验收文档，判定器与夹具待对齐，未复跑；2026-12-28 目标版本自 `v0.45.0` 推迟至 `v0.46.0`。 |
-| 阶段 | S4.2 |
+| 状态 | S5｜v1.5.4 功能合同已收口（**PASS WITH FINDINGS**，`mip local`；≠ 可上线）。2027-01-01 隔离 Docker `lean` + Claude Code `2.1.346` 完成 R0、SC-01–08 全量实测并清理保卷（REQ-030-113 已 S5，REQ-030-114 已解绑），见 [S5 跑次](../qa/uat/suites/context-content/runs/2027-01-01-098-claude-code-s5/report.md) 与 [S5 收口记录](../reviews/2027-01-01-req030-098-s5-closure-record.md)。 |
+| 阶段 | S5 |
 | 授权边界 | 2027-01-01 委托人取消 UAT 额度限制，宿主改为 Claude Code（取代 kscc／Kimi Code），REQ-030-113 已收口 S5 且解除对 REQ-030-114 的 S5 前置依赖（见 [裁决记录](../reviews/2027-01-01-req030-113-s5-closure-record.md)）；在新候选上重冻构建复跑 098。 |
 | 验收 | SC-01–08 逐项证据见本文「验收」小节；S5 准入以测试台必做项全过＋落盘跑次为准 |
 | 合同 | [Spec](../specs/lucy-20261123-default-business-context-adoption-spec.md) · [实施 Plan](lucy-20261123-default-business-context-adoption-plan.md) |
