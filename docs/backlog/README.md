@@ -11,7 +11,7 @@
 <a id="ops-authoring-0461"></a>
 ## v0.46.1 配置作者 Skill 自动调用 · 2026-12-31
 
-委托人批准将 [REQ-0375](entries/REQ-0375-ops-authoring.md) 列为 [v0.46.1 范围单](../releases/v0.46.1-scope.md)的核心功能及发版阻断项，优先级 P1。六项作者按同一需求计入核心分母。用户只接入 Lucy Ops MCP 即可按任务自动调用，无需另装或点名。保持 [v0.46.0](#neutral-046) 六项范围不变。后续已授权开发、UAT 和推送独立分支。不得合并 main、开线或发布。
+委托人批准将 [REQ-0375](entries/REQ-0375-ops-authoring.md) 列为 [v0.46.1 范围单](../releases/v0.46.1-scope.md)的核心功能及发版阻断项，优先级 P1。六项作者按同一需求计入核心分母。用户只接入 Lucy Ops MCP 即可按任务自动调用，无需另装或点名。保持 [v0.46.0](#neutral-046) 六项范围不变。已授权开发、UAT 和推送独立分支，当前 Docker UAT 暂停，见[合同复审](../reviews/2026-12-31-req0375-contract-review.md)。不得合并 main、开线或发布。
 
 <a id="neutral-046"></a>
 ## v0.46.0 受治理的数据消费 · 2026-12-30
