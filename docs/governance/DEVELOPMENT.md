@@ -106,7 +106,7 @@
 开发和测试以**功能本身**为准（需求台总账、Spec 功能合同、测试台 UAT），运行与验证环境对齐 **Docker**（本机 compose / demo），不是客户用什么环境部署。
 
 - **默认对齐功能 + Docker**：解释概念、排期、实现、验收、日常对话，都以功能合同与可观察行为为准；本地跑通与回归默认走 Docker demo / compose，不默认假设客户 K8s / Helm。
-- **企业级最低配置：`2C / 4Gi`（2026-12-26 委托人拍板）**：日常功能测试、性能基线与企业级最低运行配置统一起步为 **`2C / 4Gi`**（推荐与摸高档为 `4C / 8Gi`）。新功能开发、Spec 预算设计及 UAT 门禁均以 `2C / 4Gi` 为起步基线，不再将历史 `2C / 2Gi` 作为新功能或日常测试的强制准入门槛；若个别存量客户仍运行在低于 `4Gi` 的配置，仅在升级交付说明中提示调升资源限额。
+- **最低运行配置 `2C/4Gi`**（2026-12-31 委托人按腾讯云单实例确认）。新 Spec 的普通功能默认在这一档用 `lean` 或最小专用样本验证。仅性能、容量或特定压力测试按需提高资源，推荐从 `4C/8Gi` 起。不得以高配结果替代最低配置验证，也不从旧合同继承 `2C/2Gi` 补测。
 - **默认不关心客户部署环境**：除非用户或当前任务**明确**要求出包、发布取证、客户现场、Helm / K8s / 离线镜像等交付工作，否则不要把讨论、解释或验证默认导向客户拓扑、Helm Chart、K8s 契约或客户环境证据。
 - **仓库里仍有交付章节与 runbook**：那是交付任务的事实源，不是日常开发/测试的默认上下文。看到 Helm、Chart、客户 amd64 等词，先按制品/路径名理解；不要自动展开成「我们必须关心客户怎么部署」。
 - 与下文「证据等级门槛」一致：**客户环境证据不是功能合同收口的必要条件**；功能收口 ≠ 可上线 ≠ 客户现场已验。
@@ -120,12 +120,12 @@
 - **巡检**：不确定是否有遗留时用 `docker compose ls -a` 与 `docker compose -p <name> ps -a` 检查；不要只 `docker compose stop`——容器会残留为 Exited 状态，容易遗忘。
 ## 夹具档与复用（最低充分档；万表先 check）
 
-UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-baseline.md) **§0** 为唯一选型 SOT（lean／scale／target-3m／target-10k）。本仓库其余文档与 Agent 规则只放短指针，不维护第二套数字。
+起草新 Spec 时按 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#new-contracts)分别选择运行资源和夹具，示例及水位以该处为准。在途合同、专项验收和历史证据保持原样。
 
-- **最低充分档**：套件／Spec 未要求规模前置 → 默认 lean；合同只要 scale／`target-3m` 时**禁止**默认 `ensure:target-10k`。
+- **最低充分档**：普通功能无需规模前置或额外豁免。按用例保留必要的正反路径、恢复与真实入口。只为依赖规模的用例补足触发条件，不能仅凭功能涉及 Agent、权限或目录就要求全套规模压测。
 - **小批量专属夹具**（几十～百表、特定 Role／RLS）可按套件自建、测后清理；**大规模压测底座**（`target-3m`／`target-10k`）默认复用本机 Docker named volume。
-- **先 check、再决定是否 ensure**：跑 `check:target-10k`（等）前确认 `DOCKER_CONTEXT` 与容器名（非默认栈设 `UAT_LUCY_CONTAINER`／`UAT_DEMO_DB_CONTAINER`）。**仅资源行 FAIL**（未挂 2C／4Gi）→ 挂限额 overlay 重建容器并**保留原卷**，严禁因此重灌；**仅数据水位缺口**才 ensure。细则见 scale-baseline §0.3。
-- 新功能 Spec／配对 Plan／UAT fixtures 须声明最低充分夹具档与复用策略（落盘清单第 23 条）。引导 Plan：[`lucy-20261209-fixture-tier-reuse-guidance-plan.md`](../plans/lucy-20261209-fixture-tier-reuse-guidance-plan.md)。
+- **先 check、再决定是否 ensure**：核对 Docker context 和目标容器。仅资源不符时按合同调整限额并保留原卷，只有数据不足才补数据。专项高配与最低配置分别核验，见规模基线 §0.3。
+- 新 Spec、配对 Plan 和 UAT fixtures 按[落盘清单第 23 条](spec-and-ledger-governance.md#落盘清单逐条勾销)声明运行资源、夹具档和复用策略。
 
 <a id="trunk-and-release"></a>
 
