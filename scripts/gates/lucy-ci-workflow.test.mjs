@@ -305,6 +305,8 @@ describe("daily workflow (lucy-ci.yml)", () => {
       if (name === "ci-required") scripts.push("/scripts/gates/ci-required-gate.mjs");
       assert.deepEqual(sparse.trim().split("\n"), scripts);
     }
+    const aggregate = jobs["ci-required"].steps.find(step => step.uses?.startsWith("actions/checkout@"));
+    assert.equal(aggregate.with["fetch-depth"], "${{ github.event_name == 'pull_request' && '2' || '1' }}");
     assert.equal(jobs["k8s-upgrade-gate"].steps.find(s => s.id === "required_check").env.K8S_GATE_PARALLEL, "1");
   });
 

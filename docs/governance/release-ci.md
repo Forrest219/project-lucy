@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | Lucy Release CI |
 | 文档类型 | Release / CI Spec |
-| 版本 | v0.11（2027-01-01，REQ-0274 完整 Vitest 集合四分片） |
+| 版本 | v0.12（2027-01-01，REQ-0274 日常 PR 升级按风险执行） |
 | 撰写日期 | 2026-06-22；2026-07-06；2026-09-02 v0.3 最终 digest 门禁与 Required checks；2026-10-29 v0.4 日常门禁钉 ubuntu-24.04、PR 取消并发，并修正 registry 与单架构口径；2026-10-29 v0.5 日常／发布／类型检查分层为三个 workflow，并修正 compose source bundle 的交付边界；2026-11-26 v0.6 日常 push 曾临时挂 `lucy-v0.35`；**2026-12-15 v0.7（REQ-0275）**：现行入口改为全 PR＋`main` push＋`workflow_dispatch`；`release/X.Y` 合并后手动调度日常 CI 并核 `head_sha`；旧产品线 push 触发仅作历史标识 |
 | 适用范围 | GitHub Actions 日常门禁与 release gates、Docker image build、KTX upgrade compatibility |
 | 分支职责正文 | [`DEVELOPMENT.md`「主干开发与发布分支（REQ-0275）」](DEVELOPMENT.md#trunk-and-release)；本文件只定义 CI 触发与门禁，不另写集成模型 |
@@ -31,15 +31,19 @@ PR 与主干推送由 [ci-scope](../../scripts/gates/ci-scope.mjs) 比较基线�
 | docs | `docs/**/*.md`（SYSTEM_HANDBOOK.md 例外）、`docs/qa/uat/suite-faces.json`、`docs/governance/alignment-legacy.json`、根 README.md、CHANGELOG.md 和 AGENTS.md | 版本、台账、Spec、UAT、手册、凭据、安全、根依赖审计及 MIP 筛选 |
 | ui | `webui/src` 普通 ts、tsx、css | 构建、WebUI 依赖审计、类型检查、Chromium、全部前端测试及 ACL 能力和版本路由回归 |
 | runtime | 服务端明确列出的低风险模块、运行时读取的 `docs/SYSTEM_HANDBOOK.md` | 换用完整 Vitest，增加 Docker、双库、事件循环与无界面配置 |
-| full | 共享权限、代理、依赖、迁移、部署、工作流及其余路径 | 工作流契约和根测试、K8s 静态与升级回滚、业务评估目录和 KTX 审计 |
+| full | 共享权限、代理、依赖、迁移、部署、工作流及其余路径 | 工作流契约和根测试、K8s 静态检查、业务评估目录和 KTX 审计 |
 
 `spec-checks`、Vitest 分片和 Docker 并行，双库仍依赖 Docker。保留所有 Job 和四个受保护名称，未选项只记录适用性，不宣称实测。查看 Actions 摘要中的选中与排除清单。聚合独立核验分档、各档全部分片回执及各检查关键步骤的执行结果（含 MIP 独立选择），再要求所有 Job 成功。分级错误时按[计划](../plans/lucy-20261216-ci-tiers-plan.md)回退。维护线按自身工作流执行。
 
-**推送前**　面向 main 的分支执行 `npm run ci:preflight`，读取已提交的 HEAD 与本地 origin/main，报告分档、决定档位的路径、版本状态转换和跨版本确认需求。命令不联网、不改引用。安装仓库钩子时，pre-push 对普通分支按实际待推提交与远端分支名给出相同提示。独立命令对待复核项返回非零，钩子只提示，避免阻碍发布评审分支。基线落后时预览共同祖先以来的差异，轮到该 PR 合并时再刷新基线。不得用本地预览替代远端合并树、审批或 MIP 核验。
+**推送前**　面向 main 的分支执行 `npm run ci:preflight`，读取已提交的 HEAD 与本地 origin/main，报告分档、普通 PR 的升级适用性、决定档位的路径、版本状态转换和跨版本确认需求。命令不联网、不改引用。安装仓库钩子时，pre-push 对普通分支按实际待推提交与远端分支名给出相同提示。独立命令对待复核项返回非零，钩子只提示，避免阻碍发布评审分支。基线落后时预览共同祖先以来的差异，轮到该 PR 合并时再刷新基线。不得用本地预览替代远端合并树、审批或 MIP 核验。
 
 **单测**　日常 CI 和覆盖校验共用 [Vitest 配置](../../webui/vitest.ci.config.ts)。full、runtime 将完整测试集分为四片，ui 仍使用三片，docs 仅保留三个免检回执。每个实跑分片保留 npm pretest 和单 worker。按历史耗时从长到短分配给当前预计总耗时最小的片，同权按路径排序。新文件仍参与分配。权重只用于调度，普通本地测试和发布流程继续使用原配置。
 
-**升级**　仅日常默认双 UID 验证将建集群、导入旧镜像与当前版本构建并行。旧版归档只由 main 推送或定时冷构建在升级、回滚和证据检查通过后保存。按 UTC 周、linux/amd64、KTX 版本、基线文件和构建脚本隔离，按精确键恢复。校验旧版干净源树、提交与 KTX 标签、平台及归档镜像身份。未命中或校验失败从源码构建，定时任务强制冷构建。当前版始终重新构建和复核，任一导入失败均阻断。紧急回退可移除日常工作流的缓存步骤和 `K8S_GATE_PIPELINE` 开关，恢复双镜像一次导入。
+**升级适用性**　H3/H4 独立于上表。main 推送（含 docs）、定时、手动和强制全量均须实跑。普通 PR 仅在所有路径都可确认不影响升级时免检。免检范围为原 docs、ui 和 runtime 路径，以及 [ci-scope](../../scripts/gates/ci-scope.mjs) 明列的前端源码、单测、MCP 工具定义和问答业务模块、问答说明与 UAT 跑次记录。即使免检，原 full 仍保留四片、K8s 静态检查等其他选项。未知路径、空差异、异常文件、工作流、部署、镜像、启动、迁移、持久化和文件权限变更均要求升级。PR 改动跨出上述范围或评审有疑义时，下一次同步前加 ci-full。
+
+保留严格必检作业 k8s-upgrade-gate。免检时该作业报告适用性，升级步骤为 skipped，不得当作升级通过。ci-required 用独立检出的 PR 合并树及基线复核分档、选中清单与实际回执，非 PR 一律要求升级回执成功。主干仅改文档也要额外等待升级。正式交付标准不变。
+
+**升级执行**　仅日常默认双 UID 验证将建集群、导入旧镜像与当前版本构建并行。旧版归档只由 main 推送或定时冷构建在升级、回滚和证据检查通过后保存。按 UTC 周、linux/amd64、KTX 版本、基线文件和构建脚本隔离，按精确键恢复。校验旧版干净源树、提交与 KTX 标签、平台及归档镜像身份。未命中或校验失败从源码构建，定时任务强制冷构建。当前版始终重新构建和复核，任一导入失败均阻断。紧急回退可移除日常工作流的缓存步骤和 `K8S_GATE_PIPELINE` 开关，恢复双镜像一次导入。
 
 ### 日常 CI 用时与失败统计
 
@@ -72,7 +76,7 @@ PR 与主干推送由 [ci-scope](../../scripts/gates/ci-scope.mjs) 比较基线�
 | `ktx-diff-audit` | daily | 固定上游 commit SHA 后 checkout upstream KTX 并运行 `npm run audit:ktx-diff`；**不是** Required check |
 | `docker-smoke` | daily | `npm run smoke:p0:docker` |
 | `k8s-static` | daily | **H1** — `npm run gate:k8s-static`（含 MCP URL 负例矩阵） |
-| `k8s-upgrade-gate` | daily | **H3 + H4** — `npm run gate:k8s-kind-h3`（N-1 baseline ref ≠ HEAD；Pod `imageID`；UID 0 / 10001 fixtures；sentinel 保留） |
+| `k8s-upgrade-gate` | daily | 普通 PR 按升级适用性，其他事件必跑 **H3 + H4** — `npm run gate:k8s-kind-h3`（N-1 baseline ref ≠ HEAD；Pod `imageID`；UID 0 / 10001 fixtures；sentinel 保留） |
 | `headless-config` | daily | `npm run smoke:p0:headless-config` |
 | `demo-db-smoke` | daily | `npm run smoke:p0:demo`（原名 `demo-e2e`，仅数据库/演示冒烟） |
 | `postgres-demo-db-smoke` | daily | `npm run smoke:p0:postgres-demo`（原名 `postgres-demo-e2e`） |

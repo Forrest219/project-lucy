@@ -2,7 +2,7 @@
 // and reviews for that specific SHA can authorize the actual merge.
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { classify, inspectDiff, pathTier } from "./ci-scope.mjs";
+import { classify, inspectDiff, pathTier, prNeedsUpgrade } from "./ci-scope.mjs";
 import { collectFutureTargets } from "./future-version-merge-gate.mjs";
 import { classifyTransition } from "../release/version-target-governance.mjs";
 
@@ -18,6 +18,7 @@ export function preview({ repo = process.cwd(), head = "HEAD", headRef, base = "
   const current = baseSha === mergeBase;
   return {
     baseSha, headSha, current, tier, targets,
+    upgrade: nonRegular.length > 0 || prNeedsUpgrade(paths),
     causes: [...new Set([...nonRegular, ...paths.filter(file => pathTier(file) === tier)])],
     transition: current ? classifyTransition({ repo, baseSha, headSha, line: "main" }) : null
   };
@@ -27,6 +28,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const [, , head, headRef] = process.argv;
   const plan = preview({ head, headRef });
   console.log("[ci:preflight] origin/main=%s head=%s local tier=%s", plan.baseSha, plan.headSha, plan.tier);
+  console.log("[ci:preflight] PR K8s H3/H4=%s (ci-full forces execution)", plan.upgrade ? "required" : "exempt");
   if (plan.causes.length) console.log("决定档位的路径（最多 8 个）", JSON.stringify(plan.causes.slice(0, 8)));
   else console.log("没有已提交的文件差异，按全量处理。");
   if (!plan.current) {
