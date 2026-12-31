@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 定位 | **全局 UAT 水位 SOT**：所有套件造数与「环境是否够格开跑」的统一下限；不替代各套件 `fixtures.md` 的用例级细节，各套件 fixtures 引用本文件不得另写一套数 |
+| 定位 | 全仓运行资源与测试夹具选型依据。各档下限仅约束明确选用该档的用例。套件 `fixtures.md` 引用本文件并说明业务样本。 |
 | 生效日期 | 2026-11-23（委托人确认口径：500 Agent／200 正式角色／2000 表／300 Wiki／100 Skill） |
 | 状态 | 生效中；**Agent／角色／启用表等主硬门不得降低**；提高须更新本文件并在 INDEX 当次跑次注明。2026-12-09 委托人裁定：前台配置面类套件以 Agent×表数为主验收，追踪行改为旁证 WARN（见「产品主验收与夹具旁证」） |
 | 判定属性 | 基线是「开跑前置＋造数目标」，不是 UAT 结果；结果判定仍以各套件 `cases.md` 与 INDEX 为准；套件可声明哪些维度为本套件主硬门、哪些为旁证 |
@@ -14,18 +14,31 @@
 
 ## 0. 环境档位选型（lean／scale／target-3m／target-10k）
 
-本机默认 compose **同一套** `deploy/compose/docker-compose.demo.yml`，按 seed 深度分成多档。**不是**多套独立产品环境；是同一栈上的不同水位（更高档可叠加于同一 named volume）。开跑前按套件 `fixtures.md`／INDEX「必做环境」选**最低充分档**并写进跑次。
+<a id="new-contracts"></a>
+### 新 Spec 如何选型（2026-12-31 委托人确认）
+
+**普通功能默认 `2C/4Gi`、`lean`，按需自建少量数据或复用已有卷。** 最低运行配置取自腾讯云 Linux 单实例的 Lucy 容器配额。日常验证使用本机 Compose，不要求接入腾讯云。新 Spec、配对 Plan 与 UAT `fixtures.md` 共用同一选型。在途合同、历史跑次和发布门禁保持原判据。旧合同只引用 §1.3 或 §1.4 且未另定资源时，沿用原 `2C/4Gi` 门禁。新合同不继承历史 `2C/2Gi` 独立补测或整套规模要求。
+
+| 要验证的任务 | 运行资源 | 数据与判定 |
+|---|---|---|
+| 普通功能、正确性和恢复 | 最低配置 `2C/4Gi` | `lean` 或最小专用样本。验证合法任务、拒绝与恢复，保留适用的真实前台、纯 MCP 和 MIP 要求。无需额外规模检查或豁免。 |
+| 依赖数据量的边界或故障 | 默认仍为 `2C/4Gi` | 只补触发维度。复现所需规模和并发必须保留，记录与现场的差异。只测某个维度时不得宣称整个规模档通过。 |
+| 性能、容量或特定压力测试 | 按目标选档。验证最低配置性能仍用 `2C/4Gi`，专项高配建议 `4C/8Gi` 起，极限容量可按需用 `8C/16Gi` 或以上 | 按负载选择夹具，写清触发原因、并发或数据量、时长和通过条件。高配结果单列，不能替代最低配置下的功能验收。 |
+
+**起草示例**。普通功能可直接写「最低配置 `2C/4Gi`，`lean`，自建两种权限身份，验证允许、拒绝和撤权」。审计翻页只需跨页样本时无需百万行。若另测大目录并发保存，单列该用例，写明为何需要完整 `target-3m`、所选资源、复用卷和延迟及正确性判据。不得因“规模敏感”、引用旧 Spec 或已有大卷自动提高整套要求。
+
+以下四档描述同一套 `deploy/compose/docker-compose.demo.yml` 的数据规模。资源限额独立配置，`demo:upgrade` 本身不能证明限额生效。
 
 | 档位 | 入口 | 规模（约） | 适用 | 不适用 |
 |---|---|---|---|---|
 | **lean**（默认） | `npm run demo:upgrade` | 模板：约 3 角色／数个 Agent／1 Wiki／少量 Skill／superstore 业务表；**无**百万审计、**无** 2000 表夹具 | 功能烟测、多数问数／连接／Help／按钮等**不依赖规模前置**的套件 | 凡要求全局规模基线或更高 profile 的用例 |
-| **scale**（全局 UAT 水位） | `npm run demo:upgrade:scale` 或 `npm run uat:scale-baseline:ensure` | §1 下限：500 Agent／200 角色／2000 表／300 Wiki／100 Skill／窗内 20 万·全历史 100 万审计 | 规模／并发／大 Schema／读韧性／自愈／MCP-PERF 等开跑前置须 `uat:scale-baseline`＝0 的套件 | 想保持可读小 ACL、快速 `--fresh` 烟测；合同只需 lean 时 |
-| **target-3m** | `npm run uat:scale-baseline:ensure:target-3m`／`check:target-3m` | §1.3：启用 ≥3,200／连接 ≥12／Schema ≥40／宽 Role 等（正式门禁 2C／4Gi） | 规模敏感 Spec／未来 3 个月生产水位收口；套件明示须 `target-3m` | 合同只需 lean／scale；**禁止**无故抬到 `target-10k` |
-| **target-10k** | `npm run uat:scale-baseline:ensure:target-10k`／`check:target-10k` | §1.4：发现 ≥10k／启用 ≥8k／宽 Role ≥5k（正式门禁 2C／4Gi） | 0.40 B 档规模闸／体验闸前置、万表冷启与正当钉 10k 的压测臂 | 普通功能、合同只要 scale／3m、小批量专属夹具 |
+| **scale**（完整规模基线） | `npm run demo:upgrade:scale` 或 `npm run uat:scale-baseline:ensure` | §1 下限：500 Agent／200 角色／2000 表／300 Wiki／100 Skill／窗内 20 万·全历史 100 万审计 | 规模／并发／大 Schema／读韧性／自愈／MCP-PERF 等开跑前置须 `uat:scale-baseline`＝0 的套件 | 想保持可读小 ACL、快速 `--fresh` 烟测；合同只需 lean 时 |
+| **target-3m** | `npm run uat:scale-baseline:ensure:target-3m`／`check:target-3m` | §1.3 生产规模模拟夹具 | 明确需要跨源、宽角色及权限等组合负载的专项压力用例，高配建议 `4C/8Gi` 起 | 普通功能、只需单一维度的边界用例 |
+| **target-10k** | `npm run uat:scale-baseline:ensure:target-10k`／`check:target-10k` | §1.4：发现 ≥10k／启用 ≥8k／宽 Role ≥5k | 独立万表容量专项、明确要求本档的合同 | 普通功能、合同只要 scale／3m、小批量专属夹具 |
 
 ### 0.1 选型与禁止抬档
 
-1. 套件未写规模前置 → 默认 **lean**；写了「全局规模基线／`uat:scale-baseline`」→ **scale**；写了 §1.3／`target-3m` → **target-3m**；写了 §1.4／`target-10k` → **target-10k**。未达标记 `BLOCKED`，不得缩夹具凑绿。
+1. 按用例明定的前置选档。无规模前置默认 **lean**，完整规模基线用 **scale**，§1.3 用 **target-3m**，§1.4 用 **target-10k**。仅提及档名不触发升档。约定的前置未达标时该用例记 `BLOCKED`。
 2. **禁止抬档**：合同只要 lean／scale／`target-3m` 时，不得默认 `ensure:target-10k` 或隔离空卷从零灌万表。
 3. 共卷演进：先 lean 日常开发；需要时一次 ensure 到所需档；之后无 `--fresh` 的平滑升级**保留**水位（marker＝`/data/lucy/.lucy-scale-seed`，可含 `profile=target-3m`／`target-10k`）。
 4. `--fresh` 回到 lean 模板；要再上各档须显式 ensure／`--scale`。
@@ -41,12 +54,13 @@
 
 复用的是卷内数据与 marker，不是厂商锁定：OrbStack 与 Docker Desktop 均可；不要求必须安装 OrbStack。
 
+<a id="resource-check"></a>
 ### 0.3 复用检查：先 check，区分「数据水位」与「资源限额」
 
 `npm run uat:scale-baseline:check:target-10k`（及 `target-3m`／更高 profile）**同时**断言：
 
 - **数据水位**：发现／启用／宽 Role 等（见 §1.3／§1.4）；
-- **资源限额**：目标 Lucy 容器 `HostConfig.Memory`／`NanoCpus` 已限制且 ≤4Gi／≤2C（未限制＝0 亦 FAIL）。
+- **资源限额**：默认检查 `0 < Memory ≤ 4Gi` 和 `0 < NanoCpus ≤ 2C`。这是旧脚本的上限检查，`2C/2Gi` 也可能返回 0。主张最低配置实测时按下述方法核实精确配额。
 
 默认容器名：`compose-lucy-1`／`compose-demo-db-1`；非默认栈须显式传 `UAT_LUCY_CONTAINER`／`UAT_DEMO_DB_CONTAINER`。断言读的是**当前活跃** `DOCKER_CONTEXT` 下的容器。
 
@@ -57,11 +71,21 @@
 
 | 失败面 | 含义 | 正确动作 | 严禁 |
 |---|---|---|---|
-| **仅资源行 FAIL**（未挂 2C／4Gi overlay，或 Memory／NanoCpus＝0） | 数据可能已达标，只是限额未挂 | 挂 `docker-compose.customer-stability.yml`（或等价）**重建容器并保留原 named volume**，再复跑 check | `ensure`／`--force`／`--fresh`／删卷重灌 |
+| **仅资源行 FAIL** | 缺少限额或选了更高配置 | 核对合同。最低档用 `docker-compose.customer-stability.yml` 或等价限额，专项高配见下文。调整时保留原卷。 | 因资源失败重灌、删卷或无依据改档 |
 | **数据水位缺口**（发现／启用／宽 Role 等未达） | 卷内规模不足 | 对本卷一次 `ensure:…`（无 `--force` 时已达标会跳过） | 无故 `--force`；合同未要求时抬到更高档 |
-| **exit 0** | 数据＋资源均达标 | **复用卷**；继续 UAT／开发 | 无故 `--force`／`--fresh` |
+| **exit 0** | 脚本未发现阻断项 | 核对实际限额和必要维度，复用卷 | 把 WARN、未检查项或环境就绪记为用例通过 |
 
-日常万表：优先 `check:target-10k`；全绿则复用。只有数据水位缺口或明示重灌时才 ensure／`--force`。
+**分开取证**。普通 `lean` 无需运行规模脚本。需要证明实际资源档时，在同一 Docker context 对同一目标容器记录 `docker inspect --format '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}' "$UAT_LUCY_CONTAINER"`。最低配置应为 `2000000000 4294967296`。若环境未限额、实际资源不足或与合同不符，该档结论记 `BLOCKED`。
+
+新合同明确选择高配专项时，先核实资源，再用现有脚本只核对数据。以下为 `4C/8Gi` 配 `target-3m` 的示例，须先设置并导出目标容器名。只对本条命令放宽旧资源上限，禁止全局导出 `UAT_T3M_RELAX_RESOURCE`。
+
+```bash
+test -n "$UAT_LUCY_CONTAINER" && test -n "$UAT_DEMO_DB_CONTAINER" &&
+  test "$(docker inspect --format '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}' "$UAT_LUCY_CONTAINER")" = '4000000000 8589934592' &&
+  UAT_T3M_RELAX_RESOURCE=1 npm run uat:scale-baseline:check:target-3m
+```
+
+保留检查输出，逐项核对必要数据，缺项不得开跑。`target-10k` 同理，改用对应命令并单独核对约定配额。最低配置和原合同禁止放宽的门禁不得用此方式替代。只有数据缺口才补数。
 
 默认端口（各档相同）：WebUI `http://127.0.0.1:${LUCY_DEMO_WEBUI_HOST_PORT:-55176}`；MCP Proxy `http://127.0.0.1:${LUCY_DEMO_PROXY_HOST_PORT:-57881}`。
 
@@ -108,9 +132,9 @@
 
 > 登记于 2026-11-26（委托人确认：未来 UAT 基准线须高于已知客户现网水位，并将外部拨测升级为常规伴随门禁）。本档位是对标客户现网（8 连接／25 Schema／2691 张已发现表／Helm 默认 `2C / 2Gi`）按 **1.2×–1.3×** 抬升后的稳定性前置与门禁，通过 `node scripts/uat/check-uat-scale-baseline.mjs --profile customer-stability` 校验，不降低 §1 与 §1.1 任何既有下限。
 >
-> **2026-12-03 资源门禁修订（委托人批准）**：UAT 容器资源门禁由 `2C / 2Gi` 调整为 **`2C / 4Gi`**（Compose：`docker-compose.customer-stability.yml`）。**推荐／容量摸高档**为 **`4C / 8Gi`**。历史以 `2C / 2Gi` 取证的跑次仍有效（更严），新正式门禁跑次须按 `2C / 4Gi` 取证。
+> 2026-12-03 起，`customer-stability` 资源门禁改用 `2C/4Gi`。该专项按原判据执行，历史低配证据保留当次结论。
 >
-> **2026-12-26 企业级最低配置定调（委托人批准）**：全仓企业级最低运行配置与测试起步档统一为 **`2C / 4Gi`**，不再以历史 `2C / 2Gi` 作为新功能 Spec 预算或日常 UAT 起步门槛。
+> 2026-12-26 确定企业最低配置为 `2C/4Gi`。新合同按 [§0](#new-contracts) 选型，仅明确选择本专项时执行下表。
 
 | 维度 | 本 profile 下限 / 红线 | 已知客户现网参考 | 计数口径与核验方式 |
 |---|---|---|---|
@@ -125,7 +149,7 @@
 
 ### 1.3 未来 3 个月目标生产规模档（`target-3m`，归属 `REQ-0138`）
 
-> 登记于 2026-11-30（委托人批准 UAT 分层方案，将未来 3 个月生产水位前置为规模敏感型 Spec 的收口防线）。本档位叠加于 §1／§1.1／§1.2 之上，**不降低**任何既有下限；机器断言／ensure 归 [`REQ-0138` MVP Spec](../../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md)（**S5｜功能合同已收口**｜v1.0；[收口](../../reviews/2026-11-30-req0138-s5-closure-record.md)）。入口：`npm run uat:scale-baseline:ensure:target-3m`／`npm run uat:scale-baseline:check:target-3m`。正式门禁须 **2C／4Gi**（`docker-compose.customer-stability.yml`；2026-12-03 起）且**勿**设 `UAT_T3M_RELAX_RESOURCE`。Helm 客户默认仍为 `2C／2Gi`，与本 UAT 门禁解耦。
+> `target-3m` 是 2026-11-30 定义的组合数据夹具，沿用 [REQ-0138](../../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md) 的测试基建。名称保留当时的预测周期，不作为所有新功能的生产规模承诺。选用本档时保留 §1 至 §1.2 适用的数据下限和下表判据。资源独立按 [§0](#new-contracts) 选择，检查见 [§0.3](#resource-check)。
 
 | 维度 | `target-3m` 下限 | 计数口径与核验方式 |
 |---|---:|---|
@@ -136,12 +160,12 @@
 | Wiki / Skill | **≥ 500 Wiki / ≥ 120 Skill** | 沿用 §1 与 §1.1 实读核验口径 |
 | 审计存量 | **≥ 1,000,000 审计行** | 统计／治理读夹具；`target-3m` check 硬 FAIL（相对 §1 WARN） |
 | 追踪存量（旁证） | **≥ 550,000 追踪行**（`trace_events`+`evidence_events`） | 保留边界探针；意图越过 `TRACE_MAX_ROWS=500,000`。运行期保留会裁回上限，**check 记 WARN、不单独 exit 1**（委托人 2026-12-09：前台配置面主验收不以追踪行／仓表事实量为成败主因，见「产品主验收与夹具旁证」） |
-| 资源双档解耦 | **门禁档（必做）**：`CPU ≤ 2 核 / RAM ≤ 4Gi`；**推荐／测量档（容量摸高）**：`4 核 / 8Gi / 50Gi PVC` | 回归与功能合同收口**强制在 `2C/4Gi` 门禁档通过**；`4C/8Gi` 为推荐配置与摸清单 Pod 天花板、`REQ-0139` 触发决策；**不**据此改 Helm 客户默认 |
+| 资源 | 按用例声明最低配置或专项配置 | 分别核对数据与实际资源，独立报告结果。仅选用本夹具不增加其他资源档的必测义务。 |
 | 伴随哨兵门禁 | **`stability-sentinel.mjs --mode=gate` 退出码 0** | 沿用 §1.2 全部红线（0 非预期 502/503、readyz 100% 200、无连续 3 轮 `p99Ms > 250ms` 或单次 `maxMs > 1000ms`） |
 
 ### 1.4 0.40 B 档规模闸（`target-10k`，归属 `REQ-0186`）
 
-> 登记于 2026-12-04（委托人授权创 Spec／Plan／UAT）。本档位叠加于 §1／§1.1／§1.2／§1.3 之上，**不降低**任何既有下限；对应 [REQ-0186 Spec](../../specs/lucy-20261204-target-10k-scale-baseline-spec.md)（**S4｜实现已落地，待验收**；终稿已确权；**开发授权已获得** 2026-12-05）。入口：`npm run uat:scale-baseline:ensure:target-10k`／`npm run uat:scale-baseline:check:target-10k`／`npm run uat:scale-baseline:seed:target-10k`。正式门禁须 **2C／4Gi**。不得用 lean／§1／仅 `target-3m` 冒充本档。
+> 登记于 2026-12-04（委托人授权创 Spec／Plan／UAT）。本档位叠加于 §1／§1.1／§1.2／§1.3 之上，**不降低**任何既有下限；对应 [REQ-0186 Spec](../../specs/lucy-20261204-target-10k-scale-baseline-spec.md)。入口：`npm run uat:scale-baseline:ensure:target-10k`／`npm run uat:scale-baseline:check:target-10k`／`npm run uat:scale-baseline:seed:target-10k`。新合同按 [§0](#new-contracts) 单列容量专项和资源，既有 B 档按原合同执行。不得用 lean／§1／仅 `target-3m` 冒充本档。
 
 | 维度 | `target-10k` 下限 | 计数口径与核验方式 |
 |---|---:|---|
@@ -149,10 +173,10 @@
 | 正式启用表（跨源合计） | **≥ 8,000** | `enabled_tables` 全集 |
 | 宽角色显式关联表 | **≥ 5,000**（≥1 个测试 Role） | `tableSelectors.names` 去重；不计 `prefix`；Role id＝`uat_role_wide_5k` |
 | 连接／Schema／Role／Agent／Token／Wiki／Skill／审计／追踪 | **至少满足 §1.3 `target-3m`** | 不强制再抬（Spec OQ-2） |
-| 资源门禁档 | **CPU ≤ 2／RAM ≤ 4Gi** | 与 §1.3 同；推荐摸高 4C／8Gi 另账 |
+| 资源 | 按容量专项声明 | 见 [§0.3](#resource-check)。不得由万表数据量推定资源档。 |
 | Marker | `profile=target-10k`（可与 3m 并存；check 只认本字段） | 失败不得写成功 marker |
 
-- **现状**：`--profile target-10k`／ensure／seed／npm **已落地**（单测绿）；隔离栈 ensure→check 与测试台跑次仍待 Task 7。测试台 [`UAT-SUITE-TARGET-10K-SCALE-BASELINE`](suites/target-10k-scale-baseline/suite.md)＝**NOT RUN**。S4 ≠ UAT PASS ≠ 可上线。
+- 该档基建的验收记录见 [`UAT-SUITE-TARGET-10K-SCALE-BASELINE`](suites/target-10k-scale-baseline/suite.md)。基建通过不能替代各项容量测试。
 
 ## 2. 表分布口径（合计 ≥2000）
 
@@ -170,7 +194,7 @@
 
 | 类别 | 维度 | check／套件用法 |
 |---|---|---|
-| **主硬门** | 正式角色、配置 Agent、凭据、启用表、宽 Role 授权表、连接／Schema、`2C/4Gi` | 未达 → check `FAIL`／exit 1；套件 R0／配置面子结论不得 PASS |
+| **主硬门** | 正式角色、配置 Agent、凭据、启用表、宽 Role 授权表、连接／Schema、合同约定的资源配额 | 数据硬门未达或资源核验不符；套件 R0／配置面子结论不得 PASS |
 | **夹具硬门（读路径）** | 审计行（`target-3m`） | 未达 → check `FAIL`；依赖审计窗口的用例 `BLOCKED`，但不改写「配置面主目标」叙事 |
 | **旁证** | 追踪行、业务种子行数、仓内事实量 | 追踪行未达 → check **WARN**、不单独 exit 1；业务种子按 §1 既有项；套件不得仅因旁证未达把「配置面扛 Agent×表数」记 `FAIL` |
 
@@ -220,11 +244,11 @@ node scripts/uat/seed-scale-audit-rows.mjs --container "$UAT_LUCY_CONTAINER" --i
 - ①② 改配置/Wiki 需重启生效（`ensurePolicyRuntime` 与 KTX 索引均在启动时重建）；③ 走 `access_log` 主表，视图即时可见，无需重启。
 - 审计行量两项与 30 天活跃 Agent 在断言脚本中分别按 WARN／FAIL 判定：行量未达标归 RACS 套件造数后复核；活跃 Agent 为本基线对象计数，缺即 FAIL。
 - 共享 demo 栈上其它套件的一次性夹具（如 UAT-CTX 的 `ucda-*`）不参与逐 Agent 凭据 min 判定，基线只看「足凭据 Agent 数 ≥500＋总量 ≥1500」。
-- 退出码：0＝已检查项全部达标；1＝有缺口；2＝环境不可用（Docker 未起或目标容器缺失）。
+- 退出码 0 表示无阻断项，仍可能包含 WARN 或 SKIPPED。1 表示检查失败，2 表示参数或环境不可用。资源核验另见 [§0.3](#resource-check)。
 
 ## 5. 维护规则
 
-1. **不得降低**任一下限；发现达标成本过高时，走委托人变更确认后改本文件。
+1. 已选档的硬性下限不得自行降低。修改档内下限须经委托人确认。新用例按 §0 选最低充分档无需豁免。
 2. 造数脚本必须幂等、固定 seed，产物可重生成；夹具口令仅限本机实验（同 [`large-schema-ingestion/fixtures.md`](suites/large-schema-ingestion/fixtures.md) 约定）。
 3. 新增规模维度（如连接数、到达率）或专项 profile（如 §1.1 MCP-PERF）先登记进本表再进套件 fixtures；套件只引用，不复制第二套数字。
 4. 密钥与凭据只写文件路径，禁止把 token／密码写入本树、inbox、截图说明或回复。

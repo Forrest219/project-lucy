@@ -4,7 +4,7 @@
 |---|---|
 | Suite | |
 | 执行者 | 人工或 Agent，使用真实客户端时注明名称及版本 |
-| 环境 | `gitSha`／WebUI URL／容器／**夹具档位**（lean｜scale｜target-3m｜target-10k）／**是否复用已有卷** |
+| 环境 | `gitSha`／WebUI URL／容器／实际 CPU 与内存限额／夹具档／是否复用已有卷。未核验限额时注明，最低配置和高配结果分列 |
 | 开始／结束 | |
 | 总判定 | PASS／PASS WITH GAP／FAIL／BLOCKED |
 

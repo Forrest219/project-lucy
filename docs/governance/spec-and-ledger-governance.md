@@ -87,7 +87,7 @@
 **Day-0 怎么验（口径强制）：**
 
 1. **按用例核心逻辑做有针对性的快速验证。** 每个相关用例只打其核心断言与主路径动作，不扩成全套件、不凑无关覆盖。墙钟靠「收敛动作」，不是靠缩小到证明不了问题的玩具数据。
-2. **高度还原案发现场。** 触发条件、入口、角色／Agent 绑定形态、目录或名册量级、资源档（企业级最低配置与 UAT 通用门禁档统一为 **2C/4Gi**，2026-12-26 委托人拍板；历史 2C/2Gi 仅作旧客户存量参考，不再作为新功能／日常测试起步档）与错题／客户／当次事故记录对齐；WebUI 可见面须真实前台浏览器。不得用「只打健康检查／只打无关 API／lean 冒充规模现场」代替案发现场复现。
+2. **高度还原案发现场。** 触发条件、入口、角色／Agent 绑定形态、目录或名册量级、资源档（按[资源与夹具选型](../qa/uat/scale-baseline.md#new-contracts)记录现场与验证环境的差异。历史低配只作归因参考，不自动成为新合同门禁）与错题／客户／当次事故记录对齐；WebUI 可见面须真实前台浏览器。不得用「只打健康检查／只打无关 API／lean 冒充规模现场」代替案发现场复现。
 3. **合同收口 ≠ 症状收口。** Spec／INDEX 绿不能代替「与本次修复同族的已知回归探针」；错题本或客户已登记的主路径症状，相关修复后须纳入当次 Day-0。
 4. **授权写必做子集。** 凡触及访问治理、角色／Agent 授权写、发布协调或展示快照，或错题已登记授权写 503 族：Day-0 须在**干净写窗**（无并行长跑占发布协调锁，或显式记录争用）下完成至少一笔「加表或加 MCP 工具并确认保存」，并确认写路径未把运行时打死（如 ktx mcp 被杀）。MCP 工具授权与加表同属该子集。
 
@@ -399,7 +399,7 @@ Spec 自身「状态」行若带 `阶段:<CODE>` 或 `<CODE>｜` 前缀，须与
 | 20 | **Spec 头部须恰好一行可解析「阶段」；「状态」不得与阶段机器可判矛盾；Plan「状态」行须镜像阶段码前缀；常青需求池（`docs/backlog/README.md`／`archive.md`）「阶段」列须为合法阶段码且与主 Spec「阶段」同码**（口径见「开发台漏斗阶段码」） | [`lucy-20261122-spec-status-funnel-gate-spec.md`](../specs/lucy-20261122-spec-status-funnel-gate-spec.md) | `lint:spec-docs`（`status-funnel`＋`inventory-stage`）＋ `lint:status-funnel`／`lint:inventory-stage`（PR CI） |
 | 21 | **导航 IA 变更须委托人独立确认**：增删改一级分组、二级菜单项或二级页内分页 Tab 时，Spec／Plan 可提案，但改运行导航前必须有针对当次清单的明示确认；终稿确权／开发授权／功能收口均不代替。确认后同批更新 `06-navigation-ia.md` | 本文件「导航信息架构变更：委托人独立确认」 | 无（人工；`lint:ia-boundary` 不代替） |
 | 22 | **修复后验证优先级：Day-0 第一梯队，长时间高频第二梯队**：修复进可跑环境后先跑约 5～10 分钟 Day-0（核心逻辑快验＋高度还原案发现场；规模水位可保留）；长时间／高频／全量高压默认第二梯队，不抢先、不代替 Day-0。触及授权写／发布协调／展示快照时 Day-0 含加表或加 MCP 工具 | 本文件「修复后验证分层：Day-0 与长周期」 | 无（评审／收口出门人工；错题举一反三） |
-| 23 | **最低充分夹具档**：新功能 Spec／配对 Plan／UAT `fixtures.md` 须声明夹具档（`lean`｜`scale`｜`target-3m`｜`target-10k`）及复用策略（复用已有卷｜ensure 一次｜小批量自建）；禁止无故抬到 `target-10k` 重 seed；万表先 `check` 并区分数据水位 vs 2C／4Gi 资源 FAIL。水位数字只引用 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，不另抄一套 | 本文件「夹具档与复用」＋ [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)＋ Plan [`lucy-20261209-fixture-tier-reuse-guidance-plan.md`](../plans/lucy-20261209-fixture-tier-reuse-guidance-plan.md) | 无（评审／起草人工；本批不加 `lint:spec-docs` 机器规则） |
+| 23 | **新 Spec 的运行资源与夹具**。按用例写明资源、夹具档和复用策略，Plan 与 UAT `fixtures.md` 沿用。普通功能一句「最低配置 `2C/4Gi`，`lean`，小批量自建」即可。选规模档或提高资源时注明触发场景、必要性和独立判据。退回无依据沿用 `2C/2Gi`、整套 `target-3m` 或用高配替代最低配置验收的草稿。 | [选型与示例](../qa/uat/scale-baseline.md#new-contracts)及[开发总纲](DEVELOPMENT.md#夹具档与复用最低充分档万表先-check) | 起草与评审人工核对 |
 | 24 | **架构对齐登记**：触及总纲管辖面（MCP 协议面／权限授权／治理面执行协议）的 Spec／Plan 头部必须含「架构对齐」字段，登记现行总纲规则编号（如 `MCP §6.3 · MCP ADR-04 · AUTH-06 · 治理面 §2 · AR-04 · ADJ-001`，分隔符 `·`／`、`／`；`）；总纲修订后，涉管 Spec 在终稿确权（S2）前须复核版本漂移。**门禁全绿 ≠ 架构对齐** | [`docs/roadmap/lucy-20261212-product-architecture-framework.md`](../roadmap/lucy-20261212-product-architecture-framework.md) §1／§4／§5 与 [`docs/governance/arch-decisions.md`](arch-decisions.md) | `lint:spec-docs`（规则 `arch-align`：引用无法定位、版本不符或已声明架构域却缺字段 ⇒ 阻塞；仅关键词疑似命中 ⇒ 提示，评审确认涉管后须补齐）＋评审人工 |
 
 ### 交互合同
