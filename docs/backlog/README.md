@@ -139,6 +139,7 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0388 | — | 体验观察 | 待评估，不入既有核心分母 | 区域追问中 Agent 生成未声明的聚合排序短名 | S0｜ | — | [正文](entries/REQ-0388-region-followup-aggregate-sort-key.md)（2027-01-01 补齐既有问数指导与工具说明文案后反序对照 6/6 PASS，暂不独立立项） |
 | REQ-0386 | — | 需求 | 待 F6 资格确认后决定优先级和版本 | 受控明细分页与批量对账 | S1｜ | — | [正文](entries/REQ-0386-rest-semantic-paging.md) · [Spec](../specs/lucy-20261231-rest-semantic-paging-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-paging-plan.md) · [UAT](../qa/uat/suites/rest-semantic-paging/suite.md) · [拆分裁定](#req0198-split) · v0.1 待复审，NOT RUN |
 | REQ-0385 | — | 需求 | P1，下一独立交付候选，尚未挂车 | 受治理原始明细单次查询 | S1｜ | — | [正文](entries/REQ-0385-rest-semantic-detail.md) · [Spec](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-detail-plan.md) · [UAT](../qa/uat/suites/rest-semantic-detail/suite.md) · [拆分裁定](#req0198-split) · v0.1 待复审，NOT RUN |
 | REQ-0373 | — | 概念 | P1（建议，优先级待定，不入既有核心分母） | Agent 生成的交互式 HTML 快照与数据应用托管 | S0｜ | — | [正文](entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · [路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [产品与架构决策](../design/design-2026-12-30-agent-app-hosting-decisions.md) · [ADJ-019～028](../governance/arch-decisions.md) |
