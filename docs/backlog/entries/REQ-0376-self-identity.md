@@ -5,7 +5,7 @@
 | 稳定 ID | REQ-0376 |
 | 类型 | 需求 |
 | 优先级 | P1，0.46-MCP 非核心跟踪，不入核心分母 |
-| 阶段 | S4.2｜v1.1 双栈与 0179 联验已执行，DI-11 有工具错误及反序 MCP P95 增量越线，开发授权已获得 · [独立终审](../../reviews/2026-12-31-req0376-s2-independent-review.md) |
+| 阶段 | S4.2｜v1.1 双栈与 0179 联验已执行，DI-11 有工具错误，受控正反序 MCP 首结果 P95 增量均越线，开发授权已获得 · [独立终审](../../reviews/2026-12-31-req0376-s2-independent-review.md) |
 | 目标版本 | v0.46.0 |
 | 授权边界 | 2026-12-31 委托人批准 v1.1 定稿并明示授予 S3 开发授权（与 REQ-0179 同期实施并推进至 S5 收口）；当前 UAT FAIL，未授权发布。 |
 
@@ -33,4 +33,6 @@
 
 [Spec](../../specs/lucy-20261231-self-identity-spec.md) · [Plan](../../plans/lucy-20261231-self-identity-plan.md) · [UAT](../../qa/uat/suites/self-identity/suite.md) · [首轮 BLOCKED](../../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) · [2027-01-01 受影响场景复验](../../qa/uat/suites/self-identity/runs/2027-01-01-req0376.md)
 
-2027-01-01 [DI-11 同题正反序复验](../../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md)保留旅程失败。主干也产生相同排序参数错误，另记 [REQ-0388](REQ-0388-region-followup-aggregate-sort-key.md) 跟进。尚无证据将其归为本条新增的产品缺陷。 反序 MCP P95 增量越线另留本条核查，同步补查首条查询的授权与执行分段。
+2027-01-01 [DI-11 同题正反序复验](../../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md)保留旅程失败。主干也产生相同排序参数错误，另记 [REQ-0388](REQ-0388-region-followup-aggregate-sort-key.md) 跟进。尚无证据将其归为本条新增的产品缺陷。反序 MCP P95 增量越线另留本条核查，同步补查首条查询的授权与执行分段。
+
+2027-01-01 [受控负载复验](../../qa/uat/suites/self-identity/runs/2027-01-01-req0376-controlled.md)已关联原反序及受控四窗的服务端分段。原反序首结果 P95 样本的 296.21 ms 差值中，上游往返差 201 ms，ACL 差 1 ms。受控正序、反序分别增加 86.14%、20.41%，均触发 D8。保留性能与 Agent 旅程两项判定，排序短名由 REQ-0388 独立跟进。

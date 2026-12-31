@@ -8,7 +8,7 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
 | 日期 | 2026-12-31 |
-| 状态 | S4.2｜开发授权已获得（2026-12-31 与 REQ-0179 同期实施）。2027-01-01 UAT **FAIL**，DI-11 区域追问两版均有工具错误，反序 MCP P95 增量越线。[REQ-0388](../backlog/entries/REQ-0388-region-followup-aggregate-sort-key.md) 跟进参数生成，未满足存量解除条件。 |
+| 状态 | S4.2｜开发授权已获得（2026-12-31 与 REQ-0179 同期实施）。2027-01-01 UAT **FAIL**，DI-11 区域追问两版均有工具错误，受控正反序 MCP 首结果 P95 增量均越线。[REQ-0388](../backlog/entries/REQ-0388-region-followup-aggregate-sort-key.md) 独立跟进排序短名，未满足存量解除条件。 |
 | 独立终审 | [2026-12-31 四轮终审与闭合记录](../reviews/2026-12-31-req0376-s2-independent-review.md) |
 | 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`；2026-12-31 批准终审定稿至 S2，并明示授予 S3 开发授权（与 REQ-0179 同期实施并推进至 S5 收口）。已执行隔离 UAT，尚未收口；未授权发布。 |
 | 适用域 | 产品取舍、架构、WebUI |
@@ -18,7 +18,7 @@
 | 验收夹具 | [lean](../qa/uat/suites/self-identity/fixtures.md)，复用已有卷，小批量自建隔离身份，见[规模基线 §0](../qa/uat/scale-baseline.md) |
 | 基于材料 | [需求来源与背景](../backlog/entries/REQ-0376-self-identity.md#来源与背景) · [REQ-0179 v0.4](lucy-20261203-mcp-initialize-current-identity-spec.md) · [范围勘误](../backlog/README.md#非核心范围勘误) |
 | 配对 Plan | [实施计划](../plans/lucy-20261231-self-identity-plan.md) |
-| 测试台 | [UAT-SUITE-SELF-IDENTITY](../qa/uat/suites/self-identity/suite.md) · [首轮跑次](../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) · [补证跑次](../qa/uat/suites/self-identity/runs/2026-12-31-req0376-supplementary-uat.md) · [2027-01-01 受影响场景复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376.md) · [主干与候选归因复核](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md) |
+| 测试台 | [UAT-SUITE-SELF-IDENTITY](../qa/uat/suites/self-identity/suite.md) · [首轮跑次](../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) · [补证跑次](../qa/uat/suites/self-identity/runs/2026-12-31-req0376-supplementary-uat.md) · [2027-01-01 受影响场景复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376.md) · [主干与候选归因复核](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md) · [受控负载复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-controlled.md) |
 
 ## 产品取舍
 
