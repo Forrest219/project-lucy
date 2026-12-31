@@ -218,7 +218,15 @@ describe("daily workflow (lucy-ci.yml)", () => {
       assert.ok(job.env.ACTIVE.includes("contains(fromJSON(needs.ci-scope.outputs.selected), '" + name + "')"));
       assert.equal(job.steps.filter(step => step.id === "required_check" && step.run).length, 1);
       assert.ok(job.outputs.outcome.includes("steps.required_check.outcome"));
-      for (const step of job.steps.slice(1)) assert.match(step.if, /^env\.ACTIVE == 'true'(?: && (?:always\(\)|failure\(\)))?(?: && steps\.evidence_check\.outcome == 'success')?$/, name);
+      for (const step of job.steps.slice(1)) {
+        if (name === "k8s-upgrade-gate" && step.id === "n1_export") {
+          assert.equal(step.if, "env.ACTIVE == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule') && steps.n1_restore.outputs.cache-hit != 'true'");
+        } else if (name === "k8s-upgrade-gate" && step.id === "n1_save") {
+          assert.equal(step.if, "env.ACTIVE == 'true' && steps.n1_export.outputs.ready == 'true'");
+        } else {
+          assert.match(step.if, /^env\.ACTIVE == 'true'(?: && (?:always\(\)|failure\(\)))?(?: && steps\.evidence_check\.outcome == 'success')?$/, name);
+        }
+      }
     }
     assert.deepEqual(needsOf(daily.workflow, "docker-smoke"), ["ci-scope"]);
     for (const job of ["demo-db-smoke", "postgres-demo-db-smoke"])
@@ -250,8 +258,27 @@ describe("daily workflow (lucy-ci.yml)", () => {
       assert.notEqual(run({ ...valid, [field]: "docs" }), 0);
       assert.ok(join.steps[0].env[field].includes("needs.vitest.outputs.shard" + (index + 1)));
     }
+    assert.match(jobRuns(vitest), /npm test -- --config vitest\.ci\.config\.ts --shard=/);
     assert.match(jobRuns(vitest), /matrix\.shard }}\/3 /);
     assert.match(jobRuns(daily.workflow.jobs["spec-checks"]), /--check --shards 3/);
+  });
+
+  it("uses a verified weekly N-1 archive only on exact hits and keeps scheduled builds cold", () => {
+    const steps = daily.workflow.jobs["k8s-upgrade-gate"].steps;
+    const step = id => steps.find(s => s.id === id);
+    const restore = step("n1_restore");
+    assert.match(restore.uses, /^actions\/cache\/restore@[a-f0-9]{40}$/);
+    assert.match(restore.with.key, /linux-amd64-.*KTX_VERSION.*week.*n1-baseline.txt.*k8s-kind-h3-gate.sh/);
+    assert.ok(!restore.with["restore-keys"]);
+    assert.match(restore.with["lookup-only"], /event_name == 'schedule'/);
+    const env = step("required_check").env;
+    assert.equal(env.K8S_GATE_PIPELINE, "1");
+    assert.match(env.K8S_GATE_N1_CACHE, /cache-hit == 'true' && github.event_name != 'schedule'/);
+    assert.ok(steps.indexOf(step("n1_export")) > steps.indexOf(step("required_check")));
+    assert.match(step("n1_export").run, /docker save project-lucy:ci-n-1/);
+    assert.equal(step("n1_save").with.path, restore.with.path);
+    assert.match(step("n1_save").with.key, /steps.n1_restore.outputs.cache-primary-key/);
+    assert.match(step("n1_save").uses, /^actions\/cache\/save@[a-f0-9]{40}$/);
   });
 
   it("limits sparse checkout to the standalone scope and aggregate gates", () => {

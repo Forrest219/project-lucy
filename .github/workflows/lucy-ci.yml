@@ -245,7 +245,7 @@ jobs:
             ui_filters=$(node ../scripts/gates/vitest-shard-plan.mjs --ui-filters)
             read -r -a filters <<< "$ui_filters"
           fi
-          npm test -- --shard=${{ matrix.shard }}/3 "${filters[@]}"
+          npm test -- --config vitest.ci.config.ts --shard=${{ matrix.shard }}/3 "${filters[@]}"
       - name: Report partition outcome or explicit documentation exemption
         id: receipt
         env:
@@ -423,7 +423,7 @@ jobs:
       # PROJECT_NOT_FOUND. Same materialisation as the Vitest job.
       - run: cp ktx.yaml.example ktx.yaml
         if: env.ACTIVE == 'true'
-      # Run alongside Vitest. The protected spec-and-webui check owns both shards.
+      # Run alongside Vitest. The protected spec-and-webui check owns all three shards.
       - run: npm run smoke:p0:docker -- --skip-webui-suite
         id: required_check
         if: env.ACTIVE == 'true'
@@ -467,12 +467,25 @@ jobs:
         if: env.ACTIVE == 'true'
         with:
           install_only: true
+      - name: Select weekly baseline cache
+        id: baseline
+        if: env.ACTIVE == 'true'
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: n1_restore
+        if: env.ACTIVE == 'true'
+        with:
+          path: ${{ runner.temp }}/lucy-n1.tar
+          lookup-only: ${{ github.event_name == 'schedule' }}
+          key: lucy-h3-linux-amd64-${{ env.KTX_VERSION }}-${{ steps.baseline.outputs.week }}-${{ hashFiles('deploy/k8s/gate/n1-baseline.txt', 'scripts/gates/k8s-kind-h3-gate.sh') }}
       - name: H3/H4 kind in-place upgrade gate
         id: required_check
         if: env.ACTIVE == 'true'
         env:
           KTX_VERSION: ${{ env.KTX_VERSION }}
           K8S_GATE_PARALLEL: "1"
+          K8S_GATE_PIPELINE: "1"
+          K8S_GATE_N1_CACHE: ${{ steps.n1_restore.outputs.cache-hit == 'true' && github.event_name != 'schedule' && format('{0}/lucy-n1.tar', runner.temp) || '' }}
         run: npm run gate:k8s-kind-h3
       - name: Check artifact for credentials
         id: evidence_check
@@ -484,6 +497,23 @@ jobs:
           name: k8s-h3-evidence
           path: inbox/k8s-h3-evidence-*
           if-no-files-found: ignore
+
+      # Only a successful cold build on the default branch can seed the cache.
+      - name: Export validated baseline
+        id: n1_export
+        if: env.ACTIVE == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule') && steps.n1_restore.outputs.cache-hit != 'true'
+        run: |
+          if docker save project-lucy:ci-n-1 -o "$RUNNER_TEMP/lucy-n1.tar"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Baseline export unavailable, future runs will build from source"
+          fi
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: n1_save
+        if: env.ACTIVE == 'true' && steps.n1_export.outputs.ready == 'true'
+        with:
+          path: ${{ runner.temp }}/lucy-n1.tar
+          key: ${{ steps.n1_restore.outputs.cache-primary-key }}
 
   business-eval-catalog:
     runs-on: ubuntu-24.04

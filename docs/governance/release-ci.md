@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | Lucy Release CI |
 | 文档类型 | Release / CI Spec |
-| 版本 | v0.9（2026-12-16，REQ-0274 日常 CI 分级、复验与统计） |
+| 版本 | v0.10（2027-01-01，REQ-0274 日常 CI 预检、分片与升级并行） |
 | 撰写日期 | 2026-06-22；2026-07-06；2026-09-02 v0.3 最终 digest 门禁与 Required checks；2026-10-29 v0.4 日常门禁钉 ubuntu-24.04、PR 取消并发，并修正 registry 与单架构口径；2026-10-29 v0.5 日常／发布／类型检查分层为三个 workflow，并修正 compose source bundle 的交付边界；2026-11-26 v0.6 日常 push 曾临时挂 `lucy-v0.35`；**2026-12-15 v0.7（REQ-0275）**：现行入口改为全 PR＋`main` push＋`workflow_dispatch`；`release/X.Y` 合并后手动调度日常 CI 并核 `head_sha`；旧产品线 push 触发仅作历史标识 |
 | 适用范围 | GitHub Actions 日常门禁与 release gates、Docker image build、KTX upgrade compatibility |
 | 分支职责正文 | [`DEVELOPMENT.md`「主干开发与发布分支（REQ-0275）」](DEVELOPMENT.md#trunk-and-release)；本文件只定义 CI 触发与门禁，不另写集成模型 |
@@ -28,12 +28,18 @@ PR 与主干推送由 [ci-scope](../../scripts/gates/ci-scope.mjs) 比较基线�
 
 | 档位 | 命中范围 | 在上一档基础上增加的验证 |
 |---|---|---|
-| docs | `docs/**/*.md`（SYSTEM_HANDBOOK.md 例外）、`docs/qa/uat/suite-faces.json`、根 README.md 和 AGENTS.md | 版本、台账、Spec、UAT、手册、凭据、安全、根依赖审计及 MIP 筛选 |
+| docs | `docs/**/*.md`（SYSTEM_HANDBOOK.md 例外）、`docs/qa/uat/suite-faces.json`、`docs/governance/alignment-legacy.json`、根 README.md、CHANGELOG.md 和 AGENTS.md | 版本、台账、Spec、UAT、手册、凭据、安全、根依赖审计及 MIP 筛选 |
 | ui | `webui/src` 普通 ts、tsx、css | 构建、WebUI 依赖审计、类型检查、Chromium、全部前端测试及 ACL 能力和版本路由回归 |
 | runtime | 服务端明确列出的低风险模块、运行时读取的 `docs/SYSTEM_HANDBOOK.md` | 换用完整 Vitest，增加 Docker、双库、事件循环与无界面配置 |
 | full | 共享权限、代理、依赖、迁移、部署、工作流及其余路径 | 工作流契约和根测试、K8s 静态与升级回滚、业务评估目录和 KTX 审计 |
 
 `spec-checks`、三分片和 Docker 并行，双库仍依赖 Docker。保留所有 Job 和四个受保护名称，未选项只记录适用性，不宣称实测。查看 Actions 摘要中的选中与排除清单。聚合独立核验分档、三个分片回执及各检查关键步骤的执行结果（含 MIP 独立选择），再要求所有 Job 成功。分级错误时按[计划](../plans/lucy-20261216-ci-tiers-plan.md)回退。维护线按自身工作流执行。
+
+**推送前**　面向 main 的分支执行 `npm run ci:preflight`，读取已提交的 HEAD 与本地 origin/main，报告分档、决定档位的路径、版本状态转换和跨版本确认需求。命令不联网、不改引用。安装仓库钩子时，pre-push 对普通分支按实际待推提交与远端分支名给出相同提示。独立命令对待复核项返回非零，钩子只提示，避免阻碍发布评审分支。基线落后时预览共同祖先以来的差异，轮到该 PR 合并时再刷新基线。不得用本地预览替代远端合并树、审批或 MIP 核验。
+
+**单测**　日常 CI 和覆盖校验共用 [Vitest 配置](../../webui/vitest.ci.config.ts)。每片保留 npm pretest 和单 worker。按历史耗时从长到短分配给当前预计总耗时最小的片，同权按路径排序。新文件仍参与分配。权重只用于调度，普通本地测试和发布流程继续使用原配置。
+
+**升级**　仅日常默认双 UID 验证将建集群、导入旧镜像与当前版本构建并行。旧版归档只由 main 推送或定时冷构建在升级、回滚和证据检查通过后保存。按 UTC 周、linux/amd64、KTX 版本、基线文件和构建脚本隔离，按精确键恢复。校验旧版干净源树、提交与 KTX 标签、平台及归档镜像身份。未命中或校验失败从源码构建，定时任务强制冷构建。当前版始终重新构建和复核，任一导入失败均阻断。紧急回退可移除日常工作流的缓存步骤和 `K8S_GATE_PIPELINE` 开关，恢复双镜像一次导入。
 
 ### 日常 CI 用时与失败统计
 

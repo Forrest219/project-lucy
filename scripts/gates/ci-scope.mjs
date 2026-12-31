@@ -17,12 +17,13 @@ export function selectedJobs(tier) {
   return tiers.slice(0, tiers.indexOf(tier) + 1).flatMap(key => checks[key]);
 }
 
-function pathTier(file) {
+export function pathTier(file) {
   if (typeof file !== "string" || /[\\%\x00-\x1f\x7f\uFFFD]/u.test(file) ||
       file.split("/").some(part => !part || part.startsWith("."))) return "full";
   // The product serves the handbook at runtime. Exercise its server and UI contracts.
   if (file === "docs/SYSTEM_HANDBOOK.md") return "runtime";
   if (/^docs\/.+\.md$/.test(file) || file === "docs/qa/uat/suite-faces.json" ||
+      file === "CHANGELOG.md" || file === "docs/governance/alignment-legacy.json" ||
       file === "README.md" || file === "AGENTS.md") return "docs";
   if (/^webui\/src\/.+\.(?:tsx?|css)$/.test(file)) {
     if (/(?:auth|access|permission|role|grant|login|security|session|token|acl|policy|apiClient)/i.test(file)) return "full";
@@ -42,9 +43,9 @@ export function classify(paths) {
 
 // Disable rename detection so both paths count. Reject symlinks, submodules,
 // executables, type changes and malformed raw records even under docs/.
-export function diffPaths(base, cwd) {
+export function diffPaths(base, cwd, head = "HEAD") {
   const raw = execFileSync("git", ["diff", "--raw", "--no-abbrev", "-z", "--no-renames", "--no-ext-diff",
-    "--ignore-submodules=none", base, "HEAD", "--"], { cwd, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+    "--ignore-submodules=none", base, head, "--"], { cwd, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
   const entries = raw.split("\0");
   if (entries.pop() !== "" || entries.length % 2) throw new Error("Malformed Git diff");
   const paths = [];

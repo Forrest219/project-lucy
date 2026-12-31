@@ -104,3 +104,39 @@ test("scope receipts must match the plan including all partitions and all exclus
     assert.throws(() => verify(needs), /k8s-upgrade-gate/);
   }
 });
+
+test("narrow governance exceptions keep release inputs and mixed paths protected", () => {
+  for (const file of ["CHANGELOG.md", "docs/governance/alignment-legacy.json"]) {
+    assert.equal(classify([file]).tier, "docs");
+    assert.equal(classify([file, "webui/src/app.tsx"]).tier, "ui");
+    for (const path of ["VERSION", "docs/releases/v0.45.1.json", "docs/governance/other.json", ".cursor/rules/x.mdc", "Dockerfile"])
+      assert.equal(classify([file, path]).tier, "full");
+  }
+});
+
+test("preflight uses the outgoing tree, flags approval and never pretends a stale branch is integrated", async t => {
+  const { preview } = await import("./ci-preflight.mjs");
+  const repo = mkdtempSync(path.join(tmpdir(), "lucy-preflight-"));
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", "-c", "user.name=ci",
+    "-c", "user.email=ci@example.invalid", ...args], { cwd: repo, encoding: "utf8" }).trim();
+  const commit = (file, data) => {
+    writeFileSync(path.join(repo, file), data);
+    git("add", file);
+    git("commit", "--no-gpg-sign", "-qm", "fixture");
+    return git("rev-parse", "HEAD");
+  };
+  git("init", "-q");
+  const base = commit("VERSION", "0.46.0\n");
+  const head = commit("CHANGELOG.md", "notes");
+  const later = commit("Dockerfile", "FROM scratch");
+  const plan = preview({ repo, base, head, headRef: "docs/v0.50" });
+  assert.equal(plan.current, true);
+  assert.deepEqual(plan.causes, ["CHANGELOG.md"]);
+  assert.equal(plan.tier, "docs");
+  assert.equal(plan.targets[0].version.text, "v0.50.0");
+  assert.ok(plan.transition);
+  const stale = preview({ repo, base: later, head, headRef: "docs/example" });
+  assert.equal(stale.current, false);
+  assert.equal(stale.transition, null);
+});

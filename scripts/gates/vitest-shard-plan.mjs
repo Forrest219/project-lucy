@@ -23,7 +23,7 @@ export const uiFilters = ["src/", "server/__tests__/acl-capability.test.ts", "se
 export async function planVitestShards(filters = []) {
   const root = path.join(REPO_ROOT, "webui");
   const { createVitest } = await import(createRequire(path.join(root, "package.json")).resolve("vitest/node"));
-  const ctx = await createVitest("test", { root, watch: false, maxWorkers: 1 });
+  const ctx = await createVitest("test", { root, config: path.join(root, "vitest.ci.config.ts"), watch: false, maxWorkers: 1 });
   try {
     const specs = await ctx.globTestSpecifications(filters);
     const paths = items => items.map(spec => path.relative(root, spec.moduleId));
@@ -37,7 +37,10 @@ export async function planVitestShards(filters = []) {
     for (let index = 1; index <= count; index++) {
       const config = { ...ctx.config, shard: { index, count } };
       const sequencer = new config.sequence.sequencer({ config });
-      shards.push(paths(await sequencer.shard([...specs])));
+      const assigned = paths(await sequencer.shard([...specs]));
+      const reversed = paths(await sequencer.shard([...specs].reverse()));
+      if (JSON.stringify(assigned) !== JSON.stringify(reversed)) throw new Error("Non-deterministic shard");
+      shards.push(assigned);
     }
     return { files: paths(specs), shards };
   } finally {
