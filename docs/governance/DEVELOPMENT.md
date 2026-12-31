@@ -120,7 +120,7 @@
 - **巡检**：不确定是否有遗留时用 `docker compose ls -a` 与 `docker compose -p <name> ps -a` 检查；不要只 `docker compose stop`——容器会残留为 Exited 状态，容易遗忘。
 ## 夹具档与复用（最低充分档；万表先 check）
 
-起草新 Spec 时按 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#new-contracts)分别选择运行资源和夹具，示例及水位以该处为准。在途合同、专项验收和历史证据保持原样。
+起草新 Spec 先按[最小充分验收范围](spec-and-ledger-governance.md#acceptance-scope)确定本条出口、局部恢复和专项触发条件，再按 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#new-contracts)分别选择运行资源和夹具，示例及水位以该处为准。在途合同、专项验收和历史证据保持原样。
 
 - **最低充分档**：普通功能无需规模前置或额外豁免。按用例保留必要的正反路径、恢复与真实入口。只为依赖规模的用例补足触发条件，不能仅凭功能涉及 Agent、权限或目录就要求全套规模压测。
 - **小批量专属夹具**（几十～百表、特定 Role／RLS）可按套件自建、测后清理；**大规模压测底座**（`target-3m`／`target-10k`）默认复用本机 Docker named volume。
@@ -243,6 +243,8 @@ MCP能力体系总纲、权限与授权体系总纲及治理面统一架构合�
 ## 功能闭口与发布取证
 
 > 本节及以下 Spec 伪代码规格、新增 Spec / Plan 落盘清单与 Review 要求的唯一规则正文已拆至 [`spec-and-ledger-governance.md`](spec-and-ledger-governance.md)（保持单一事实源，下述标题仅为兼容全仓历史锚点保留的短指针）。
+
+新功能先看[验收范围与追加条件](spec-and-ledger-governance.md#acceptance-scope)，在 S2 和合入前核对功能验收与发布取证的边界。
 
 ### MIP 分级验收
 

@@ -127,11 +127,13 @@ ${alignment}
 ## 验收
 
 - 单测与门禁命令：\`npm run lint:spec-suite\`
-- 场景验收：按配对 UAT 套件执行并留证。
+- 按[最小充分验收范围](../governance/spec-and-ledger-governance.md#acceptance-scope)引用本条 SC，列出成功、适用的拒绝与合法恢复。普通 MCP 默认采用 mip local，复用功能跑次做局部计时对照。
+- 按[资源与夹具](../qa/uat/scale-baseline.md#new-contracts)选型，普通功能默认 2C/4Gi、lean，小批量自建或复用。
+<!-- 仅追加故障演练、专项 MIP 或跨 Spec 联验时，引用风险、受影响路径、证据缺口、最小用例和阻断依据。与配对 UAT 同步。 -->
 
 ## 完成定义
 
-- 所有验收项具备可复核证据；开发台／测试台／常青池同码镜像一致。
+- 本条出口的验收项具备可复核证据，开发台／测试台／常青池同码镜像一致。
 
 ## 风险
 
