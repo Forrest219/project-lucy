@@ -6,10 +6,11 @@
 | 稳定 ID | REQ-0375 |
 | 类型 | 需求 |
 | 优先级 | P1（v0.46.1 核心功能及发版阻断项） |
-| 阶段 | S3 |
+| 阶段 | S4.1 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../../releases/v0.46.1-scope.md) · [版本决定](../README.md#ops-authoring-0461) |
-| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。不合并 main，不开线、不发布、不交付。 |
+| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮后续改为代码审查，暂停 Docker UAT。不合并 main，不开线、不发布、不交付。 |
+| 代码审查 | [独立审查与回归记录](../../reviews/2026-12-31-req0375-cr.md) |
 
 ## 来源与背景
 

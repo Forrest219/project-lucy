@@ -34,12 +34,16 @@ import {
   type OpsToolAdapter
 } from "./ops-batch.js";
 import {
+  CONFIG_PREPARE_TOOL_NAME,
   authorizeOpsTargets,
   collectOpsGrants,
+  hasConfigPrepareSurface,
   opsToolsFromGrants,
   WAVE_A_OPS_WRITE_TOOL_NAMES,
   type OpsGrant
 } from "./ops-grants.js";
+import { configPrepareDescriptor, invokeConfigPrepare } from "./authoring-prepare.js";
+import { resolveToolOrAlias } from "../mcp/tool-registry.js";
 import { enforceOwnerOnly } from "./ops-delegation.js";
 import { opsDeny, opsOk, type OpsEnvelope } from "./ops-envelope.js";
 import { OpsConnectionTablesAdapter } from "./ops-ktx-batch.js";
@@ -90,6 +94,7 @@ export const OPS_TOOL_CONCEPT_SCAN = OPS_CONCEPT_SCAN;
 export const OPS_TOOL_CONCEPT_SET_CANONICAL = "lucy_ops_concept_set_canonical";
 export const OPS_TOOL_CONCEPT_REJECT = "lucy_ops_concept_reject";
 export const OPS_TOOL_SOURCE_SEMANTIC_GET = "gov_source_semantic_get";
+export const OPS_TOOL_CONFIG_PREPARE = CONFIG_PREPARE_TOOL_NAME;
 export { OPS_TOOL_SCHEMA_MANIFEST_APPLY };
 
 /** 控制面工具的稳定拒绝码（Spec §3.5 / §6.1）。 */
@@ -137,6 +142,13 @@ export function opsAdapterFor(toolName: string): OpsToolAdapter | undefined {
 export function opsToolDescriptors(): Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> {
   return [
     semanticPublishDescriptor,
+    // REQ-0375 — 派生准备入口：描述以 TOOL_REGISTRY 条目为单一来源（双 profile 同名同述）。
+    {
+      ...configPrepareDescriptor,
+      description:
+        resolveToolOrAlias(configPrepareDescriptor.name)?.entry.description ??
+        configPrepareDescriptor.description
+    },
     {
       name: OPS_TOOL_CONNECTION_TABLES,
       description:
@@ -836,6 +848,20 @@ export async function invokeOpsTool(invocation: OpsToolInvocation): Promise<OpsE
   return envelope;
 }
 
+/**
+ * REQ-0375 — 准备入口派生谓词使用的已配置连接集合（ktx.yaml 权威来源）。
+ * 读取失败一律 fail-closed 为空集（连接域派生不可见；Wiki 精确范围仍可独立成立）。
+ */
+async function resolveConfiguredConnectionIdsForPrepare(projectRoot: string): Promise<string[]> {
+  try {
+    const { readUnifiedConnections } = await import("../project.js");
+    const configured = await readUnifiedConnections(projectRoot);
+    return [...new Set(configured.map((connection) => connection.id))];
+  } catch {
+    return [];
+  }
+}
+
 /** 授权类拒绝保持既有信封形状（`detail` 缺省），不附加双阶段字段。 */
 function isAuthorizationDenialCode(code: string): boolean {
   return (
@@ -920,6 +946,19 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     return opsDeny(actorContext.code, actorContext.detail, actorContext.message);
   }
   const { actor, delegatedFrom, grants } = actorContext.context;
+
+  // REQ-0375 — 派生准备入口：在 resolveActor 之后、工具级授权之前分流。
+  // 调用级派生谓词（与 allowedToolNames / aclCheck 同一实现）先于任何对象探查；
+  // 逐目标完整匹配、混合拒绝与准备协议由 authoring-prepare 执行器完成。
+  if (invocation.toolName === OPS_TOOL_CONFIG_PREPARE) {
+    const configuredConnectionIds = await resolveConfiguredConnectionIdsForPrepare(
+      invocation.projectRoot
+    );
+    if (!hasConfigPrepareSurface(grants, configuredConnectionIds)) {
+      return opsDeny(`ops_not_granted:${invocation.toolName}`);
+    }
+    return invokeConfigPrepare(invocation, grants);
+  }
 
   // REQ-0228 A1.0：只读探针按工具名路由到各自 handler；先过完整 grant（工具＋域），
   // 拒绝结构化（稳定码＋工具名），不走下方概念处理器的文本拒绝。

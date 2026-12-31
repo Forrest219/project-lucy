@@ -167,6 +167,10 @@ RUN node /tmp/patch-ktx-source-read.cjs && rm /tmp/patch-ktx-source-read.cjs /tm
 
 COPY . .
 
+# Only the generated manifest is used by the six built-in configuration authors.
+COPY --chown=0:0 --chmod=0444 deploy/authoring/20261229.8/manifest.json /usr/share/lucy/authoring/20261229.8/manifest.json
+RUN chmod 0555 /usr/share/lucy/authoring /usr/share/lucy/authoring/20261229.8
+
 # Default runtime seed must be customer-safe only (customer-config.example).
 # Never copy repo-root semantic-layer / wiki / skills / webui/config — those may
 # contain internal test DBs and private ACL. Demo stacks override

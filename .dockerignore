@@ -75,3 +75,8 @@ webui/config/admins.yaml
 # Host-side build receipts / identity evidence are never image inputs.
 **/build-receipt*.json
 
+# Configuration author source, test fixtures and example answers stay outside runtime.
+webui/server/ops/authoring-rules.json
+webui/server/ops/__tests__/authoring-*
+webui/server/ops/__tests__/fixtures/authoring-*
+webui/server/__tests__/req0375-*

@@ -81,6 +81,12 @@ export interface ToolRegistryEntry {
   readonly sensitiveMetadata?: boolean;
   readonly unscopedMetadata?: boolean;
   readonly contextChannel?: boolean;
+  /**
+   * REQ-0375 — derived capability: never directly grantable via `allow.ops[].tools`
+   * and never shown in the admin tool catalog / role editor. Visibility is derived
+   * from effective original configuration grants (see ops/ops-grants.ts).
+   */
+  readonly derived?: boolean;
 }
 
 export const VALUE_LOOKUP_GUIDE =
@@ -780,6 +786,25 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     operationNamespaceId: "op.gov.source_semantic.get",
     accessGrade: "control"
   },
+  {
+    capabilityId: "cap.gov.config.prepare",
+    canonicalName: "gov_config_prepare",
+    title: "配置准备（自动作者）",
+    description:
+      "用户用自然语言要求配置表范围、Manifest、语义指标、Wiki 或起草业务规程和评测时，先按目标和材料调用本工具。自动准备或复核候选，不提交。只追问缺少的事实。用户要求查看差异时，仅对 ready 且获授权的配置候选调用下一步预览工具，显式传 dry_run=true。规程和评测仅返回草稿。提交必须另获明确确认。",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: [],
+    legacyAliases: [],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.config.prepare",
+    accessGrade: "prepare",
+    derived: true
+  },
 
   // ─── Observe (4) ─────────────────────────────────────────────────────────
   {
@@ -1034,7 +1059,12 @@ export const CANONICAL_TABLE_TOUCHING_TOOLS: readonly string[] = TOOL_REGISTRY
   .map((e) => e.canonicalName);
 
 export const CANONICAL_OPS_CONTROL_PLANE_TOOLS: readonly string[] = TOOL_REGISTRY
-  .filter((e) => e.toolClass === "ControlPlane" && e.canonicalName !== "gov_semantic_validate")
+  .filter(
+    (e) =>
+      e.toolClass === "ControlPlane" &&
+      e.canonicalName !== "gov_semantic_validate" &&
+      !e.derived
+  )
   .map((e) => e.canonicalName);
 
 export function canonicalToolsByAccessGrade(grade: ToolAccessGrade): readonly string[] {

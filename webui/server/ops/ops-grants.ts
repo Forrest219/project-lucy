@@ -663,3 +663,111 @@ export function hasEffectiveControlPlaneWriteGrant(
   }
   return false;
 }
+
+// ─── REQ-0375 — 派生准备入口（单一实现） ────────────────────────────────────
+
+/** S2 冻结名：无 legacy 别名，双 profile 同名。 */
+export const CONFIG_PREPARE_TOOL_NAME = "gov_config_prepare";
+
+/**
+ * 派生可见性来源：连接域原配置工具（连接表范围 / 语义导入 / Manifest 追加 /
+ * 语义只读）与 Wiki 正文写工具（须同条 grant 有精确 Wiki 目标范围）。
+ */
+const CONFIG_PREPARE_CONNECTION_TOOLS = [
+  "lucy_ops_connection_tables",
+  "lucy_ops_source_import",
+  "gov_schema_manifest_apply",
+  "gov_source_semantic_get"
+] as const;
+const CONFIG_PREPARE_WIKI_TOOL = "gov_wiki_content_apply";
+
+/**
+ * grant 是否以任一注册表名称（canonical / legacy alias / minLegacyGrant）列出某工具。
+ * 兼容基础授权名与 `gov_*` 规范名（经注册表解析，不靠前缀猜测）。
+ */
+export function grantListsOpsTool(grant: Pick<OpsGrant, "tools">, toolName: string): boolean {
+  if (grant.tools.includes(toolName)) return true;
+  const resolved = resolveToolOrAlias(toolName);
+  if (!resolved) return false;
+  const names = new Set<string>([
+    resolved.entry.canonicalName,
+    ...resolved.entry.minLegacyGrant,
+    ...resolved.entry.legacyAliases.map((alias) => alias.alias)
+  ]);
+  return grant.tools.some((tool) => names.has(tool));
+}
+
+function grantWithSpecToolName(grant: OpsGrant, specName: string): OpsGrant {
+  return grant.tools.includes(specName) ? grant : { ...grant, tools: [specName] };
+}
+
+/**
+ * REQ-0375 单一派生谓词（Spec「可见性与调用授权的派生谓词」）：
+ *
+ * 1. `gov_connection_tables_apply` / `gov_source_semantic_apply` /
+ *    `gov_schema_manifest_apply` / `gov_source_semantic_get` 任一存在至少一个
+ *    已配置连接的有效完整 grant（工具＋域＋连接＋非只读，复用
+ *    `matchOpsGrantForTarget` 逐对象完整匹配）；
+ * 2. `gov_wiki_content_apply` 存在有效 grant 且同条 grant 有精确
+ *    `wiki_keys` / `wiki_path_prefixes`；
+ *
+ * 直接列 `gov_config_prepare` 不满足以上任一项（无授权效果）。
+ * 仅拥有数据面、业务 Skill 通道或站点身份同样不满足。
+ */
+export function grantSupportsConfigPrepare(
+  grant: OpsGrant,
+  configuredConnectionIds: readonly string[]
+): boolean {
+  for (const toolName of CONFIG_PREPARE_CONNECTION_TOOLS) {
+    const spec = getOpsToolSpec(toolName);
+    if (!spec) continue;
+    if (!grantListsOpsTool(grant, spec.name)) continue;
+    const candidate = grantWithSpecToolName(grant, spec.name);
+    for (const connectionId of configuredConnectionIds) {
+      if (matchOpsGrantForTarget([candidate], spec, connectionId).matched) return true;
+    }
+  }
+  const wikiSpec = getOpsToolSpec(CONFIG_PREPARE_WIKI_TOOL);
+  if (wikiSpec && grantListsOpsTool(grant, wikiSpec.name)) {
+    const declaredKeys = [
+      ...(grant.wiki_keys ?? []),
+      ...(grant.wiki_path_prefixes ?? []).map((prefix) => `${prefix}/__ops_probe__.md`)
+    ];
+    if (declaredKeys.length > 0) {
+      const candidate = grantWithSpecToolName(grant, wikiSpec.name);
+      for (const wikiKey of declaredKeys) {
+        if (matchOpsGrantForTarget([candidate], wikiSpec, "", { wikiKey }).matched) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** 任一有效 grant 满足派生谓词 → `gov_config_prepare` 可见/可调用。 */
+export function hasConfigPrepareSurface(
+  grants: readonly OpsGrant[],
+  configuredConnectionIds: readonly string[] | null | undefined
+): boolean {
+  if (grants.length === 0) return false;
+  const ids = configuredConnectionIds ?? [];
+  return grants.some((grant) => grantSupportsConfigPrepare(grant, ids));
+}
+
+/**
+ * 该 grant 列表是否提及任一连接域控制面工具（用于角色编译决定是否读取
+ * ktx.yaml `configuredConnectionIds`；兼容 canonical 规范名，不靠前缀猜测）。
+ */
+export function opsGrantsReferenceConfiguredConnections(grants: readonly OpsGrant[]): boolean {
+  for (const grant of grants) {
+    for (const tool of grant.tools) {
+      const direct = getOpsToolSpec(tool);
+      if (direct?.connectionScoped === true) return true;
+      const resolved = resolveToolOrAlias(tool)?.entry;
+      if (!resolved) continue;
+      for (const name of [resolved.canonicalName, ...resolved.minLegacyGrant]) {
+        if (getOpsToolSpec(name)?.connectionScoped === true) return true;
+      }
+    }
+  }
+  return false;
+}

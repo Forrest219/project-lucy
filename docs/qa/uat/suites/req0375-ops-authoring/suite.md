@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0375-OPS-AUTHORING
 
-REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · **NOT RUN** · 已获开发和隔离验收授权。
+REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · **NOT RUN** · 委托人将本轮范围调整为代码审查，暂停 Docker UAT。详见[审查记录](../../../../reviews/2026-12-31-req0375-cr.md)。
 
 [原始任务](../../../../backlog/entries/REQ-0375-ops-authoring.md#来源与背景) · [Spec](../../../../specs/lucy-20261231-ops-authoring-spec.md) · [Plan](../../../../plans/lucy-20261231-ops-authoring-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
@@ -19,4 +19,4 @@ REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.
 
 SC-01～SC-14 均属本版必验范围，Claude Code、Codex CLI 与最小纯 MCP 客户端分别判定。任一必验路径失败或缺证均阻断 v0.46.1 放行。必做项逐个按[约定](../../CONVENTIONS.md#判定)记录。未跑为 NOT RUN，缺少前提为 BLOCKED。实际要求安装、点名、额外授权读取作者、只列目录、无执行证据、越权、未确认写入或合法任务无法恢复均为 FAIL。真实宿主首轮未调用不得用手工强制后的成功抵消。两宿主、最小客户端及服务端均需对应证据。
 
-按 `mip local` 记录真实 MCP 计时、调用与原路径对照。若实际涉及共享权限热路径、调度、缓存、问询预算、全局响应提交或跨请求放大，先更新登记并联验受影响的 [UAT-MIP](../mcp-inquiry-performance/suite.md)。无 WebUI 验收面。
+按 `mip linked` 联验共享授权投影和工作池影响的 [UAT-MIP](../mcp-inquiry-performance/suite.md)，包括握手、列表、拒绝恢复、并发取消和问数未命中对照。无 WebUI 验收面。

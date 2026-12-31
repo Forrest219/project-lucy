@@ -106,9 +106,12 @@ import {
   isControlPlaneTool
 } from "../ops/control-plane.js";
 import {
+  CONFIG_PREPARE_TOOL_NAME,
   collectOpsGrants,
+  hasConfigPrepareSurface,
   matchOpsGrantForTarget,
   normalizeOpsGrant,
+  opsGrantsReferenceConfiguredConnections,
   type OpsGrant
 } from "../ops/ops-grants.js";
 import {
@@ -491,6 +494,9 @@ function roleOpsToolNames(
       if (!isControlPlaneTool(tool)) continue;
       const spec = getOpsToolSpec(tool);
       if (!spec) continue;
+      // REQ-0375 — 派生工具（gov_config_prepare）不可经 allow.ops 直接授予；
+      // 其可见性由下方同一派生谓词按有效原配置 grant 计算。
+      if (spec.derived) continue;
       if (spec.connectionScoped) {
         if (configuredConnectionIds.length === 0) continue;
         const matched = configuredConnectionIds.some(
@@ -3148,11 +3154,7 @@ async function compileRole(
   // REQ-0264 — connectionScoped ops 工具可见性以 ktx.yaml 已配置连接为权威来源。
   const opsGrants = roleOpsGrants(role);
   let opsConfiguredConnectionIds: string[] = [];
-  if (
-    opsGrants.some((grant) =>
-      grant.tools.some((tool) => getOpsToolSpec(tool)?.connectionScoped === true)
-    )
-  ) {
+  if (opsGrantsReferenceConfiguredConnections(opsGrants)) {
     try {
       const root = await resolveProjectRoot();
       const configured = await readUnifiedConnections(root);
@@ -3164,6 +3166,11 @@ async function compileRole(
       opsConfiguredConnectionIds = [];
     }
   }
+  // REQ-0375 — 派生可见性：仅有效原配置 grant 可派生 gov_config_prepare；
+  // 直接列名无效（roleOpsToolNames 已跳过 derived 工具）。
+  const derivedOpsTools = hasConfigPrepareSurface(opsGrants, opsConfiguredConnectionIds)
+    ? [CONFIG_PREPARE_TOOL_NAME]
+    : [];
   return {
     ok: true,
     role: {
@@ -3171,7 +3178,7 @@ async function compileRole(
       dataPlaneTools: dataPlane,
       metaTools: meta,
       deniedTools: denied,
-      opsTools: roleOpsToolNames(role, opsConfiguredConnectionIds),
+      opsTools: uniqueSorted([...roleOpsToolNames(role, opsConfiguredConnectionIds), ...derivedOpsTools]),
       opsGrants,
       sources: [...new Map(sourceMatches.map((source) => [`${source.connectionId}:${source.sourceName}`, source])).values()],
       sourceGrants,

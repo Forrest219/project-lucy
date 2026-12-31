@@ -46,6 +46,8 @@ function buildKnownToolsFromRegistry(): KnownToolEntry[] {
   }
 
   for (const reg of TOOL_REGISTRY) {
+    // REQ-0375 — 派生工具（gov_config_prepare）不进入管理员工具目录 / 角色编辑器。
+    if (reg.derived) continue;
     const aliasNames = reg.legacyAliases.map((a) => a.alias);
     for (const aliasSpec of reg.legacyAliases) {
       if (aliasSpec.callOnly) continue;

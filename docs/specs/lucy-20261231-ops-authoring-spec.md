@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v0.3 · 2026-12-31（S2 定稿冻结） |
-| 阶段 | S3 |
+| 阶段 | S4.1 |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §5–6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §3–9 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2、§4–5 |
 | 架构对齐 | MCP §6.3 · MCP §6.5 · AUTH-01 · AUTH-02 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-08 · AUTH-09 · AUTH-10 · AUTH-11 · 治理面 §2 · AR-02 · AR-03 · AR-05 · ADJ-004 · ADJ-005 |
@@ -11,8 +11,9 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../releases/v0.46.1-scope.md) · [需求台裁定](../backlog/README.md#ops-authoring-0461) |
-| 状态 | S3｜已获开发授权，开发中 |
-| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。不合并 main，不开线、不发布、不交付。 |
+| 状态 | S4.1｜已获开发授权，分支代码已交付，UAT 待测 |
+| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮后续改为代码审查，暂停 Docker UAT。不合并 main，不开线、不发布、不交付。 |
+| 代码审查 | [独立审查与回归记录](../reviews/2026-12-31-req0375-cr.md) |
 | 独立终审 | [S2 独立终审与定稿冻结](../reviews/2026-12-31-req0375-s2.md) · 2026-12-31 |
 | 验收夹具 | [lean](../qa/uat/suites/req0375-ops-authoring/fixtures.md) · 复用已有隔离卷，小批量自建，遵循[分档](../qa/uat/scale-baseline.md#0-环境档位选型leanscale) |
 | 配对 Plan | [实施计划](../plans/lucy-20261231-ops-authoring-plan.md) |

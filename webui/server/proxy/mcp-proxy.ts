@@ -5018,7 +5018,7 @@ async function buildRoleAwareInstructionsUntimed(
     throwIfInstructionsWorkAborted(work);
 
     if (!catalog.connections.length && !catalog.sources.length && !accessibleSkills.length &&
-        !hasStarterPromptAccess(visibleTools)) return fallback();
+        !hasStarterPromptAccess(visibleTools)) return withConfigPrepareHint(await fallback(), visibleTools);
     const catalogTool = visibleTools.has("lucy_catalog")
       ? "`lucy_catalog`"
       : visibleTools.has("kx_catalog")
@@ -5073,7 +5073,7 @@ async function buildRoleAwareInstructionsUntimed(
           ...skillLines
         ]
       : [];
-    return [
+    return withConfigPrepareHint([
       "# MCP Gateway Data QA Runtime Instructions",
       "",
       ...staticCoreRuleLines({
@@ -5095,7 +5095,7 @@ async function buildRoleAwareInstructionsUntimed(
       "",
       ...(exampleLines.length > 0 ? exampleLines : ["- Use the visible catalog and `lucy_read_source` to inspect the source before querying."]),
       ...(starterSection.length > 0 ? ["", ...starterSection] : [])
-    ].join("\n");
+    ].join("\n"), visibleTools);
   } catch (err) {
     // 已取消的工作不得悄悄回落成 md 文本再被当作成功结果。
     if (work?.signal.aborted) throw err;
@@ -5104,6 +5104,23 @@ async function buildRoleAwareInstructionsUntimed(
 }
 
 const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|data_[a-z0-9_]+|gov_[a-z0-9_]+|obs_[a-z0-9_]+|skill_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|wiki_get|connection_list|kx_catalog|sl_read_source|sl_query|sl_validate)\b/g;
+
+/**
+ * REQ-0375 — 完整握手固定短提示（≤200 字符）：仅说明可调用准备入口且不提交，
+ * 不列规则正文、不增加策略读取。仅在身份通过派生可见性且完整指引成功构建时追加；
+ * 基础／截止降级可不含该提示，工具列表独立可用。
+ */
+const CONFIG_PREPARE_INSTRUCTIONS_HINT =
+  "配置准备：需要配置表范围、Manifest、语义或 Wiki 时，可调用 `gov_config_prepare` 只准备候选与审查结果，不提交。";
+
+function withConfigPrepareHint(
+  text: string | undefined,
+  visibleTools: ReadonlySet<string>
+): string | undefined {
+  if (!text || !visibleTools.has("gov_config_prepare")) return text;
+  if (text.includes(CONFIG_PREPARE_INSTRUCTIONS_HINT)) return text;
+  return `${text.trimEnd()}\n\n${CONFIG_PREPARE_INSTRUCTIONS_HINT}`;
+}
 
 /** REQ-0260 SC-04 + REQ-0252 §5.2: instructions may name only tools present in this session's tools/list (derived per profile). */
 export function filterInstructionToolReferences(
@@ -5260,6 +5277,14 @@ const OPS_NO_EFFECT_DENIAL_CODES = new Set<string>([
   "ops_operation_scope_mismatch",
   "ops_state_corrupt",
   "ops_claim_failed",
+  // REQ-0375 — 配置准备入口拒绝/不可用码（均发生在任何效果或提交之前）。
+  "ops_config_prepare_invalid_arguments",
+  "ops_config_prepare_duplicate_target",
+  "ops_config_prepare_limit_exceeded",
+  "ops_authoring_unavailable",
+  "ops_authoring_timeout",
+  "ops_authoring_busy",
+  "ops_authoring_audit_unavailable",
   // REQ-0264 — Schema Manifest 追加（P1-90）写前拒绝码。
   "INVALID_SCHEMA_APPEND_BODY",
   "SCHEMA_MANIFEST_NOT_FOUND",

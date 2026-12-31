@@ -8,8 +8,8 @@
       "faces": ["mcp"],
       "tier": "strict",
       "mip": {
-        "status": "local",
-        "reason": "REQ-0375 在有效配置授权下局部投影准备入口，执行限于配置请求。对照握手、列表、预览、问数、拒绝和恢复。若实改涉及共享授权、调度、缓存、预算、全局响应提交或跨请求放大，升级 linked 并复核对应场景。"
+        "status": "linked",
+        "reason": "REQ-0375 改动共享角色授权投影并引入跨请求工作池。需联验 UAT-MIP 的握手、列表、拒绝恢复、排队取消与问数未命中对照。"
       }
     },
     "UAT-SUITE-REQ0372-STRING-FILTER-PREFIX-AND-BETWEEN": {
