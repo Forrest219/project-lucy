@@ -60,6 +60,7 @@ import {
   resolveAccessConfigPath
 } from "./identity.js";
 import type { Identity, PermissionModelVersion } from "./identity.js";
+import { projectCurrentIdentityFromConfig, type CurrentIdentityProjection } from "./current-identity.js";
 import {
   buildForcedFiltersPayload,
   buildMultiSourceForcedFiltersPayload,
@@ -5158,6 +5159,26 @@ export function resetEffectivePolicyForTests(): void {
 /** REQ-0133 Phase A — 懒编译层查询：该 Agent 在已提交运行时里是否已有编译条目。 */
 export function policyRuntimeHasCompiledAgent(agentId: string): boolean {
   return effectivePolicyRef?.byUserId.has(agentId) ?? false;
+}
+
+/**
+ * REQ-0179 — synchronous Current Identity snapshot for MCP initialize instructions.
+ *
+ * Zero I/O: reads only the in-process committed `effectivePolicyRef` (agentIndex +
+ * config.roles); never scans disk, never occupies an INSTRUCTIONS_WORK_MAX_CONCURRENT
+ * slot. Returns null when no snapshot is committed or global policy is degraded —
+ * callers fall back to an agentId-only projection so a legitimate handshake never fails.
+ */
+export function getCommittedCurrentIdentity(userId: string): CurrentIdentityProjection | null {
+  const snapshot = effectivePolicyRef;
+  if (!snapshot || snapshot.degradedGlobal) return null;
+  const entry = snapshot.agentIndex.get(userId);
+  const user = entry?.user ?? snapshot.config?.users?.find((candidate) => candidate?.id === userId);
+  if (!user) return null;
+  return projectCurrentIdentityFromConfig(userId, {
+    users: [user],
+    roles: snapshot.config?.roles ?? {}
+  });
 }
 
 /**

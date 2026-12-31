@@ -20,8 +20,8 @@
 | 适用范围 | 配对 Spec 的实施提纲；**未获 S3 开发授权前暂不开发** |
 | 输出位置 | docs/plans/lucy-20261203-mcp-initialize-current-identity-plan.md |
 | 稳定 ID | REQ-0179 |
-| 状态 | S2｜v0.4 终稿已确权（2026-12-25 独立对抗评审通过；已校准现网标题 `# MCP Gateway Data QA Runtime Instructions` 及无重活拼装基线；未获开发授权；≠ S3 开发授权；UAT：NOT RUN）。 |
-| 授权边界 | 2026-12-25 仅终稿确权（S2）；未获开发授权；禁止改运行代码、配置或执行 UAT |
+| 状态 | S4｜开发授权已获得（2026-12-31 委托人批准与 REQ-0376 同期实施）；v0.4 实现与单测已落地，待 UAT 验收；UAT：NOT RUN。 |
+| 授权边界 | 2026-12-31 委托人明示授予 S3 开发授权（与 REQ-0376 同期放行，推进至 S5 收口）；当前已完成实现与单测，待隔离 Docker UAT 取证 |
 | 验收 | SC-01–SC-15；测试台 [UAT-SUITE-MCP-INIT-IDENTITY](../qa/uat/suites/mcp-initialize-current-identity/suite.md) |
 
 ## 目标

@@ -20,8 +20,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | **S2** |
-| 状态 | S2｜v0.4 终稿已确权（2026-12-25 独立对抗评审通过，报告见 [`2026-12-25-req0179-s2-independent-review.md`](../reviews/2026-12-25-req0179-s2-independent-review.md)）。2026-12-28 目标版本自 v0.45.0 推迟至 v0.46.0；未获开发授权；**≠ S3 开发授权；≠ UAT PASS；≠ 可上线**；UAT：NOT RUN。 |
+| 阶段 | **S4** |
+| 状态 | S4｜开发授权已获得（2026-12-31 委托人批准与 REQ-0376 同期实施）；v0.4 代码实现、§4.4 文档与 23 项单测已落地，待隔离 Docker UAT 验收（原终审见 [`2026-12-25-req0179-s2-independent-review.md`](../reviews/2026-12-25-req0179-s2-independent-review.md)）；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0179](../backlog/entries/REQ-0179-mcp-initialize-current-identity.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-mcp-initialize-current-identity-plan.md) |
 | 测试台 | [UAT-SUITE-MCP-INIT-IDENTITY](../qa/uat/suites/mcp-initialize-current-identity/suite.md) |

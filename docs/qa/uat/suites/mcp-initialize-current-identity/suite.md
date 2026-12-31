@@ -7,7 +7,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) · [Plan](../../../../plans/lucy-20261203-mcp-initialize-current-identity-plan.md) · [正文](../../../../backlog/entries/REQ-0179-mcp-initialize-current-identity.md) |
 | 环境 | 本机或隔离 Docker **lean**；真实 Public MCP Proxy；夹具 Agent Token（有角色／无角色）；**integration 夹具必备**（SC-05／MII-05：不可得则 BLOCKED，整套不得 PASS）；**不要求**浏览器 |
 | MIP | 豁免（suite-faces）：本套件验收 `initialize` instructions 身份段；**范围不含**问数暖态热路径。MCP 功能收口不依赖 [UAT-MIP](../mcp-inquiry-performance/suite.md)；若未来主张问数暖态性能，须另挂该套对照与可比基线（见其 [baselines](../mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。当前仍 NOT RUN |
-| 结果 | **NOT RUN**（Spec v0.4 已确权，S2，目标 v0.46.0。未获开发授权，未实测，≠ 可上线） |
+| 结果 | **NOT RUN**（Spec v0.4 开发授权已获得，S4 实现已落地，目标 v0.46.0，待隔离 Docker UAT 验收） |
 
 ## 必做用例
 

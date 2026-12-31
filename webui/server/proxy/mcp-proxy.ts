@@ -144,7 +144,8 @@ import {
 } from "../mcp/tool-profile.js";
 import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getCommittedCurrentIdentity, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
+import { fallbackCurrentIdentity, injectCurrentIdentitySection, type CurrentIdentityProjection } from "./current-identity.js";
 import {
   canonicalMetricToolName,
   executeMetricRead,
@@ -5145,6 +5146,21 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
     + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。";
 }
 
+/**
+ * REQ-0179 — Current Identity projection for this handshake.
+ * Reads the committed in-process policy snapshot synchronously (no disk scan, no
+ * dynamic-work slot); falls back to the authenticated userId so a legitimate
+ * handshake is never broken by identity formatting.
+ */
+function currentIdentityForHandshake(identity: Identity): CurrentIdentityProjection {
+  return getCommittedCurrentIdentity(identity.userId) ?? fallbackCurrentIdentity(identity.userId);
+}
+
+function injectCurrentIdentityIfEnabled(identity: Identity, text: string): string {
+  if (!instructionsInjectionEnabled() || !text) return text;
+  return injectCurrentIdentitySection(text, currentIdentityForHandshake(identity));
+}
+
 async function instructionsForSession(
   identity: Identity,
   sessionId: string | null | undefined,
@@ -5153,7 +5169,10 @@ async function instructionsForSession(
 ): Promise<string | undefined> {
   if (!text) return text;
   const visible = await sessionListedToolNames(identity, sessionId, profile);
-  return filterInstructionToolReferences(text + databaseQueryGuide(visible, profile), visible, profile);
+  const filtered = filterInstructionToolReferences(text + databaseQueryGuide(visible, profile), visible, profile);
+  // REQ-0179: identity injection MUST run after tool-name filtering, otherwise role
+  // ids like `lucy_admin` / `data_sales` would be rewritten as unlisted tool names.
+  return injectCurrentIdentityIfEnabled(identity, filtered);
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -15850,11 +15869,15 @@ async function buildDenialRepairPayload(
     let decision: InstructionsDecision;
     if (integrationStatic) {
       await loadDataQaInstructions();
-      decision = {
-        kind: "basic",
-        text: buildBasicInstructions(),
-        reason: "protocol_fallback"
-      };
+      const integrationBarrier = currentBarrierHandle();
+      // REQ-0179: never emit an identity snapshot after revocation during the handshake.
+      decision = integrationBarrier && !integrationBarrier.isCurrent()
+        ? { kind: "revoked" }
+        : {
+            kind: "basic",
+            text: buildBasicInstructions(),
+            reason: "protocol_fallback"
+          };
     } else {
       // P1-75 §2.2：动态指引自 ingress 起 1 秒内决策（可与上游握手并行）；到点／失败／容量满走基础指引。
       decision = await (pendingInitializeInstructions ?? decideInitializeInstructions(identity, requestMeta.lucySessionId, {
