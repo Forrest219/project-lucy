@@ -9,7 +9,16 @@
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。新需求稳定 ID 自 `REQ-0113` 起连续递增（永不嵌入版本号或优先级）；历史 `REQ-030-001`–`112`（`047` 历史跳号不回填；`REQ-030-013／016` 合并承载）与 `P0-*`／`P1-*`／`P2-*` 保留为不可变别名；`REQ-TE-001`–`008` 与 `REQ-CAL-001` 保留原未来池授权边界（概念未升 Spec 前禁改运行代码）。池级变更留痕由 git 提交历史＋Spec 头部 Changelog 承担，本表禁堆砌长篇状态散文；「暂缓开发」条目保留在活跃表，阶段镜像维持现行 S 码、目标版本置 `—`，以标题后缀标注，重启须重新走终稿确权与开发授权，不映射 `S5.defer` 归档。**版本列车 Spec 容量**（切片挂车有独立 Spec ≤5／全局 S4.* ≤3，只警报不阻断）见 [DEVELOPMENT「版本列车 Spec 容量」](../governance/DEVELOPMENT.md#版本列车-spec-容量只警报不阻断) |
 
 <a id="neutral-046"></a>
-## v0.46.0 受治理的数据消费 · 2026-12-30
+## v0.46.0 受治理的数据消费 · 2026-12-31
+
+<a id="req0377-scope"></a>
+### 12 月 31 日批准增补 · REQ-0377
+
+委托人批准将 [REQ-0377](entries/REQ-0377-query-compile.md) 纳入 v0.46.0，P1，0.46-MCP 非核心。对应[原范围单](../releases/v0.46.0-scope.md) L11、46–54、81，将独立 SQL 编译加入非核心跟踪。下列六项为 12 月 30 日基线，叠加本项及同版其他独立批准记录。REQ-0198 仍为唯一功能阻断项，不扩展其 Data API 或挪用其预留。已超过五项容量提示线，本项按 MJ 三路径及 MySQL 对照重估 18～27 人日，可用余量待核。容量不足须另行裁定，不自动顺延。
+
+[Spec](../specs/lucy-20261231-query-compile-spec.md) 与 [Plan](../plans/lucy-20261231-query-compile-plan.md) v1.1 重新确权，S2，[UAT](../qa/uat/suites/query-compile/suite.md) NOT RUN。按版本合同 §2.1 保留受保护原件，主干已开线。本次仅范围与文档确权，暂不开发。
+
+### 12 月 30 日基线
 
 委托人批准本次规划调整。沿用 12 月 29 日对 REQ-0198 Phase 1 的核心裁定，[范围单](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)由八项收敛为六项，不新增功能 Spec。配套合同与原范围单的差异见[本次勘误](#req0198-b0)。
 
@@ -54,7 +63,7 @@
 
 ## 2026-12-28 范围单勘误
 
-**0.46.0** 的六项范围及 REQ-0198 现行前置、运行模式、F6 与工时见[12 月 30 日 B0 裁定](#req0198-b0)。核对本版时以该表对应的 v1.4 合同为准。
+**0.46.0** 的原六项范围及 REQ-0198 前置、运行模式、F6 和工时见[12 月 30 日裁定](#req0198-b0)。现行范围另含[12 月 31 日增补](#req0377-scope)及下表同版批准记录。
 
 [0.45.0](../releases/v0.45.0-scope.md) 和 [0.50.0](../releases/v0.50.0-scope.md) 的“关联制品”均指向本需求台。对下列行，拉取需求和核算验收分母时采用已批准的现值。原件保留开线及规划历史，行号按 `7a3691e67`。依[版本合同 §2.1](../specs/lucy-20261118-version-axis-naming-spec.md)，开发中不能单独改写发布保留区正文。版本负责人在后续允许修订时核销对应差异，未列项仍按原合同。
 
@@ -73,6 +82,7 @@
 
 | 原列车 | 需求 | 处理 | 目标版本 | 依据与边界 |
 |---|---|---|---|---|
+| v0.46.0 | REQ-0377 | 补列 | v0.46.0 | [12 月 31 日批准](#req0377-scope)，0.46-MCP 非核心，编译独立授权，未授权开发 |
 | v0.45.0 | REQ-030-099 | 补列 | v0.45.0 | 从 v0.41.0 顺延，A 类工程修复和 B 类升级复验归入同列车非核心，C 类仅归档。保留正式性能验收阻断，见[续办范围](#mip-045) |
 | v0.45.0 | REQ-0230 | 补列 | v0.45.0 | 原范围单遗漏。保留[已合入的治理统计修复](entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md)，专项 UAT 独立跟进 |
 | v0.45.0 | REQ-030-089 | 顺延 | v0.45.x | 原范围单 L56、L99 的运维步骤账修复及前台复测顺延，保留两项已知限制。见[处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md) |
@@ -124,6 +134,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0377 | — | 需求 | P1（0.46-MCP，非核心） | 语义查询 SQL 编译与独立授权（`data_query_compile`） | S2｜ | v0.46.0 | [正文](entries/REQ-0377-query-compile.md) · [Spec](../specs/lucy-20261231-query-compile-spec.md) · [Plan](../plans/lucy-20261231-query-compile-plan.md) · [UAT](../qa/uat/suites/query-compile/suite.md) |
 | REQ-0373 | — | 概念 | P1（建议，优先级待定，不入既有核心分母） | Agent 生成的交互式 HTML 快照与数据应用托管 | S0｜ | — | [正文](entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · [路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [产品与架构决策](../design/design-2026-12-30-agent-app-hosting-decisions.md) · [ADJ-019～028](../governance/arch-decisions.md) |
 | REQ-0372 | — | 缺陷 | P1（不入既有核心分母） | 指标绑定规范来源输出、`data_query_run` 字符串过滤前缀规范化、上游错误留痕与 `op=between` 契约对齐 | S5｜ | v0.45.1 | [正文](entries/REQ-0372-string-filter-prefix-and-between-contract.md) · [Spec](../specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [Plan](../plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md) · [终审](../reviews/2026-12-30-req0372-s2-independent-review.md) · [UAT](../qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) · [收口](../reviews/2026-12-30-req0372-s5-closure-record.md) |
 | REQ-0363 | LUCY-057 | 事故修复 | P0（不入既有核心分母） | 语义资产完整性、逐源装载与故障恢复 | S5｜ | v0.45.1 | [正文](entries/REQ-0363-semantic-source-recovery.md) · [Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [Plan](../plans/lucy-20261229-semantic-source-recovery-plan.md) · [UAT](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) |
