@@ -2,7 +2,7 @@
 
 **FAIL** · v0.45.1 · S4.2 · `bd381ec74` · 回答范围负责人 · mip local 未闭合
 
-[候选、复核与验收边界](../../../../../reviews/2026-12-30-v0451-integration.md) · [双 CLI 逐轮记录](../../../../../reviews/2026-12-30-v0451-dual-cli.md) · [前次记录](2026-12-29-codex-comate.md) · [预期和变体](../cases.md) · [夹具](../fixtures.md)
+[候选、复核与验收边界](https://github.com/Forrest219/project-lucy/blob/7e76df5b5035655e5ff7da68626d153f80fa9656/docs/reviews/2026-12-30-v0451-integration.md) · [双 CLI 逐轮记录](https://github.com/Forrest219/project-lucy/blob/7e76df5b5035655e5ff7da68626d153f80fa9656/docs/reviews/2026-12-30-v0451-dual-cli.md) · [前次记录](2026-12-29-codex-comate.md) · [预期和变体](../cases.md) · [夹具](../fixtures.md)
 
 ## 实测与偏差
 

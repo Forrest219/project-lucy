@@ -1,6 +1,6 @@
 # REQ-0359 · 2026-12-30 第三轮验收
 
-**PASS WITH GAP**（经委托人[复核裁定](../../../../../reviews/2026-12-30-req0359-r3-re-adjudication.md)撤销主 FAIL 并明示接受剩余缺口为 accepted gaps） · v0.45.1 · S5 · [集成结论和镜像](../../../../../reviews/2026-12-30-v0451-round3.md) · [第二轮及前序缺口](2026-12-30-codex-round2.md) · [用例](../cases.md) · [夹具](../fixtures.md)
+**PASS WITH GAP**（经委托人[复核裁定](../../../../../reviews/2026-12-30-req0359-r3-re-adjudication.md)撤销主 FAIL 并明示接受剩余缺口为 accepted gaps） · v0.45.1 · S5 · [集成结论和镜像](https://github.com/Forrest219/project-lucy/blob/7e76df5b5035655e5ff7da68626d153f80fa9656/docs/reviews/2026-12-30-v0451-round3.md) · [第二轮及前序缺口](2026-12-30-codex-round2.md) · [用例](../cases.md) · [夹具](../fixtures.md)
 
 SC-09 未知续页原 FAIL 经 2026-12-30 委托人复核撤销，并明示接受剩余合成缺口为 accepted gaps 后判定 PASS WITH GAP，功能合同已收口（≠ 发布上线）。本机 Docker lean，纯 MCP、Claude Code、Kimi CLI。未标注其他提交的最终复核均为 `2310750de`。
 

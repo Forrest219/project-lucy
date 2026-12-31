@@ -83,7 +83,10 @@
   "overrides": {
     "fast-uri": "3.1.9",
     "find-my-way": "9.9.0",
-    "js-yaml": "3.15.2"
+    "js-yaml": "3.15.3",
+    "hive-driver": {
+      "thrift": "0.24.0"
+    }
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

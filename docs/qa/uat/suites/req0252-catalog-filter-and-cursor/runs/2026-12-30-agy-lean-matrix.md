@@ -1,6 +1,6 @@
 # REQ-0252 · 2026-12-30 最新集成候选 lean 全矩阵补验
 
-**PASS WITH FINDINGS** · v0.45.1 · S5 · 候选 `7e76df5b5`（`integration/v0451-s5-1230`） · [前轮记录](2026-12-30-codex-round2.md) · [用例](../cases.md) · [夹具](../fixtures.md) · [UAT-MIP](../../mcp-inquiry-performance/suite.md)
+**PASS WITH FINDINGS** · v0.45.1 · S5 · 候选 `7e76df5b5`（`integration/v0451-s5-1230`） · [前轮记录](https://github.com/Forrest219/project-lucy/blob/7e76df5b5035655e5ff7da68626d153f80fa9656/docs/qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-30-codex-round2.md) · [用例](../cases.md) · [夹具](../fixtures.md) · [UAT-MIP](../../mcp-inquiry-performance/suite.md)
 
 本轮在最新集成提交 `7e76df5b5` 上补齐 **SC-01～SC-10 与 SC-12 全变体（含独立物理表名）** 的全真隔离验收，**11/11 全部 PASS**，消除「跨候选借绿」缺口；结合前轮已实测的 302s 过期、4096 淘汰、同卷双进程续页、发送前 `catalogProof` 截断、全局策略降级恢复、lean 20 并发/取消、原候选 `target-10k` 两轮 5000 项 25 页遍历及本轮局部 MCP 计时对照（`7.03 ms / 9.72 ms` vs 主干 `9.9 ms`），2026-12-30 委托人拍板采用 **方案 B**，同意本条功能合同以 **`PASS WITH FINDINGS`** 收口 **`S5`**。
 
@@ -31,13 +31,13 @@
 | SC-08 | PASS | 仅连接角色 schema 仅含 `connections`，越权叠 `limit=0` 仍优先报权限拒绝（审计 `tool_forbidden`），`query=a` 页长 1 依次得 `alpha` → `beta`；旧 `kx_catalog` 角色规范入口与旧别名可用且禁止 `connections`/`lucy_catalog`；无目录角色不声明目录工具、直送拒绝，但已知来源 `data_schema_get`/`data_query_run` 直查成功；双角色 `u_split` 三代不拼权（初始仅见 `alpha.a_rates`、可单读甲不可查甲、可查乙不可读乙 → 给乙补 `lucy_catalog` 后可见甲乙两项且乙仍不可读定义 → 撤回后旧游标拒绝、暖缓存不再返乙、已知乙直查仍可用） |
 | SC-09 | PASS | 开启缓存（冷/暖）与关闭缓存（独立栈）逐页成员与终止信号完全一致；管理接口热收窄移除 `z_terms` 后，新旧会话旧游标立即拒绝、目录仅见 `a_rates`、读 `z_terms` 被拒；恢复权限后旧游标不复活、新首页恢复两项。发送前屏障与策略降级另见 [boundary](2026-12-29-codex-boundary.md) |
 | SC-10 | PASS | `legacy` profile 空参 `lucy_catalog` 57 项顺序与规范空参一致；`connection_list` 别名可用且试图扩张 `scope=all` 被拒；已知来源 `data_query_run` 直查不增加目录调用 |
-| SC-11 | FINDING（拆归 Release Gate） | 局部实测与原候选万表两轮 5000 项 25 页遍历（见 [legacy-retest](2026-12-29-codex-legacy-retest.md)）及 lean 20 并发/取消（见 [boundary](2026-12-29-codex-boundary.md)）均通过；2026-12-30 委托人拍板方案 B，将最新候选 `target-10k` 重测、万表高并发/取消/宿主预算耗尽组合与 `mip linked` 专项 [UAT-MIP](../../mcp-inquiry-performance/suite.md) 正式跑次划归 **v0.45.1 Release Gate 必过项** |
+| SC-11 | FINDING（拆归 Release Gate） | 局部实测与原候选万表两轮 5000 项 25 页遍历（见 [legacy-retest](https://github.com/Forrest219/project-lucy/blob/7e76df5b5035655e5ff7da68626d153f80fa9656/docs/qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-29-codex-legacy-retest.md)）及 lean 20 并发/取消（见 [boundary](2026-12-29-codex-boundary.md)）均通过；2026-12-30 委托人拍板方案 B，将最新候选 `target-10k` 重测、万表高并发/取消/宿主预算耗尽组合与 `mip linked` 专项 [UAT-MIP](../../mcp-inquiry-performance/suite.md) 正式跑次划归 **v0.45.1 Release Gate 必过项** |
 | SC-12 | PASS | 同一授权快照宽页与窄页成员、顺序、终止信号和续页边界完全一致，可复核交接 `REQ-0357` |
 
 ## 审计隐私与局部 MCP 计时
 
 - **审计零泄露**：核查 `lucy-uat-0252-s5-on` 容器内 `/data/lucy/.ktx-ui/audit.sqlite` 的 `access_log` 共 246 条目录审计行（`allowed`: 159、`invalid_arguments:data_catalog_list:parameters`: 39、`invalid_arguments:data_catalog_list:cursor`: 33、`tool_forbidden`: 15），检索词（含中文业务词、隐藏词、独立物理表名 `phys_vendor_ledger`）与游标值明文泄露均为 **0**。
-- **局部 MCP 计时**（同一隔离 SQLite lean 栈与 `u_full` 身份，预热 1 次后连续 5 次客户端往返中位数，错误 0；对比基线引用 [第二轮](2026-12-30-codex-round2.md) 主干 `86af9177b` 空参对照 9.9 ms，仅作局部对照，不替代 `mip linked` 专项）：
+- **局部 MCP 计时**（同一隔离 SQLite lean 栈与 `u_full` 身份，预热 1 次后连续 5 次客户端往返中位数，错误 0；对比基线引用 [第二轮](https://github.com/Forrest219/project-lucy/blob/7e76df5b5035655e5ff7da68626d153f80fa9656/docs/qa/uat/suites/req0252-catalog-filter-and-cursor/runs/2026-12-30-codex-round2.md) 主干 `86af9177b` 空参对照 9.9 ms，仅作局部对照，不替代 `mip linked` 专项）：
 
 | MCP 计时 | 场景 | 对照耗时 | 候选耗时 |
 |---|---|---:|---:|

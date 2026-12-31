@@ -327,6 +327,16 @@ describe("release admission and the write boundary (Spec §4, PV-10)", () => {
     "release-package"
   ];
 
+  it("checks out the event SHA with full history wherever release tags are verified", () => {
+    for (const name of ["release-admission", "spec-and-webui", "k8s-upgrade-gate",
+      "customer-amd64-native", "customer-amd64-push", "real-e2e", "customer-release-readiness", "release-package"]) {
+      const checkout = jobs[name].steps.find(step => step.uses?.startsWith("actions/checkout@"));
+      assert.equal(checkout.with.ref, "${{ github.sha }}", name);
+      assert.equal(checkout.with["fetch-depth"], 0, name);
+      assert.equal(checkout.with["persist-credentials"], false, name);
+    }
+  });
+
   it("classifies read-only first from the protected approval source, never from refs or inputs", () => {
     assert.ok(admission, "the release workflow must define a read-only release-admission job");
     assert.equal(admission.permissions.contents, "read");

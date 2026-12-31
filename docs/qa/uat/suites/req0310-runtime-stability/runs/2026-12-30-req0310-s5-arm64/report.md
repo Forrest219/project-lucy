@@ -15,7 +15,7 @@
 ## 一、首败保留与根因闭环
 
 1. **PR #322 专项双周期混合 `finalr` 遗留 2 笔 `ok=false`（已定位并闭环）**
-   - **首败事实**（保留于 [2026-12-30-req0310-502-503-fix-review.md](../../../../reviews/2026-12-30-req0310-502-503-fix-review.md)）：`finalr` 338 笔管理请求中第 14 批 `POST /api/connections/slow-mysql/test`（`exitCode=1`, `category=config`, 1,455 ms）与第 18 批 `GET /api/connections/slow-mysql/live-schemas`（`schemas=0`, 1,516 ms）失败，`slow.log` 显示败方未发起 TCP 连库。
+   - **首败事实**（保留于 [2026-12-30-req0310-502-503-fix-review.md](../../../../../../reviews/2026-12-30-req0310-502-503-fix-review.md)）：`finalr` 338 笔管理请求中第 14 批 `POST /api/connections/slow-mysql/test`（`exitCode=1`, `category=config`, 1,455 ms）与第 18 批 `GET /api/connections/slow-mysql/live-schemas`（`schemas=0`, 1,516 ms）失败，`slow.log` 显示败方未发起 TCP 连库。
    - **根因定位**：`@kaelio/ktx@0.16.0` 的 `GitService.initialize()` 在每次启动 CLI 子进程时均无条件执行 `git config gc.autoDetach false` 与 `maintenance.autoDetach false`。当 `probeScheduler`（`PROBE_CONCURRENCY=2`）并发拉起 `test` 与 `live-schemas` 时，两个子进程竞争 `.git/config.lock`，败方抛出 `error: could not lock config file .git/config: File exists` 并提前退出。
    - **Lucy 适配层修复（未改 KTX 源码）**：提交 `947cc889b` 在 `webui/server/ktx.ts` 为只读探测 `testConnection` / `runSql` 增加精准的 `.git/config.lock` 瞬时锁冲突退避重试（最多 2 次、带抖动与剩余超时预算保护，非锁错误零重试），并补充单测 `webui/server/__tests__/ktx-git-config-lock-retry.test.ts`（4/4 PASS）。
    - **同条件实机复验**：在干净 4 GiB 隔离栈 `lucy-req0310-s5-4g-r5` 连续 30 轮 `Promise.all([live-schemas?refresh=1, test, table-diff])`，结果 **`test` 30/30 PASS、`live-schemas` 30/30 PASS、`table-diff` 30/30 PASS（0 错误）**。
@@ -38,7 +38,7 @@
 | **RS-02 / 03 / 08 / 09** 断连、冷却、重载与会话恢复 | SC-02/03/08/09 | 定向单元测试 + 运行时监管测试（`mcp-proxy-upstream-session` 27/27、`req0319-index-switch`、`webui-replace-watchdog`、`webui-exit-monitor`、`req0310-continuity`） | 49/49 Vitest + 39/39 Node 运行时测试 + `typecheck` 全 PASS | **PASS** |
 | **RS-12** 目录四档实验 | SC-12 | `webui/scripts/req0310-catalog.mts`（200 / 2,000 / 3,400 / 5,000 源，冷/暖/四并发各 10 轮） | N=200: cold 83ms / parallel(4) 12–16ms；N=2000: cold 439ms / warm 40–60ms；N=3400: parallel(4) 203–229ms（0 重复解析，13,600 命中）；N=5000: parallel(4) 446–535ms（缓存上限 4,096 命中 + 2,700+ 并发合并） | **PASS** |
 | **RS-10** 真实前台 Chrome 浏览器计时与独立 API 计时 | SC-10 | `lucy-req0310-s5-4g-r5`，真实前台 Chrome（`headless: false`, `1440×900`）依次访问 3 核心页面，分别记录浏览器计时与独立 API 计时 | `/overview`：浏览器计时 `browserMs=1018.0 ms` / 独立 API 计时 `apiMs=22.0 ms`；`/publish/history`：浏览器计时 `browserMs=950.5 ms` / 独立 API 计时 `apiMs=11.7 ms`；`/connections`：浏览器计时 `browserMs=1600.5 ms` / 独立 API 计时 `apiMs=8.1 ms`；3 页均 `visible=true`、`pageErrors=0`、`writes=0` | **PASS** |
-| **局部性能对照（`mip local`）** | 2026-12-30 拆解口径 | `lucy-req0310-s5-4g-r5` 10 轮交替：纯 MCP 合法查询 vs 未授权连接越权负控；关联 [UAT-MIP](../../mcp-inquiry-performance/suite.md) | 合法查询 **10/10 PASS**（p50=9.2 ms, p95=11.0 ms, max=11.0 ms）；越权负控 **10/10 REJECTED**（p50=16.4 ms, max=28.4 ms） | **PASS** |
+| **局部性能对照（`mip local`）** | 2026-12-30 拆解口径 | `lucy-req0310-s5-4g-r5` 10 轮交替：纯 MCP 合法查询 vs 未授权连接越权负控；关联 [UAT-MIP](../../../mcp-inquiry-performance/suite.md) | 合法查询 **10/10 PASS**（p50=9.2 ms, p95=11.0 ms, max=11.0 ms）；越权负控 **10/10 REJECTED**（p50=16.4 ms, max=28.4 ms） | **PASS** |
 
 ### 真实前台浏览器分列计时表（`1440×900`，`headless=false`）
 
@@ -59,5 +59,5 @@
 1. **已剥离至 `v0.45.1` 整版发布取证（不在本条 S5 出口内）**：
    - `RS-16` 连续 8 小时混合负载夜间独立观察（NOT RUN，升版放行前独立窗口执行）；
    - 正式发布档 `UAT-MIP` 50 路全性能套件、云端 `RG-06` 与整包升级回退门禁。
-2. **保留的次要非阻断留白**（见 [2026-12-30-req0310-502-503-fix-review.md](../../../../reviews/2026-12-30-req0310-502-503-fix-review.md#L50-L54)）：少数非主热路径 `audit.sqlite` 写入未接 `withAuditWriter`、`prepareIndexReconfirmation` 缺少 `try/catch` 降级、KTX 上游提案待正式提交。
+2. **保留的次要非阻断留白**（见 [2026-12-30-req0310-502-503-fix-review.md](../../../../../../reviews/2026-12-30-req0310-502-503-fix-review.md#L50-L54)）：少数非主热路径 `audit.sqlite` 写入未接 `withAuditWriter`、`prepareIndexReconfirmation` 缺少 `try/catch` 降级、KTX 上游提案待正式提交。
 3. **本报告仅代表 `REQ-0310` 功能合同收口（`S5`），不代表可上线或版本放行。**

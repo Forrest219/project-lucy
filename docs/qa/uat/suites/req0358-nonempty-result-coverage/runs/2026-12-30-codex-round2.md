@@ -1,6 +1,6 @@
 # REQ-0358 · 2026-12-30 第二轮验收
 
-**FAIL** · v0.45.1 · S4.2 · [批次、镜像与计时条件](../../../../../reviews/2026-12-30-v0451-round2.md) · [前轮及逐项缺口](2026-12-30-codex-integration.md) · [用例](../cases.md) · [夹具](../fixtures.md)
+**FAIL** · v0.45.1 · S4.2 · [批次、镜像与计时条件](https://github.com/Forrest219/project-lucy/blob/7e76df5b5035655e5ff7da68626d153f80fa9656/docs/reviews/2026-12-30-v0451-round2.md) · [前轮及逐项缺口](2026-12-30-codex-integration.md) · [用例](../cases.md) · [夹具](../fixtures.md)
 
 SC-04 衍生版先限定再报值 2/6，仍有单行聚合误读。转宿主复核。前次未覆盖项仅按本轮实际补测更新。
 
