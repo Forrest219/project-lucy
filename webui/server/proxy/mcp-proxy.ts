@@ -3343,8 +3343,12 @@ function collectAllSemanticFieldRefsFromArgs(args: Record<string, unknown>): Arr
   }
   if (Array.isArray(args.measures)) {
     for (const item of args.measures) {
-      if (typeof item === "string") pushRef(item);
-      else if (isPlainRecord(item) && typeof item.expr === "string") pushFromText(item.expr);
+      if (typeof item === "string") {
+        if (item.includes("(") || /\s/.test(item.trim())) pushFromText(item);
+        else pushRef(item);
+      } else if (isPlainRecord(item) && typeof item.expr === "string") {
+        pushFromText(item.expr);
+      }
     }
   }
   if (Array.isArray(args.segments)) {
