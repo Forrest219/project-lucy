@@ -7,9 +7,9 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
 | 日期 | 2026-12-31 |
-| 状态 | S4｜开发授权已获得（2026-12-31）；v1.1 实现、WebUI 与单测已落地，待隔离 Docker UAT 与浏览器验收；UAT：NOT RUN |
+| 状态 | S4.1｜开发授权已获得（2026-12-31 与 REQ-0179 同期实施）。明确复核指引已修订，UAT BLOCKED，待闭合专项与联验 |
 | 独立终审 | [2026-12-31 四轮终审与闭合记录](../reviews/2026-12-31-req0376-s2-independent-review.md) |
-| 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`；2026-12-31 批准定稿并明示授予 S3 开发授权（与 REQ-0179 同期放行，推进至 S5 收口）。当前实现与单测已完成，待隔离 UAT 与前台浏览器取证；未授权发布。 |
+| 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`；2026-12-31 批准定稿并明示授予 S3 开发授权（与 REQ-0179 同期放行，推进至 S5 收口）。已执行隔离 UAT 与前台浏览器取证，尚未收口；未授权发布。 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §2、§4、§6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8、§9 · [设计系统](../../webui/docs/design-system/README.md) |
 | 设计章节 | [10 按钮](../../webui/docs/design-system/10-components-button.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) · [20 配置页](../../webui/docs/design-system/20-patterns-page-layout.md) |
@@ -17,7 +17,7 @@
 | 验收夹具 | [lean](../qa/uat/suites/self-identity/fixtures.md)，复用已有卷，小批量自建隔离身份，见[规模基线 §0](../qa/uat/scale-baseline.md) |
 | 需求台 | [REQ-0376](../backlog/entries/REQ-0376-self-identity.md) · [v0.46.0 增补](../backlog/README.md#非核心范围勘误) |
 | 配对 Spec | [当前身份与权限自查](../specs/lucy-20261231-self-identity-spec.md) |
-| 验收 | [UAT-SUITE-SELF-IDENTITY](../qa/uat/suites/self-identity/suite.md) · SC-01～12 · NOT RUN |
+| 验收 | [UAT-SUITE-SELF-IDENTITY](../qa/uat/suites/self-identity/suite.md) · SC-01～12 · [BLOCKED 跑次](../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) |
 
 ## 产品取舍
 
@@ -25,7 +25,7 @@
 
 取舍：先确认本人访问策略与可披露字段，再按需投影，保留原有开题和目录路径。
 
-可验证结果：两枚凭据可分别核对，拒绝路径不泄密，正常查询可继续。继承[配对 Spec](../specs/lucy-20261231-self-identity-spec.md#产品取舍)。本计划描述获授权后的顺序，当前只交付文档。
+可验证结果：两枚凭据可分别核对，拒绝路径不泄密，正常查询可继续。继承[配对 Spec](../specs/lucy-20261231-self-identity-spec.md#产品取舍)。实施进度与实测结果见上方验收记录。
 
 ## 目标
 
@@ -58,13 +58,13 @@
 
 ### 注册表迁移范围
 
-[REQ-0252 的 S5 合同](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md#21-注册表声明结构)与[原计划](lucy-20261212-mcp-tool-registry-and-compatibility-plan.md)的四域六前缀是 0.44 存量基线。ADJ-033 只为本项增量扩展，不改旧版证据。当前 [ALLOWED_CANONICAL_PREFIXES](../../webui/server/mcp/tool-registry.ts#L18) 及 [ToolDomain](../../webui/server/mcp/tool-registry.ts#L37) 尚未接入第五域。
+[REQ-0252 的 S5 合同](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md#21-注册表声明结构)与[原计划](lucy-20261212-mcp-tool-registry-and-compatibility-plan.md)的四域六前缀是 0.44 存量基线。ADJ-033 只为本项增量扩展，不改旧版证据。基线 [ALLOWED_CANONICAL_PREFIXES](../../webui/server/mcp/tool-registry.ts#L18) 及 [ToolDomain](../../webui/server/mcp/tool-registry.ts#L37) 尚未接入第五域。
 
-未来获开发授权后，A 批先验证新增域与前缀、保留未知前缀拒绝及既有分类，再登记 `cap.self.identity.get` 与唯一规范名 `self_identity_get`。核查发现、直调、指引、建议、审计归因、角色工具投影及协议快照，禁止将草案旧名作为隐藏入口。新域不能自动赋予任何权限。不得为此改写冻结客户端清单。
+A 批先验证新增域与前缀、保留未知前缀拒绝及既有分类，再登记 `cap.self.identity.get` 与唯一规范名 `self_identity_get`。核查发现、直调、指引、建议、审计归因、角色工具投影及协议快照，禁止将草案旧名作为隐藏入口。新域不能自动赋予任何权限。不得为此改写冻结客户端清单。
 
 A 批追踪[管理候选](../../webui/server/admin/mcp-tools.ts#L65)与[角色选择器](../../webui/src/components/RoleToolGrants.tsx#L96)的投影，复用已有选择和保存。将 `self_identity_get` 明确归入选择器现有「其他」组，补齐无可授工具（0 条）面板内受限原因文案并校正底部静态说明；核查手动全选与预设的区别，并在[角色写校验](../../webui/server/admin/roles.ts#L1210)同步拒绝 `defaults.deny_tools` 防止手填或 API 绕过。显式排除[模板工具集合](../../webui/server/admin/role-templates.ts#L75)、默认预设及[旧卷补写](../../webui/server/admin/ensure-system-formal-roles.ts#L246)自动授予，不影响既有工具。D 批在真实前台逐项核对 E1～18，分别记录操作到可见反馈、候选与保存 API 耗时及生效后 MCP 结果，执行设计系统检查。
 
-## 实施批次与出口（均未开始）
+## 实施批次与出口（A～C 已实现，D 验收中）
 
 | 批次与责任 | 前置 | 动作与退出条件 | 验收 |
 |---|---|---|---|
@@ -86,7 +86,7 @@ A 批追踪[管理候选](../../webui/server/admin/mcp-tools.ts#L65)与[角色�
 ## 完成定义
 
 1. 文档定稿只至 S2，不转入实施。需求、索引、范围勘误、用例及双向链接一致，测试台 NOT RUN。
-2. 未来功能收口要求授权完整、自动化回归和 DI-01～12 均有可信证据，适用专项通过。0179 原验收与联合结果分列，缺联验不得判整套通过。关闭与恢复均验证，真实问数可用。
+2. 功能收口要求授权完整、自动化回归和 DI-01～12 均有可信证据，适用专项通过。0179 原验收与联合结果分列，缺联验不得判整套通过。关闭与恢复均验证，真实问数可用。
 3. 出现失败按治理保留首败和返工状态，修复后先复验原任务再扩展。独立核对台账后再申请功能收口。本条收口不表示可上线。
 
 ## 浏览器验证
@@ -94,4 +94,4 @@ A 批追踪[管理候选](../../webui/server/admin/mcp-tools.ts#L65)与[角色�
 - 路由：/admin/roles/new、/admin/roles/:roleId
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18
-- 证据：未执行
+- 证据：docs/reviews/2026-12-31-req0376-role-tools-browser.md

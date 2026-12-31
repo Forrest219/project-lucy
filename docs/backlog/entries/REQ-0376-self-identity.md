@@ -5,9 +5,9 @@
 | 稳定 ID | REQ-0376 |
 | 类型 | 需求 |
 | 优先级 | P1，0.46-MCP 非核心跟踪，不入核心分母 |
-| 阶段 | S4｜开发授权已获得；v1.1 实现与单测已落地，待 UAT 验收 · [独立终审](../../reviews/2026-12-31-req0376-s2-independent-review.md) |
+| 阶段 | S4.1｜v1.1 自查复核已修订，双栈与前台已实测，专项及联验待闭合，开发授权已获得 · [独立终审](../../reviews/2026-12-31-req0376-s2-independent-review.md) |
 | 目标版本 | v0.46.0 |
-| 授权边界 | 2026-12-31 委托人批准 v1.1 定稿并明示授予 S3 开发授权（与 REQ-0179 同期实施并推进至 S5 收口）；当前代码与单测已落地，待隔离 UAT 取证，未授权发布。 |
+| 授权边界 | 2026-12-31 委托人批准 v1.1 定稿并明示授予 S3 开发授权（与 REQ-0179 同期实施并推进至 S5 收口）；当前 UAT BLOCKED，未授权发布。 |
 
 ## 来源与背景
 
@@ -31,4 +31,4 @@
 
 [需求池](../README.md#neutral-046) · [范围勘误](../README.md#非核心范围勘误) · [原范围单](../../releases/v0.46.0-scope.md) · [握手验收](../../qa/uat/suites/mcp-initialize-current-identity/suite.md)
 
-[Spec](../../specs/lucy-20261231-self-identity-spec.md) · [Plan](../../plans/lucy-20261231-self-identity-plan.md) · [UAT](../../qa/uat/suites/self-identity/suite.md) NOT RUN
+[Spec](../../specs/lucy-20261231-self-identity-spec.md) · [Plan](../../plans/lucy-20261231-self-identity-plan.md) · [UAT](../../qa/uat/suites/self-identity/suite.md) · [BLOCKED 跑次](../../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md)

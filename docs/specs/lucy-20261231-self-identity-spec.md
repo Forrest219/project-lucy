@@ -3,14 +3,14 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.1 |
-| 阶段 | S4 |
+| 阶段 | S4.1 |
 | 稳定 ID | REQ-0376 |
 | 台账号 | 无 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
 | 日期 | 2026-12-31 |
-| 状态 | S4｜开发授权已获得（2026-12-31 委托人批准与 REQ-0179 同期实施）；v1.1 实现、WebUI 与单测已落地，待隔离 Docker UAT 与前台浏览器验收；UAT：NOT RUN |
+| 状态 | S4.1｜开发授权已获得（2026-12-31 与 REQ-0179 同期实施）。明确复核指引已修订，UAT BLOCKED，待闭合专项与联验 |
 | 独立终审 | [2026-12-31 四轮终审与闭合记录](../reviews/2026-12-31-req0376-s2-independent-review.md) |
-| 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`；2026-12-31 批准终审定稿至 S2，并明示授予 S3 开发授权（与 REQ-0179 同期实施并推进至 S5 收口）。当前代码与单测已落地，待隔离 UAT 取证；未授权发布。 |
+| 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`；2026-12-31 批准终审定稿至 S2，并明示授予 S3 开发授权（与 REQ-0179 同期实施并推进至 S5 收口）。已执行隔离 UAT，尚未收口；未授权发布。 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §2、§4、§6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8、§9 · [设计系统](../../webui/docs/design-system/README.md) |
 | 设计章节 | [10 按钮](../../webui/docs/design-system/10-components-button.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) · [20 配置页](../../webui/docs/design-system/20-patterns-page-layout.md) |
@@ -18,7 +18,7 @@
 | 验收夹具 | [lean](../qa/uat/suites/self-identity/fixtures.md)，复用已有卷，小批量自建隔离身份，见[规模基线 §0](../qa/uat/scale-baseline.md) |
 | 基于材料 | [需求来源与背景](../backlog/entries/REQ-0376-self-identity.md#来源与背景) · [REQ-0179 v0.4](lucy-20261203-mcp-initialize-current-identity-spec.md) · [范围勘误](../backlog/README.md#非核心范围勘误) |
 | 配对 Plan | [实施计划](../plans/lucy-20261231-self-identity-plan.md) |
-| 测试台 | [UAT-SUITE-SELF-IDENTITY](../qa/uat/suites/self-identity/suite.md) · NOT RUN |
+| 测试台 | [UAT-SUITE-SELF-IDENTITY](../qa/uat/suites/self-identity/suite.md) · [BLOCKED 跑次](../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) |
 
 ## 产品取舍
 
@@ -45,7 +45,7 @@
 | “具体有哪些表、字段和指标” | 根据本次可用动作指向目录、结构读取，再由实际查询裁决 | 仅见目录不代表能执行查询。不可见的动作不引导调用 |
 | “查昨天华东收款” | 仍走现有问数路径 | 自查失败不阻塞独立合法问数，认证失败仍按网关拒绝 |
 
-0179 保持 S2，原 SC 与跑次单独判断。两项共用身份投影合同与测试身份，两项可分批实施、分别关闭入口，验收依赖单向。0376 的完整验收含同版联验，0179 按原合同独立验收。两者同版时执行联合对照。任一未就绪均不宣称联验通过。0179 不承担本工具的授权、目录、时效或错误处理。
+0179 已获授权并交付实现，原 SC 与跑次单独判断。两项共用身份投影合同与测试身份，两项可分批实施、分别关闭入口，验收依赖单向。0376 的完整验收含同版联验，0179 按原合同独立验收。两者同版时执行联合对照。任一未就绪均不宣称联验通过。0179 不承担本工具的授权、目录、时效或错误处理。
 
 ## 2. 工具与准入合同
 
