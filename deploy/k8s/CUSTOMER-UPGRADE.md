@@ -1,8 +1,14 @@
 # Lucy 2.0 客户原地升级
 
-适用：linux/amd64 Kubernetes/K3s、单副本、原 PVC 保留、旧开放模式且从未创建管理员。当前产品 0.40.0、Chart 0.2.10、KTX 0.16.0。升级包含停机备份和 Recreate 切换，请安排维护窗口。
+适用于 linux/amd64 Kubernetes/K3s 单副本实例，升级时保留原 PVC。本版产品 0.45.1、Chart 0.2.10、KTX 0.16.0。先核对包内 `BUILD-INFO.json` 和 Chart 元数据，安排停机备份与 Recreate 切换窗口。
 
-本包提供正式环境使用的部署文件。最终镜像在同类原生 amd64 测试环境完成 `ACCEPTANCE.md` 的升级与恢复记录后，才进入正式维护窗口。构建通过不代表客户升级已验收。通用包没有引导密钥；客户交付随包提供私有附件（供应方出包时签发或复用，见 `CUSTOMER-FIRST-ADMIN.md`），公共发布没有附件时联系供应方补发，不要自行生成密钥。
+本批仅供隔离集成验证。先在同类原生 amd64 测试环境完成 `ACCEPTANCE.md` 的升级与恢复记录。现场升级须另行批准。
+
+准备实例前，核对原 PVC 上的管理员状态。两种升级路径都使用 `intent: upgrade`。
+
+- **已有管理员**。设置 `authState: configured`、`credentialState: none` 和 `legacyBaselineReviewed: false`。保留原账号和安全库，不签发引导密钥，不重新认领。按第 2 节已有管理员路径准备实例。
+- **旧开放模式且从未创建管理员**。仅在确认没有管理员且不存在 `.ktx-ui/security.sqlite` 后，设置 `authState: uninitialized` 和 `legacyBaselineReviewed: true`。通用包不含引导密钥。请使用供应方为本实例签发或复用的私有附件，见 `CUSTOMER-FIRST-ADMIN.md`。缺少附件时联系供应方，禁止自行签发。
+- 状态不明、账号停用或安全库损坏时停止升级，先做维护恢复。禁止删除管理员文件或安全库以强制认领。
 
 每包执行 `UPGRADE-RELEASE-CHECKLIST.md`。失败会输出阶段、错误码和异常类型，并在实例目录 `.diagnostics/` 保存 0600 的脱敏诊断（目录 0700，位于校验的软件目录之外）。诊断只保留调用位置，不保存异常消息、命令输出或凭据。不要现场修改脚本和摘要绕过绑定，应从供应方修正版重新准备实例并复用原签发状态。
 
@@ -21,8 +27,11 @@ chmod 700 "$PRIVATE" "$PRIVATE/config" "$PRIVATE/state"
 cd "$PACKAGE"
 sha256sum -c SHA256SUMS
 cp examples/instance.upgrade.https.example.json "$PRIVATE/config/instance.json"
-cp examples/RECOVERY.open-mode.md "$PRIVATE/config/RECOVERY.md"
+# 仅旧开放模式首次创建管理员时，使用下列模板
+# cp examples/RECOVERY.open-mode.md "$PRIVATE/config/RECOVERY.md"
 ```
+
+两条路径都需在 `$PRIVATE/config/RECOVERY.md` 填写本实例的恢复步骤。已有管理员请准备包含原账号、安全库、PVC 和 Helm 版本恢复及登录复核的方案，勿套用开放模式模板。实例样例默认为旧开放模式，请按上文核实并修改管理员状态字段。
 
 内网 HTTP 使用 HTTP 样例；HTTPS 使用 HTTPS 样例。顶层 `access` 是访问方式事实源，两个 URL 的协议必须一致。HTTPS 的证书/网关由现场已有设施提供，包不自动搭建 TLS。外部 TLS 网关已验证时设置 `externalTlsReviewed: true`；已有 Ingress TLS 保留原 values。私有 CA 在实例 JSON 配置 `tlsCaFile`，路径相对该 JSON；工具校验证书并复制为客户目录内的 `tls-ca.pem`。没有私有 CA 时删除该字段，使用系统信任库。不要填写证书私钥。
 
@@ -46,11 +55,11 @@ kubectl --context "$CTX" -n "$NS" get pvc "$PVC" -o jsonpath='{.metadata.uid}{"\
 helm --kube-context "$CTX" -n "$NS" history "$RELEASE"
 ```
 
-将三个 UID 和旧镜像填入 JSON，`recovery.baselineImage` 与 `baselineImage` 一致。确认旧 PVC 没有管理员、没有安全库且属于真实历史基线后才设置 `legacyBaselineReviewed: true`。损坏、停用、引导已消费等状态进入维护恢复，不能删除文件强制认领。填好恢复说明中的现场字段、备份空间及旧镜像来源，不写连接密码或 Token。
+将三个 UID 和旧镜像填入 JSON，`recovery.baselineImage` 与 `baselineImage` 一致。填好恢复说明中的现场字段、备份空间及旧镜像来源，不写连接密码或 Token。
 
 ## 2 准备实例并预检
 
-客户交付（有私有附件）使用附件自带的准备入口，自动校验软件包绑定并复用附件内已签发的引导密钥：
+**旧开放模式首次创建管理员**。使用私有附件自带的准备入口，自动校验软件包绑定并复用附件内已签发的引导密钥。
 
 ```bash
 bash "$PRIVATE/attachment/scripts/prepare.sh" \
@@ -59,7 +68,7 @@ cd "$PRIVATE/delivery-new"
 bash scripts/deploy.sh --dry-run
 ```
 
-公共发布（无附件）才使用手工路径，先联系供应方补发附件而不是自行签发：
+**已有管理员**。确认实例配置为 `configured` 和 `none` 后，使用通用包中的准备入口。
 
 ```bash
 python3 "$PACKAGE/scripts/prepare-customer-instance.py" \
@@ -69,26 +78,26 @@ cd "$PRIVATE/delivery-new"
 bash scripts/deploy.sh --dry-run
 ```
 
-准备命令不修改集群。输出目录必须不存在；同实例重打包换新输出路径，保留 `instanceId`、状态目录及签发记录。已签发配置可使用 `credentialState: issued`。部署重试则直接在原客户目录重跑，保留 `.deployment-binding.json` 和 `.deployment/`。不要删除状态目录或换实例名解决失败。
+准备命令不修改集群。输出目录必须不存在；同实例重打包换新输出路径，保留 `instanceId`、状态目录及签发记录。部署重试则直接在原客户目录重跑，保留 `.deployment-binding.json` 和 `.deployment/`。不要删除状态目录或换实例名解决失败。
 
 dry-run 检查绑定、旧状态、Secret 引用、节点及 Chart 渲染，不创建 Secret、不缩容、不升级。它不代替备份、导入权限和业务验收。当前 kubectl context 必须与实例配置一致；脚本不会切换全局 context。
 
-## 3 升级与创建管理员
+## 3 升级与登录
 
 ```bash
 cd "$PRIVATE/delivery-new"
 bash scripts/deploy.sh
 ```
 
-脚本先导入镜像，再停止旧 Pod、只读挂载备份整个 PVC，然后配置引导 Secret 并运行 Helm。K3s 使用 containerd，不使用节点上的 `docker load`。如需提前导入，在所有目标节点运行 `sudo k3s ctr images import <image.tar>`；自动入口仍会核对并导入。
+脚本先导入镜像，再停止旧 Pod、只读挂载备份整个 PVC，然后运行 Helm。仅首次创建管理员时配置引导 Secret。K3s 使用 containerd，不使用节点上的 `docker load`。如需提前导入，在所有目标节点运行 `sudo k3s ctr images import <image.tar>`；自动入口仍会核对并导入。
 
 `.deployment/` 保存敏感的原版本记录 `baseline.json`、原 Helm values `baseline-values.json`、首份备份记录 `initial-backup.json`、`backup-*.tgz` 及 `result-*.json`。备份含密码和客户数据，限制访问并另存到可靠位置，不上传普通报告。重试不会把候选版本记成原基线或覆盖初始恢复点。
 
-成功后打开实际 WebUI `/login`。指定所有者从受限文件 `credentials/webui-bootstrap-token` 领取密钥并自行设置账号密码。密钥不粘贴进命令、values、工单、日志或公共聊天。已有管理员直接登录。
+成功后打开实际 WebUI `/login`。已有管理员直接登录。仅首次创建管理员时，指定所有者从受限文件 `credentials/webui-bootstrap-token` 领取密钥并自行设置账号密码。密钥不粘贴进命令、values、工单、日志或公共聊天。
 
 ## 4 验收与恢复
 
-按 `ACCEPTANCE.md` 完成认领、登录持久性、原 Token/权限和业务验证后才开放正常访问。
+按 `ACCEPTANCE.md` 完成首次认领（仅旧开放模式）、登录持久性、原 Token/权限和业务验证后才开放正常访问。
 
 预检或备份失败且未开始 Helm 时，脚本尝试恢复旧副本。Helm 开始后失败或后置检查失败，先核对当前镜像和阶段结果，不能认定 Helm 已回滚。`--atomic` 不恢复 PVC。恢复使用客户目录 `RECOVERY.md`，先隔离访问、保存失败现场，再还原初始备份。
 

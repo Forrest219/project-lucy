@@ -1375,6 +1375,32 @@ test("REQ-0334 SC-11 真实 Git 快照验证四种事件与缺少基线", t => {
   assert.equal(snapshot(dir,release).sha,second);
   writeFileSync(eventPath,JSON.stringify({...creation, after:third}));
   assert.throws(()=>snapshot(dir,release));
+  // A release push may report the tag object and the checked-out commit
+  // separately. Another tag pointing at the same commit is not equivalent.
+  const annotate = name => git("-c","user.name=Fixture","-c","user.email=fixture@example.org",
+    "tag","-a","-m","fixture",name,merge);
+  annotate("v1.2.3");
+  annotate("v1.2.4");
+  const ref = "refs/tags/v1.2.3";
+  const object = git("rev-parse",ref);
+  const other = git("rev-parse","refs/tags/v1.2.4");
+  const tagged = {...release,GITHUB_REF:ref,GITHUB_WORKFLOW_REF:release.GITHUB_WORKFLOW_REF.replace(tag,ref)};
+  const push = (after,sha) => {
+    writeFileSync(eventPath,JSON.stringify({...creation,ref,after}));
+    return snapshot(dir,{...tagged,GITHUB_SHA:sha});
+  };
+  for (const after of [merge,object]) {
+    for (const sha of [merge,object]) assert.equal(push(after,sha).sha,second);
+    for (const wrong of [third,other]) {
+      assert.throws(()=>push(wrong,after),/发布标签与检出提交不匹配/);
+      assert.throws(()=>push(after,wrong),/发布标签与检出提交不匹配/);
+    }
+  }
+  git("update-ref","HEAD",third);
+  assert.throws(()=>push(object,merge),/事件与检出提交不匹配/);
+  git("update-ref","HEAD",merge);
+  git("update-ref",ref,merge);
+  assert.throws(()=>push(object,merge),/发布标签与检出提交不匹配/);
   writeFileSync(eventPath,"{}");
   for (const name of ["push","pull_request"]) assert.throws(()=>run(name,merge));
 });
