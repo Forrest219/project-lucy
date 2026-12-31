@@ -7,7 +7,7 @@
 | 用户任务 | [LUS-003](../../../../stories/LUS-003-programmatic-data-consumption.md) · [用例](cases.md) · [夹具](fixtures.md) |
 | 验证面 | api、webui、mcp，mip linked [UAT-MIP](../mcp-inquiry-performance/suite.md)，共享鉴权、执行与提交路径 |
 | 资源 | 普通功能最低 `2C/4Gi`、lean，小批自建。SC-06 继承原隔离专项 `2C/2Gi`、完整 target-3m，验证过载对 MCP 的影响，先 check 并复用卷，资源不足不重灌。 |
-| 状态 | **NOT RUN**，按 [v1.6 独立终审](../../../../reviews/2027-01-01-req0198-v1.6-independent-final-review.md)修订，尚无产品实测。 |
+| 状态 | **NOT RUN**，按 [v1.6 独立终审](../../../../reviews/2027-01-01-req0198-v1.6-independent-final-review.md)修订并经 [v1.7 增量独立终审](../../../../reviews/2027-01-01-req0198-v1.7-incremental-final-review.md)确权（S2），尚无产品实测。 |
 
 ## 执行与判定
 
