@@ -1,6 +1,6 @@
 # 当前身份与权限自查验收步骤
 
-[套件](suite.md) · [夹具](fixtures.md) · [验收合同](../../../../specs/lucy-20261231-self-identity-spec.md#6-验收标准)。逐项判定见[2026-12-31 跑次](runs/2026-12-31-codex-di.md)。
+[套件](suite.md) · [夹具](fixtures.md) · [验收合同](../../../../specs/lucy-20261231-self-identity-spec.md#6-验收标准)。逐项判定见[2026-12-31 跑次](runs/2026-12-31-codex-di.md)及[2027-01-01 受影响场景复验](runs/2027-01-01-req0376.md)。
 
 ## 必做对照
 

@@ -3,12 +3,12 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.1 |
-| 阶段 | S4.1 |
+| 阶段 | S4.2 |
 | 稳定 ID | REQ-0376 |
 | 台账号 | 无 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
 | 日期 | 2026-12-31 |
-| 状态 | S4.1｜开发授权已获得（2026-12-31 与 REQ-0179 同期实施）。功能、双栈、前台 E1–E18、旧卷升级与 REQ-0179 联验已通过；UAT **BLOCKED**（仅余 `mip: linked` 相对基线门禁） |
+| 状态 | S4.2｜开发授权已获得（2026-12-31 与 REQ-0179 同期实施）。2027-01-01 UAT **FAIL**，DI-11 真实 Agent 追问仍有工具错误。MCP 轻量档绝对预算通过，相对判定 SEED_ONLY。 |
 | 独立终审 | [2026-12-31 四轮终审与闭合记录](../reviews/2026-12-31-req0376-s2-independent-review.md) |
 | 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`；2026-12-31 批准终审定稿至 S2，并明示授予 S3 开发授权（与 REQ-0179 同期实施并推进至 S5 收口）。已执行隔离 UAT，尚未收口；未授权发布。 |
 | 适用域 | 产品取舍、架构、WebUI |
@@ -18,7 +18,7 @@
 | 验收夹具 | [lean](../qa/uat/suites/self-identity/fixtures.md)，复用已有卷，小批量自建隔离身份，见[规模基线 §0](../qa/uat/scale-baseline.md) |
 | 基于材料 | [需求来源与背景](../backlog/entries/REQ-0376-self-identity.md#来源与背景) · [REQ-0179 v0.4](lucy-20261203-mcp-initialize-current-identity-spec.md) · [范围勘误](../backlog/README.md#非核心范围勘误) |
 | 配对 Plan | [实施计划](../plans/lucy-20261231-self-identity-plan.md) |
-| 测试台 | [UAT-SUITE-SELF-IDENTITY](../qa/uat/suites/self-identity/suite.md) · [首轮跑次](../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) · [补证跑次](../qa/uat/suites/self-identity/runs/2026-12-31-req0376-supplementary-uat.md) |
+| 测试台 | [UAT-SUITE-SELF-IDENTITY](../qa/uat/suites/self-identity/suite.md) · [首轮跑次](../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) · [补证跑次](../qa/uat/suites/self-identity/runs/2026-12-31-req0376-supplementary-uat.md) · [2027-01-01 受影响场景复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376.md) |
 
 ## 产品取舍
 

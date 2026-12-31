@@ -1421,3 +1421,374 @@ describe("REQ-0376 proxy end-to-end", () => {
     }
   });
 });
+
+describe("REQ-0376 supplemental acceptance", () => {
+  const self = "self_identity_get";
+
+  it("DI-06 rejects an unrecordable admission before dispatch, then recovers", async () => {
+    const proxy = await startProxy();
+    const faults = await import("../proxy/audit-test-faults");
+    const capacity = await import("../runtime/mcp-execution-capacity");
+    try {
+      const before = capacity.getMcpMetaExecutionCapacity().snapshot();
+      faults.configureAuditTestFaultsForTests({ ledgerAdmitFailures: { post: 1 } });
+      const failed = await callTool(proxy.port, TOKEN_A1, "no-ingress", self, {});
+      expect(failed.status).toBe(503);
+      expect(await failed.text()).not.toMatch(/structuredContent|分析员甲/);
+      expect(capacity.getMcpMetaExecutionCapacity().snapshot()).toEqual(before);
+      expect(proxy.upstreamBodies).toHaveLength(0);
+      const retry = await callTool(proxy.port, TOKEN_A1, "admit-retry", self, {});
+      expect(await retry.text()).toContain("structuredContent");
+      await waitForAuditRow("admit-retry", 8000);
+    } finally { await proxy.close(); }
+  });
+
+  it("DI-06 a short credential works before its exact cutoff only", async () => {
+    const cutoff = Date.now() + 60_000;
+    const short = TOKEN_A1 + "-short";
+    await rewriteAccessYaml(yaml => yaml.replace(tokenHash(TOKEN_A1), tokenHash(short))
+      .replace("2027-02-02T08:00:00Z", new Date(cutoff).toISOString()));
+    const proxy = await startProxy();
+    const clock = vi.spyOn(Date, "now");
+    try {
+      clock.mockReturnValue(cutoff - 1);
+      const res = await callTool(proxy.port, short, "a3-valid", self, {});
+      expect(await res.json()).toMatchObject({result: {structuredContent: {credential: {remaining_seconds: 1}}}});
+      for (const delta of [0, 1]) {
+        clock.mockReturnValue(cutoff + delta);
+        const expired = await callTool(proxy.port, short, "a3-" + delta, self, {});
+        expect(expired.status).toBe(401);
+        expect(await expired.text()).not.toMatch(/structuredContent|分析员甲|token_expired/);
+      }
+      expect(await (await callTool(proxy.port, TOKEN_A2, "a3-other", self, {})).text()).toContain("第二设备");
+      clock.mockRestore();
+      await waitForAuditRow("a3-other", 8000);
+    } finally { clock.mockRestore(); await proxy.close(); }
+  });
+
+  it.each(["captured", "before-build", "before-prepare"] as const)("DI-06 blocks drift and disconnect at %s", async phase => {
+    const acl = await import("../proxy/acl");
+    const original = acl.resolveSelfIdentityRuntimeScope;
+    const hook = vi.spyOn(acl, "resolveSelfIdentityRuntimeScope");
+    const proxy = await startProxy();
+    const yaml = accessYaml();
+    try {
+      for (const cause of ["renew", "revoke", "expiry", "disconnect"]) {
+        const abort = new AbortController();
+        const clock = vi.spyOn(Date, "now");
+        let reads = 0, fired = false;
+        // The first three reads bracket capture, projection and preparation.
+        // The existing response_prepared_hold cases cover the last release guard.
+        const at = { captured: 1, "before-build": 2, "before-prepare": 3 }[phase];
+        hook.mockImplementation(async identity => {
+          const result = await original(identity);
+          if (++reads === at) {
+            fired = true;
+            if (cause === "renew") await rewriteAccessYaml(s => s.replace("2027-02-02T08:00:00Z", "2027-03-02T08:00:00Z"));
+            if (cause === "revoke") await rewriteAccessYaml(s => s.replace(tokenHash(TOKEN_A1), tokenHash("rotated")));
+            if (cause === "expiry") clock.mockReturnValue(Date.parse("2027-02-02T08:00:00Z"));
+            if (cause === "disconnect") {
+              abort.abort();
+              await new Promise(resolve => setTimeout(resolve, 20));
+            }
+          }
+          return result;
+        });
+        try {
+          const id = phase + "-" + cause;
+          const response = fetch("http://127.0.0.1:" + proxy.port + "/mcp", {
+            method: "POST", signal: abort.signal,
+            headers: { "content-type": "application/json", authorization: "Bearer " + TOKEN_A1 },
+            body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name: self, arguments: {} } })
+          });
+          if (cause === "disconnect") await expect(response).rejects.toThrow();
+          else {
+            const res = await response;
+            expect(res.status).toBe(403);
+            expect(await res.text()).not.toMatch(/structuredContent|分析员甲/);
+          }
+          expect(fired).toBe(true);
+        } finally {
+          clock.mockRestore();
+          hook.mockImplementation(original);
+          await rewriteAccessYaml(() => yaml);
+          await acl.commitEffectivePolicy();
+        }
+        expect(await (await callTool(proxy.port, TOKEN_A1, "retry-" + cause, self, {})).text()).toContain("structuredContent");
+      }
+      await waitForAuditRow("retry-disconnect", 8000);
+    } finally { hook.mockRestore(); await proxy.close(); }
+  });
+
+  it("DI-11 measures question state, metadata and integration leases through release", async () => {
+    const proxy = await startProxy();
+    const cap = await import("../runtime/mcp-execution-capacity");
+    const faults = await import("../proxy/audit-test-faults");
+    const {questionBudget} = await import("../proxy/question-experience");
+    const states = () => [...questionBudget["turns"].values()];
+    const rounds = () => states().map(v => [v.round, v.calls, v.busyMs]);
+    const metadata = () => states().reduce((n, v) => n + (v.metaCalls ?? 0), 0);
+    try {
+      for (const token of [TOKEN_A1, TOKEN_INTEGRATION]) {
+        const integration = token === TOKEN_INTEGRATION;
+        if (!integration) {
+          const start = await callTool(proxy.port, token, "begin-test", "data_session_begin", {question:"核对销售",intentSummary:"按区域统计"});
+          expect(start.status).toBe(200);
+          expect(rounds().length).toBeGreaterThan(0);
+        }
+        const before = rounds(), initialMeta = metadata(), meta = cap.getMcpMetaExecutionCapacity(), pool = cap.getMcpExecutionCapacity();
+        const m0 = meta.snapshot(), p0 = pool.snapshot();
+        const assertBudget = () => {
+          // A first use may materialize an empty scope for a new identity.
+          expect(rounds().slice(0, before.length)).toEqual(before);
+          for (const state of rounds().slice(before.length)) expect(state).toEqual([0, 0, 0]);
+          expect(metadata()).toBe(initialMeta);
+        };
+        faults.configureAuditTestFaultsForTests({stopAt:["response_prepared_hold"], stopHoldMs:5000});
+        const pending = callTool(proxy.port, token, "count-" + integration, self, {});
+        await waitForStopPoint("response_prepared_hold");
+        expect(meta.snapshot().globalActive).toBe(m0.globalActive + 1);
+        expect(pool.snapshot().integrationActive).toBe(p0.integrationActive + Number(integration));
+        assertBudget();
+        faults.releaseAuditTestStopPoint();
+        expect(await (await pending).text()).toContain("structuredContent");
+        await pollUntil(() => meta.snapshot().globalActive === m0.globalActive);
+        expect(meta.snapshot().released).toBe(m0.released + 1);
+        expect(pool.snapshot().integrationActive).toBe(p0.integrationActive);
+        assertBudget();
+        faults.resetAuditTestFaultsForTests();
+        await waitForAuditRow("count-" + integration, 8000);
+        meta.configure({token: 1, global: 1});
+        const busy = meta.tryAcquire({tokenKey: "other"});
+        expect(busy.allowed).toBe(true);
+        try {
+          const rejected = await callTool(proxy.port, token, "busy-" + integration, self, {});
+          expect(await rejected.text()).toContain("meta_concurrency_exceeded");
+          expect(pool.snapshot().integrationActive).toBe(p0.integrationActive);
+        } finally {
+          if (busy.allowed) busy.lease.release();
+          meta.configure(m0.limits);
+        }
+        if (integration) {
+          const leases: Array<{release: () => void}> = [];
+          try {
+            for (let i = 0; i < p0.borrowMax; i++) {
+              const slot = pool.tryAcquireIntegrationBorrow({ agentId: "busy", workloadClass: "integration" });
+              if (!slot.allowed) throw new Error("Could not occupy integration capacity");
+              leases.push(slot.lease);
+            }
+            const full = await callTool(proxy.port, token, "borrow-full", self, {});
+            expect(await full.text()).toContain("query_concurrency_exceeded");
+            expect(meta.snapshot().globalActive).toBe(0);
+          } finally {
+            for (const lease of leases) lease.release();
+          }
+        }
+        assertBudget();
+        const retry = await callTool(proxy.port, token, "recovered-" + integration, self, {});
+        expect(await retry.text()).toContain("structuredContent");
+        await waitForAuditRow("recovered-" + integration, 8000);
+      }
+    } finally { faults.releaseAuditTestStopPoint(); await proxy.close(); }
+  });
+});
+
+describe("REQ-0376 supplemental acceptance of scope and joint handshake", () => {
+  it("DI-07 bounds reads at projection time and separates missing, empty and cross-connection sources", async () => {
+    const { buildSelfIdentityProjection } = await import("../proxy/self-identity");
+    const project = (scope: Parameters<typeof buildSelfIdentityProjection>[0]["scope"]) => {
+      const result = buildSelfIdentityProjection({
+        scope, identity: { userId: "agent_a", displayName: "分析员", tokenLabel: "办公电脑" },
+        roles: [], actions: ["self_identity_get"], rowLimit: 1000,
+        asOfMs: Date.now(), instanceLabel: null, supportRef: null
+      });
+      if (!result.ok) throw new Error(result.reason);
+      return result.card.access;
+    };
+    for (const scope of [undefined, null, {scopeState: "unavailable" as const, sources: []}]) {
+      expect(project(scope)).toMatchObject({scope_state: "unavailable", sources: []});
+    }
+    expect(project({scopeState: "complete", sources: []})).toMatchObject({scope_state: "complete", sources: []});
+    let reads = 0;
+    const rows = Array.from({length: 100}, (_, i) => ({
+      connection: "conn" + i, source: "same", query_access: "allowed" as const, row_scope: "unrestricted" as const
+    }));
+    const sources = new Proxy(rows, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) reads++;
+        if (key === "sort" || key === Symbol.iterator) throw new Error("unbounded request");
+        return Reflect.get(target, key, receiver);
+      }
+    });
+    const card = project({scopeState:"partial", sources});
+    expect(card.sources).toEqual(rows.slice(0, 10));
+    expect(reads).toBe(10);
+  });
+
+  it("DI-07/12 keeps one identity in live full, capacity fallback and integration responses without upstream SQL", async () => {
+    const proxy = await startProxy();
+    const mcp = await import("../proxy/mcp-proxy");
+    const acl = await import("../proxy/acl");
+    const capture = async (id: string) => {
+      const res = await fetch("http://127.0.0.1:" + proxy.port + "/mcp", {
+        method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + TOKEN_A1 },
+        body: JSON.stringify({jsonrpc:"2.0", id, method:"initialize",
+          params:{protocolVersion:"2024-11-05", capabilities:{}, clientInfo:{name:"joint", version:"1"}}})
+      });
+      const text = (await res.json()).result.instructions as string;
+      expect(text.startsWith("# MCP Gateway Data QA Runtime Instructions")).toBe(true);
+      const section = /^## Current Identity\r?\n- Agent:.*\r?\n- Roles:.*$/m.exec(text)?.[0];
+      expect(section).toContain("agent_a");
+      const count = proxy.upstreamBodies.length;
+      const card = (await (await callTool(proxy.port, TOKEN_A1, id+"-card", "self_identity_get", {})).json()).result.structuredContent;
+      expect(card.roles.map((r: {id: string}) => r.id)).toEqual(["r_sales","r_view"]);
+      expect(proxy.upstreamBodies.length).toBe(count);
+      return {section, scope:text.includes("## Visible Scope"), limit:card.limits.row_limit};
+    };
+    try {
+      const full = await capture("full");
+      expect(full.scope).toBe(true);
+      mcp.instructionsDecisionTestHooks.capacity = 0;
+      const basic = await capture("basic");
+      expect(basic.scope).toBe(false);
+      expect(basic.section).toEqual(full.section);
+      expect(mcp.instructionsWorkActiveCount()).toBe(0);
+      mcp.instructionsDecisionTestHooks.capacity = undefined;
+      await rewriteAccessYaml(y => y.replace("id: agent_a\n", "id: agent_a\n    workloadClass: integration\n"));
+      await acl.commitEffectivePolicy();
+      const integration = await capture("integration");
+      expect(integration.limit).toBe(10000);
+      expect(integration.section).toEqual(full.section);
+      await waitForAuditRow("integration-card", 8000);
+    } finally {
+      mcp.instructionsDecisionTestHooks.capacity = undefined;
+      await proxy.close();
+    }
+  });
+});
+
+describe("REQ-0376 supplemental acceptance of legacy and role isolation", () => {
+  it("DI-10 keeps the R1 legacy surface exact with a published binding, budget off and no self grant", async () => {
+    const oldBudget = process.env.LUCY_QUESTION_BUDGET;
+    process.env.LUCY_QUESTION_BUDGET = "off";
+    const file = path.join(projectRoot, "caliber-bindings");
+    await mkdir(file, {recursive:true});
+    await writeFile(path.join(file, "sales.yaml"), `bindingId: sales
+title: 销售额
+status: published
+triggers: [区域销售额核算]
+connectionId: sales_db
+source: collections
+caliber:
+  measures: [collections.amount]
+  dimensions: []
+  segments: []
+  filterFields: []
+  requireMeasures: [collections.amount]
+`);
+    await rewriteAccessYaml(y => y.replace("  - id: agent_legacy_wildcard",
+      "        - lucy_explain_query\n        - lucy_read_source\n        - lucy_begin_question\n        - lucy_freshness\n  - id: agent_legacy_wildcard"));
+    const proxy = await startProxy();
+    try {
+      const registry = await import("../proxy/caliber-binding-registry");
+      const candidate = await registry.loadCaliberBindingCandidate();
+      if (!candidate.ok) throw new Error(candidate.reason);
+      const commit = await registry.commitCaliberBindingRegistry(candidate, {releaseId:"di10",attemptId:"di10"});
+      expect(commit.ok).toBe(true);
+      expect(await registry.classifyCaliberParticipation()).toBe("active");
+      const listed = await listTools(proxy.port, TOKEN_LEGACY_NO_SELF, "legacy");
+      const manifestFile = path.resolve(__dirname, "../../../scripts/smoke/mcp-contract-profiles/manifests.mjs");
+      const { R1_FROZEN_V1_MANIFEST: manifest } = await import(manifestFile);
+      const shape = (tool: {name: string; inputSchema?: {required?: string[]}}) => ({
+        name: tool.name, requiredArgs: [...(tool.inputSchema?.required ?? [])].sort()
+      });
+      const byName = (a: {name: string}, b: {name: string}) => a.name.localeCompare(b.name);
+      expect(listed.tools.map(shape).sort(byName)).toEqual([...manifest.expectedTools].sort(byName));
+      const denied = await callTool(proxy.port, TOKEN_LEGACY_NO_SELF, "r1-denied", "self_identity_get", {}, {"x-mcp-tool-profile":"legacy"});
+      const content = await denied.text();
+      expect(content).not.toContain("structuredContent");
+      expect(content).toContain("tool_forbidden");
+      await waitForAuditRow("r1-denied", 8000);
+    } finally {
+      if (oldBudget === undefined) delete process.env.LUCY_QUESTION_BUDGET;
+      else process.env.LUCY_QUESTION_BUDGET = oldBudget;
+      await proxy.close();
+    }
+  });
+
+  it("DI-12 separates data, ops and expressly granted Explorer roles in the handshake and the card", async () => {
+    await rewriteAccessYaml(y => y.replace("  r_sales:", `  r_ops:
+    permission_model_version: 2
+    allow:
+      tools: [self_identity_get]
+      ops:
+        - tools: [lucy_ops_connection_tables]
+          asset_kinds: [governance]
+          connections: [sales_db]
+  r_sales:`).replace("roles: [r_view, r_sales]", "roles: [r_ops, r_sales]")
+      .replace("roles: [r_self_only]", "roles: [r_ops]"));
+    const proxy = await startProxy();
+    try {
+      const fixtures: Array<[string,string,string[]]> = [
+        ["mixed",TOKEN_A1,["r_ops","r_sales"]], ["ops",TOKEN_C,["r_ops"]],
+        ["data",TOKEN_INTEGRATION,["r_sales"]], ["explorer",TOKEN_VIEW,["r_view"]]
+      ];
+      for (const [id, token, roles] of fixtures) {
+        const res = await fetch("http://127.0.0.1:" + proxy.port + "/mcp", {
+          method: "POST", headers: {"content-type":"application/json", authorization:"Bearer " + token},
+          body: JSON.stringify({jsonrpc:"2.0", id, method:"initialize",
+            params:{protocolVersion:"2024-11-05",capabilities:{},clientInfo:{name:"role",version:"1"}}})
+        });
+        const text = (await res.json()).result.instructions;
+        const section = /^- Roles: (.*)$/m.exec(text)?.[1] ?? "";
+        expect(section.match(/r_(ops|sales|view)/g)).toEqual(roles);
+        expect(section).not.toMatch(/Explorer|Admin/);
+        const card = (await (await callTool(proxy.port, token, "role-"+id, "self_identity_get", {})).json()).result.structuredContent;
+        expect(card.roles.map((r: {id:string}) => r.id)).toEqual(roles);
+        expect(card.access.actions.includes("data_query_run")).toBe(roles.includes("r_sales"));
+        if (id === "explorer") expect(card.access.sources[0].query_access).toBe("denied");
+      }
+      await waitForAuditRow("role-explorer", 8000);
+    } finally { await proxy.close(); }
+  });
+});
+
+describe("REQ-0376 supplemental acceptance of scope recovery", () => {
+  it("DI-07 handles an absent optional projection without an upstream and fails closed on lost authorization", async () => {
+    const proxy = await startProxy();
+    const acl = await import("../proxy/acl");
+    const subject = {userId: "agent_a", tokenLabel: "办公电脑", tokenHashPrefix: tokenHash(TOKEN_A1).slice(0, 19)};
+    const resolved = await acl.effectivePermissions(subject);
+    if (!resolved.ok) throw new Error(resolved.reason);
+    const permissions = resolved.permissions;
+    const scope = permissions.selfIdentityScope;
+    const read = async (id: string) => {
+      const result = await callTool(proxy.port, TOKEN_A1, id, "self_identity_get", {});
+      return (await result.json()).result.structuredContent;
+    };
+    try {
+      // Do not let a successful business database call mask a dependency.
+      proxy.upstream.removeAllListeners("request");
+      let dispatched = 0;
+      proxy.upstream.on("request", (_, res) => { dispatched++; res.writeHead(503); res.end(); });
+      for (const state of ["cold", "unavailable"]) {
+        permissions.selfIdentityScope = state === "cold" ? undefined : {scopeState: "unavailable", sources: []};
+        expect((await read(state)).access).toMatchObject({scope_state: "unavailable", sources: []});
+      }
+      permissions.selfIdentityScope = scope;
+      expect((await read("restored")).access.sources).toHaveLength(2);
+      const failed = vi.spyOn(acl, "resolveSelfIdentityRuntimeScope").mockRejectedValueOnce(new Error("no policy"));
+      try {
+        const denied = await callTool(proxy.port, TOKEN_A1, "auth-failed", "self_identity_get", {});
+        expect(denied.status).toBe(403);
+        expect(await denied.text()).not.toContain("structuredContent");
+      } finally { failed.mockRestore(); }
+      expect((await read("auth-restored")).access.scope_state).toBe("complete");
+      expect(dispatched).toBe(0);
+      await waitForAuditRow("auth-restored", 8000);
+    } finally {
+      permissions.selfIdentityScope = scope;
+      await proxy.close();
+    }
+  });
+});
