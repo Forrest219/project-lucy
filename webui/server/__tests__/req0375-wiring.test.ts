@@ -1369,7 +1369,11 @@ describe("REQ-0375 B0 隔离真实 HTTP MCP proxy 纯 MCP 验证", () => {
         expect(isRecord(prepareToolDef?.inputSchema?.properties?.targets)).toBe(true);
         expect(String(prepareToolDef?.description ?? "")).toMatch(/准备|prepare/i);
         expect(prepareToolDef?.description).toContain("不得推测比率分母");
-        expect(prepareToolDef?.inputSchema?.properties?.materials?.description).toContain("字段类型请省略");
+        const materialHint = prepareToolDef?.inputSchema?.properties?.materials?.description;
+        expect(materialHint).toContain("字段类型请省略");
+        expect(materialHint).toContain("省略 materials");
+        expect(materialHint).toContain("异常分支、停止规则");
+        expect(materialHint).toContain("case_type:single_turn");
       }
 
       report.sections.toolsList = {

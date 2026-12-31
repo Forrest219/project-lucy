@@ -683,6 +683,8 @@ function extractMetricSpecs(m: MaterialView): MetricSpec[] {
       if (match) {
         const name = match[1].trim();
         const text = match[2].trim();
+        // Physical-column definitions describe the source, not additional measures.
+        if (m.columns.some((column) => column.name.toLowerCase() === name.toLowerCase())) continue;
         if (name && text && !specs.some((s) => s.name === name)) {
           specs.push({
             name,
@@ -1104,6 +1106,33 @@ function hasColumnDenominator(expr: string): boolean {
   return /[A-Za-z_]/u.test(den);
 }
 
+/** 文本是否明确宣称零分母返回空值（中英文、含“为零时返回空值”式表述）。 */
+function declaresZeroDenominatorNull(text: string | undefined): boolean {
+  if (!text) return false;
+  return /(?:零分母|分母(?:为|是|等于)?\s*(?:零|0)|为零时|zero[\s-]*denominator|denominator\s*(?:is|=|equals?)?\s*(?:zero|0)|division by zero)[^。；;\n]{0,40}(?:空值|为空|\bnull\b)/iu.test(text);
+}
+
+/** 只对简单 sum(a) / sum(b)（含英文/带前缀列）补零分母保护，不改写复杂公式。 */
+function protectSimpleSumDivision(expr: string): string | undefined {
+  const ident = "[A-Za-z_][A-Za-z0-9_]*(?:\\s*\\.\\s*[A-Za-z_][A-Za-z0-9_]*)*";
+  const match = new RegExp(
+    `^\\s*sum\\s*\\(\\s*(${ident})\\s*\\)\\s*\\/\\s*sum\\s*\\(\\s*(${ident})\\s*\\)\\s*$`,
+    "iu"
+  ).exec(expr);
+  if (!match) return undefined;
+  return `sum(${match[1]}) / nullif(sum(${match[2]}), 0)`;
+}
+
+/** 表达式已含零分母保护（nullif 或显式 case 判零）。 */
+function hasZeroDenominatorGuard(expr: string): boolean {
+  if (/\/\s*nullif\s*\([^,]+,\s*0(?:\.0+)?\s*\)/iu.test(expr)) return true;
+  return /\bcase\b[\s\S]*(?:=|\bis)\s*0\b[\s\S]*\bthen\s+null\b/iu.test(expr);
+}
+
+function hasPlaceholderDenominator(expr: string): boolean {
+  return /(?:\/|÷|除以)\s*(?:待定|未知|未指定|分母)(?=\s*(?:$|[,，;；。]))/u.test(expr);
+}
+
 interface CompiledMetric {
   name: string;
   expr: string;
@@ -1150,6 +1179,10 @@ function compileMetrics(
       continue;
     }
     const text = spec.text ?? spec.description ?? "";
+    if (spec.expression && hasPlaceholderDenominator(spec.expression)) {
+      result.missingDenominator.push({ name, message: '比率指标 ' + name + ' 缺少分母定义', text });
+      continue;
+    }
     let expr: string | undefined = spec.expression;
     if (expr) {
       expr = expr.trim();
@@ -1239,6 +1272,15 @@ function compileMetrics(
       result.unresolved.push({ name, message: `指标 ${name} 表达式为空`, text });
       continue;
     }
+    // 材料明确宣称零分母返回空值：仅为简单 sum(a)/sum(b) 生成时补 nullif；
+    // 保护后的公式参与后续去重，复杂公式保持原样。
+    if (
+      declaresZeroDenominatorNull(spec.description) ||
+      declaresZeroDenominatorNull(spec.text)
+    ) {
+      const protectedExpr = protectSimpleSumDivision(expr);
+      if (protectedExpr) expr = protectedExpr;
+    }
     // 来源列为“分”、声明/文本单位为“元”，且表达式未显式换算时补 /100。
     const preRefColumns = m.columns.filter((c) =>
       new RegExp(`(^|[^A-Za-z0-9_])${escapeRegExp(c.name)}([^A-Za-z0-9_]|$)`, "u").test(expr!)
@@ -1274,7 +1316,7 @@ function compileMetrics(
       );
       denominatorColumn = found?.name;
     }
-    if (hasColumnDenominator(expr) && !/(零分母|分母为零|为空|null)/iu.test(description)) {
+    if (hasColumnDenominator(expr) && hasZeroDenominatorGuard(expr) && !declaresZeroDenominatorNull(description)) {
       description = `${stripTrailingPeriod(description)}；分母为零返回空值。`;
     }
     if (/分/u.test(description) && unit === "元" && !description.includes("元")) {
@@ -3653,12 +3695,32 @@ function handleSemanticTarget(
       const description = str(measure.description) ?? "";
       const spec = metricSpecsByName.get(name);
       if (!expr) continue;
-      if (hasColumnDenominator(expr) && !/(零分母|分母为零|为空|null)/iu.test(description)) {
+      if (hasPlaceholderDenominator(expr)) {
+        api.finding("MISSING_DENOMINATOR_DEFINITION", "blocking", "比率表达式仍包含分母占位", {
+          item: name, field: "measures." + name + ".expr", checkId: "denominator_definition", gap: "denominator"
+        });
+      }
+      const claimsZeroDenominatorNull =
+        declaresZeroDenominatorNull(description) ||
+        declaresZeroDenominatorNull(spec?.text) ||
+        declaresZeroDenominatorNull(spec?.description);
+      if (hasColumnDenominator(expr) && !claimsZeroDenominatorNull) {
         api.finding(
           "UNCONFIRMED",
           "warning",
           `比率度量 ${name} 未说明零分母处理`,
           { field: `measures.${name}.description`, item: name, checkId: "zero_denominator_note" }
+        );
+      } else if (
+        hasColumnDenominator(expr) &&
+        claimsZeroDenominatorNull &&
+        !hasZeroDenominatorGuard(expr)
+      ) {
+        api.finding(
+          "UNCONFIRMED",
+          "warning",
+          `比率度量 ${name} 声称零分母返回空值，但表达式缺少 nullif 等零分母保护`,
+          { field: `measures.${name}.expr`, item: name, checkId: "zero_denominator_note" }
         );
       }
       // 单位核对：材料与候选自身声明的单位/换算口径共同作为依据。

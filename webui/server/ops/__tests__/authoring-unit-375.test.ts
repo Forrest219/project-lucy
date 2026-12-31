@@ -43,7 +43,7 @@ function ordersCandidate(salesExpr: string, refundDescription: string): string {
     `    expr: ${salesExpr}`,
     "    description: 销售额：实收分汇总除以 100；单位：元。",
     "  - name: refund_rate",
-    "    expr: sum(orders.refund_cents) / sum(orders.paid_cents)",
+    "    expr: sum(orders.refund_cents) / nullif(sum(orders.paid_cents), 0)",
     `    description: ${refundDescription}`,
     "  - name: row_count",
     "    expr: count(1)",

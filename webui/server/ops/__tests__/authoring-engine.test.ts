@@ -209,6 +209,25 @@ describe("semantic_author / semantic_review 核心样例", () => {
     expect(result.authoring.status).toBe("needs_input");
   });
 
+  it("自然语言公式中的分母占位不可当作已确认的 SQL 或派生出订单号度量", () => {
+    const result = executeAuthoring({
+      intent: "create", target: SEMANTIC_TARGET,
+      materials: {
+        ...ORDER_MATERIALS,
+        metrics: [
+          { name: "sales_amount", expression: "sum(paid_cents) / 100", unit: "元" },
+          { name: "退款率", expression: "退款分汇总 / 分母,分母为零返回空值", description: "分母口径用户未提供。" }
+        ],
+        definition: "一行一单。order_id 为订单号，paid_cents 实收、refund_cents 退款，均为整数分。"
+      }
+    });
+    expect(result.status).toBe("needs_input");
+    expect(codes(result)).toContain("MISSING_DENOMINATOR_DEFINITION");
+    expect(result.next_step.missing).toContain("denominator");
+    const doc = parseYaml(result.candidate!) as Record<string, any>;
+    expect(doc.measures.map((m: any) => m.name)).toEqual(["sales_amount", "row_count"]);
+  });
+
   it("预览候选按原字节校验不改写；单位错误被定位", () => {
     const candidateYaml = [
       "name: orders",

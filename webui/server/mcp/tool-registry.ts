@@ -791,7 +791,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     canonicalName: "gov_config_prepare",
     title: "配置准备（自动作者）",
     description:
-      "自然语言配置表范围、Manifest、语义指标和 Wiki 时自动调用本工具准备候选与审查结果，无需用户点名 Skill，不提交。只读复核也要调用（intent=review）。起草业务规程或评测时分别使用 procedure 或 eval 目标，组合任务列出所有目标。单纯读取不等于审查或起草。缺少必要事实时，先原样提交已有材料，不得推测比率分母等口径。收到 needs_input 时只追问缺项。用户要求查看差异时，仅对 ready 且获授权的配置候选调用下一步预览工具，显式传 dry_run=true。规程和评测仅返回草稿。提交必须另获明确确认。",
+      "自然语言配置表范围、Manifest、语义指标和 Wiki 时自动调用本工具准备候选与审查结果，无需用户点名 Skill，不提交。只读复核也要调用（intent=review）。起草业务规程或评测时分别使用 procedure 或 eval 目标，组合任务列出所有目标。单纯读取不等于审查或起草。已授权读回且与任务一致的已有定义无需再传空指标，直接按目标准备；明确要求零分母返回空值时，公式用 NULLIF 保护分母。缺少必要事实时，先原样提交已有材料，不得推测比率分母等口径。收到 needs_input 时只追问缺项。用户要求查看差异时，仅对 ready 且获授权的配置候选调用下一步预览工具，显式传 dry_run=true。规程和评测仅返回草稿。提交必须另获明确确认。",
     domain: "governance",
     toolClass: "ControlPlane",
     minLegacyGrant: [],
