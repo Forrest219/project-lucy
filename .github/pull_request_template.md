@@ -7,6 +7,7 @@
 ## 验证
 
 - 约束触发和合法任务（含纯 MCP 或恢复路径）的实测与证据
+- 按 `docs/governance/spec-and-ledger-governance.md` 清单第 25 条复核验收范围。追加专项时引用受影响的 SC、风险、路径、证据缺口、最小用例和阻断依据
 - 未覆盖项与风险
 
 ## Design System Compliance

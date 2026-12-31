@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { changelogSection, collectConsistencyErrors } from "./release-consistency.mjs";
 import { PREVIEW_MARKER, PREVIEW_TEXT } from "./version-projection.mjs";
-import { planRelease, validateCutoverApproval } from "./release-runner.mjs";
+import { CHECKER_PATHS, WORKFLOW_PATH, computeTrustedDigests } from "./release-admission.mjs";
+import { planRelease, releaseStatus, validateCutoverApproval } from "./release-runner.mjs";
 
 function setup(files) {
   const dir = mkdtempSync(path.join(tmpdir(), "rel-cons-"));
@@ -403,4 +404,186 @@ test("cutover approval also accepts a unique formal-release record from the prot
   writeFileSync(file, JSON.stringify(ambiguous));
   const blocked = planRelease("1.2.3", fixture.dir, { approvalFile: file });
   assert.equal(blocked.exitCode, 1, JSON.stringify(blocked));
+});
+
+
+test("portable Skill adapters use identical instructions and resolvable repository links", () => {
+  const root = path.resolve(path.dirname(RUNNER_SCRIPT), "../..");
+  const files = ["docs/runbooks/lucy-release.md"];
+  for (const name of ["lucy-release", "lucy-customer-k8s-delivery"]) {
+    let canonical;
+    for (const client of [".agents", ".claude", ".cursor"]) {
+      const file = path.join(client, "skills", name, "SKILL.md");
+      const text = readFileSync(path.join(root, file), "utf8").replaceAll("\r\n", "\n");
+      canonical ??= text;
+      assert.equal(text, canonical);
+      assert.ok(text.startsWith(`---\nname: ${name}\ndescription: `));
+      assert.match(text, /docs\/runbooks\/lucy-release\.md/);
+      files.push(file);
+    }
+  }
+  for (const file of files) {
+    const full = path.join(root, file);
+    const text = readFileSync(full, "utf8");
+    assert.doesNotMatch(text, /\/Users\/|\/home\/|~\/|\$HOME|localhost/);
+    for (const [, href] of text.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
+      const dest = path.resolve(path.dirname(full), href);
+      assert.ok(dest.startsWith(root + path.sep) && readFileSync(dest).length, href);
+    }
+  }
+});
+
+test("status needs a complete formal approval and verifies both digests, source and ancestry", t => {
+  const { dir } = makeRunnerRepo(t);
+  for (const file of [WORKFLOW_PATH, ...CHECKER_PATHS]) {
+    mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    writeFileSync(path.join(dir, file), file);
+  }
+  git(dir, "add", "-A");
+  git(dir, "commit", "-qm", "onboard");
+  const head = git(dir, "rev-parse", "HEAD");
+  const approvalFile = approvalFileFor(t, head);
+  const status = () => releaseStatus("1.2.3", dir, { approvalFile });
+  assert.equal(status().phase, "BLOCKED");
+  const repository = "Forrest219/project-lucy";
+  git(dir, "remote", "set-url", "origin", "git@github.com:Forrest219/project-lucy.git");
+  const line = { repository, line: "main", onboardingCommit: head, allowedSources: ["refs/heads/main"],
+    ...computeTrustedDigests(dir) };
+  const approval = { repository, line: "main", commit: head, version: "1.2.3", action: "formal-release",
+    targetName: "v1.2.3", approvalId: "fixture", validFrom: "2020-01-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" };
+  const save = (fields = {}, changes = {}, extra = []) => writeFileSync(approvalFile, JSON.stringify({
+    schemaVersion: 1, lines: [{ ...line, ...fields }], approvals: [{ ...approval, ...changes }, ...extra]
+  }));
+  save();
+  const ready = status();
+  assert.equal(ready.phase, "MANUAL_REVIEW", JSON.stringify(ready));
+  assert.equal(ready.writePermission, false);
+  assert.equal(ready.remote, "not_checked");
+  assert.equal(ready.expiresAt, approval.expiresAt);
+  const lower = { repository: repository.toLowerCase() };
+  save(lower, lower);
+  assert.equal(status().phase, "BLOCKED");
+  save();
+  const inside = path.join(dir, "..approval.json");
+  writeFileSync(inside, readFileSync(approvalFile));
+  assert.equal(validateCutoverApproval({ root: dir, approvalFile: inside, version: "1.2.3",
+    line: "main", head, protectedCopy: true }).ok, false);
+  rmSync(inside);
+  for (const args of [
+    [{ workflowSha256: "0".repeat(64) }], [{ checkerSha256: "0".repeat(64) }],
+    [{ onboardingCommit: "0".repeat(40) }], [{ allowedSources: ["refs/heads/other"] }],
+    [{ repository: "other/project-lucy" }], [{}, { commit: "0".repeat(40) }],
+    [{}, { revoked: true }], [{}, { expiresAt: "2021-01-01T00:00:00Z" }],
+    [{}, {}, [{ ...approval, approvalId: "second", targetName: "v1.2.4" }]]
+  ]) {
+    save(...args);
+    const blocked = status();
+    assert.equal(blocked.phase, "BLOCKED", JSON.stringify(args));
+    assert.equal(blocked.writePermission, false);
+    assert.doesNotMatch(blocked.next.join(" "), /push|gh release/);
+  }
+  save();
+  const ledgerFile = path.join(dir, "docs/releases/v1.2.3.json");
+  const ledger = JSON.parse(readFileSync(ledgerFile, "utf8"));
+  for (const changes of [{ productVersion: "1.2.4" }, { releaseTag: "v1.2.4" }]) {
+    writeFileSync(ledgerFile, JSON.stringify({ ...ledger, ...changes }));
+    git(dir, "commit", "-qam", "wrong ledger identity");
+    save({}, { commit: git(dir, "rev-parse", "HEAD") });
+    assert.equal(status().phase, "BLOCKED");
+  }
+  writeFileSync(ledgerFile, JSON.stringify(ledger));
+  git(dir, "commit", "-qam", "restore ledger");
+  save({}, { commit: git(dir, "rev-parse", "HEAD") });
+  assert.equal(status().phase, "MANUAL_REVIEW");
+  writeFileSync(path.join(dir, "dirty"), "untracked");
+  assert.equal(status().phase, "BLOCKED");
+  assert.equal(git(dir, "tag", "--list"), "");
+});
+
+test("status reads a matching annotated tag after HEAD moves without confusing formal and customer results", t => {
+  const { dir, head } = makeRunnerRepo(t);
+  git(dir, "tag", "-a", "v1.2.3", "-m", "release");
+  const file = path.join(dir, "docs/releases/v1.2.3.json");
+  const ledger = { productVersion: "1.2.3", releaseTag: "v1.2.3", commit: head,
+    tagObject: git(dir, "rev-parse", "v1.2.3"),
+    runs: [{ ref: "refs/tags/v1.2.3", scope: "formal product workflow", sha: head, conclusion: "failure" }],
+    customerPublication: { productCommit: head, productionReady: false, latest: true, revision: "20261231-r2" } };
+  const record = () => {
+    writeFileSync(file, JSON.stringify(ledger));
+    git(dir, "commit", "-qam", "record");
+  };
+  assert.equal(releaseStatus("1.2.3", dir).phase, "BLOCKED");
+  record();
+  const result = spawnSync(process.execPath, [RUNNER_SCRIPT, "status", "1.2.3", "--repo", dir, "--json"],
+    { cwd: tmpdir(), encoding: "utf8" });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.phase, "TAG_RECORDED");
+  assert.equal(report.snapshot.formalRuns[0].conclusion, "failure");
+  assert.equal(report.snapshot.customer.latestAtRecording, true);
+  assert.equal(report.snapshot.customer.productionReady, false);
+  assert.equal(report.writePermission, false);
+  assert.equal(git(dir, "status", "--porcelain"), "");
+  ledger.tagObject = "0".repeat(40);
+  record();
+  assert.equal(releaseStatus("1.2.3", dir).phase, "BLOCKED");
+  assert.equal(releaseStatus("1.2.3", makeRunnerRepo(t, { tag: true }).dir).phase, "BLOCKED");
+  for (const flag of ["--approve", "publish"]) {
+    assert.equal(spawnSync(process.execPath, [RUNNER_SCRIPT, "status", "1.2.3", flag]).status, 2);
+  }
+});
+
+test("status blocks a ledger matching a tag on the wrong product version", t => {
+  const { dir } = makeRunnerRepo(t);
+  writeFileSync(path.join(dir, "VERSION"), "9.9.9\n");
+  git(dir, "commit", "-qam", "different version");
+  git(dir, "tag", "-a", "v1.2.3", "-m", "incorrect release");
+  writeFileSync(path.join(dir, "docs/releases/v1.2.3.json"), JSON.stringify({
+    productVersion: "1.2.3", releaseTag: "v1.2.3", commit: git(dir, "rev-parse", "HEAD"),
+    tagObject: git(dir, "rev-parse", "v1.2.3")
+  }));
+  git(dir, "commit", "-qam", "record");
+  const report = releaseStatus("1.2.3", dir);
+  assert.equal(report.phase, "BLOCKED");
+  assert.deepEqual(report.checks.filter(c => !c.ok).map(c => c.name), ["tag-version"]);
+});
+
+test("maintenance cutover requires a matching major and minor even without a future plan", t => {
+  for (const line of ["release/1.2", "release/1.3"]) {
+    const { dir, head } = makeRunnerRepo(t, { line });
+    const approvalFile = approvalFileFor(t, head, { line });
+    const result = planRelease("1.2.3", dir, { approvalFile });
+    assert.equal(result.exitCode, line === "release/1.2" ? 0 : 1, JSON.stringify(result));
+  }
+});
+
+test("tag checkout resolves descendant receipts, preserving partial evidence and separate customer builds", t => {
+  const { dir, head } = makeRunnerRepo(t);
+  git(dir, "tag", "-a", "v1.2.3", "-m", "release");
+  const source = "1".repeat(40);
+  const receipt = { productVersion: "1.2.3", releaseTag: "v1.2.3", commit: head,
+    runs: [{ id: "123", trigger: "push", ref: "refs/tags/v1.2.3", sha: head }],
+    customerPublication: { productCommit: source, revision: "20261224-r3" },
+    offlineDeliveryPreparation: { source, revision: "20261224-r3" } };
+  const save = () => {
+    writeFileSync(path.join(dir, "docs/releases/v1.2.3.json"), JSON.stringify(receipt));
+    git(dir, "commit", "-qam", "receipt");
+  };
+  save();
+  const ledgerHead = git(dir, "rev-parse", "HEAD");
+  git(dir, "checkout", "-q", "--detach", head);
+  const result = releaseStatus("1.2.3", dir);
+  assert.equal(result.phase, "TAG_PARTIAL");
+  assert.equal(result.ledgerHead, ledgerHead);
+  assert.deepEqual(result.snapshot.formalRuns, [{ id: "123", conclusion: null }]);
+  assert.equal(result.snapshot.customer.productCommit, source);
+  git(dir, "checkout", "-q", "main");
+  receipt.tagObject = git(dir, "rev-parse", "v1.2.3");
+  save();
+  assert.equal(releaseStatus("1.2.3", dir).phase, "TAG_RECORDED");
+  receipt.offlineDeliveryPreparation.revision = "20261224-r4";
+  save();
+  const conflict = releaseStatus("1.2.3", dir);
+  assert.equal(conflict.phase, "BLOCKED");
+  assert.equal(conflict.snapshot.formalRuns[0].id, "123");
 });

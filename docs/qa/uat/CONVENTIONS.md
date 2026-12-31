@@ -23,6 +23,10 @@
 
 在原跑次证据摘要中分清用户最终结果和各次调用的成败。换参数、身份或走替代路径须单列差异，不能冲销原失败。例如聚合查询给出了正确答案，仍须按原参数另验明细行语义。前置缺失和执行失败按[判定](#判定)分别记录。
 
+## 新套件的验收范围
+
+按[最小充分验收范围](../../governance/spec-and-ledger-governance.md#acceptance-scope)从本条 SC 选用例。用同一任务验证允许、适用的拒绝及恢复。局部故障注入、专项 MIP、跨 Spec 联验按需引用相应 SC 的追加依据和阻断范围。对方套件结果与本条交互结果分别登记，整版故障演练和完整发布 MIP 留给版本候选。
+
 ## 升级验收底线（强制）
 
 > 2026-11-27 委托人明示，2026-12-15 第 4 项按委托人批准的分级规则更新。适用于一切升级／新功能合入的验收主张；与「第一性原则」「WebUI：浏览器＋计时强制」叠加生效，不替代、不降级。
@@ -40,7 +44,7 @@
 - `PASS`、`PASS WITH GAP`、`PASS WITH FINDINGS`、`FAIL`、`NOT PASS` 都须指向本套件 `runs/` 内的实存报告。辅助索引（包括 `runs/README.md`）可与报告同列。使用 `PASS WITH FINDINGS` 时写明局部结果及未验证范围。
 - WebUI 的 `PASS` 或 `PASS WITH GAP` 须附有真实前台浏览器与分列计时记录，格式见下节。MCP 的这两种通过判定按以下三种方式登记，未涉及 MCP 的套件无需登记。
   - `mip local`（普通 MCP 默认）：在 `mip.reason` 写明局部范围。直接在本套件跑次报告列出至少一行 `| MCP 计时 | 场景 | 对照耗时 | 候选耗时 |`，后两格填实测数值及单位 ms 或 s，可直接使用已有表格的前四列。逐场景保留对照来源、样本、调用次数、错误和结论，已有用例可直接复用，不要求单独跑性能套件。
-  - `mip linked`（高风险或专项）：套件或跑次须链接带 `UAT-MIP` 标识的实际 MIP 文档，收口复核对应真实结果。链接只证明关联。
+  - `mip linked`（高风险或专项）：套件或跑次须链接带 `UAT-MIP` 标识的实际 MIP 文档，指明受影响的场景及通过条件，收口复核对应真实结果。链接只证明关联。
   - 共享文件中只有局部新增分支时，在功能报告同列命中、未命中、拒绝、合法恢复的证据。涉及权限热路径、预算或全局响应提交仍用 `linked`。对有争议的越线，按 [增量复核](../../governance/test-layers-and-release-gates.md#mip-增量复核)分列 A→B、B→A、失败与未知数、独立复核及问题跟踪。原始判定、增量结论和发布判定分开保存。
   - `mip exempt`（无问询执行影响或原有具名豁免）：在 `mip.reason` 写明理由与边界。
 - `tier: strict`（0.35 起新套件默认）的证据违规阻断 CI。`tier: legacy` 的同类缺口输出告警，补齐后转为 `strict`。注册表和 INDEX 之间的登记完整性仍强校验。
@@ -48,25 +52,25 @@
 
 ## 环境档位选型（lean／scale／target-3m／target-10k）
 
-本机 demo compose **一栈多档**。选型表、复用优先、check 数据水位 vs 资源限额分流以 [`scale-baseline.md` §0](scale-baseline.md#0-环境档位选型leanscale) 为**唯一展开**；此处只定强制规则，**不抄第二套数字**：
+新合同按 [`scale-baseline.md` §0](scale-baseline.md#new-contracts) 独立选择运行资源和夹具。普通功能默认 `2C/4Gi` 和 `lean`，只在性能、容量或特定压力测试中按需提高资源。规模要求按用例生效，原有专项与在途合同仍按原判据。
 
 | 档位 | 入口 | 何时选 |
 |---|---|---|
 | **lean**（默认） | `npm run demo:upgrade` | 套件未要求规模前置：功能烟测、多数问数、热重载、按钮／复制等 |
 | **scale** | `npm run demo:upgrade:scale` 或 `uat:scale-baseline:ensure` | fixtures 写明须过全局规模基线；开跑前 `uat:scale-baseline` 须退出 0 |
-| **target-3m** | `uat:scale-baseline:ensure:target-3m`／`check:target-3m` | 套件明示 §1.3／`target-3m` |
+| **target-3m** | `uat:scale-baseline:ensure:target-3m`／`check:target-3m` | 明确要求完整组合负载的专项用例 |
 | **target-10k** | `uat:scale-baseline:ensure:target-10k`／`check:target-10k` | 套件明示 §1.4／`target-10k`（B 档／万表压测） |
 
-- 跑次须写明当次档位与是否复用已有卷；主张更高档已过却跑在更低档 → 该规模用例 `BLOCKED` 或作废。
+- 跑次写明实际资源、数据档和复用情况。最低配置与高配结果分列。缺少约定环境时相应用例记 `BLOCKED`，不得以其他配置或缩量结果代替。
 - **最低充分档**；禁止抬档（合同只要 scale／3m 不得默认 ensure 10k）。
-- 万表／3m：先 `check`；仅资源行 FAIL → 挂 2C／4Gi overlay 重建容器并**保留原卷**，严禁因此重灌；仅数据水位缺口才 ensure。细则见 §0.3。
+- 万表／3m 先 `check`，按 [§0.3](scale-baseline.md#resource-check) 分别核对资源与数据。仅资源不符保留原卷，只有数据缺口才补数。
 - 小批量专属夹具可自建测后清理；大规模压测底座默认复用本机 Docker／OrbStack named volume。
 - lean → 更高档可共卷一次 ensure；`--fresh` 回到 lean。不得把 lean 结果回填为规模 PASS。
 
 ## 全局规模基线（强制；scale 档）
 
-1. 全局 UAT 模拟数据规模下限以 [`scale-baseline.md`](scale-baseline.md) 为**唯一 SOT**：500 配置 Agent（每 Agent ≥3 凭据，30 天活跃 ≥100）／**200 正式角色**／2000 表（含 1000 列级宽表）／300 Wiki／100 Skill／审计调用行 30 天 ≥20 万·全历史 ≥100 万／superstore 种子 1000·60·4。**任何维度不得降低**。
-2. **开跑前置**：套件跑次涉及上述维度夹具时，先确保处于 **scale** 档，再执行 `npm run uat:scale-baseline`（只读断言，退出码 0＝达标）；未达标维度对应的规模用例记 `BLOCKED`（环境前置不满足），不得降夹具规模开跑，不得用空库／缩量夹具冒充通过。审计行量两项为 WARN 例外（权威判定归 `UAT-SUITE-ROLES-AGENT-CONCURRENCY-SCALE`）。
+1. 仅在明确选用完整 `scale` 档时执行 [规模基线 §1](scale-baseline.md#1-基线总表下限不得降低) 的全部适用下限。普通功能涉及角色、Agent、表或审计时，按实际场景准备必要样本即可。
+2. **开跑前置**。完整 `scale` 用例须先运行 `npm run uat:scale-baseline`，退出码须为 0。按 §1 记录 WARN 和未检查项，硬门缺失时阻断相应用例。只需特定规模维度的用例须独立核实该维度，不能据此主张完整档通过。
 3. **计数口径**以 `scale-baseline.md` §1 为准（如 Skill 按 loader 同口径递归 frontmatter 计数，正式角色模板另算）；套件 `fixtures.md` 只引用、不复制数字，防止第二套口径。
 4. **提高或新增维度**：先改 `scale-baseline.md` 并在当次跑次注明，保持单一出处。
 
