@@ -138,6 +138,16 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     continue
   fi
   node "$REPO_ROOT/scripts/gates/evidence-redaction-gate.mjs" --pre-push "$local_oid" "$remote_oid"
+  # A push may target a maintenance PR or publish a branch for review.
+  # Preview main only, without requiring an approval before a PR exists.
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/release/*) ;;
+    refs/heads/*)
+      if git show-ref --verify --quiet refs/remotes/origin/main; then
+        node scripts/gates/ci-preflight.mjs "$commit" "${remote_ref#refs/heads/}" < /dev/null ||
+          echo "[pre-push] main 预检需复核，请按合并顺序处理。远端检查仍必需。" >&2
+      fi ;;
+  esac
   if remote_commit="$(git rev-parse --verify -q "${remote_oid}^{commit}")"; then
     git diff --name-only --no-renames -z "$remote_commit" "$commit" -- > "$HOOK_PATHS"
   else

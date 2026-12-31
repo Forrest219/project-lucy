@@ -55,6 +55,7 @@ jobs:
     outputs:
       tier: ${{ steps.plan.outputs.tier }}
       selected: ${{ steps.plan.outputs.selected }}
+      shards: ${{ steps.plan.outputs.shards }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -192,9 +193,10 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
         if: needs.ci-scope.outputs.tier != 'docs'
         working-directory: webui
-      - run: node scripts/gates/vitest-shard-plan.mjs --check --shards 3
+      - run: node scripts/gates/vitest-shard-plan.mjs --check
         env:
           CI_TIER: ${{ needs.ci-scope.outputs.tier }}
+          CI_SHARDS: ${{ needs.ci-scope.outputs.shards }}
         if: needs.ci-scope.outputs.tier != 'docs'
       - run: npm run build
         if: needs.ci-scope.outputs.tier != 'docs'
@@ -207,11 +209,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON(needs.ci-scope.outputs.shards) }}
     outputs:
       shard1: ${{ steps.receipt.outputs.shard1 }}
       shard2: ${{ steps.receipt.outputs.shard2 }}
       shard3: ${{ steps.receipt.outputs.shard3 }}
+      shard4: ${{ steps.receipt.outputs.shard4 }}
     env:
       TIER: ${{ needs.ci-scope.outputs.tier }}
     steps:
@@ -245,7 +248,7 @@ jobs:
             ui_filters=$(node ../scripts/gates/vitest-shard-plan.mjs --ui-filters)
             read -r -a filters <<< "$ui_filters"
           fi
-          npm test -- --shard=${{ matrix.shard }}/3 "${filters[@]}"
+          npm test -- --config vitest.ci.config.ts --shard=${{ matrix.shard }}/${{ strategy.job-total }} "${filters[@]}"
       - name: Report partition outcome or explicit documentation exemption
         id: receipt
         env:
@@ -269,9 +272,17 @@ jobs:
           FIRST: ${{ needs.vitest.outputs.shard1 }}
           SECOND: ${{ needs.vitest.outputs.shard2 }}
           THIRD: ${{ needs.vitest.outputs.shard3 }}
+          FOURTH: ${{ needs.vitest.outputs.shard4 }}
         run: |
           test "$SCOPE:$CHECKS:$TESTS" = success:success:success
-          test -n "$TIER" && test "$FIRST" = "$TIER" && test "$SECOND" = "$TIER" && test "$THIRD" = "$TIER"
+          for receipt in "$FIRST" "$SECOND" "$THIRD"; do
+            test "$receipt" = "$TIER"
+          done
+          case "$TIER" in
+            full|runtime) test "$FOURTH" = "$TIER" ;;
+            docs|ui) test -z "$FOURTH" ;;
+            *) exit 1 ;;
+          esac
 
   workflow-contracts:
     # Workflow syntax plus the DAG / permission / anti-bypass contracts of the split.
@@ -423,7 +434,7 @@ jobs:
       # PROJECT_NOT_FOUND. Same materialisation as the Vitest job.
       - run: cp ktx.yaml.example ktx.yaml
         if: env.ACTIVE == 'true'
-      # Run alongside Vitest. The protected spec-and-webui check owns both shards.
+      # Run alongside Vitest. The protected spec-and-webui check owns all selected shards.
       - run: npm run smoke:p0:docker -- --skip-webui-suite
         id: required_check
         if: env.ACTIVE == 'true'
@@ -467,12 +478,25 @@ jobs:
         if: env.ACTIVE == 'true'
         with:
           install_only: true
+      - name: Select weekly baseline cache
+        id: baseline
+        if: env.ACTIVE == 'true'
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: n1_restore
+        if: env.ACTIVE == 'true'
+        with:
+          path: ${{ runner.temp }}/lucy-n1.tar
+          lookup-only: ${{ github.event_name == 'schedule' }}
+          key: lucy-h3-linux-amd64-${{ env.KTX_VERSION }}-${{ steps.baseline.outputs.week }}-${{ hashFiles('deploy/k8s/gate/n1-baseline.txt', 'scripts/gates/k8s-kind-h3-gate.sh') }}
       - name: H3/H4 kind in-place upgrade gate
         id: required_check
         if: env.ACTIVE == 'true'
         env:
           KTX_VERSION: ${{ env.KTX_VERSION }}
           K8S_GATE_PARALLEL: "1"
+          K8S_GATE_PIPELINE: "1"
+          K8S_GATE_N1_CACHE: ${{ steps.n1_restore.outputs.cache-hit == 'true' && github.event_name != 'schedule' && format('{0}/lucy-n1.tar', runner.temp) || '' }}
         run: npm run gate:k8s-kind-h3
       - name: Check artifact for credentials
         id: evidence_check
@@ -484,6 +508,23 @@ jobs:
           name: k8s-h3-evidence
           path: inbox/k8s-h3-evidence-*
           if-no-files-found: ignore
+
+      # Only a successful cold build on the default branch can seed the cache.
+      - name: Export validated baseline
+        id: n1_export
+        if: env.ACTIVE == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule') && steps.n1_restore.outputs.cache-hit != 'true'
+        run: |
+          if docker save project-lucy:ci-n-1 -o "$RUNNER_TEMP/lucy-n1.tar"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Baseline export unavailable, future runs will build from source"
+          fi
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: n1_save
+        if: env.ACTIVE == 'true' && steps.n1_export.outputs.ready == 'true'
+        with:
+          path: ${{ runner.temp }}/lucy-n1.tar
+          key: ${{ steps.n1_restore.outputs.cache-primary-key }}
 
   business-eval-catalog:
     runs-on: ubuntu-24.04
@@ -899,6 +940,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          # Independently verify PR exemptions against the same merge tree and base.
+          fetch-depth: ${{ github.event_name == 'pull_request' && '2' || '1' }}
           sparse-checkout: |
             /scripts/gates/ci-scope.mjs
             /scripts/gates/ci-required-gate.mjs

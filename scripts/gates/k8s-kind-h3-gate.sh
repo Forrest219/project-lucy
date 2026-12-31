@@ -18,6 +18,8 @@
 #   K8S_GATE_SKIP_H4=1       skip H4 rollback inside upgrade gate
 #   K8S_GATE_KEEP_CLUSTER=1  do not delete kind cluster on exit
 #   K8S_GATE_PARALLEL=1     daily CI only: overlap the two isolated default fixtures
+#   K8S_GATE_PIPELINE=1     overlap cluster + N-1 import with the daily N build
+#   K8S_GATE_N1_CACHE       optional exact-match Docker archive for the pipeline
 #   K8S_GATE_FIXTURES        space-separated: "uid0 uid10001" (default both)
 set -Eeuo pipefail
 
@@ -48,6 +50,29 @@ if [[ "${K8S_GATE_PARALLEL:-0}" == 1 && "$FIXTURES" == "uid0 uid10001" &&
       "${LUCY_MCP_COMPAT:-0}" != 1 && "$SKIP_H4" == 0 ]]; then
   PARALLEL=1
 fi
+
+prepare_pid=""
+create_cluster() {
+  if kind get clusters 2>/dev/null | grep -qx "${CLUSTER_NAME}"; then
+    log "recycling existing kind cluster ${CLUSTER_NAME}"
+    kind delete cluster --name "${CLUSTER_NAME}"
+  fi
+  log "creating kind cluster ${CLUSTER_NAME}"
+  kind create cluster --name "${CLUSTER_NAME}" --wait 300s
+}
+
+# The old baseline predates VERSION. Check the actual clean tree first, then
+# the cache's input label, platform and the archive's loaded image identity.
+restore_baseline() {
+  local archive="$1" image="$2" expected="$3" actual id
+  [[ -n "$archive" && -s "$archive" ]] || return 1
+  docker load -i "$archive" || return 1
+  actual="$(docker image inspect "$image" --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "io.lucy.ci.baseline"}}')" || return 1
+  [[ "$actual" == "linux/amd64 $expected" ]] || return 1
+  id="$(docker image inspect "$image" --format '{{.Id}}')" || return 1
+  [[ -n "$id" ]] || return 1
+  python3 -B "$ROOT/scripts/deploy/image_identity.py" --archive "$archive" --docker-id "$id" >/dev/null
+}
 
 N1_WORKTREE=""
 EVIDENCE_ROOT=""
@@ -85,6 +110,8 @@ collect_failure_diagnostics() {
 
 cleanup() {
   local rc=$?
+  # A foreground build can fail while the background import is still writing.
+  if [[ -n "$prepare_pid" ]]; then wait "$prepare_pid" || true; fi
   if [[ "${rc}" -ne 0 ]]; then collect_failure_diagnostics || true; fi
   if [[ -n "${UPGRADE_VALUES}" && -f "${UPGRADE_VALUES}" ]]; then
     rm -f "${UPGRADE_VALUES}"
@@ -201,16 +228,43 @@ if [[ "${SKIP_BUILD}" != "1" ]]; then
     )
   fi
 
-  log "building N-1 image from ${N1_REF} (${N1_SHA}, version ${N1_VERSION}, dirty ${N1_DIRTY}) → ${IMAGE_REPO}:${IMAGE_N1_TAG}"
-  docker build "${N1_BUILD_ARGS[@]}" -t "${IMAGE_REPO}:${IMAGE_N1_TAG}" "${N1_WORKTREE}"
+  pipeline=0
+  cached=""
+  build_args=(--build-arg "KTX_VERSION=${KTX_VERSION}")
+  if [[ "$PARALLEL" == 1 && "${K8S_GATE_PIPELINE:-0}" == 1 && "$N1_DIRTY" == 0 && "$N1_SHA" == "$N1_REF" ]]; then
+    pipeline=1
+    identity="$N1_SHA-$KTX_VERSION"
+    N1_BUILD_ARGS+=(--label "io.lucy.ci.baseline=$identity" --build-arg BUILDKIT_INLINE_CACHE=1)
+    if restore_baseline "${K8S_GATE_N1_CACHE:-}" "$IMAGE_REPO:$IMAGE_N1_TAG" "$identity"; then
+      cached="$K8S_GATE_N1_CACHE"
+      build_args+=(--cache-from "$IMAGE_REPO:$IMAGE_N1_TAG")
+      log "verified N-1 cache $identity"
+    fi
+  fi
+  if [[ -z "$cached" ]]; then
+    log "building N-1 image from ${N1_REF} (${N1_SHA}, version ${N1_VERSION}, dirty ${N1_DIRTY}) → ${IMAGE_REPO}:${IMAGE_N1_TAG}"
+    docker build "${N1_BUILD_ARGS[@]}" -t "${IMAGE_REPO}:${IMAGE_N1_TAG}" "${N1_WORKTREE}"
+  fi
+  if [[ "$pipeline" == 1 ]]; then
+    (
+      create_cluster
+      log "loading N-1 into kind"
+      if [[ -n "$cached" ]]; then
+        kind load image-archive "$cached" --name "$CLUSTER_NAME"
+      else
+        kind load docker-image "$IMAGE_REPO:$IMAGE_N1_TAG" --name "$CLUSTER_NAME"
+      fi
+      log "N-1 ready in kind"
+    ) &
+    prepare_pid=$!
+  fi
 
   log "building N image from ${N_REF} → ${IMAGE_REPO}:${IMAGE_N_TAG}"
   capture_tree_source "${ROOT}" "N"
   N_VERSION="${TREE_VERSION}"
   N_SHA="${TREE_SHA}"
   N_DIRTY="${TREE_DIRTY}"
-  docker build \
-    --build-arg "KTX_VERSION=${KTX_VERSION}" \
+  docker build "${build_args[@]}" \
     --build-arg "TARGETPLATFORM=linux/amd64" \
     --build-arg "TARGETARCH=amd64" \
     --build-arg "LUCY_GATE_BUILD_ID=n-${N_REF}" \
@@ -281,20 +335,21 @@ fi
 printf 'n1_chart=%s\nn_chart=%s\n' "${N1_CHART_VERSION}" "${N_CHART_VERSION}" \
   >> "${EVIDENCE_ROOT}/refs.txt"
 
-if kind get clusters 2>/dev/null | grep -qx "${CLUSTER_NAME}"; then
-  log "recycling existing kind cluster ${CLUSTER_NAME}"
-  kind delete cluster --name "${CLUSTER_NAME}"
-fi
-
-log "creating kind cluster ${CLUSTER_NAME}"
-kind create cluster --name "${CLUSTER_NAME}" --wait 300s
-
-log "loading images into kind"
-if [[ "$PARALLEL" == 1 ]]; then
-  kind load docker-image "$IMAGE_REPO:$IMAGE_N1_TAG" "$IMAGE_REPO:$IMAGE_N_TAG" --name "$CLUSTER_NAME"
-else
-  kind load docker-image "$IMAGE_REPO:$IMAGE_N1_TAG" --name "$CLUSTER_NAME"
+if [[ -n "$prepare_pid" ]]; then
+  # No fixture may start until both imports have succeeded.
+  wait "$prepare_pid" || { prepare_pid=""; fail "kind cluster or N-1 import failed"; }
+  prepare_pid=""
+  log "loading N into kind"
   kind load docker-image "$IMAGE_REPO:$IMAGE_N_TAG" --name "$CLUSTER_NAME"
+else
+  create_cluster
+  log "loading images into kind"
+  if [[ "$PARALLEL" == 1 ]]; then
+    kind load docker-image "$IMAGE_REPO:$IMAGE_N1_TAG" "$IMAGE_REPO:$IMAGE_N_TAG" --name "$CLUSTER_NAME"
+  else
+    kind load docker-image "$IMAGE_REPO:$IMAGE_N1_TAG" --name "$CLUSTER_NAME"
+    kind load docker-image "$IMAGE_REPO:$IMAGE_N_TAG" --name "$CLUSTER_NAME"
+  fi
 fi
 
 run_fixture() {

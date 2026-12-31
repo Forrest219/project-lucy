@@ -1,5 +1,7 @@
 # Lucy 客户镜像交付 Checklist
 
+发布任务从[定版、打标到客户下载链接](lucy-release.md)进入，默认只读，按当次授权分阶段执行。
+
 定稿 main 可按[客户包快速流程](lucy-offline-fast-delivery.md)评估原包复用、前置回归、并行升级验收、云端双 Release 与独立 Latest。先确认授权范围和受保护环境，沿用下列门禁。
 
 [统一 SOP](lucy-customer-image-delivery-sop.md) · [G/H/K 门禁判据](customer-amd64-image-build-checklist.md) · [C01–C20](customer-v2-upgrade-release-checklist.md)

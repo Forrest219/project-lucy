@@ -6,7 +6,7 @@
 | 版本 / 日期 | v0.2 / 2026-12-06 |
 | 状态 | S1｜v0.2 审阅拍板修订稿。**不构成**单条立项、终稿确权或开发授权；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
 | 授权边界 | 本文件统一承载 P1（`v0.45.0`）与 P2（`v0.50.0+`）的战略蓝图、AtScale 原文对标映射、常青池 `REQ-*` 全景归位、0.40 衔接纪律及 ADR-1/ADR-2 架构裁决。任何单条功能进入实现前，须在对应迭代完成常青池挂号、独立 Spec 拆分、终稿确权与开发授权 |
-| 2026-12-30 范围裁定 | [0198 Phase 1](README.md#req0198) 为 0.46 核心与唯一功能阻断项，替代原 W3 弹性定位。[LUS-003](../stories/LUS-003-programmatic-data-consumption.md) 的前置、适用性与容量见[需求台勘误](../backlog/README.md#req0198-b0) |
+| 2026-12-31 范围裁定 | [0198 指标接入](README.md#req0198) 为 0.46 唯一功能阻断项，单查与分页独立跟踪，见[现行勘误](../backlog/README.md#req0198-split) |
 | 关联范围调整 | 2026-12-28 委托人批准[上游只读 API 直连 REQ-0207](README.md#req0207)不占用本轨道的 0.45 容量或验收分母，解除该项发版阻断。0.46 只验证与修复，0.47 列核心候选。REQ-0198 按上表独立规划。 |
 | 目标产品线 | P1：`lucy-v0.45`（`v0.45.0`）与 `v0.46.0` 延续（AI 准确率闭环飞轮版，控盘 16.5–21 人周）· P2：`v0.50.0+`（托管交付平面、算力加速与深层语义计算） |
 | 2026-12-28 范围调整 | 委托人批准 `REQ-0199`、`REQ-0116`、`REQ-0198`（Phase 1）自 `v0.45.0` 推迟至 `v0.46.0`；`REQ-030-025` 保留在 `v0.45.0` 收口。本路线图原文的 0.45 波次保留为历史规划依据，[v0.45.0 范围单](../releases/v0.45.0-scope.md)及 0.50 旧顺延条款按[需求台勘误](../backlog/README.md#scope-errata-20261228)核对 |
@@ -89,9 +89,9 @@
 - **价值主张**：直击企业 AI 头号故障点（白皮书 p. 4/19–21：提示词条件不充分时 LLM 准确率平均下降 39%）。将 0.30 表级歧义门闩升级为指标/口径级消歧：命中同名多口径或时间财年歧义时，在执行前返回结构化候选项（覆盖人机对话反问与纯 MCP Agent 可引用钉选双路径，严守主路径可用性优先）；确认后支持经 `P1-4a` 受控通道生成同义词或口径绑定草稿，实现“同一歧义只问一次”。
 - **开发复杂度**：**中（约 2.5–3 人周）**。
 
-#### P1 核心（0.46 W3）受治理语义数据 API Phase 1（`REQ-0198` 基础只读面）
+#### P1 核心（0.46 W3）受治理语义指标 API（REQ-0198）
 - **价值主张**：在 `:7879` 独立数据面进程挂出无状态只读 `/api/v1/data/catalog`、`/api/v1/data/query` 与 `/api/v1/data/openapi.json`（与 MCP 100% 共享 Policy Runtime、`forced_filters` 与 `authorization-barrier`，配独立并发/限流池保护 MCP 主路径），满足 Python / Java 业务脚本免接有状态 MCP 会话即可消费同一语义口径的诉求。
-- **排期纪律**：12 月 29 日确认 Phase 1 为 0.46 核心及发版阻断项。按[专项合同 v1.4](../specs/lucy-20261206-governed-semantic-data-api-spec.md)核对显式 split＋WAL、明细、游标及双语言验收。原[范围单](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)保留历史依据。Phase 2 仍按 0.50 规划另立合同。
+- **排期纪律**。按[指标合同 v1.7](../specs/lucy-20261206-governed-semantic-data-api-spec.md)核对显式 split＋WAL、授权目录、指标、双端首查与日报示例。原整包裁定由[拆分勘误](../backlog/README.md#req0198-split)更新。单次原行和明细分页分别归 REQ-0385、REQ-0386，均不阻断 0.46。固化语义端点按 0.50 另立合同。
 
 ---
 
@@ -140,7 +140,7 @@
 | **P1-4b** Lucy CoModel 聚焦版（口径草稿+Join基数） | `v0.46.0` · W2（2026-12-28 自 `v0.45.0` 推迟） | `REQ-0113`（S1）、`REQ-0116`（S1）、联动 `REQ-0180` | 基于 `P1-0` 净表画像与 `P1-4a` 写通道收敛范围 |
 | **P1-1** Certified Query 语义记忆层 | `v0.45.0` · W3 | —（源自 `vision.md` Query Pack） | 0.45 开线新挂 `Certified Query 语义记忆与 CertifiedQueryContract` |
 | **P1-2** 指标级意图消歧与偏好沉淀（Ava 升级版） | `v0.45.0` · W3 | `REQ-CAL-001`（S1 概念），承接 `REQ-030-024/027` | 将 `REQ-CAL-001` 升格为正式功能 Spec（覆盖人机与纯 Agent 双路径） |
-| **P1 核心** 受治理语义数据 API Phase 1 | `v0.46.0` · W3 | [REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md) | [范围与放行条件](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)，不自动顺延 |
+| **P1 核心** 受治理语义指标 API | `v0.46.0` · W3 | [REQ-0198](../backlog/entries/REQ-0198-governed-semantic-data-api.md) | [范围与放行条件](../backlog/README.md#req0198-split)，不自动顺延 |
 | **P2-0** Agent Live Report MVP + 固化语义端点 | `v0.50.0` | `REQ-0198`（Phase 2 部分）+ `design-agent-live-report.md` v1.5 | `0.45` 先拍板 Live Report 9 个未决产品项，0.50 按 Phase 0A/0B/1 立 Spec |
 | **P2-1** 深层多遍计算与标准值映射 | `v0.50.0+` | —（依 ADR-1 方案 A 协同 KTX） | 待上游 KTX 图谱/多遍能力排期对齐后新挂 |
 | **P2-2** 确定性查询缓存与智能物化聚合推荐 | `v0.50.0+` | — | 新挂「权限与水位绑定查询缓存」与「只读物化聚合 DDL 推荐」 |

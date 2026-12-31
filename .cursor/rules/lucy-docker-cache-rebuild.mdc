@@ -21,7 +21,7 @@ alwaysApply: true
 | 明确要求清空运行时配置、从零 reseed | `npm run demo:upgrade -- --fresh` |
 | 升级前另存 named-volume 备份 | `npm run demo:upgrade -- --backup-dir inbox/backups` |
 
-未明确要求清空时直接按保留处理，不再追问是否删卷。不能把 `--fresh`／`down -v`／`--no-cache` 作为常规同步代码方式。`check:target-10k` **仅资源行 FAIL**（未挂 2C／4Gi）时：挂限额 overlay 重建容器并**保留原 named volume**，严禁因此 `ensure`／`--force` 重灌；细则只在 scale-baseline §0.3。
+未明确要求清空时保留原卷。禁止把 `--fresh`、`down -v` 或 `--no-cache` 用作常规同步。仅资源不符时按所选配置核对限额并保留数据，不触发重灌。专项高配按[规模基线 §0.3](../../docs/qa/uat/scale-baseline.md#resource-check)分别核验资源与水位。
 
 正式入口已执行实际 builder/数据目标预检、逐阶段持久日志与 300 秒核心总预算；超时取消本次命令进程组，失败另给最多 30 秒保留核验窗。冷构建须明确用 `--timeout-seconds` 延长并单列耗时；完整兼容/规模阶段另计。开工仍按指引确认目标与网络，不能以 `buildx bake` 进程存在判定根因。
 
