@@ -2,16 +2,16 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v0.3 |
-| 日期 / 基线 | 2026-12-31 · origin/main @ 1d3c45955 |
+| 文档类型 / 版本 | 功能 Spec / v0.4 |
+| 日期 / 基线 | 2027-01-01 · 文档 0beb1cc36 · 运行接点 1d3c45955，已对照 origin/main @ eb23bda1e 的治理差异 |
 | 稳定 ID | [REQ-0374](../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)）· [实施计划](../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) |
 | 阶段 | S1 |
-| 状态 | S1｜v0.3 草案，A1 仅本人托管，终稿未确权，未获开发授权 |
-| 授权边界 | 2026-12-31 委托人确认 A1 的 Demo 合同，仅修订文档。未授权开发、导航调整、PoC、UAT 或发布 |
+| 状态 | S1｜v0.4 草案，A1 仅本人托管，终稿未确权，未获开发授权 |
+| 授权边界 | 2026-12-31 委托人确认 A1 范围与技术合同草案修订，仅修订文档。未授权开发、导航调整、PoC、UAT 或发布 |
 | 目标版本 | —（最早候选窗口 v0.51，不入当前列车核心分母） |
 | 台账号 | 无 |
 | 适用域 | 产品取舍、架构、WebUI |
-| 对齐依据 | [愿景](../governance/vision.md) · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [应用托管路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [产品与架构决策](../design/design-2026-12-30-agent-app-hosting-decisions.md) |
+| 对齐依据 | [愿景](../governance/vision.md) · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [应用托管路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [产品与架构决策](../design/design-2026-12-30-agent-app-hosting-decisions.md) · [核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md) |
 | 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-005 · ADJ-019 · ADJ-020 · ADJ-021 · ADJ-022 · ADJ-023 · ADJ-024 · ADJ-025 · ADJ-026 · ADJ-027 · ADJ-028 · ADJ-029 · ADJ-030 · ADJ-031 · ADJ-032 · ADJ-034 |
 | 设计章节 | [页面布局](../../webui/docs/design-system/20-patterns-page-layout.md) · [状态模式](../../webui/docs/design-system/16-patterns-states.md) · [新页蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) · [合规模板](../../webui/docs/design-system/30-pr-compliance-template.md) |
 | 夹具档／复用 | lean（复用隔离命名卷，企业级最低 2C/4Gi 资源基线；负载前、中、后纯 MCP 对照） |
@@ -29,6 +29,10 @@
 - 本条出口：SC-01～SC-20、E1～E27。完整批次和本人可用性与拒绝场景同时成立。
 - 不在本条出口：原件迁移 A2、实名名单及分发审批 B1、分区 B2、改版与回退 C1、反馈交接 C2、刷新及在线取数 D/E、资产运营 F。无原件内嵌快照、匿名查看、自动免审或后台写回。REQ-0304 SC-23 与 Live Report Phase 0B 保持原合同。
 - 上线关系：本条收口不表示可上线。
+
+## 合同适用范围
+
+[核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md)是本 Spec 的规范性附件。A1 承担 §1～4、§6 的个人路径，§5 和接收人专属字段由 B1-a 承担。作者无需等待 B1-a 登录或名册。附件的技术选型、容量和示例均待 M0 与独立终审，不能用此文代替可行性证据。
 
 ## 1. 谁可以创建、谁可以看
 
@@ -62,8 +66,8 @@ allow:
 ```
 
 - 显式非空、拒绝通配和未知字段。A1 不接受 `audience`、`distribution_limit`、跨人编辑和任意角色拼接。注册表新增 AppHosting 类，与 DataPlane、Meta、ControlPlane 的目录、执行和普通全选区分开。前缀不发权，声明 auth_policy_refs，复用 AUTH-02/06。直接调用未授权返回 `app_not_granted`。
-- 本草案将两项持久写纳入首次写集合评估，不因此获得任何 Ops 能力。默认另建最小专属 Agent，原问数身份不动。普通写和 WAL 同样按完整有效写集合判定无到有与完全失权重授。旧凭据先持久吊销，Owner 单独确认授予，再独立签发绑定凭据。禁止首授与发新钥同一提交。已具有效同级写权不重复触发首授，但单独复核新增范围和绑定资格。中断时留原安全状态，重新读取生效代次再继续。
-- 内置 `skills/html-app-hosting/` 同角色授予 Skill 通道和对象 `roles_allowed`。仅获准会话在 initialize 获短摘要，可通过 skill_get 读命名模板、库清单和快照说明。不得要求普通只读用户安装 Skill。缺通道或对象权限提示修复，不扩大授权。
+- 本草案将两项持久写纳入首次写集合评估，不因此获得任何 Ops 能力。默认另建最小专属 Agent，原问数身份不动。普通写和 WAL 同样按完整有效写集合判定无到有与完全失权重授。旧凭据先持久吊销，Owner 单独确认授予，再独立签发绑定凭据。禁止首授与发新钥同一提交。已具有效同级写权不重复触发首授，但单独复核新增范围和绑定资格。中断时留原安全状态，重新读取生效代次再继续。 首次绑定和权限变更分别按[附件 §1](../design/design-2027-01-01-app-hosting-core-contracts.md#identity)判定，WAL 与普通提交不得分叉。
+- 内置 `skills/html-app-hosting/` 同角色授予 Skill 通道和对象 `roles_allowed`。仅获准会话在 initialize 获短摘要，可通过 skill_get 读命名模板、库清单和快照说明。不得要求普通只读用户安装 Skill。缺通道或对象权限提示修复，不扩大授权。 普通问数和规程指导仍零写。创作意图分流、降级和回执 Schema 见[附件 §2](../design/design-2027-01-01-app-hosting-core-contracts.md#data)。
 
 ## 2. 从查询到固定快照
 
@@ -75,8 +79,8 @@ allow:
 
 ### 2.2 输入与内容判定
 
-1. 只接收新建、无业务数据的单文件 UTF-8 模板及离线资源声明。按可解析的结构和已核准交互模式核对 HTML、CSS、脚本、文本、隐藏状态、图形与依赖。仅允许平台清单固定版本 ECharts 和已核准 GeoJSON。静态标签、样式、交互参数与业务值分开。业务显示值和派生输入必须来自具名模块。无法分类的常量、不可验证的代码或资源、外联、存储依赖、API 回放包均拒绝。不得靠扫描阈值、签责或预览单独放行。保留能核对的自定义 JS 本地筛选、缩放与联动。支持的语法子集、资源许可和拒绝样例须由阶段 0 固化，无法证明则缩小支持范围再评。
-2. bindings 为 1～10 个唯一 dataset_key，每项含 query_receipt_id、required、所需列和声明的筛选维度，至少一个必需模块。来自同一授权分支与同一连接。有效范围由服务端从批次与当前策略核实，不采信用户自填覆盖值。逐一重验来源、隐藏列、行范围及派生输入，超范围拒绝整份。
+1. 只接收新建、无业务数据的单文件 UTF-8 模板及离线资源声明。按可解析的结构和已核准交互模式核对 HTML、CSS、脚本、文本、隐藏状态、图形与依赖。仅允许平台清单固定版本 ECharts 和已核准 GeoJSON。静态标签、样式、交互参数与业务值分开。业务显示值和派生输入必须来自具名模块。无法分类的常量、不可验证的代码或资源、外联、存储依赖、API 回放包均拒绝。不得靠扫描阈值、签责或预览单独放行。保留能核对的自定义 JS 本地筛选、缩放与联动。受控事件语法、静态词表与拒绝规则见[附件 §3](../design/design-2027-01-01-app-hosting-core-contracts.md#authoring)，实际资源许可和正反样例须由阶段 0 固化，无法证明则缩小支持范围再评。
+2. bindings 为 1～10 个唯一 dataset_key，每项含 query_receipt_id、required、columns 和 dimensions。仅可选缺块允许经服务端验证的空引用，见附件 §3。至少一个必需模块。来自同一授权分支与同一连接。有效范围由服务端从批次与当前策略核实，不采信用户自填覆盖值。逐一重验来源、隐藏列、行范围及派生输入，超范围拒绝整份。
 3. `LucySnapshotEnvelope v1` 固定包含 contractVersion、snapshotId、contentDigest、mode=fixed_snapshot、capturedAt、analysisAuthoredAt、modules。每块含 datasetKey、batchId、columns（name/dataType/label）、rows、rowCount、businessAsOf、asOfStatus、completeness、missingNote、coverageTuples。时间戳为 UTC，业务日按来源日历。大整数与高精度小数传字符串。原始 SQL、身份与回执不进入内容页。
 4. 可信业务日须有已完成批次或可证明完整的业务时间列依据，不能以查询成功时钟替代。必需模块缺块、日期未知或同口径批次不兼容则拒绝。可选模块迟到标 partial_missing、日期未知标 unknown，说明原因。合法零行保留列定义。覆盖按完整维度元组匹配，未收录清空旧值，提示缺口，不取新数。独立日期逐块显示，撰写日不自动刷新。
 
@@ -88,7 +92,7 @@ allow:
 | gov_app_publish | action 固定为 request_personal_confirmation、draft_id、content_digest | 仅生成本人待确认的 slug、期限及个人 URL。禁止改版、回退、收件人和自动分发 |
 | 浏览器确认 | 已核实的本人会话、slug、expected_version、content_digest、操作号 | 隔离预览通过且本人确认后激活同一链接，返回 active、snapshot_id 与生效时间 |
 
-两工具均默认 dry_run=true，返回 plan_id、confirm_digest、expires_at，无生效对象。正式提交须原参、dry_run=false、有效计划、确认摘要和 idempotency_key。计划有效 15 分钟，绑定规范化参数、内容与依赖、操作者、授权代次和目标版本。草稿及待确认自首次持久化起最多 24 小时。重放先按当前权限查操作回执，作用域为实例、主体、绑定、动作和键；同键同参返回原状态，同键异参冲突，过期计划不可新提交。回执保留至少 24 小时，已消费计划不可重复激活。拒绝输出 code、reason、next_step、operation_id，不回显输入。
+两工具均默认 dry_run=true，返回 plan_id、confirm_digest、expires_at，无生效对象。正式提交须原参、dry_run=false、有效计划、确认摘要和 idempotency_key。计划有效 15 分钟，绑定规范化参数、内容与依赖、操作者、授权代次和目标版本。草稿及待确认自首次持久化起最多 24 小时。重放先按当前权限查操作回执，作用域为实例、主体、绑定、动作和键；同键同参返回原状态，同键异参冲突，过期计划不可新提交。操作回执保留至少 24 小时，已消费计划不可重复激活。拒绝输出 code、reason、next_step、operation_id，不回显输入。
 
 | 错误族 | 对外行为与恢复 |
 |---|---|
@@ -103,14 +107,16 @@ allow:
 
 ### 4.1 页面和 API
 
+[会话与路由矩阵](../design/design-2027-01-01-app-hosting-core-contracts.md#sessions)区分作者 viewer、实名收件人 reader 与管理接口。
+
 作者本地会话独立持久校验，HttpOnly、Secure、SameSite=Lax，空闲 8 小时、绝对 12 小时到期，心跳不延长登录。会话绑定 author_uid、绑定和会话代次。仅下列精确方法与路径使用作者认证，保持其他路由的管理认证。变更请求校验来源、CSRF 和幂等操作号。只在站内固定路径回跳。受控响应 private, no-store。
 
 | 路径（相对 /api） | 合同 |
 |---|---|
 | POST author/auth/activate、login、logout，GET author/auth/status | 独立激活、登录、注销和本人状态，限流、统一失败提示。注销撤销会话并停显 |
 | GET viewer/apps | 仅本人待确认、生效和可删除的已停止摘要，列表按当前可见资格过滤。未核准的正文不得出现在摘要中 |
-| GET viewer/apps/:slug/bundle | 本人待确认可隔离预览，生效可读；返回可信元数据、授权代次、状态版本、内容摘要、模板和信封 |
-| GET viewer/apps/:slug/lease | 返回 ok、checkedAt、授权代次、状态版本、内容摘要。只为同一份可读内容续期，状态变化先隐藏再重取 |
+| GET viewer/apps/:slug/bundle | 本人待确认可隔离预览，生效可读；返回可信元数据、授权代次、状态版本、内容摘要、经核验的模板结构、动作清单和信封 |
+| GET viewer/apps/:slug/lease | 返回 ok、checkedAt、最早截止、会话版本、授权代次、状态版本、内容摘要。只为同一份可读内容续期，状态变化先隐藏再重取 |
 | POST viewer/apps/:slug/actions | confirm、stop、delete。按本人及状态版本原子执行。停止后仅允许本人查最小删除状态及删除，禁止恢复或替换 |
 | POST admin/roles/:roleId/app-hosting/actions | Owner 对指定账号和专属 Agent 预配、重置、停用、解绑、紧急停发。预演影响后按当前版本确认，不能读取报告 |
 
@@ -130,14 +136,16 @@ allow:
 | 切页、后退、休眠及唤醒 | 离开时先隐藏，恢复先核权再重装。时钟跳变、代次不同或前后台时间不可证明时不复用旧画面 |
 | 来源许可收回 | 全血缘立即停发，自撤权生效起 10 分钟内清理在线载荷及派生缓存，独立于是否有人访问 |
 
-### 4.3 Demo 创作结果与 B1 交接（SC-02、05～12、13～17）
+### 4.3 Demo 创作结果与 B1-a 交接（SC-02、05～12、13～17）
 
 - [销售晨会](../stories/LUS-005-agent-app-hosting.md#demo)是 M1 的必验组合。干净客户端仅接入 Lucy MCP，按权限自动发现内置创作 Skill。Agent 完成获准查询、回执绑定、无业务值的 HTML 与受控脚本、两工具预演和提交。不得要求另装 Skill、手填业务行、手写代码或套用预发布成果。含分享意图也先返回本人确认链接，明确提示尚未分享。
 - 一页固定展示四项指标、每日趋势、城市排名、商品分类、可排序明细。日期、分类筛选与城市选择叠加，点击杭州同步改变各关联区，悬停、缩放、重置均在本地完成。不可比较的退货期不显示伪环比。业务日、快照时间、撰写日、缺批及固定范围由外层说明。具体口径与对照见[夹具](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/fixtures.md#demo)。地图不占现场时间，原资源许可和拒绝用例保留。
-- A1 单独启用和 B1 未批准时，§4.1 仅本人可读。本人确认只产生 active。供 [B1-a](lucy-20261231-named-sharing-spec.md) 受控引用的最小依据为实例、内部报告号、slug、作者绑定代次、状态版本、snapshot_id、内容与依赖摘要、全模块血缘及当前授权水位。依赖摘要涵盖模板、脚本与资源。服务端重取，不返回回执、管理凭据或可转交读权。回执自然到期与来源失权分开判断。
-- B1 在同一书签按所选身份进入独立查看接口，不扩展个人工具、作者接口或 A1 默认列表。停止、删除、解绑及来源收窄在发出成功确认前阻断所有受影响交付，持久记录失效版本和生效时间。B1 消费事件做撤销与清理，读取不等待异步事件。缺当前权威即拒绝。另建报告须另发链接、另批名单。撤回某位查看人不终止本人托管。
+- A1 单独启用和 B1-a 未批准时，§4.1 仅本人可读。本人确认只产生 active。供 [B1-a](lucy-20261231-named-sharing-spec.md) 受控引用的最小依据为实例、内部报告号、slug、作者绑定代次、状态版本、snapshot_id、内容与依赖摘要、全模块血缘及当前授权水位。依赖摘要涵盖模板、脚本与资源。服务端重取，不返回回执、管理凭据或可转交读权。回执自然到期与来源失权分开判断。
+- B1-a 在同一书签按所选身份进入独立查看接口，不扩展个人工具、作者接口或 A1 默认列表。停止、删除、解绑及来源收窄在发出成功确认前阻断所有受影响交付，持久记录失效版本和生效时间。B1-a 消费事件做撤销与清理，读取不等待异步事件。缺当前权威即拒绝。另建报告须另发链接、另批名单。撤回某位查看人不终止本人托管。
 
 ## 5. 持久化、恢复和资源
+
+[附件 §6](../design/design-2027-01-01-app-hosting-core-contracts.md#recovery)定义共享发送屏障、故障恢复与最低持久化约束。已知截止早于离线 60 秒时按更早者销毁。
 
 单实例零新增容器。治理面的授权与绑定写入复用现有提交、WAL 与发布屏障。托管控制库 `.ktx-ui/app-hosting.sqlite` 持有 report（slug 唯一、作者批次、状态、version、摘要）、receipt（主体、批次、到期）、snapshot（每报告一份）、lineage（按来源及有效代次反查）、operation（唯一作用域键）、cleanup（事件与对象唯一）、event（脱敏操作记录）。正文按报告隔离保存在受控目录，不跨主体复用业务文件。日志仅含不透明关联号、状态、长度、摘要和时间，不含模板、行值、SQL、个人凭据或明文身份。
 
@@ -158,8 +166,8 @@ on capture(query, principal):
 
 on applyOrPublish(input, principal):
   require enabled and currentBinding and fullGrant and credentialConverted
-  if replay: return auditedCurrentRelease(originalReceiptOrConflict)
   validateExactSchemaAndBudget(input)
+  if replay: return auditedCurrentRelease(originalReceiptOrConflict)
   candidate = apply ? checkTemplateAndResolveAllReceipts() : loadOwnedImmutableDraft()
   verifyLineageCoverageAndDigest(candidate)
   if dry_run != false: return previewBoundPlan(candidate, ttl=15m)
@@ -183,7 +191,7 @@ on readOrLease():
 
 on shell():
   hideUntilFreshBundle()
-  startIndependentDeadline(lastVerified + 60s)
+  startIndependentDeadline(min(lastVerified + 60s, knownExpiry))
   on currentVerifiedLease: verifySameInstanceEpochAndDigestThenRearmDeadline()
   on offlineOrTimeout: warnWithoutRenewal()
   on deniedOrExpiredOrHung: invalidateInflightAndDestroy() # ignore late replies

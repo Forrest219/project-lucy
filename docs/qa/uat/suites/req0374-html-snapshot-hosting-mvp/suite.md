@@ -2,15 +2,15 @@
 
 | 字段 | 值 |
 |---|---|
-| Suite ID / 版本 | `UAT-SUITE-REQ0374-HTML-SNAPSHOT-MVP` / v0.3 |
+| Suite ID / 版本 | `UAT-SUITE-REQ0374-HTML-SNAPSHOT-MVP` / v0.4 |
 | 关联 | [REQ-0374](../../../../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md) · [Spec](../../../../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [Plan](../../../../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) · [测试台](../../INDEX.md) |
 | 当前状态 | **NOT RUN**，S1 草案。无正式跑次，未获开发或 UAT 授权 |
-| 入口 | [用例](cases.md) · [夹具](fixtures.md) · [约定](../../CONVENTIONS.md) |
+| 入口 | [用例](cases.md) · [夹具](fixtures.md) · [约定](../../CONVENTIONS.md) · [技术判据](../../../../design/design-2027-01-01-app-hosting-core-contracts.md) |
 | 验收面 | strict · WebUI、API、MCP。Docker lean 2C/4Gi，桌面 Chrome 1440×900 |
 
 ## 原任务与判定
 
-[LUS-005 US-21、R22、R23](../../../../stories/LUS-005-agent-app-hosting.md#personal) 是委托人确认的目标。给定绑定甲的专属 Agent 与两份同区查询，甲保存后退出 Agent，次日从书签独立登录，核对图表、日期及缺批。仅将查看人换成乙应拒绝，甲仍可用。停止后再打开不得复活。真实作者复演与合成夹具分别记录。不得把本人登录作为 B1 同事分享或 A2 迁移实证。
+[LUS-005 US-21、R22、R23](../../../../stories/LUS-005-agent-app-hosting.md#personal) 是委托人确认的目标。给定绑定甲的专属 Agent 与两份同区查询，甲保存后退出 Agent，次日从书签独立登录，核对图表、日期及缺批。仅将查看人换成乙应拒绝，甲仍可用。停止后再打开不得复活。真实作者复演与合成夹具分别记录。不得把本人登录作为 B1-a 同事分享或 A2 迁移实证。
 
 ## 准入、顺序与退出
 

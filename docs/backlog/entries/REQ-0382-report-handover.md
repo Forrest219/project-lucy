@@ -13,11 +13,11 @@
 
 - 任务　负责人对上周看到的数字有疑问，原作者已离职。见 [LUS-005 US-08、12～15](../../stories/LUS-005-agent-app-hosting.md#stories)。
 - 证据　委托人确认的跨版本任务。[阶段 0 走查](../../design/design-2026-12-30-agent-app-hosting-decisions.md#walkthrough)只提供文件结构线索。尚无本项独立用户复演、使用规模或运行证据。
-- 决定　依赖 B1、C1。缺少合法接手人或来源授权时保持停发。达到[候选窗口条件](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)后复核用户证据，再决定是否独立开 Spec。
+- 决定　依赖 B1-a、C1。缺少合法接手人或来源授权时保持停发。达到[候选窗口条件](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)后复核用户证据，再决定是否独立开 Spec。
 
 ## 任务与依据
 
-负责单应用的反馈和责任变更。复用 C1 版本链、B1 访问裁决，批量治理留给 F2。沿用[愿景 §1、§5、§6](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)及 [ADJ-034](../../governance/arch-decisions.md)。既有纯 MCP 与本地成果继续可用，关联能力不自动授予访问权。
+负责单应用的反馈和责任变更。复用 C1 版本链、B1-a 访问裁决，批量治理留给 F2。沿用[愿景 §1、§5、§6](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)及 [ADJ-034](../../governance/arch-decisions.md)。既有纯 MCP 与本地成果继续可用，关联能力不自动授予访问权。
 
 ## 验收概要
 

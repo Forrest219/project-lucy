@@ -13,11 +13,11 @@
 
 - 任务　区域负责人共用一套版式，只应收到本区域的业务数据。见 [LUS-005 US-10～11](../../stories/LUS-005-agent-app-hosting.md#stories)。
 - 证据　委托人确认的跨版本任务。[阶段 0 走查](../../design/design-2026-12-30-agent-app-hosting-decisions.md#walkthrough)只提供文件结构线索。尚无本项独立用户复演、使用规模或运行证据。
-- 决定　依赖 B1。证明不了分区完整性时保留单份独立分发。达到[候选窗口条件](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)后复核用户证据，再决定是否独立开 Spec。
+- 决定　依赖 B1-a。证明不了分区完整性时保留单份独立分发。达到[候选窗口条件](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)后复核用户证据，再决定是否独立开 Spec。
 
 ## 任务与依据
 
-按区域重验完整内容与血缘，复用 B1 身份、审批和撤权，不靠页面筛选分权。沿用[愿景 §1、§5、§6](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)及 [ADJ-034](../../governance/arch-decisions.md)。既有纯 MCP 与本地成果继续可用，关联能力不自动授予访问权。
+按区域重验完整内容与血缘，复用 B1-a 身份、审批和撤权，不靠页面筛选分权。沿用[愿景 §1、§5、§6](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)及 [ADJ-034](../../governance/arch-decisions.md)。既有纯 MCP 与本地成果继续可用，关联能力不自动授予访问权。
 
 ## 验收概要
 

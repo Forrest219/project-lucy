@@ -1,21 +1,21 @@
-# B1 实名链接分享与撤回验收套件
+# B1-a 实名链接分享与撤回验收套件
 
 | 字段 | 值 |
 |---|---|
-| Suite ID / 版本 | `UAT-SUITE-REQ0378-NAMED-SHARING` / v0.1 |
+| Suite ID / 版本 | `UAT-SUITE-REQ0378-NAMED-SHARING` / v0.2 |
 | 关联 | [REQ-0378](../../../../backlog/entries/REQ-0378-named-sharing.md) · [Spec](../../../../specs/lucy-20261231-named-sharing-spec.md) · [Plan](../../../../plans/lucy-20261231-named-sharing-plan.md) · [测试台](../../INDEX.md) |
 | 当前状态 | **NOT RUN**，S1 草案。无正式跑次，未获开发或 UAT 授权 |
-| 入口 | [用例](cases.md) · [夹具](fixtures.md) · [约定](../../CONVENTIONS.md) |
+| 入口 | [用例](cases.md) · [夹具](fixtures.md) · [约定](../../CONVENTIONS.md) · [技术判据](../../../../design/design-2027-01-01-app-hosting-core-contracts.md) |
 | 验收面 | strict · WebUI、API、MCP。Docker lean 2C/4Gi，桌面 Chrome 1440×900 |
 
 ## 原任务与判定
 
-[LUS-005 销售晨会](../../../../stories/LUS-005-agent-app-hosting.md#demo) 中，A 先交个人链接，B 无权。O 核准后 B 在另一设备独立登录。C 转发拒绝，撤 B 不伤 D。R2、R10、R11 逐项正反复演。A1、B1-a、B1-b 和 [M2](../../../../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md) 各有判据。
+[LUS-005 销售晨会](../../../../stories/LUS-005-agent-app-hosting.md#demo) 中，A 先交个人链接，B 无权。O 核准后 B 在另一设备独立登录。C 转发拒绝，撤 B 不伤 D。R2、R10、R11 逐项正反复演。A1、B1-a 和 [M2](../../../../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md) 各有判据。
 
 ## 准入、顺序与退出
 
-1. 核实本段 S2、S3、UAT 授权、构建、身份和 A1 证据。Day-0 先测开关、B 批前拒绝、单次批准、B 与 C 对照、撤 B 后 A 仍可用、R 问数。失败先定位。
-2. B1-a 必测 01～14 及 E1～E27，B1-b 增测 15～18、批量扩展态和全部回归。分段结果写入本套件 runs/，绝不把部分通过回填为全套 PASS。首次失败与复验并列，缺前置为 BLOCKED，实际偏离为 FAIL，未执行为 NOT RUN。
+1. 核实本项 S2、S3、UAT 授权、构建、身份和 A1 证据。Day-0 先测开关、B 批前拒绝、单次批准、B 与 C 对照、撤 B 后 A 仍可用、R 问数。失败先定位。
+2. 本项全部 14 例及 E1～E27 必做，适用验证面与证据齐全后才可判 PASS。结果写入本套件 runs/。[REQ-0387](../../../../backlog/entries/REQ-0387-enterprise-sharing-governance.md) 独立登记，原扩展用例不再计入。首次失败与复验并列，缺前置为 BLOCKED，实际偏离为 FAIL，未执行为 NOT RUN。
 3. 每次留存提交、构建摘要、配置、身份类别、操作号、脱敏输入、期望与实测、计时、恢复结果和证据相对路径。禁止原始凭据、实名清单、业务行、模板与 SQL。测试台与阶段按实际分别维护。
 
 ## 计时与资源

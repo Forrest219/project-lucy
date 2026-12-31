@@ -17,7 +17,7 @@
 
 ## 任务与依据
 
-持有查询绑定和手动触发。复用 C1 切换，共享版本沿用 B1 分发核准，不授予定时执行权。沿用[愿景 §1、§5、§6](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)及 [ADJ-034](../../governance/arch-decisions.md)。既有纯 MCP 与本地成果继续可用，关联能力不自动授予访问权。
+持有查询绑定和手动触发。复用 C1 切换，共享版本沿用 B1-a 分发核准，不授予定时执行权。沿用[愿景 §1、§5、§6](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)及 [ADJ-034](../../governance/arch-decisions.md)。既有纯 MCP 与本地成果继续可用，关联能力不自动授予访问权。
 
 ## 验收概要
 

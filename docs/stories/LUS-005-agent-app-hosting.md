@@ -20,6 +20,9 @@
 
 [A1 本人复访](#personal)对应 R22～23，[B1-a 逐人分享](../specs/lucy-20261231-named-sharing-spec.md)对应 R2、R10、R11。先验证转发拒绝，再只改变有效授权重试，最后撤权复验。批量治理归 B1-b。见[联验清单](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md)，此故事未实测。
 
+<a id="enterprise-sharing"></a>
+**B1-b · 人员调整后的名单**　销售运营希望按组织核对一份固定报告的收件人差异。治理人员先移除调离人员，明确审批新增人选，复查通知失败和撤回结果。新员工不能仅凭组织变化获得旧报告。即使企业身份服务暂不可用，也不能按姓名借用其他账号。对应 [REQ-0387](../backlog/entries/REQ-0387-enterprise-sharing-governance.md)，沿用 US-03、09～11 和 R2、R10、R11 的边界，扩展复演单独登记。Demo 只验 [REQ-0378 B1-a](../backlog/entries/REQ-0378-named-sharing.md)。
+
 以下六步描述完整旅程。新建属于 A1，迁移属于 A2。分享属于 B1，分区属于 B2。版本、更新、反馈与运营按[交付清单](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)拆分。既有 R1～R21 保留全景语义。
 
 <a id="journey"></a>

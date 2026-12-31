@@ -2,21 +2,21 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 实施 Plan / v0.3 |
-| 日期 / 基线 | 2026-12-31 · origin/main @ 1d3c45955 |
+| 文档类型 / 版本 | 实施 Plan / v0.4 |
+| 日期 / 基线 | 2027-01-01 · 文档 0beb1cc36 · 运行接点 1d3c45955，已对照 origin/main @ eb23bda1e 的治理差异 |
 | 稳定 ID | [REQ-0374](../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)） |
-| 状态 | S1｜v0.3 草案，A1 仅本人托管，终稿未确权，未获开发授权 |
-| 授权边界 | 2026-12-31 委托人确认 A1 的 Demo 合同，仅修订文档。未授权开发、导航调整、PoC、UAT 或发布 |
+| 状态 | S1｜v0.4 草案，A1 仅本人托管，终稿未确权，未获开发授权 |
+| 授权边界 | 2026-12-31 委托人确认 A1 范围与技术合同草案修订，仅修订文档。未授权开发、导航调整、PoC、UAT 或发布 |
 | 验收 | SC-01～SC-20（定义见配对 [Spec](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md)），测试台套件 `NOT RUN` |
 | 适用域 | 产品取舍、架构、WebUI |
-| 对齐依据 | [配对 Spec](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [应用托管路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) |
+| 对齐依据 | [配对 Spec](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [应用托管路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md) |
 | 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-005 · ADJ-019 · ADJ-020 · ADJ-021 · ADJ-022 · ADJ-023 · ADJ-024 · ADJ-025 · ADJ-026 · ADJ-027 · ADJ-028 · ADJ-029 · ADJ-030 · ADJ-031 · ADJ-032 · ADJ-034 |
 | 设计章节 | [页面布局](../../webui/docs/design-system/20-patterns-page-layout.md) · [状态模式](../../webui/docs/design-system/16-patterns-states.md) · [新页蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) · [合规模板](../../webui/docs/design-system/30-pr-compliance-template.md) |
 
 ## 产品取舍
 
 - 任务：按 [LUS-005 本人复访](../stories/LUS-005-agent-app-hosting.md#personal)，普通分析师让 Agent 保存个人报告，在 Agent 离线后从书签再次使用。
-- 取舍：新建单份模板和固定快照，独立本人登录与确认，不预置同事权限。复用授权与现有登录保护。B1、C1 等后续切片见[候选顺序](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)。
+- 取舍：新建单份模板和固定快照，独立本人登录与确认，不预置同事权限。复用授权与现有登录保护。B1-a、C1 等后续切片见[候选顺序](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)。
 - 可验证结果：本人关掉 Agent 后次日可读，转发给乙不可读，停用或撤权后旧链接不能恢复。原有纯问数与本地 HTML 保留。
 
 ## 目标
@@ -56,6 +56,17 @@
 | B4 接口与资源 | 对齐代理整包上限、角色转换、受控回执与恢复 | 主体归属、模板子集、清理与恢复权威仍待审 |
 | B5 画像和依赖 | 依用户画像 §4.4 复核，跨分支提案只作参考 | 逐项核实补偿和交互，运行复验留待授权后 |
 
+## 合同到组件的交接
+
+[核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md)是 S1 设计输入。以下责任均待实现，不把协议存在当作运行支持。
+
+| 批次 | 承接与检查点 | 交付依据 |
+|---|---|---|
+| 1 | 身份与代理核对 ops/ops-grants.ts:641、access-store/wal-joint-rows.ts:349～363 只投影 ops 的现状。两条写入路径复用同一有效集合。核对 webui/config/data-qa-instructions.md:18、59 的降级与零写边界 | §1 绑定与首写矩阵、§2 意图轨迹。无创作资格的普通问数不留副本 |
+| 2 | 代理与数据方对接 MCP 查询完成点，模板方提供受限解析与资源目录 | §2 回执、覆盖与指标，§3 正反例。体积、许可和语法可行性待 M0 |
+| 3～4 | 控制库与前端对接 App.tsx:748～751、server/auth/guard.ts:131～168 及 server/web-security.ts:6～17、69～76 | §3～4 操作与路由。保留原安全头、管理入口及首写保护 |
+| 5～6 | 平台和 QA 对接持久屏障、清理、恢复及 M1 复访 | §6 中断点与资源负载。交给 B1-a 的是只读事实和失效协议，A1 不依赖接收人表 |
+
 ## 实施批次与依赖（仅供 S3 后执行）
 
 先写失败对照，再实现最小行为。每批保留首次失败与修复后的证据。开关默认关闭，前批不可单独作为完整交付。
@@ -74,8 +85,8 @@
 [综合批次](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md)按两份合同排依赖。本计划批次 1、2 分别对应综合 1、2，本计划 3～4 对应综合 3，5～6 在综合 4 前完成 M1 必需验证，综合 5～6 在叠加 B1-a 后重验。不得推迟 A1 自身的保护措施。
 
 1. 终审前由产品与数据负责人冻结近 30 天华东口径、可比较期间与缺批对照。由平台核实两客户端自动发现路径和单域名异常卸载证据。无法证明时维持 S1。
-2. 批次 2～4 用同一组基准逐层比对获准结果、快照、图表和切换后的明细。验证分享意图停在本人确认，关闭 B1 或未获批时同事不可读。记录创建到预览、确认到可读与本地绘制时间。
-3. 批次 5～6 交给 [B1 Plan](lucy-20261231-named-sharing-plan.md) 的是 Spec §4.3 只读依据、失效顺序与拒绝样本。分别测试回执过期、停用、来源收回、备份回退，禁止复用个人会话。B1 未就绪可单独判 M1。
+2. 批次 2～4 用同一组基准逐层比对获准结果、快照、图表和切换后的明细。验证分享意图停在本人确认，关闭 B1-a 或未获批时同事不可读。记录创建到预览、确认到可读与本地绘制时间。
+3. 批次 5～6 交给 [B1-a Plan](lucy-20261231-named-sharing-plan.md) 的是 Spec §4.3 只读依据、失效顺序与拒绝样本。分别测试回执过期、停用、来源收回、备份回退，禁止复用个人会话。B1-a 未就绪可单独判 M1。
 
 ## 验收
 

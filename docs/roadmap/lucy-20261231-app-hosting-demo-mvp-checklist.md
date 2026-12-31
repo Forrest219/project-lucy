@@ -3,9 +3,9 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | Roadmap · 跨合同里程碑清单 |
-| 版本 / 日期 | v0.1 / 2026-12-31 |
-| 状态 | S0｜母项规划，A1 与 B1 为 S1 草案，M0～M2 均 NOT RUN |
-| 授权边界 | 已确认六域十二项和候选顺序，A1、B1 进入 S1 合同修订。未批准版本范围、开发、导航、UAT 或发布 |
+| 版本 / 日期 | v0.2 / 2027-01-01 |
+| 状态 | S0｜母项规划，A1 与 B1-a 为 S1 草案，M0～M2 均 NOT RUN |
+| 授权边界 | 已确认六域十二项和候选顺序，A1、B1-a 进入 S1 合同修订。未批准版本范围、开发、导航、UAT 或发布 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](lucy-20261212-product-architecture-framework.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [Live Report](../design/design-agent-live-report.md) · [REQ-0304](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) |
 | 架构对齐 | MCP §6.3 · MCP §6.5 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-019 · ADJ-020 · ADJ-021 · ADJ-022 · ADJ-023 · ADJ-024 · ADJ-025 · ADJ-026 · ADJ-027 · ADJ-028 · ADJ-029 · ADJ-030 · ADJ-031 · ADJ-032 · ADJ-034 |
@@ -17,6 +17,8 @@
 - 任务：[销售晨会](../stories/LUS-005-agent-app-hosting.md#demo)。分析师一句话生成看板，销售负责人离开 Agent 仍能用，同一链接转发无效，作者可随时撤回。
 - 取舍：[REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) 只记里程碑。[A1](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) 负责本人托管，[B1-a](../specs/lucy-20261231-named-sharing-spec.md) 负责逐人交付。沿用[版本候选窗口](lucy-20261230-agent-app-hosting-roadmap.md#windows)。未授权开发、PoC、UAT、导航改动、部署或发布。
 - 可验证结果：同一份有据可查的固定报告，作者与获批者能独立复访，名单外读不到，撤回后不再交付。在读停显可计时，既有问数不中断。
+
+[核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md)对应 A1 v0.4 和 B1-a v0.2。先分别确权再按各自授权实施。M0 的业务、模板、隔离与身份验证均另行授权。B1-a 可以在 A1 公共合同冻结后独立终审，实施仍依赖 M1。两项各自验收，M2 只汇总同构建证据。
 
 ## 1. 先准备什么
 
@@ -33,10 +35,10 @@
 
 - [ ] 产品与数据负责人签认真实、经许可且脱敏的 Lucy 正例、数据日与口径。覆盖华东多城、商品分类、订单及退货。合成小样只验证算术。J18 作者与读者确认晨会必留动作，原包继续拒绝。
 - [ ] 按 [A1 环境](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/fixtures.md) 用 `docker compose -f deploy/compose/docker-compose.demo.yml -p lucy-demo-<run>` 管理单实例 lean 2C/4Gi，复用隔离命名卷，一次性任务 run --rm，结束 down 保留卷。核对镜像摘要、可信 HTTPS、双机 DNS、时钟偏差、网络切换与实际限额。
-- [ ] 按 [B1 身份](../qa/uat/suites/req0378-named-sharing/fixtures.md) 独立预配 A、O、B、C、D、R。A 是普通分析师，O 独立审批，B 是无 Agent、无管理权的销售负责人，C 为名单外，D 用于独立批准对照，R 仅问数。两创作客户端分别核验专属绑定，不共用会话或人工搬运数据。
+- [ ] 按 [B1-a 身份](../qa/uat/suites/req0378-named-sharing/fixtures.md) 独立预配 A、O、B、C、D、E、R。A 是普通分析师，O 独立审批，B 是无 Agent、无管理权的销售负责人，C 为名单外，D 用于独立批准对照，E 仅获准接收杭州，拒绝华东整份，R 仅问数。两创作客户端分别核验专属绑定，不共用会话或人工搬运数据。
 - [ ] 准备可跨日保留的样本、一次性现场新报告、独立故障数据与未受影响对照，留足有效期。现场不预批新报告，不改真实业务源。
 
-**可暂缓**　B1-b 的批量名单、组织范围、委托、邀请通知和企业 OIDC，A2 旧件迁移、B2 分区、C1 原链接改版与回退、C2 反馈交接、D/E 刷新与在线取数、F 资产运营。无完整 J18、写回或任意 HTML 部署。地图不占主演示，其 A1 许可、隔离与拒绝验收保留。暂缓项不计 M2 通过，亦不删除完整合同要求。
+**可暂缓**　[REQ-0387 B1-b](../backlog/entries/REQ-0387-enterprise-sharing-governance.md) 的批量名单、组织范围、委托、邀请通知和企业 OIDC，A2 旧件迁移、B2 分区、C1 原链接改版与回退、C2 反馈交接、D/E 刷新与在线取数、F 资产运营。无完整 J18、写回或任意 HTML 部署。地图不占主演示，其 A1 许可、隔离与拒绝验收保留。暂缓项不计 M2 通过，亦不删除完整合同要求。
 
 ## 2. 实施顺序和停止条件
 
@@ -46,7 +48,7 @@
 | 1 身份与授权 | A1 独立 S2、S3 后，身份与治理 | 开关、专属绑定、首写、独立本人登录、Skill 发现与只读问数对照 |
 | 2 可核验快照 | 1，数据与平台 | 真实 Lucy 查询、受控回执、同源固定信封、完整性、日期和拒绝样例 |
 | 3 个人托管 | 2，平台与前端 | 交互 HTML、本人预览确认、固定链接、跨日复访，完成 [A1 Plan](../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) 的保护、恢复与完整体验 |
-| 4 实名分享 | M1 且 B1 对应范围独立 S2、S3 后，治理与前端 | [B1 Plan](../plans/lucy-20261231-named-sharing-plan.md) a1～a3，逐人审批、跨设备阅读、转发拒绝和撤回同步交付 |
+| 4 实名分享 | M1 且 B1-a 独立 S2、S3 后，治理与前端 | [B1-a Plan](../plans/lucy-20261231-named-sharing-plan.md) a1～a3，逐人审批、跨设备阅读、转发拒绝和撤回同步交付 |
 | 5 联合回归 | 4，QA 与运维 | 满载、清理、来源收窄、断网、重启与备份、MCP 前中后。保留首次失败 |
 | 6 全程彩排 | 5，无未解阻断，产品与 QA | 同构建全链路复演，核查 16 项、计时、证据与复位。正式验收另需授权 |
 
@@ -54,9 +56,9 @@
 |---|---|---|---|
 | M0 技术可行 | 批次 0 获准记录，业务任务与技术边界可共同成立 | 停在方案评审 | NOT RUN |
 | M1 个人可用 | M0、批次 1～3、A1 全套 20 例及 E1～E27，含 01～07 和适用保护项 | 保留本地文件与原问数 | NOT RUN |
-| M2 企业 Demo | M1、批次 4～6、B1-a 01～14 及基础 E1～E27、下表全部和连续复演 | 仅可展示已有证据支持的 M1 | NOT RUN |
+| M2 企业 Demo | M1、批次 4～6、B1-a 全套 01～14 及 E1～E27、下表全部和连续复演 | 仅可展示已有证据支持的 M1 | NOT RUN |
 
-M0 不授予 S2 或开发权。M2 不代表 B1-b、完整 B1、S5、版本准入或客户上线。以下数字均为目标或判据，未有实测。
+M0 不授予 S2 或开发权。M2 不代表 B1-b、S5、版本准入或客户上线。以下数字均为目标或判据，未有实测。
 
 <a id="script"></a>
 ## 3. 现场脚本（目标 5～8 分钟）
@@ -78,7 +80,7 @@ M0 不授予 S2 或开发权。M2 不代表 B1-b、完整 B1、S5、版本准入
 
 ## 4. 综合验收记录
 
-A、B 列号分别引用 [A1 用例](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/cases.md)和 [B1 用例](../qa/uat/suites/req0378-named-sharing/cases.md)。每项均必做，现场步骤和预验记录可分别取证。
+A、B 列号分别引用 [A1 用例](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/cases.md)和 [B1-a 用例](../qa/uat/suites/req0378-named-sharing/cases.md)。每项均必做，现场步骤和预验记录可分别取证。
 
 | 编号 | 复演与硬判据 | 用例 | 结果 |
 |---|---|---|---|
@@ -110,5 +112,5 @@ A、B 列号分别引用 [A1 用例](../qa/uat/suites/req0374-html-snapshot-host
 - [ ] 同一候选构建、相同业务口径，Claude Code 连续 3 次完整现场流程成功，每轮新建并撤回。Kimi CLI 独立干净环境至少 1 次从原话至新建、预览及本人确认成功。两端分别记版本、自动发现和调用，不相互替代。任何失败留档，修复换构建后重取受影响证据并重计连续次数。
 - [ ] 单列观测目标。原话提交至可操作预览 ≤120 秒（含模型），本人确认至 URL 可读 ≤5 秒，现场全程 ≤8 分钟。真实前台 Chrome 1440×900 冷首访、同版复访、本地交互每组 ≥20 次，P95 分别 ≤3 秒、≤1.5 秒、≤300 毫秒。分开记录模型、取数、API、前台绘制、登录与人工等待。观测超标须定位、记录影响与复核意见，不能靠删样改善结果。撤权、隔离和清理逐次按硬时限判定。
 - [ ] 记录纯问数调用数、延迟分布、错误及资源峰值。明显回退须定位。若共享缓存、权限热路径、调度、引擎或跨请求放大受影响，按实际差异升级对应专项 MIP，补齐前不得通过。
-- [ ] 每条记录填写构建提交及镜像摘要、环境、客户端、匿名化主体、报告摘要、操作号、起止时刻、预期、实测、判定、负责人及证据相对路径。正式跑次归 [A1 套件](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/suite.md)和 [B1 套件](../qa/uat/suites/req0378-named-sharing/suite.md) 各自 runs/，按[测试台](../qa/uat/INDEX.md)回填。联验只引用对应跑次，不另造第三套通过记录。禁止存入凭据、原始名单与业务明细。
+- [ ] 每条记录填写构建提交及镜像摘要、环境、客户端、匿名化主体、报告摘要、操作号、起止时刻、预期、实测、判定、负责人及证据相对路径。正式跑次归 [A1 套件](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/suite.md)和 [B1-a 套件](../qa/uat/suites/req0378-named-sharing/suite.md) 各自 runs/，按[测试台](../qa/uat/INDEX.md)回填。联验只引用对应跑次，不另造第三套通过记录。禁止存入凭据、原始名单与业务明细。
 - [ ] 产品负责人核对脚本与业务结果，平台负责人复核授权、停显、恢复与清理，QA 核验证据与首败复验。未执行 NOT RUN，缺前置 BLOCKED，偏离硬判据 FAIL。任一必做项缺失、误放行、错误数字、影响原问数或无法停显均不得宣称 M2 通过。

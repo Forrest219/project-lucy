@@ -2,12 +2,14 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 | 产品决策记录 · v0.6 · 2026-12-31 |
+| 文档类型 | 产品决策记录 · v0.7 · 2027-01-01 |
 | 状态 | S0｜委托人已确认阶段 0 首轮静态走查后的蓝图修订，实测与作者确认待补 |
-| 授权边界 | 母项仅规划，授权 A1、B1 修订 S1 文档及 Demo 清单。未排期，未授权开发、导航、UAT、部署或发布。时延未实测 |
+| 授权边界 | 母项仅规划，授权 A1、B1-a 修订 S1 文档及 Demo 清单。未排期，未授权开发、导航、UAT、部署或发布。时延未实测 |
 | 关联 | [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · [跨版本路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [架构裁定 ADJ-019～032、ADJ-034](../governance/arch-decisions.md) |
 
-**当前范围（ADJ-034）**　先验证[作者本人次日复访](../stories/LUS-005-agent-app-hosting.md#personal)。[REQ-0374](../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md) 只有 A1。本人明确确认托管，独立核验作者身份，不凭链接或 Agent 凭据读取。[Demo MVP](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#demo) 叠加 B1-a 逐人申请、显式审批与撤回，B1-b 再做批量治理，C1 再做原链接改版。以下既有产品决策描述跨版本能力，适用切片与先后以[路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)为准。
+**当前范围（ADJ-034）**　先验证[作者本人次日复访](../stories/LUS-005-agent-app-hosting.md#personal)。[REQ-0374](../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md) 只有 A1。本人明确确认托管，独立核验作者身份，不凭链接或 Agent 凭据读取。[Demo MVP](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#demo) 叠加 B1-a 逐人申请、显式审批与撤回，[REQ-0387 B1-b](../backlog/entries/REQ-0387-enterprise-sharing-governance.md) 单独储备批量治理，C1 再做原链接改版。以下既有产品决策描述跨版本能力，适用切片与先后以[路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)为准。
+
+[技术合同草案](design-2027-01-01-app-hosting-core-contracts.md)规定 A1 与 B1-a 的身份、数据、呈现、审批和恢复边界，未作运行判定。
 
 **现行与历史的区别**　ADJ-032 保留单实例、无新增容器、隔离交互及服务端立即阻断。A1 按在线前台最长 30 秒、失联自上次核验起 60 秒、来源清理 10 分钟设计。原 5 秒为母蓝图后续目标。B1 及 C1 涉及他人的分发、改版、回退均逐次核准。纯展示免审、内嵌原件和独立渲染域均不在 A1。
 

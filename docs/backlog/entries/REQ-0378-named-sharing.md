@@ -1,4 +1,4 @@
-# REQ-0378 B1 实名链接分享与撤回
+# REQ-0378 B1-a 实名链接分享与撤回
 
 | 元数据 | 内容 |
 |---|---|
@@ -7,13 +7,13 @@
 | 优先级 | P1（建议，不入既有核心分母） |
 | 阶段 | S1｜[Spec](../../specs/lucy-20261231-named-sharing-spec.md) · [Plan](../../plans/lucy-20261231-named-sharing-plan.md) |
 | 目标版本 | — |
-| 授权边界 | 2026-12-31 委托人确认提前至 S1，限文档和台账。未排期、未确权，未授权开发、导航调整、PoC、UAT 或发布 |
+| 授权边界 | 2026-12-31 委托人确认 B1-a 单独确权与验收，保持 S1，限文档和台账。未排期、未确权，未授权开发、导航调整、PoC、UAT 或发布 |
 
 ## 来源与背景
 
 - 任务　分析师希望把固定链接交给销售负责人，后者无需安装 Agent 或取得管理权。见 [LUS-005 US-03、09～11](../../stories/LUS-005-agent-app-hosting.md#stories)。
 - 证据　委托人确认的跨版本任务。[阶段 0 走查](../../design/design-2026-12-30-agent-app-hosting-decisions.md#walkthrough)只提供文件结构线索。尚无本项独立用户复演、使用规模或运行证据。
-- 决定　依赖 [A1](REQ-0374-html-snapshot-hosting-mvp.md)。按[综合清单](../../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md)提前设计 B1-a，逐人核准、同链接独立阅读与撤回。B1-b 批量名单、委托审批、通知及企业身份适配后置。两段共用一份合同，分段留证，完整 B1 仍需独立验收。未核准只保留本人托管。
+- 决定　依赖 [A1](REQ-0374-html-snapshot-hosting-mvp.md)。按[综合清单](../../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md)提前设计 B1-a，逐人核准、同链接独立阅读与撤回。[B1-b 企业级分享治理](REQ-0387-enterprise-sharing-governance.md) 独立入池。本项出口仅 SC-01～14 与 E1～27。未核准只保留本人托管。 见[接收与审批合同](../../design/design-2027-01-01-app-hosting-core-contracts.md#acceptance)。
 
 ## 任务与依据
 

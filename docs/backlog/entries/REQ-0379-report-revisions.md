@@ -17,7 +17,7 @@
 
 ## 任务与依据
 
-个人改版可独立交付。已分享应用复用 B1 每次显式核准，拒绝沿用历史审批。仅换展示是否免审留待独立裁定。沿用[愿景 §1、§5、§6](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)及 [ADJ-034](../../governance/arch-decisions.md)。既有纯 MCP 与本地成果继续可用，关联能力不自动授予访问权。
+个人改版可独立交付。已分享应用复用 B1-a 每次显式核准，拒绝沿用历史审批。仅换展示是否免审留待独立裁定。沿用[愿景 §1、§5、§6](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)及 [ADJ-034](../../governance/arch-decisions.md)。既有纯 MCP 与本地成果继续可用，关联能力不自动授予访问权。
 
 ## 验收概要
 
