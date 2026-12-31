@@ -5,7 +5,7 @@
 | 稳定 ID | REQ-0376 |
 | 类型 | 需求 |
 | 优先级 | P1，0.46-MCP 非核心跟踪，不入核心分母 |
-| 阶段 | S4.2｜v1.1 双栈与 0179 联验已执行，DI-11 真实 Agent 专项失败，开发授权已获得 · [独立终审](../../reviews/2026-12-31-req0376-s2-independent-review.md) |
+| 阶段 | S4.2｜v1.1 双栈与 0179 联验已执行，DI-11 有工具错误及反序 MCP P95 增量越线，开发授权已获得 · [独立终审](../../reviews/2026-12-31-req0376-s2-independent-review.md) |
 | 目标版本 | v0.46.0 |
 | 授权边界 | 2026-12-31 委托人批准 v1.1 定稿并明示授予 S3 开发授权（与 REQ-0179 同期实施并推进至 S5 收口）；当前 UAT FAIL，未授权发布。 |
 
@@ -32,3 +32,5 @@
 [需求池](../README.md#neutral-046) · [范围勘误](../README.md#非核心范围勘误) · [原范围单](../../releases/v0.46.0-scope.md) · [握手验收](../../qa/uat/suites/mcp-initialize-current-identity/suite.md)
 
 [Spec](../../specs/lucy-20261231-self-identity-spec.md) · [Plan](../../plans/lucy-20261231-self-identity-plan.md) · [UAT](../../qa/uat/suites/self-identity/suite.md) · [首轮 BLOCKED](../../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) · [2027-01-01 受影响场景复验](../../qa/uat/suites/self-identity/runs/2027-01-01-req0376.md)
+
+2027-01-01 [DI-11 同题正反序复验](../../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md)保留旅程失败。主干也产生相同排序参数错误，另记 [REQ-0388](REQ-0388-region-followup-aggregate-sort-key.md) 跟进。尚无证据将其归为本条新增的产品缺陷。 反序 MCP P95 增量越线另留本条核查，同步补查首条查询的授权与执行分段。

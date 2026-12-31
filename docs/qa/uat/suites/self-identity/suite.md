@@ -5,7 +5,7 @@
 | Suite ID | UAT-SUITE-SELF-IDENTITY |
 | 总账 | [REQ-0376](../../../../backlog/entries/REQ-0376-self-identity.md) · v0.46.0 非核心 |
 | 关联 | [Spec](../../../../specs/lucy-20261231-self-identity-spec.md) · [Plan](../../../../plans/lucy-20261231-self-identity-plan.md) · [测试台](../../INDEX.md) |
-| 版本与结果 | v1.1 · S4.2 · **FAIL**。开发授权已获得。双栈、角色页、升级和 0179 联验已有实测。DI-11 真实 Agent 追问仍有工具错误。 |
+| 版本与结果 | v1.1 · S4.2 · **FAIL**。开发授权已获得。双栈、角色页、升级和 0179 联验已有实测。DI-11 有工具错误及反序 MCP P95 增量越线。 |
 | 环境 | 隔离 Docker lean，复用已有卷。消费侧走真实公共 MCP 与真实客户端，治理侧用真实前台角色页及管理 API |
 | 执行入口 | [夹具与真值](fixtures.md) · [SC-01～12 对应用例](cases.md) · [0179 握手对照](../mcp-initialize-current-identity/suite.md) |
 
@@ -29,3 +29,4 @@
 - [2026-12-31 双栈与前台验收](runs/2026-12-31-codex-di.md) · **BLOCKED**。保留 DI-01 首败及复验，DI-11 本机 MIP 为 `SEED_ONLY`。
 - [2026-12-31 补充实测与 0179 联验补证](runs/2026-12-31-req0376-supplementary-uat.md) · **BLOCKED**（当时尚缺真实 Agent 及相对基线结论；补齐 DI-04/05/06/07/09/10、20 样本配对 A/B 与 REQ-0179 2×2 联验）。
 - [2027-01-01 受影响场景复验](runs/2027-01-01-req0376.md) · **FAIL**。保留历次结果。MCP 轻量档 340/340 符合预期，绝对预算和哨兵通过，相对判定 `SEED_ONLY`。校准身份的 Agent 实测仍有失败。
+- 2027-01-01 [主干与候选归因复核](runs/2027-01-01-req0376-attribution.md) · **FAIL**。区域追问两版均有工具错误，反序 MCP P95 增量越线。[REQ-0388](../../../../backlog/entries/REQ-0388-region-followup-aggregate-sort-key.md) 另行跟进，未满足存量解除条件。
