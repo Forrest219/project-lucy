@@ -11,27 +11,44 @@
 <a id="neutral-046"></a>
 ## v0.46.0 受治理的数据消费 · 2026-12-31
 
+<<<<<<< HEAD
 **12 月 31 日现值**　按[非核心范围勘误](#非核心范围勘误)补列 [REQ-0376](entries/REQ-0376-self-identity.md)，与 REQ-0179 分别覆盖握手和按需自查。共七项独立功能 Spec（一项核心、六项非核心），超出五项容量提示线；`v0.46.0-preview` 已于 12 月 31 日（PR #349）开线，开发中按优先级复核七项并行投入。唯一功能阻断项仍为 REQ-0198 Phase 1。下列 12 月 30 日六项为当日基线。
+=======
+<a id="req0198-split"></a>
+### 2026-12-31 按用户结果拆分 · 当前裁定
+
+委托人批准拆分。[0.46.0 原范围单](../releases/v0.46.0-scope.md)保留，以下勘误取代与之冲突的 12 月 29–30 日整包安排。版本已开线（Preview）。六项独立功能 Spec 的列车计数不变，唯一功能阻断项仍是 REQ-0198，承诺缩至指标接入。详见[交付顺序与验收迁移](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md)。
+
+| 原范围单位置 | 批准后的交付边界 |
+|---|---|
+| L16–24、30–36、44 | REQ-0198 承接协议签发、授权目录续查、语义指标、OpenAPI、Python／Java 首查与日报判断示例。保留撤权、审计、隔离、原 MCP、同配置前置和专项压力。拒绝明细及明细分页请求 |
+| L35–38、44、78–81 | [REQ-0385](entries/REQ-0385-rest-semantic-detail.md) 独立承接单次原行核查。[REQ-0386](entries/REQ-0386-rest-semantic-paging.md) 独立承接跨页对账、F4／F6、分页资格和重开。两项不挂 0.46.0，不阻断前项，不自动顺延到指定版本 |
+| B0 D1–D4 | 保留显式 split＋WAL 及直接依赖。F6 调查与双端实测仅约束 0386。原 8＋1 人周是整包规划记录，三份分别重估。固化语义端点仍按 0.50 另立合同 |
+
+2027-01-01，REQ-0198 v1.7 [增量独立终审](../reviews/2027-01-01-req0198-v1.7-incremental-final-review.md)通过，现为 S2。REQ-0385、REQ-0386 仍为 S1。三项 UAT NOT RUN。原 v1.4 S2 为拆分前历史确权，v1.5 为整包评审稿。各份分别复审、授权、验收和收口，本次未授权开发。
+
+### 2026-12-30 列车记录（0198 范围以上文为准）
+>>>>>>> origin/main
 
 委托人批准本次规划调整。沿用 12 月 29 日对 REQ-0198 Phase 1 的核心裁定，[范围单](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)由八项收敛为六项，不新增功能 Spec。配套合同与原范围单的差异见[本次勘误](#req0198-b0)。
 
-- **唯一功能阻断项**为 REQ-0198 Phase 1（P1）。另跟踪 REQ-0143、0199、030-098、0179、0116，保留各自阶段和既有门禁。REQ-0207 仅修复验证。
+- **唯一功能阻断项**为 REQ-0198 指标接入（P1）。另跟踪 REQ-0143、0199、030-098、0179、0116，保留各自阶段和既有门禁。REQ-0207 仅修复验证。
 - **顺延** REQ-0311、0318。两项仍为 P1、S2，目标版本列记「—」，在 0.47～0.48 评估，未指定具体列车。先核对凭据管理和企业身份边界，再评估自助工作台。先验证同步分页的实际适用范围，再评估异步导出。
 - **产品边界**为跨行业的语义发现、只读查询与访问治理。待办、审批仅用于验证行可见性、状态时效与撤权，不增加业务对象、专用工具或业务写回。仅更新文档，不调整 0.45.1 或既有开发和测试状态，不授权开线、开发、UAT 或发布。
 
 <a id="req0198-b0"></a>
 ### 0.46 B0 第二阶段 · 2026-12-30 委托人裁定
 
-按[开发总纲](../governance/DEVELOPMENT.md#core-standards)和[版本合同 §2.1](../specs/lucy-20261118-version-axis-naming-spec.md)，保留[待开线范围单 v0.4](../releases/v0.46.0-scope.md)原件。下表是其关联需求台勘误，行号按 `87e05cf38`。以 [0198 v1.4](../specs/lucy-20261206-governed-semantic-data-api-spec.md)、[计划](../plans/lucy-20261206-governed-semantic-data-api-plan.md)、[测试套件](../qa/uat/suites/rest-semantic-api/suite.md)及[复审记录](../reviews/2026-12-30-req0198-b0-contract-review.md)为同版依据。原 v1.0 已由 v1.3 专项稿和本次增量替代，保留历次审阅。六项范围及唯一功能阻断项不变。
+按[开发总纲](../governance/DEVELOPMENT.md#core-standards)和[版本合同 §2.1](../specs/lucy-20261118-version-axis-naming-spec.md)，保留[待开线范围单 v0.4](../releases/v0.46.0-scope.md)原件。下表是其关联需求台勘误，行号按 `87e05cf38`。当日以 [0198 v1.4](https://github.com/Forrest219/project-lucy/blob/eb0a42b3f288b876f564c38d11253a02a2283de0/docs/specs/lucy-20261206-governed-semantic-data-api-spec.md)、[计划](https://github.com/Forrest219/project-lucy/blob/eb0a42b3f288b876f564c38d11253a02a2283de0/docs/plans/lucy-20261206-governed-semantic-data-api-plan.md)、[测试套件](https://github.com/Forrest219/project-lucy/blob/eb0a42b3f288b876f564c38d11253a02a2283de0/docs/qa/uat/suites/rest-semantic-api/suite.md)及[复审记录](../reviews/2026-12-30-req0198-b0-contract-review.md)为同版依据。原 v1.0 已由 v1.3 专项稿和本次增量替代，保留历次审阅。六项范围及唯一功能阻断项不变。
 
-| 原范围单位置与旧值 | 现行裁定 |
+| 原范围单位置与旧值 | B0 当日裁定，后续见上方勘误 |
 |---|---|
 | L22–30、44、78 · v1.3 专项另存，原合同要求五道闸完成 | D1 仅按 Spec §5 的直接依赖分阶段核验。原五道闸和父合同的历史失败、缺证及各自验收责任保留 |
 | L54、69–72、78 · 部署方式与授权写入依赖 | D2 首期只支持显式 split＋WAL。0171 Wave 4a 全局默认迁移暂不纳入本版。0143 仍为非核心 P0，0266 原归属不变。切源后依原序联验，171-F 旧保护保留 |
 | L35–38 · 缺 F6 不放行 | D3 优先核实真实 MySQL 批量对账，样本待证。保留原键型、双端按时无差异及全部放行要求 |
 | L80 · 原估 5.3 人周，T9 待估 | D4 预留 8 人周及 1 人周目录复用风险余量。可用人周待核，未承诺交期 |
 
-仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未授权开线、开发、实测、发布或交付。
+B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未授权开线、开发、实测、发布或交付。
 
 <a id="p0-0451"></a>
 
@@ -56,14 +73,18 @@
 
 ## 2026-12-28 范围单勘误
 
+<<<<<<< HEAD
 **0.46.0** 的当前范围见[12 月 31 日增补](#neutral-046)。此前六项范围及 REQ-0198 现行前置、运行模式、F6 与工时见[12 月 30 日 B0 裁定](#req0198-b0)。核对本版时以该表对应的 v1.4 合同为准。
+=======
+**0.46.0** 的六项范围与 0198 阻断边界按[12 月 31 日拆分裁定](#req0198-split)，原 B0 未冲突条款继续有效。
+>>>>>>> origin/main
 
 [0.45.0](../releases/v0.45.0-scope.md) 和 [0.50.0](../releases/v0.50.0-scope.md) 的“关联制品”均指向本需求台。对下列行，拉取需求和核算验收分母时采用已批准的现值。原件保留开线及规划历史，行号按 `7a3691e67`。依[版本合同 §2.1](../specs/lucy-20261118-version-axis-naming-spec.md)，开发中不能单独改写发布保留区正文。版本负责人在后续允许修订时核销对应差异，未列项仍按原合同。
 
 | 原件与失效表述 | 批准后的执行范围 | 依据 |
 |---|---|---|
 | 0.45.0 L26、29、37、80、113 的 27 项、全量统一和未决容量估算 | 2026-12-25 已校准为 7 组 28 入口。12 月 27 日确认本期仅基座、壳层和共享原语，旅程与逐页精修余量归 0.45.x。导航清单变更仍须独立批准 | [0214](entries/REQ-0214-lucy-0-45-ux-ui-unification.md) · [UI 路线图](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) |
-| 0.45.0 L38、40、54、84、86、97 的原 W1／W2／W3 | 12 月 28 日已将 0199、0116、0198 Phase 1 调至 0.46，12 月 29 日将 0198 Phase 1 改列核心及发版阻断项。030-025 仍归本期。前置依赖按自身合同核对 | [AI 路线图头部批准记录](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md) |
+| 0.45.0 L38、40、54、84、86、97 的原 W1／W2／W3 | 12 月 28 日已将 0199、0116、0198 Phase 1 调至 0.46，12 月 29 日将 0198 Phase 1 改列核心及发版阻断项，12 月 31 日[缩至指标接入](#req0198-split)。030-025 仍归本期。前置依赖按自身合同核对 | [AI 路线图头部批准记录](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md) |
 | 0.45.0 范围单未列 REQ-0207，开发分支曾列核心及发版阻断项 | 2026-12-28 委托人批准移出 0.45 核心和验收分母，解除该项发版阻断。0.46 仅验证与修复，0.47 为 P1 核心候选。保留原失败及独立 MIP 门禁 | [0207](entries/REQ-0207-domestic-dashboard-api-data-assessment.md) · [版本规划](../roadmap/README.md#req0207) |
 | 0.50.0 L17、26 的 Phase 1 自动顺延备选 | 旧条件失效。0.50 只列 Phase 2 固化语义端点规划，须另立 Spec。后续调整另行审批 | [0198](entries/REQ-0198-governed-semantic-data-api.md) |
 | 0.50.0 原范围单未列企业 OAuth | 2026-12-29 委托人指定 Lucy × Moz 企业 OAuth 与主流 OIDC 兼容为 0.50 核心规划。仅需求与设计，开发、验收及发布另行决定。既有范围不变，实施容量待评估 | [0362](entries/REQ-0362-enterprise-oauth.md) |
@@ -127,8 +148,10 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0388 | — | 体验观察 | 待评估，不入既有核心分母 | 区域追问中 Agent 生成未声明的聚合排序短名 | S0｜ | — | [正文](entries/REQ-0388-region-followup-aggregate-sort-key.md) · [主干与候选对照](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md) · [受控负载复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-controlled.md) · [配对 60 轮与存量归因](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-paired60.md) |
-| REQ-0376 | — | 需求 | P1（0.46-MCP，非核心） | MCP 当前身份与权限自查 self_identity_get | S5｜ | v0.46.0 | [正文](entries/REQ-0376-self-identity.md) · [Spec](../specs/lucy-20261231-self-identity-spec.md) · [Plan](../plans/lucy-20261231-self-identity-plan.md) · [独立终审](../reviews/2026-12-31-req0376-s2-independent-review.md) · [UAT](../qa/uat/suites/self-identity/suite.md) [首轮跑次](../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) · [补证跑次](../qa/uat/suites/self-identity/runs/2026-12-31-req0376-supplementary-uat.md)，2026-12-31 双栈与 0179 联验已实测，2027-01-01 DI-11 真实 Agent 专项 FAIL 及受控正反序 MCP 首结果 P95 增量均越线 · [2027-01-01 受影响场景复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376.md) · [归因复核](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md) · [受控负载复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-controlled.md) |
+| REQ-0388 | — | 体验观察 | 待评估，不入既有核心分母 | 区域追问中 Agent 生成未声明的聚合排序短名 | S0｜ | — | [正文](entries/REQ-0388-region-followup-aggregate-sort-key.md)（2027-01-01 PR #355 补齐既有问数指导与工具说明文案后反序对照 6/6 PASS，暂不独立立项） · [主干与候选对照](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md) · [受控负载复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-controlled.md) · [配对 60 轮与存量归因](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-paired60.md) |
+| REQ-0386 | — | 需求 | 待 F6 资格确认后决定优先级和版本 | 受控明细分页与批量对账 | S1｜ | — | [正文](entries/REQ-0386-rest-semantic-paging.md) · [Spec](../specs/lucy-20261231-rest-semantic-paging-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-paging-plan.md) · [UAT](../qa/uat/suites/rest-semantic-paging/suite.md) · [拆分裁定](#req0198-split) · v0.1 待复审，NOT RUN |
+| REQ-0385 | — | 需求 | P1，下一独立交付候选，尚未挂车 | 受治理原始明细单次查询 | S1｜ | — | [正文](entries/REQ-0385-rest-semantic-detail.md) · [Spec](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-detail-plan.md) · [UAT](../qa/uat/suites/rest-semantic-detail/suite.md) · [拆分裁定](#req0198-split) · v0.1 待复审，NOT RUN |
+| REQ-0376 | — | 需求 | P1（0.46-MCP，非核心） | MCP 当前身份与权限自查 self_identity_get | S5｜ | v0.46.0 | [正文](entries/REQ-0376-self-identity.md) · [Spec](../specs/lucy-20261231-self-identity-spec.md) · [Plan](../plans/lucy-20261231-self-identity-plan.md) · [独立终审](../reviews/2026-12-31-req0376-s2-independent-review.md) · [收口记录](../reviews/2027-01-01-req0376-s5-closure-record.md) · [UAT](../qa/uat/suites/self-identity/suite.md) · [首轮跑次](../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) · [补证跑次](../qa/uat/suites/self-identity/runs/2026-12-31-req0376-supplementary-uat.md) · [2027-01-01 受影响场景复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376.md) · [归因复核](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md) · [受控负载复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-controlled.md) · [配对 60 轮与存量归因](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-paired60.md) |
 | REQ-0373 | — | 概念 | P1（建议，优先级待定，不入既有核心分母） | Agent 生成的交互式 HTML 快照与数据应用托管 | S0｜ | — | [正文](entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · [路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [产品与架构决策](../design/design-2026-12-30-agent-app-hosting-decisions.md) · [ADJ-019～028](../governance/arch-decisions.md) |
 | REQ-0372 | — | 缺陷 | P1（不入既有核心分母） | 指标绑定规范来源输出、`data_query_run` 字符串过滤前缀规范化、上游错误留痕与 `op=between` 契约对齐 | S5｜ | v0.45.1 | [正文](entries/REQ-0372-string-filter-prefix-and-between-contract.md) · [Spec](../specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [Plan](../plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md) · [终审](../reviews/2026-12-30-req0372-s2-independent-review.md) · [UAT](../qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) · [收口](../reviews/2026-12-30-req0372-s5-closure-record.md) |
 | REQ-0363 | LUCY-057 | 事故修复 | P0（不入既有核心分母） | 语义资产完整性、逐源装载与故障恢复 | S5｜ | v0.45.1 | [正文](entries/REQ-0363-semantic-source-recovery.md) · [Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [Plan](../plans/lucy-20261229-semantic-source-recovery-plan.md) · [UAT](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) |
@@ -269,7 +292,7 @@
 | REQ-0201 | — | 需求 | P1（冷门专项能力，暂缓放行；不入既有核心分母） | 单据附件引用数据合同（Lucy 暴露引用，提供方管取件，Bot 管解析；配置型，不含 Lucy 运行时代码） | S1｜ | — | [正文](entries/REQ-0201-attachment-reference-contract.md) · [Spec](../specs/lucy-20261206-attachment-reference-contract-spec.md) v0.5-draft · [Plan](../plans/lucy-20261206-attachment-reference-contract-plan.md) v0.5-draft · [审阅](../reviews/2026-12-07-req0201-cross-review.md) · [UAT](../qa/uat/suites/attachment-reference-contract/suite.md) RUN（历史 v0.3-draft 跑次 PASS WITH GAP；v0.5-draft 待重新放行复验）。2026-12-07 委托人依交叉审阅裁定**暂不放行并回调 S1**，持续优化 ICP 与零 `_exposure` 隔离架构（保护普通 MCP 用户主路径）；终稿未确权；未获开发授权；≠ 功能合同收口；≠ 可上线 |
 | REQ-0200 | — | 事故修复 | P1（不入既有核心分母） | MCP 工具授权门禁与参数校验顺序不一致（白名单外工具拒绝形状分裂） | S5｜ | v0.44.0 | [正文](entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md) · [Spec](../specs/lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) v1.0 · [Plan](../plans/lucy-20261212-mcp-tool-auth-guard-order-consistency-plan.md) · [UAT](../qa/uat/suites/mcp-tool-auth-guard-order/suite.md) · [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)；2026-12-19 完成 Wave 1 落地（`68e209a6`/`4716b9f3`）与隔离 Docker arm64 实机验证（PASS），委托人批准功能合同收口 S5；≠ 可上线；≠ 发布取证 |
 | REQ-0199 | — | 需求 | P1（0.46-AI-W1 第一顺位 `P1-0`） | 面向 AI 的数据修剪闭环与字段／行级快速数据探查（WebUI + Ops MCP 同构） | S2｜ | v0.46.0 | [正文](entries/REQ-0199-ai-data-pruning-and-profiling.md) · [Spec](../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md) v1.0 · [Plan](../plans/lucy-20261225-req0199-ai-data-pruning-and-profiling-plan.md) v1.0 · [S2 终审](../reviews/2026-12-25-req0199-s2-independent-review.md) · [UAT](../qa/uat/suites/req0199-ai-data-pruning-profiling/suite.md) NOT RUN · [AI 飞轮路线图](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md) P1-0；2026-12-25 完成 `OQ-1`–`OQ-3` 锁定、术语登记与 S2 终稿确权（硬前置 `P1-26`／`REQ-030-047` 同批 S2）；冻名令合规 `gov_*` 工具；2026-12-28 委托人批准目标版本自 `v0.45.0` 推迟至 `v0.46.0`，未获 S3 开发授权；≠ 可上线 |
-| REQ-0198 | — | 需求 | P1（0.46 Phase 1 核心及发版阻断项／0.50 Phase 2 规划，不入 0.40 核心分母） | 受治理语义数据 API（面向 Python／Java 的只读语义接口与固化端点） | S2｜ | v0.46.0 | [正文](entries/REQ-0198-governed-semantic-data-api.md) · [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) v1.4 · [Plan](../plans/lucy-20261206-governed-semantic-data-api-plan.md) v1.4 · [B0 复审](../reviews/2026-12-30-req0198-b0-contract-review.md) · [UAT](../qa/uat/suites/rest-semantic-api/suite.md) NOT RUN。按[裁定](#req0198-b0)仅限显式 split＋WAL，F6 待证，未获开发授权。Phase 2 另立合同 |
+| REQ-0198 | — | 需求 | P1，0.46.0 唯一功能阻断项 | 受治理语义指标 API | S2｜ | v0.46.0 | [正文](entries/REQ-0198-governed-semantic-data-api.md) · [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [Plan](../plans/lucy-20261206-governed-semantic-data-api-plan.md) · [UAT](../qa/uat/suites/rest-semantic-api/suite.md) · [拆分裁定](#req0198-split) · v1.7 终稿已确权，NOT RUN |
 | REQ-0197 | — | 需求 | P1（冻结，暂不推进） | Hive 数据连接管理面接入与 Docker 实机 `verified` 认证（冻结，暂不推进） | S3｜ | — | [正文](entries/REQ-0197-hive-connection-verified-full-loop.md) · [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) v1.5 · [Plan](../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md) v1.5 · [审阅](../reviews/2026-12-06-req0197-hive-connection-cross-review.md) · [UAT](../qa/uat/suites/hive-connection-verified-full-loop/suite.md) NOT RUN。2026-12-27 委托人指示冻结，暂不推进（按暂缓规范自 `v0.45.0` 解绑为 `—`）；阶段仍 S3；代码已合入 `lucy-v0.40`（`dd28cea5`）；支持矩阵 planned |
 | REQ-0196 | — | 需求 | P0（0.40 核心·波次 4） | SQL Server 通用数据连接全链路闭环与 `verified` 认证 | S5｜功能合同已收口 | v0.40.0 | [正文](entries/REQ-0196-sqlserver-connection-full-loop.md) · [Spec](../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md) v1.2 · [Plan](../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md) · [UAT](../qa/uat/suites/sqlserver-connection-full-loop/suite.md) 严格 PASS（[`mssql-r1`](../qa/uat/suites/sqlserver-connection-full-loop/runs/2026-12-07-antigravity-mssql-r1/report.md)） · [审阅](../reviews/2026-12-06-req0196-sqlserver-connection-cross-review.md) · [收口记录](../reviews/2026-12-07-req0196-s5-closure-record.md)。承接 [REQ-0190](entries/REQ-0190-data-connections-verified-support.md) W4-3；实现随提交 `61126d37` 合入；SQL Server 晋级 `verified` 并关闭冲突 C2；仅单引擎达标；≠ `REQ-0190` 闭口；≠ 可上线 |
 | REQ-0195 | — | 需求 | P1（工程门禁） | 跨版本 PM 实时 Gap 巡检与发版台账去状态冗余治理 | S5 | — | [正文](entries/REQ-0195-pm-release-gap-radar.md) · [出口](../reviews/2026-12-05-b4-engineering-gate-exit.md)。工程门禁已出口（`pm:gaps:test` 绿）；无产品 Spec；≠ 可上线 |

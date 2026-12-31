@@ -218,7 +218,15 @@ describe("daily workflow (lucy-ci.yml)", () => {
       assert.ok(job.env.ACTIVE.includes("contains(fromJSON(needs.ci-scope.outputs.selected), '" + name + "')"));
       assert.equal(job.steps.filter(step => step.id === "required_check" && step.run).length, 1);
       assert.ok(job.outputs.outcome.includes("steps.required_check.outcome"));
-      for (const step of job.steps.slice(1)) assert.match(step.if, /^env\.ACTIVE == 'true'(?: && (?:always\(\)|failure\(\)))?(?: && steps\.evidence_check\.outcome == 'success')?$/, name);
+      for (const step of job.steps.slice(1)) {
+        if (name === "k8s-upgrade-gate" && step.id === "n1_export") {
+          assert.equal(step.if, "env.ACTIVE == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule') && steps.n1_restore.outputs.cache-hit != 'true'");
+        } else if (name === "k8s-upgrade-gate" && step.id === "n1_save") {
+          assert.equal(step.if, "env.ACTIVE == 'true' && steps.n1_export.outputs.ready == 'true'");
+        } else {
+          assert.match(step.if, /^env\.ACTIVE == 'true'(?: && (?:always\(\)|failure\(\)))?(?: && steps\.evidence_check\.outcome == 'success')?$/, name);
+        }
+      }
     }
     assert.deepEqual(needsOf(daily.workflow, "docker-smoke"), ["ci-scope"]);
     for (const job of ["demo-db-smoke", "postgres-demo-db-smoke"])
@@ -234,24 +242,53 @@ describe("daily workflow (lucy-ci.yml)", () => {
     }
   });
 
-  it("preserves protected fan-in, three workers on separate runners and fail-closed receipts", () => {
+  it("preserves protected fan-in, tier-specific partitions on separate runners and fail-closed receipts", () => {
     const { vitest, "spec-and-webui": join } = daily.workflow.jobs;
     assert.deepEqual(join.needs, ["ci-scope", "spec-checks", "vitest"]);
     assert.equal(join.if, "always()");
-    assert.deepEqual(vitest.strategy.matrix.shard, [1, 2, 3]);
+    assert.equal(vitest.strategy.matrix.shard, "${{ fromJSON(needs.ci-scope.outputs.shards) }}");
+    assert.equal(daily.workflow.jobs["ci-scope"].outputs.shards, "${{ steps.plan.outputs.shards }}");
     assert.equal(vitest.strategy["fail-fast"], false);
-    assert.deepEqual(Object.keys(vitest.outputs).sort(), ["shard1", "shard2", "shard3"]);
+    assert.deepEqual(Object.keys(vitest.outputs).sort(), ["shard1", "shard2", "shard3", "shard4"]);
     const run = env => spawnSync("bash", ["-e", "-c", join.steps[0].run], { env }).status;
-    const valid = { SCOPE: "success", CHECKS: "success", TESTS: "success", TIER: "full", FIRST: "full", SECOND: "full", THIRD: "full" };
+    const valid = { SCOPE: "success", CHECKS: "success", TESTS: "success", TIER: "full", FIRST: "full", SECOND: "full", THIRD: "full", FOURTH: "full" };
     assert.equal(run(valid), 0);
     for (const field of Object.keys(valid)) assert.notEqual(run({ ...valid, [field]: "" }), 0);
     for (const result of ["cancelled", "skipped", "failure"]) assert.notEqual(run({ ...valid, TESTS: result }), 0);
-    for (const [index, field] of ["FIRST", "SECOND", "THIRD"].entries()) {
+    for (const [index, field] of ["FIRST", "SECOND", "THIRD", "FOURTH"].entries()) {
       assert.notEqual(run({ ...valid, [field]: "docs" }), 0);
-      assert.ok(join.steps[0].env[field].includes("needs.vitest.outputs.shard" + (index + 1)));
+      const key = "shard" + (index + 1);
+      assert.ok(join.steps[0].env[field].includes("needs.vitest.outputs." + key));
+      assert.ok(vitest.outputs[key].includes("steps.receipt.outputs." + key));
     }
-    assert.match(jobRuns(vitest), /matrix\.shard }}\/3 /);
-    assert.match(jobRuns(daily.workflow.jobs["spec-checks"]), /--check --shards 3/);
+    for (const tier of ["docs", "ui", "runtime", "full"]) {
+      const fourth = ["runtime", "full"].includes(tier) ? tier : "";
+      const receipts = { ...valid, TIER: tier, FIRST: tier, SECOND: tier, THIRD: tier, FOURTH: fourth };
+      assert.equal(run(receipts), 0);
+      assert.notEqual(run({ ...receipts, FOURTH: fourth ? "" : tier }), 0);
+    }
+    assert.match(jobRuns(vitest), /npm test -- --config vitest\.ci\.config\.ts --shard=/);
+    assert.match(jobRuns(vitest), /matrix\.shard }}\/\$\{\{ strategy\.job-total }} /);
+    const plan = daily.workflow.jobs["spec-checks"].steps.find(s => s.run?.includes("vitest-shard-plan.mjs --check"));
+    assert.equal(plan.env.CI_SHARDS, "${{ needs.ci-scope.outputs.shards }}");
+  });
+
+  it("uses a verified weekly N-1 archive only on exact hits and keeps scheduled builds cold", () => {
+    const steps = daily.workflow.jobs["k8s-upgrade-gate"].steps;
+    const step = id => steps.find(s => s.id === id);
+    const restore = step("n1_restore");
+    assert.match(restore.uses, /^actions\/cache\/restore@[a-f0-9]{40}$/);
+    assert.match(restore.with.key, /linux-amd64-.*KTX_VERSION.*week.*n1-baseline.txt.*k8s-kind-h3-gate.sh/);
+    assert.ok(!restore.with["restore-keys"]);
+    assert.match(restore.with["lookup-only"], /event_name == 'schedule'/);
+    const env = step("required_check").env;
+    assert.equal(env.K8S_GATE_PIPELINE, "1");
+    assert.match(env.K8S_GATE_N1_CACHE, /cache-hit == 'true' && github.event_name != 'schedule'/);
+    assert.ok(steps.indexOf(step("n1_export")) > steps.indexOf(step("required_check")));
+    assert.match(step("n1_export").run, /docker save project-lucy:ci-n-1/);
+    assert.equal(step("n1_save").with.path, restore.with.path);
+    assert.match(step("n1_save").with.key, /steps.n1_restore.outputs.cache-primary-key/);
+    assert.match(step("n1_save").uses, /^actions\/cache\/save@[a-f0-9]{40}$/);
   });
 
   it("limits sparse checkout to the standalone scope and aggregate gates", () => {
@@ -268,6 +305,8 @@ describe("daily workflow (lucy-ci.yml)", () => {
       if (name === "ci-required") scripts.push("/scripts/gates/ci-required-gate.mjs");
       assert.deepEqual(sparse.trim().split("\n"), scripts);
     }
+    const aggregate = jobs["ci-required"].steps.find(step => step.uses?.startsWith("actions/checkout@"));
+    assert.equal(aggregate.with["fetch-depth"], "${{ github.event_name == 'pull_request' && '2' || '1' }}");
     assert.equal(jobs["k8s-upgrade-gate"].steps.find(s => s.id === "required_check").env.K8S_GATE_PARALLEL, "1");
   });
 

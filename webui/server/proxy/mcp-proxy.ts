@@ -2138,12 +2138,12 @@ function semanticQueryInputProperties(maxLimit: number) {
     segments: { type: "array", items: { type: "string", minLength: 1 } },
     order_by: {
       type: "array",
-      description: "Sort items ({field, direction?: 'asc'|'desc'}). field accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Synonyms order_by/orderBy must match if both provided.",
+      description: "Sort items ({field, direction?: 'asc'|'desc'}). For string measures like 'source.measure', field MUST repeat the full 'source.measure' (never a bare short name); also accepts selected 'source.dimension', object measures[].name, or non-granularity dimensions[].name (exact match). Omit order_by if sorting is not requested. Synonyms order_by/orderBy must match if both provided.",
       items: orderByRef
     },
     orderBy: {
       type: "array",
-      description: "Alias of order_by. Accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Must match order_by if both provided.",
+      description: "Alias of order_by. For string measures like 'source.measure', field MUST repeat the full 'source.measure' (never a bare short name); also accepts selected 'source.dimension', object measures[].name, or non-granularity dimensions[].name (exact match). Must match order_by if both provided.",
       items: orderByRef
     },
     limit: { type: "number", minimum: 1, maximum: maxLimit }
@@ -5162,7 +5162,7 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
   if (profile !== "canonical" || !visible.has("data_query_run")) return "";
   // Freshness alone can expose data_schema_get, so schema visibility is
   // insufficient to recommend a definition read.
-  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
+  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment，order_by 同样使用完整的 source.measure 或已选 source.dimension（或临时聚合显式声明的 name），勿写未声明的度量短名；用户未要求排序时可不传 order_by。"
     + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。";
 }
 

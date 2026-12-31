@@ -104,7 +104,7 @@
 - **拉数 vs 指标分析**：只要拿到表／维度数据，传 `dimensions` 和／或 `filters`／`segments` 即可，**不必**先编造业务 `measures`。Proxy 会把 source **grain** 并入 dimensions，并注入技术性 `_lucy_detail_count`，使结果保持行粒度（`detailMode.mode=grain_row_projection`）——这不是业务口径，也不是按用户维聚合的伪明细。仅当运维打开 `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1` 时才回退旧聚合投影。做指标分析时再传真实业务 `measures`。
 - 回退旧门禁（强制非空业务 measures）：环境变量 `LUCY_QUERY_REQUIRE_BUSINESS_MEASURES=1`。
 - `measures`（分析路径）使用 source-qualified 字符串，例如 `source.measure`；也可用 `{expr,name}` 临时聚合。
-- 从可见字段定义取准确标识，勿将显示标签当作列名。即使已传来源或维度，每个临时表达式仍要引用来源。示例 `{"expr":"sum(source.amount)","name":"amount_sum"}` 使用不同的输出名避开自引用。不要按带时间粒度的维度别名排序。追问时沿用已核实的字段、筛选和粒度，仅调整问题要求变动的部分。
+- 从可见字段定义取准确标识，勿将显示标签当作列名。即使已传来源或维度，每个临时表达式仍要引用来源。示例 `{"expr":"sum(source.amount)","name":"amount_sum"}` 使用不同的输出名避开自引用。不要按带时间粒度的维度别名排序。排序字段须写完整的 `source.measure`／`source.dimension` 或临时聚合显式声明的 `name`，勿写未声明的度量短名；用户未要求排序时可不传 `order_by`。追问时沿用已核实的字段、筛选和粒度，仅调整问题要求变动的部分。
 - 计行数：不要写无来源的 `count(*)`／`count(1)`。来源已声明 `row_count` 度量时用 `source.row_count`；未声明时改用 `count(source.列)`（选主键或非空列）。度量名也必须带来源前缀，写成 `source.row_count`，不要只写 `row_count`。
 - `dimensions` / `order_by` 使用对象数组，例如 `[{ "field": "source.field" }]`，不要传字符串数组。
 - `filters` 可以使用字符串数组，也可以使用结构化对象数组，例如 `{ "field": "source.field", "op": "contains", "value": "<公司简称或关键词>" }`；MCP 网关会把结构化对象转换为上游语义层可执行的 filter string。

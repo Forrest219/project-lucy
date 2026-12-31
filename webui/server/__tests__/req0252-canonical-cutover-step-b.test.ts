@@ -11,6 +11,7 @@ import {
   translateIncomingToolCall
 } from "../mcp/tool-profile.js";
 import { databaseQueryGuide, filterInstructionToolReferences, staticCoreRuleLines } from "../proxy/mcp-proxy.js";
+import { hasUnprovenAggregateOrder } from "../proxy/order-by-alias.js";
 import { isLucySelfName } from "../proxy/request-client-meta.js";
 import { resolveToolOrAlias } from "../mcp/tool-registry.js";
 
@@ -62,6 +63,33 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     expect(description).toContain("精确命中可直接答");
     expect(description).toMatch(/日期或时点未校验时不得称最新或全天有效/);
     expect(projectToolsListForProfile([legacyTool], "legacy")).toEqual([legacyTool]);
+  });
+
+  it("REQ-0388: clarifies full source.measure requirement for order_by without relaxing grouping guard", () => {
+    const guide = databaseQueryGuide(new Set(["data_query_run"]), "canonical");
+    expect(guide).toContain("order_by");
+    expect(guide).toContain("source.measure");
+    expect(guide).toContain("勿写未声明的度量短名");
+
+    const entry = resolveToolOrAlias("data_query_run")?.entry;
+    expect(entry?.description).toContain('排序字段须写完整的 "source.measure"／"source.dimension"');
+    expect(entry?.description).toContain("勿写未声明短名");
+
+    // Negative control: REQ-0284 grouping guard stays strictly enforced.
+    expect(
+      hasUnprovenAggregateOrder({
+        measures: ["superstore_orders.total_sales"],
+        dimensions: [{ field: "superstore_orders.region" }],
+        order_by: [{ field: "total_sales", direction: "desc" }]
+      })
+    ).toBe(true);
+    expect(
+      hasUnprovenAggregateOrder({
+        measures: ["superstore_orders.total_sales"],
+        dimensions: [{ field: "superstore_orders.region" }],
+        order_by: [{ field: "superstore_orders.total_sales", direction: "desc" }]
+      })
+    ).toBe(false);
   });
 
   it("defaults to canonical profile and validates X-MCP-Tool-Profile header strictly", () => {

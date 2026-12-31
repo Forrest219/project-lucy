@@ -152,7 +152,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.query.run",
     canonicalName: "data_query_run",
     title: "受控语义查询",
-    description: '执行受控语义查询。' + VALUE_LOOKUP_GUIDE + '先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。计行数可用已定义的行数度量，或对非空主键使用 count(source.key)。维度和排序用对象数组，勿按时间粒度别名排序。聚合查询的 rowCap.returnedRows 与 totalRows 均只计结果行。请核对目标维度与实际分组，不能据此推断底层记录条数或取值唯一。即使只返回一行，MAX/MIN 也可能汇总多个不同原值，不得断言组内只有一条记录或无多值歧义。答复前逐字核对用户原题的完整对象与版本，不能用查询参数代替原题。LIKE 模糊匹配或结果截断时，只认本批中同一行精确匹配的目标组合。若仅见衍生版或近似名称，首句先说明原题目标未证实，再另报实际名称和数值。精确命中可直接答。日期或时点未校验时不得称最新或全天有效。',
+    description: '执行受控语义查询。' + VALUE_LOOKUP_GUIDE + '先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。计行数可用已定义的行数度量，或对非空主键使用 count(source.key)。维度和排序用对象数组，排序字段须写完整的 "source.measure"／"source.dimension" 或临时聚合显式声明的 name，勿写未声明短名，勿按时间粒度别名排序；未要求排序可不传 order_by。聚合查询的 rowCap.returnedRows 与 totalRows 均只计结果行。请核对目标维度与实际分组，不能据此推断底层记录条数或取值唯一。即使只返回一行，MAX/MIN 也可能汇总多个不同原值，不得断言组内只有一条记录或无多值歧义。答复前逐字核对用户原题的完整对象与版本，不能用查询参数代替原题。LIKE 模糊匹配或结果截断时，只认本批中同一行精确匹配的目标组合。若仅见衍生版或近似名称，首句先说明原题目标未证实，再另报实际名称和数值。精确命中可直接答。日期或时点未校验时不得称最新或全天有效。',
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_query"],
