@@ -1,0 +1,1631 @@
+{
+  "replay": {
+    "headers": {
+      "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    },
+    "reports": [
+      "kimi-2",
+      "v2-kimi-1",
+      "v2-kimi-2",
+      "v2-kimi-3"
+    ],
+    "visits": [
+      {
+        "phase": "before",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "allow": false,
+        "api": [
+          [
+            "/bundle",
+            1.3
+          ]
+        ],
+        "wallMs": 99,
+        "events": [
+          [
+            "removed",
+            79,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            96,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 0
+      },
+      {
+        "phase": "before",
+        "report": "kimi-2",
+        "role": "A",
+        "allow": true,
+        "api": [
+          [
+            "/bundle",
+            1.2
+          ]
+        ],
+        "wallMs": 103,
+        "events": [
+          [
+            "readable",
+            23,
+            true,
+            "visible"
+          ],
+          [
+            "loaded",
+            57,
+            true,
+            "visible"
+          ],
+          [
+            "visible",
+            84,
+            true,
+            "visible"
+          ],
+          [
+            "removed",
+            191,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            210,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 1,
+        "dom": {
+          "period": "示例数据　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日",
+          "current": [
+            "10,478.20",
+            "1,503.51",
+            "5"
+          ],
+          "previous": [
+            "9,779.34",
+            "2,338.19",
+            "8"
+          ],
+          "categories": [
+            [
+              "Furniture",
+              "6,530.32",
+              "1,038.27",
+              "3"
+            ],
+            [
+              "Office Supplies",
+              "3,813.31",
+              "465.94",
+              "1"
+            ],
+            [
+              "Technology",
+              "134.57",
+              "-0.70",
+              "1"
+            ]
+          ],
+          "width": 1260,
+          "height": 785,
+          "viewport": [
+            1260,
+            785
+          ],
+          "scripts": 0,
+          "resources": 0
+        },
+        "digest": "5603606353034402c53eaac6fecdbd7e3c1f48dd05d82b05826f7d0b054196f1",
+        "closeMs": 56
+      },
+      {
+        "phase": "before",
+        "report": "v2-kimi-1",
+        "role": "A",
+        "allow": true,
+        "api": [
+          [
+            "/bundle",
+            1.3
+          ]
+        ],
+        "wallMs": 88,
+        "events": [
+          [
+            "readable",
+            21,
+            true,
+            "visible"
+          ],
+          [
+            "loaded",
+            50,
+            true,
+            "visible"
+          ],
+          [
+            "visible",
+            72,
+            true,
+            "visible"
+          ],
+          [
+            "removed",
+            139,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            171,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 1,
+        "dom": {
+          "period": "示例数据　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日",
+          "current": [
+            "10,478.20",
+            "1,503.51",
+            "5"
+          ],
+          "previous": [
+            "9,779.34",
+            "2,338.19",
+            "8"
+          ],
+          "categories": [
+            [
+              "Furniture",
+              "6,530.32",
+              "1,038.27",
+              "3"
+            ],
+            [
+              "Office Supplies",
+              "3,813.31",
+              "465.94",
+              "1"
+            ],
+            [
+              "Technology",
+              "134.57",
+              "-0.70",
+              "1"
+            ]
+          ],
+          "width": 1260,
+          "height": 785,
+          "viewport": [
+            1260,
+            785
+          ],
+          "scripts": 0,
+          "resources": 0
+        },
+        "digest": "82d833e72fa82ef1b0f1d4a96bcda92fbdb8ea1697491a23a1e43cd28771c0b5",
+        "closeMs": 54
+      },
+      {
+        "phase": "before",
+        "report": "v2-kimi-2",
+        "role": "A",
+        "allow": true,
+        "api": [
+          [
+            "/bundle",
+            1.1
+          ]
+        ],
+        "wallMs": 102,
+        "events": [
+          [
+            "readable",
+            21,
+            true,
+            "visible"
+          ],
+          [
+            "loaded",
+            61,
+            true,
+            "visible"
+          ],
+          [
+            "visible",
+            83,
+            true,
+            "visible"
+          ],
+          [
+            "removed",
+            185,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            221,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 1,
+        "dom": {
+          "period": "示例数据　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日",
+          "current": [
+            "10,478.20",
+            "1,503.51",
+            "5"
+          ],
+          "previous": [
+            "9,779.34",
+            "2,338.19",
+            "8"
+          ],
+          "categories": [
+            [
+              "Furniture",
+              "6,530.32",
+              "1,038.27",
+              "3"
+            ],
+            [
+              "Office Supplies",
+              "3,813.31",
+              "465.94",
+              "1"
+            ],
+            [
+              "Technology",
+              "134.57",
+              "-0.70",
+              "1"
+            ]
+          ],
+          "width": 1260,
+          "height": 785,
+          "viewport": [
+            1260,
+            785
+          ],
+          "scripts": 0,
+          "resources": 0
+        },
+        "digest": "e5017b85abc61d1ce10f18ed106e73e48d4d59e06b44cd38563cf12f36f3084a",
+        "closeMs": 72
+      },
+      {
+        "phase": "before",
+        "report": "v2-kimi-3",
+        "role": "A",
+        "allow": true,
+        "api": [
+          [
+            "/bundle",
+            1.1
+          ]
+        ],
+        "wallMs": 91,
+        "events": [
+          [
+            "readable",
+            23,
+            true,
+            "visible"
+          ],
+          [
+            "loaded",
+            52,
+            true,
+            "visible"
+          ],
+          [
+            "visible",
+            74,
+            true,
+            "visible"
+          ],
+          [
+            "removed",
+            139,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            173,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 1,
+        "dom": {
+          "period": "示例数据　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日",
+          "current": [
+            "10,478.20",
+            "1,503.51",
+            "5"
+          ],
+          "previous": [
+            "9,779.34",
+            "2,338.19",
+            "8"
+          ],
+          "categories": [
+            [
+              "Furniture",
+              "6,530.32",
+              "1,038.27",
+              "3"
+            ],
+            [
+              "Office Supplies",
+              "3,813.31",
+              "465.94",
+              "1"
+            ],
+            [
+              "Technology",
+              "134.57",
+              "-0.70",
+              "1"
+            ]
+          ],
+          "width": 1260,
+          "height": 785,
+          "viewport": [
+            1260,
+            785
+          ],
+          "scripts": 0,
+          "resources": 0
+        },
+        "digest": "42a1e311cc7d12b84eaf41169e03ec93c8c1d7116dd9e513e1ba120bb6e07a95",
+        "closeMs": 55
+      },
+      {
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "C",
+        "allow": false,
+        "api": [
+          [
+            "/bundle",
+            1.2
+          ]
+        ],
+        "wallMs": 39,
+        "events": [
+          [
+            "removed",
+            19,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            37,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 0
+      },
+      {
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "allow": true,
+        "api": [
+          [
+            "/bundle",
+            0.8
+          ],
+          [
+            "/readable",
+            1.1
+          ]
+        ],
+        "wallMs": 89,
+        "events": [
+          [
+            "readable",
+            22,
+            true,
+            "visible"
+          ],
+          [
+            "loaded",
+            51,
+            true,
+            "visible"
+          ],
+          [
+            "visible",
+            72,
+            true,
+            "visible"
+          ],
+          [
+            "removed",
+            20024,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            20054,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 1,
+        "dom": {
+          "period": "示例数据　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日",
+          "current": [
+            "10,478.20",
+            "1,503.51",
+            "5"
+          ],
+          "previous": [
+            "9,779.34",
+            "2,338.19",
+            "8"
+          ],
+          "categories": [
+            [
+              "Furniture",
+              "6,530.32",
+              "1,038.27",
+              "3"
+            ],
+            [
+              "Office Supplies",
+              "3,813.31",
+              "465.94",
+              "1"
+            ],
+            [
+              "Technology",
+              "134.57",
+              "-0.70",
+              "1"
+            ]
+          ],
+          "width": 1260,
+          "height": 785,
+          "viewport": [
+            1260,
+            785
+          ],
+          "scripts": 0,
+          "resources": 0
+        },
+        "digest": "82d833e72fa82ef1b0f1d4a96bcda92fbdb8ea1697491a23a1e43cd28771c0b5"
+      },
+      {
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "allow": false,
+        "api": [
+          [
+            "/bundle",
+            1
+          ]
+        ],
+        "wallMs": 46,
+        "events": [
+          [
+            "removed",
+            17,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            43,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 0
+      },
+      {
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "A",
+        "allow": true,
+        "api": [
+          [
+            "/bundle",
+            1.4
+          ]
+        ],
+        "wallMs": 91,
+        "events": [
+          [
+            "readable",
+            19,
+            true,
+            "visible"
+          ],
+          [
+            "loaded",
+            49,
+            true,
+            "visible"
+          ],
+          [
+            "visible",
+            72,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 1,
+        "dom": {
+          "period": "示例数据　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日",
+          "current": [
+            "10,478.20",
+            "1,503.51",
+            "5"
+          ],
+          "previous": [
+            "9,779.34",
+            "2,338.19",
+            "8"
+          ],
+          "categories": [
+            [
+              "Furniture",
+              "6,530.32",
+              "1,038.27",
+              "3"
+            ],
+            [
+              "Office Supplies",
+              "3,813.31",
+              "465.94",
+              "1"
+            ],
+            [
+              "Technology",
+              "134.57",
+              "-0.70",
+              "1"
+            ]
+          ],
+          "width": 1260,
+          "height": 785,
+          "viewport": [
+            1260,
+            785
+          ],
+          "scripts": 0,
+          "resources": 0
+        },
+        "digest": "82d833e72fa82ef1b0f1d4a96bcda92fbdb8ea1697491a23a1e43cd28771c0b5"
+      },
+      {
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "allow": true,
+        "api": [
+          [
+            "/bundle",
+            1
+          ]
+        ],
+        "wallMs": 89,
+        "events": [
+          [
+            "readable",
+            18,
+            true,
+            "visible"
+          ],
+          [
+            "loaded",
+            47,
+            true,
+            "visible"
+          ],
+          [
+            "visible",
+            71,
+            true,
+            "visible"
+          ],
+          [
+            "offline",
+            20021,
+            true,
+            "visible"
+          ],
+          [
+            "offline",
+            40020,
+            true,
+            "visible"
+          ],
+          [
+            "removed",
+            59019,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            59037,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 1,
+        "dom": {
+          "period": "示例数据　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日",
+          "current": [
+            "10,478.20",
+            "1,503.51",
+            "5"
+          ],
+          "previous": [
+            "9,779.34",
+            "2,338.19",
+            "8"
+          ],
+          "categories": [
+            [
+              "Furniture",
+              "6,530.32",
+              "1,038.27",
+              "3"
+            ],
+            [
+              "Office Supplies",
+              "3,813.31",
+              "465.94",
+              "1"
+            ],
+            [
+              "Technology",
+              "134.57",
+              "-0.70",
+              "1"
+            ]
+          ],
+          "width": 1260,
+          "height": 785,
+          "viewport": [
+            1260,
+            785
+          ],
+          "scripts": 0,
+          "resources": 0
+        },
+        "digest": "82d833e72fa82ef1b0f1d4a96bcda92fbdb8ea1697491a23a1e43cd28771c0b5"
+      }
+    ],
+    "requests": [
+      {
+        "t": 1879,
+        "phase": "before",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/bundle",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "t": 2110,
+        "phase": "before",
+        "report": "kimi-2",
+        "role": "A",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 3162
+      },
+      {
+        "t": 2409,
+        "phase": "before",
+        "report": "v2-kimi-1",
+        "role": "A",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 3100
+      },
+      {
+        "t": 2696,
+        "phase": "before",
+        "report": "v2-kimi-2",
+        "role": "A",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 2829
+      },
+      {
+        "t": 3011,
+        "phase": "before",
+        "report": "v2-kimi-3",
+        "role": "A",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 2847
+      },
+      {
+        "t": 3273,
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "C",
+        "url": "/bundle",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "t": 3409,
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 3100
+      },
+      {
+        "t": 4394,
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/bundle",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "t": 23412,
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/readable",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "t": 23600,
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/bundle",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "t": 23737,
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "A",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 3100
+      },
+      {
+        "t": 23922,
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 3100
+      }
+    ],
+    "errors": [
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    ],
+    "external": [],
+    "chrome": "159.0.8154.113",
+    "revokeAt": 4391,
+    "newReadStatus": 404,
+    "revokeToStop": 19069,
+    "framesAfter": 0,
+    "offlineStop": 58955,
+    "offlineFrames": 0,
+    "done": true
+  },
+  "linked": {
+    "headers": {
+      "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    },
+    "reports": [
+      "v2-kimi-1"
+    ],
+    "visits": [
+      {
+        "phase": "before",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "allow": false,
+        "api": [
+          [
+            "/bundle",
+            48.3
+          ]
+        ],
+        "wallMs": 88,
+        "events": [
+          [
+            "removed",
+            67,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            85,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 0
+      },
+      {
+        "phase": "before",
+        "report": "v2-kimi-1",
+        "role": "A",
+        "allow": true,
+        "api": [
+          [
+            "/bundle",
+            45.2
+          ]
+        ],
+        "wallMs": 90,
+        "events": [
+          [
+            "readable",
+            64,
+            true,
+            "visible"
+          ],
+          [
+            "loaded",
+            68,
+            true,
+            "visible"
+          ],
+          [
+            "visible",
+            88,
+            true,
+            "visible"
+          ],
+          [
+            "removed",
+            140,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            172,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 1,
+        "dom": {
+          "period": "Superstore 示例 · East　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日",
+          "current": [
+            "10,478.20",
+            "1,503.51",
+            "5"
+          ],
+          "previous": [
+            "9,779.34",
+            "2,338.19",
+            "8"
+          ],
+          "categories": [
+            [
+              "Furniture",
+              "6,530.32",
+              "1,038.27",
+              "3"
+            ],
+            [
+              "Office Supplies",
+              "3,813.31",
+              "465.94",
+              "1"
+            ],
+            [
+              "Technology",
+              "134.57",
+              "-0.70",
+              "1"
+            ]
+          ],
+          "width": 1260,
+          "height": 785,
+          "viewport": [
+            1260,
+            785
+          ],
+          "scripts": 0,
+          "resources": 0
+        },
+        "digest": "563265fe8a224e93bc0c6093cb988d0191b941bd943b6f9be11a615a132f5fda",
+        "closeMs": 48
+      },
+      {
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "C",
+        "allow": false,
+        "api": [
+          [
+            "/bundle",
+            54.3
+          ]
+        ],
+        "wallMs": 91,
+        "events": [
+          [
+            "removed",
+            72,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            89,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 0
+      },
+      {
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "allow": true,
+        "api": [
+          [
+            "/bundle",
+            49.7
+          ],
+          [
+            "/readable",
+            39.6
+          ]
+        ],
+        "wallMs": 92,
+        "events": [
+          [
+            "readable",
+            66,
+            true,
+            "visible"
+          ],
+          [
+            "loaded",
+            70,
+            true,
+            "visible"
+          ],
+          [
+            "visible",
+            90,
+            true,
+            "visible"
+          ],
+          [
+            "removed",
+            20108,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            20141,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 1,
+        "dom": {
+          "period": "Superstore 示例 · East　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日",
+          "current": [
+            "10,478.20",
+            "1,503.51",
+            "5"
+          ],
+          "previous": [
+            "9,779.34",
+            "2,338.19",
+            "8"
+          ],
+          "categories": [
+            [
+              "Furniture",
+              "6,530.32",
+              "1,038.27",
+              "3"
+            ],
+            [
+              "Office Supplies",
+              "3,813.31",
+              "465.94",
+              "1"
+            ],
+            [
+              "Technology",
+              "134.57",
+              "-0.70",
+              "1"
+            ]
+          ],
+          "width": 1260,
+          "height": 785,
+          "viewport": [
+            1260,
+            785
+          ],
+          "scripts": 0,
+          "resources": 0
+        },
+        "digest": "563265fe8a224e93bc0c6093cb988d0191b941bd943b6f9be11a615a132f5fda"
+      },
+      {
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "allow": false,
+        "api": [
+          [
+            "/bundle",
+            52.7
+          ]
+        ],
+        "wallMs": 86,
+        "events": [
+          [
+            "removed",
+            69,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            84,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 0
+      },
+      {
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "A",
+        "allow": true,
+        "api": [
+          [
+            "/bundle",
+            48.4
+          ]
+        ],
+        "wallMs": 90,
+        "events": [
+          [
+            "readable",
+            67,
+            true,
+            "visible"
+          ],
+          [
+            "loaded",
+            71,
+            true,
+            "visible"
+          ],
+          [
+            "visible",
+            88,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 1,
+        "dom": {
+          "period": "Superstore 示例 · East　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日",
+          "current": [
+            "10,478.20",
+            "1,503.51",
+            "5"
+          ],
+          "previous": [
+            "9,779.34",
+            "2,338.19",
+            "8"
+          ],
+          "categories": [
+            [
+              "Furniture",
+              "6,530.32",
+              "1,038.27",
+              "3"
+            ],
+            [
+              "Office Supplies",
+              "3,813.31",
+              "465.94",
+              "1"
+            ],
+            [
+              "Technology",
+              "134.57",
+              "-0.70",
+              "1"
+            ]
+          ],
+          "width": 1260,
+          "height": 785,
+          "viewport": [
+            1260,
+            785
+          ],
+          "scripts": 0,
+          "resources": 0
+        },
+        "digest": "563265fe8a224e93bc0c6093cb988d0191b941bd943b6f9be11a615a132f5fda"
+      }
+    ],
+    "requests": [
+      {
+        "t": 639,
+        "phase": "before",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/bundle",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "t": 816,
+        "phase": "before",
+        "report": "v2-kimi-1",
+        "role": "A",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 3162
+      },
+      {
+        "t": 1122,
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "C",
+        "url": "/bundle",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "t": 1298,
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 3162
+      },
+      {
+        "t": 2321,
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/bundle",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "t": 21341,
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/readable",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "t": 21575,
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/bundle",
+        "status": 404,
+        "bytes": 0
+      },
+      {
+        "t": 21753,
+        "phase": "revoked",
+        "report": "v2-kimi-1",
+        "role": "A",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 3162
+      }
+    ],
+    "errors": [],
+    "external": [],
+    "changes": [
+      {
+        "at": 359,
+        "action": "seed",
+        "as": "A",
+        "result": "seeded"
+      },
+      {
+        "at": 399,
+        "action": "query",
+        "as": "R",
+        "result": "query-only"
+      },
+      {
+        "at": 439,
+        "action": "apply",
+        "as": "A",
+        "result": "pending"
+      },
+      {
+        "at": 639,
+        "action": "read",
+        "as": "B",
+        "result": "pending"
+      },
+      {
+        "at": 816,
+        "action": "read",
+        "as": "A",
+        "result": "self"
+      },
+      {
+        "at": 978,
+        "action": "approve",
+        "as": "O",
+        "result": "approved"
+      },
+      {
+        "at": 1122,
+        "action": "read",
+        "as": "C",
+        "result": "outside-list"
+      },
+      {
+        "at": 1298,
+        "action": "read",
+        "as": "B",
+        "result": "shared"
+      },
+      {
+        "at": 2278,
+        "action": "withdraw",
+        "as": "A",
+        "result": "revoked"
+      },
+      {
+        "at": 2321,
+        "action": "read",
+        "as": "B",
+        "result": "revoked"
+      },
+      {
+        "at": 21341,
+        "action": "read",
+        "as": "B",
+        "result": "revoked"
+      },
+      {
+        "at": 21575,
+        "action": "read",
+        "as": "B",
+        "result": "revoked"
+      },
+      {
+        "at": 21753,
+        "action": "read",
+        "as": "A",
+        "result": "self"
+      },
+      {
+        "at": 21833,
+        "action": "query",
+        "as": "R",
+        "result": "query-only"
+      }
+    ],
+    "chrome": "159.0.8154.113",
+    "revokeAt": 2278,
+    "newReadStatus": 404,
+    "revokeToStop": 19113,
+    "framesAfter": 0,
+    "done": true
+  },
+  "offline_retry": {
+    "headers": {
+      "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    },
+    "reports": [
+      "kimi-2",
+      "v2-kimi-1",
+      "v2-kimi-2",
+      "v2-kimi-3"
+    ],
+    "visits": [
+      {
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "allow": true,
+        "api": [
+          [
+            "/bundle",
+            4.4
+          ]
+        ],
+        "wallMs": 109,
+        "events": [
+          [
+            "readable",
+            27,
+            true,
+            "visible"
+          ],
+          [
+            "loaded",
+            57,
+            true,
+            "visible"
+          ],
+          [
+            "visible",
+            85,
+            true,
+            "visible"
+          ],
+          [
+            "hidden",
+            20031,
+            true,
+            "visible"
+          ],
+          [
+            "offline",
+            20031,
+            true,
+            "visible"
+          ],
+          [
+            "hidden",
+            40031,
+            true,
+            "visible"
+          ],
+          [
+            "offline",
+            40031,
+            true,
+            "visible"
+          ],
+          [
+            "removed",
+            59027,
+            true,
+            "visible"
+          ],
+          [
+            "paintAfterRemove",
+            59052,
+            true,
+            "visible"
+          ]
+        ],
+        "frameCount": 1,
+        "dom": {
+          "period": "示例数据　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日",
+          "current": [
+            "10,478.20",
+            "1,503.51",
+            "5"
+          ],
+          "previous": [
+            "9,779.34",
+            "2,338.19",
+            "8"
+          ],
+          "categories": [
+            [
+              "Furniture",
+              "6,530.32",
+              "1,038.27",
+              "3"
+            ],
+            [
+              "Office Supplies",
+              "3,813.31",
+              "465.94",
+              "1"
+            ],
+            [
+              "Technology",
+              "134.57",
+              "-0.70",
+              "1"
+            ]
+          ],
+          "width": 1260,
+          "height": 785,
+          "viewport": [
+            1260,
+            785
+          ],
+          "scripts": 0,
+          "resources": 0
+        },
+        "digest": "82d833e72fa82ef1b0f1d4a96bcda92fbdb8ea1697491a23a1e43cd28771c0b5"
+      }
+    ],
+    "requests": [
+      {
+        "t": 445,
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 3100
+      }
+    ],
+    "errors": [
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    ],
+    "external": [],
+    "chrome": "159.0.8154.113",
+    "invisible": true,
+    "offlineStop": 58955,
+    "offlineFrames": 0,
+    "done": true
+  },
+  "missing_ready": {
+    "headers": {
+      "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    },
+    "reports": [
+      "kimi-2",
+      "v2-kimi-1",
+      "v2-kimi-2",
+      "v2-kimi-3"
+    ],
+    "visits": [],
+    "requests": [
+      {
+        "t": 522,
+        "phase": "approved",
+        "report": "v2-kimi-1",
+        "role": "B",
+        "url": "/bundle",
+        "status": 200,
+        "bytes": 3100
+      }
+    ],
+    "errors": [],
+    "external": [],
+    "chrome": "159.0.8154.113",
+    "hidden": true,
+    "focusMs": 7,
+    "events": [
+      [
+        "pending",
+        22,
+        true,
+        "visible"
+      ],
+      [
+        "readable",
+        23,
+        true,
+        "visible"
+      ],
+      [
+        "removed",
+        9774,
+        true,
+        "visible"
+      ],
+      [
+        "paintAfterRemove",
+        9802,
+        true,
+        "visible"
+      ]
+    ],
+    "frames": 0,
+    "done": true
+  },
+  "crosscheck": {
+    "result.json": {
+      "visits": 10,
+      "displayed": 7,
+      "compared_fields_per_view": 15,
+      "status": "match"
+    },
+    "linked/result.json": {
+      "visits": 6,
+      "displayed": 3,
+      "compared_fields_per_view": 15,
+      "status": "match"
+    },
+    "mask/result.json": {
+      "visits": 1,
+      "displayed": 1,
+      "compared_fields_per_view": 15,
+      "status": "match"
+    },
+    "original": {
+      "initial_structural_check": true,
+      "label_check": true
+    },
+    "labels_swapped": {
+      "initial_structural_check": true,
+      "label_check": false
+    },
+    "16384": {
+      "accepted": true
+    },
+    "16385": {
+      "accepted": false
+    },
+    "100": {
+      "accepted": true
+    },
+    "101": {
+      "accepted": false
+    }
+  }
+}

@@ -2,28 +2,49 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 类型与日期 | 设计附件 v0.1 · 2027-01-01 · 文档基线 0beb1cc36，治理对照 eb23bda1e |
-| 状态 | S1 草案，随 [A1 v0.4](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) 与 [B1-a v0.2](../specs/lucy-20261231-named-sharing-spec.md) 分别终审，不设独立需求或阶段 |
-| 授权边界 | 第一、二批范围收敛与设计，第三批仅授权 M0 第一轮低成本验证与记录。尚未确权，未授权第二轮、开发、UAT、导航或发布 |
+| 类型与日期 | 设计附件 v0.3 · 2027-01-01 · Lite 基线 17867c5e7，治理对照 4b583cec1 |
+| 状态 | S1 草案，随 [A1 v0.6](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) 与 [B1-a v0.4](../specs/lucy-20261231-named-sharing-spec.md) 分别终审，不设独立需求或阶段 |
+| 授权边界 | 2027-01-01 委托人确认静态 A1 独立交付、交互增强另行入池。仅修订文档，未获 S2 确权、开发、导航调整、产品 UAT 或发布授权。见[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md) |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [产品决策](design-2026-12-30-agent-app-hosting-decisions.md) · [Demo](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md) |
-| 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-019 · ADJ-023 · ADJ-024 · ADJ-027 · ADJ-031 · ADJ-032 · ADJ-034 |
+| 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-019 · ADJ-023 · ADJ-024 · ADJ-027 · ADJ-031 · ADJ-032 · ADJ-034 · ADJ-035 |
 | 设计章节 | [页面布局](../../webui/docs/design-system/20-patterns-page-layout.md) · [状态](../../webui/docs/design-system/16-patterns-states.md) · [新页蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) |
 
 ## 产品取舍
 
-- 任务：[华东销售晨会](../stories/LUS-005-agent-app-hosting.md#demo)。A 通过专属 Agent 保存固定报告，B 经批准后从同一书签独立阅读。
-- 取舍：A1 拥有创作、快照、作者、可信外层、失效与清理。B1-a 引用 A1 事实并增加实名接收和逐人授权。A1 不读接收人表。B1-b、B2 和 C1 不构成依赖。
+- 任务：[区域销售晨会](../stories/LUS-005-agent-app-hosting.md#demo)。A 通过专属 Agent 保存固定报告，B 经批准后从同一书签独立阅读。
+- 取舍：A1 拥有创作、快照、作者、可信外层、失效与清理。B1-a 引用 A1 事实并增加实名接收和逐人授权。A1 不读接收人表。A3、B1-b、B2 和 C1 不构成依赖。
 - 可验证结果：作者能复访，同一链接批前拒绝、批后可用、撤回后停止，未受影响的人和原问数仍可用。此文约束接口和状态，实证与终审另行记录。
 
 | 章节 | 合同归属与验收追溯 |
 |---|---|
 | §1 身份与首写 | A1-01～04、10，B1-01～02、05、08 |
-| §2 查询与固定数据 | A1-02、05、11，DEMO-01、02、04、07 |
-| §3 模板与提交 | A1-06～09、12、15、18，DEMO-03～06、14 |
+| §2 查询与固定数据 | A1-02、05、11，L01～03、06 |
+| §3 模板与提交 | A1-06～09、12、15、18，L02～06 |
 | §4 书签与会话 | A1-08～14、20，B1-02、07～10、14 |
-| §5 实名接收 | 仅 B1-03～08、11，DEMO-08～10 |
-| §6 失效与恢复 | A1-13～19，B1-09～14，DEMO-11～16 |
+| §5 实名接收 | 仅 B1-03～08、11，L07～09 |
+| §6 失效与恢复 | A1-13～19，B1-09～14，L05、06、09、10 |
+
+<a id="lite"></a>
+## M1 与 M2 的静态报告约束
+
+[综合清单](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md#lite)沿用 Lite 编号。以下是两份合同共用的静态路径，适用于 §1～6。静态 A1 可以独立交付。实名分享在此之上逐人授权。[A3 交互增强](../backlog/entries/REQ-0389-interactive-snapshot-reports.md) 单独待评。保留[既有可行性记录](../reviews/2027-01-01-req0373-demo-lite-s2-readiness.md)。
+
+| 接点 | 候选规则及失败出口 |
+|---|---|
+| 创作入口 | 干净 Kimi CLI 只接 Lucy MCP，发现并读取受权指导。缺权限或入口即止于原问数。显式附带提示只用于可行性试验 |
+| 数据范围 | 演示夹具为 demo-mysql 的 superstore_orders，East、未删除行。2026-12-01～12-30 对比 11-01～11-30。分别取两期总计与本期按 category 分组，三组结果须来自同一可证来源版本和授权范围。回执、覆盖、批次或必需块缺失拒绝。固定示例期间不推定真实已完成业务日 |
+| 指标 | sales、profit 十进制定点求和，按 order_id 各组独立去重。只在末步四舍五入至两位，保留负值。不得相加分类订单数推算总数。七列依赖含上述三列、category、region、order_date、is_deleted，读者只收到批准的汇总及期间。没有退货率与客户端计算 |
+| 四个槽位 | period 标明来源、范围和两期日期，示例另加标记。current、previous 和 categories 分别是本期三指标、上期三指标、本期分类表。各用一个仅带 data-slot 的空 div，不能重名或换位。固定标题与内容构成同一块，按语义匹配，不按出现次序配数。本期或上期标题与槽位调换时拒绝，不能只核名称集合 |
+| 结构 | UTF-8 模板最多 16 KiB、100 个元素，计 main 与 style。单根 main、XML 兼容、显式闭合。仅 main/header/section/div/h1/h2/p/span/table/thead/tbody/tr/th/td/style。通用文字仅销售概览、本期、上期、商品分类。只允许 class 及指定 data-slot。未知节点、属性、业务常量、脚本、事件、外部资源与隐藏载荷整份拒绝 |
+| 样式 | 一个 style，单类选择器。颜色和底色限六位十六进制，padding、margin、gap、border-radius、font-size、line-height 限单个 0～99 整数 px，字重 400～700 整百。display 仅 grid 或 block，双列仅 1fr 1fr，对齐限左中右。另须核对文字可读、对比度、遮挡与尺寸。数值合法不代表版面合格 |
+| 装配 | 服务端以可信结果转义填槽，固定模板规则、结构摘要、来源、显示值和身份代次。保持原站全局响应头。内容只用空权限 sandbox 的 srcdoc，默认禁止资源、连接、表单及导航，仅允许核准内联样式。无脚本、外链、消息通道、登录信息或查询回执。外层持有可信身份与期间、状态、计时和止损。加载事件本身不证明内容正确 |
+| 失效 | 初始遮挡，装配就绪且核权成功才显示。连续 10 秒未就绪即卸载，外层仍可操作。无内容区脚本心跳。明确失权立即停发并销毁，在线前台从 T0 起 ≤30 秒停显。核验失联即遮挡并提示，距最后成功核验 ≤60 秒销毁，已知更早截止从早。恢复前重验，保留在途输出、清理与重启约束 |
+| 分发 | 同一已确认快照，A 明示申请、独立 O 逐人核准，B 独立登录。现场只展示一名获批人，另验 D。以实例、报告和 person_ref 计席，同人第二账号不能复用原批准，授权只给指定 viewer_uid 与代次。保留决定时 O 及申请人与收件人的人员映射、资格版本。C 名单外、E 单策略缺范围、仅管理或仅问数均不可读。无可信名册关闭分享 |
+
+**必填协议**　仅在服务端公告支持且调用者合格时开放。缺失配置或未知版本拒绝。bindings 恰为 current、previous、categories 三个必需查询回执，前两者维度为空，第三者仅 category。三者的名称列、来源版本、地域与期界均重验。period 是服务端由三者共同验证过的范围产生的展示槽，不另发查询或接收客户端期间。拒绝错期、换源、任一缺失或重复。gov_app_publish 和本人确认只按已冻结的草稿与摘要提交，内容摘要及预演指纹还须覆盖配置版本、三份回执的结果摘要、结构与槽位语义、期间和最终显示内容。无跨配置重放。普通问数不生成回执，不能用实验文件补签。示例日历仅用于隔离实验。正式必需模块的 known、batchId 与业务日须由获准来源清单和读取版本共同证明，不得将示例截止日、采集时间或订单最大日期冒充完整日。
+
+当前仅为设计候选，仍需补齐协议协商正反样本、规范化与受控拒绝、分类跨组去重的生产回执证明和空权限文档就绪证据。不得依赖脚本默认值隐式降级或升级。只以合成模型做权限联验时必须标注，在产品中仍须真实独立认证。
 
 <a id="identity"></a>
 ## 1. 身份、绑定和首写
@@ -38,7 +59,7 @@
 | binding_id → 实例、author_uid、agent_id、object_generation、role_id、绑定代次 | 治理提交时核验专属 Agent、角色和门户互斥。每个作者与 Agent 实例各至多一条有效绑定 | 停用作者、解绑、Agent 停用或实例重建、失去完整创作角色时封存关联报告并废止全部分享，恢复后另建 |
 | MCP 凭据 → Agent 实例、凭据签发代次、绑定批次 | 既有凭据权威。每次写或回执生成核对当前资格 | 单个 Token 吊销或轮换使该凭据、未消费计划、未成稿取数回执失效。已确认内容按本人、绑定和来源现权继续判断。未确认候选若关联回执失效则封存重建 |
 
-仅关闭客户端无失权效果。普通作者注销只撤本次会话，在读页按 §6 停显。不得把作者账号、管理账号和 MCP Token 相互兑换。两种客户端独立验证可按不同测试作者分别绑定，或在同一有效专属绑定下独立签发凭据，禁止用解绑换客户端后声称原报告仍可复访。
+仅关闭客户端无失权效果。普通作者注销只撤本次会话，在读页按 §6 停显。不得把作者账号、管理账号和 MCP Token 相互兑换。若追加其他客户端，独立验证可按不同测试作者分别绑定，或在同一有效专属绑定下独立签发凭据，禁止用解绑换客户端后声称原报告仍可复访。
 
 ### 有效写权转换
 
@@ -64,26 +85,24 @@
 | 制作并托管 | initialize 提示 → tools/list → skill_search、skill_get 或已知目标直接 skill_get → 目录及字段确认 → data_query_run → 两工具分别预演和提交 → 本人确认 | 意图、范围或来源不明确先澄清。缺工具、Skill、回执或可核验模板时停在对应步骤，保留授权内分析 |
 | 托管并分享 | 同上，明确“仅本人，尚未分享”。A 登录后显式选人申请 | 无 B1-a 或未获批时无同事读权，禁止 Agent 代选、代批 |
 
-初始化摘要只向完整创作分支可见，实际目录、Skill 读取和每次调用均重验。工具注册显式定义 AppHosting 类，两个工具对应独立操作命名空间 `op.app.apply` 和 `op.app.publish`，标明写属性、权限引用和计费范围。正常问数、规程与降级指令仍零写。仅明确托管请求和有效权限同时成立时进入创作分支。降级指令无法证明创作能力时不自动写，提示重连。度量与表存在歧义时不猜测。Claude Code 与 Kimi CLI 分别留初始化可见性、Skill 版本、操作号与失败阶段，无须手工安装或指定 Skill。
+初始化摘要只向完整创作分支可见，实际目录、Skill 读取和每次调用均重验。工具注册显式定义 AppHosting 类，两个工具对应独立操作命名空间 `op.app.apply` 和 `op.app.publish`，标明写属性、权限引用和计费范围。正常问数、规程与降级指令仍零写。仅明确托管请求和有效权限同时成立时进入创作分支。降级指令无法证明创作能力时不自动写，提示重连。度量与表存在歧义时不猜测。Kimi CLI 必须留初始化可见性、Skill 版本、操作号与失败阶段，无须手工安装或指定 Skill。
 
 ### 准入与保留
 
 1. 扩展 `data_query_run` 的可选用途枚举 `personal_report`。未传保持原行为，未知值拒绝。原查询权限与预算优先。只为合格绑定的显式用途生成回执，不允许从普通响应、审计或客户端业务行补签。
 2. 从同次受控查询完成点获取完整结果、可重验血缘、字段暴露、行范围、业务日和来源读取版本。分页须同一读版本、稳定唯一排序、连续分片且完整结束，再整体核验。截断、分页缺口、批次跳变、范围不可证、超限均不签发。合法问数结果仍可返回，附 `capture_status=denied`、原因及恢复建议。
 3. 成功响应仅在原结果外附 `capture_status=ready`、`query_receipt_id`、`expires_at`、`result_digest`。回执是查找键。原始结果和下表权威字段仅服务端保存，禁止交给内容页。生成、成稿、本人确认均重验主体与来源。回执 24 小时内有效，成稿复制到独立快照。确认后回执自然过期不影响报告。
-4. 多模块须同实例、同连接、同作者绑定和单个完整角色。仅允许相同读取版本，或由来源批次清单证明来自同一不可变发布集合。分别保存各块 batchId 和业务截止，查询时间接近不构成证明。无统一版本时改用单次受控结果，无法证明则拒绝。比较期和本期来自同一发布集合，允许业务日期不同。
+4. 多模块须同实例、同连接、同作者绑定和单个完整角色。仅允许相同读取版本，或由来源批次清单证明来自同一不可变发布集合。分别保存各块 batchId 和业务截止，查询时间接近不构成证明。无统一版本则拒绝。比较期和本期来自同一发布集合，允许业务日期不同。
 
 ### 数据口径
 
-Demo 优先由同一连接的已核验订单行事实提供日期、城市、分类、稳定订单键、稳定订单行键、销售、利润和按行归属的退货标志。商品、区域关联在受控取数端先核一对一，退货按订单行预先去重再关联。前端禁止拼来源或将多组聚合值相加推算去重指标。键也属实际交付列，不能授权则改用事先获批的等价分组结果，无法准确联动就退回。拒绝用客户端给出的过滤条件充当来源范围证明。
+生产候选以单个获准区域的两段明确且可比期间为限。按来源日历和业务截止取数，固定期界与未删除口径，不自动滚动。East 示例限定见[上表](#lite)。来源端须证明每行是唯一订单行，关联不放大。逐期、逐分类以同一组口径独立对账，保存聚合与筛选列的全血缘，收件者仅可见批准汇总。
 
-- 日期按来源时区与已完成业务日 T，在 [T−29,T] 和 [T−59,T−30] 两期比较。业务日未知或未齐不自动推定。先按期间、日期、城市、分类交集筛选，按唯一行键定点求和，订单按订单键去重，退货率为所选行内有退货的去重订单数除以该组去重订单数。跨分类订单在总体只计一次。退货水位未覆盖则显示缺批，分母零显示无可计算值。金额和百分比最后四舍五入保留两位。同额按城市码升序。
-- 覆盖集合由服务端保存有据可证的完整维度元组，包括已查询但零行的组合。选区须整体包含于已知覆盖集合，缺任一组合即清空受影响的旧数字并注明缺口。完整覆盖且没有行显示零行，不能从无行反推已覆盖。筛选是本地操作，不能新增查库。退货迟到须将受影响计算标为不可用，不能将未知当作零退货。
-- 必需模块不齐、日期未知或必需列缺失拒绝整份。可选模块缺批、日期未知或未到以明确状态和原因保留模块描述，缺失时 rows 为空且不签发虚构回执。仅允许来自已核准模块目录的缺块占位，由服务端验证空值及原因，不能绕过必需项。部分可用时按实际水位限制计算。具体金额对照见 [A1 夹具](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/fixtures.md#demo)。
+仅在覆盖可证且确无匹配时显示零行。空分类结果保留列及覆盖依据，不把未覆盖视为零。任一回执不完整、来源版本不同、日期未知或错期均拒绝整份。
 
 ### 线格式 v1
 
-以下 JSON Schema 同时定义内部 receipt 与可呈现 envelope，按消息类型选对应分支。生产者须拒绝未声明字段、重复键和不匹配的行长或类型。数组按原序保存。摘要由服务端对规范化 JSON（RFC 8785，UTF-8）计算 SHA-256，输出小写十六进制。结果摘要覆盖类型、值、顺序、覆盖与批次。内容摘要覆盖去除 contentDigest 的信封、规范化标题、模板及资源依赖摘要。候选创建时固定快照号和时间，预演到提交不重生成。摘要一致仍须核验当前权威。
+以下 JSON Schema 同时定义内部 receipt 与可呈现 envelope，按消息类型选对应分支。生产者须拒绝未声明字段、重复键和不匹配的行长或类型。数组按原序保存。摘要由服务端对规范化 JSON（RFC 8785，UTF-8）计算 SHA-256，输出小写十六进制。结果摘要覆盖类型、值、顺序、覆盖与批次。内容摘要覆盖去除 contentDigest 的信封、规范化标题、静态配置、模板结构与槽位语义、空资源数组、三份结果摘要、期间及最终显示内容。候选创建时固定快照号和时间，预演到提交不重生成。摘要一致仍须核验当前权威。
 
 ```json
 {
@@ -141,47 +160,26 @@ Demo 优先由同一连接的已核验订单行事实提供日期、城市、分
 }
 ```
 
-补充语义校验：每个 datasetKey 和模块内列名唯一，rowCount 等于行数，行按 columns 顺序，整数和十进制以十进制字符串传输，日期 YYYY-MM-DD，时间戳 UTC。coverageTuples 的顺序与受控绑定 dimensions 相同，长度与维度数相同。无筛选维度时全量已覆盖为 `[[]]`。必需块须 complete、known、有 batchId 和业务日。unknown 对应空业务日，partial_missing 或 unknown 必须说明原因。空批号仅用于可选整块未到的空占位。row_scope_ref 必须能解析到同代不可变范围描述，包含地域、业务日、来源关系和授权依据。固化快照时独立保留完整描述、列血缘与派生规则，不能依赖已过期回执反查。
+补充语义校验：每个 datasetKey 和模块内列名唯一，rowCount 等于行数，行按 columns 顺序，整数和十进制以十进制字符串传输，日期 YYYY-MM-DD，时间戳 UTC。coverageTuples 的顺序与受控绑定 dimensions 相同，长度与维度数相同。无筛选维度时全量已覆盖为 `[[]]`。必需块须 complete、known、有 batchId 和业务日。静态版拒绝 unknown、partial_missing、空批号和空回执。row_scope_ref 必须能解析到同代不可变范围描述，包含地域、业务日、来源关系和授权依据。固化快照时独立保留完整描述、列血缘与派生规则，不能依赖已过期回执反查。
 
-以下是结构样例，仅示意城市范围的已授权聚合模块，摘要为占位，不是运行凭证。第二例为首例增加的可选模块。把第二例设为必需或填入未覆盖值应拒绝。
+静态版在通用 v1 结构校验后再收紧。只接收以下三个 required=true 的块，额外模块拒绝。每块均保留独立 batchId、businessAsOf 和同版证明。
 
-```json
-{
-  "contractVersion":"v1","snapshotId":"example-1","contentDigest":"0000000000000000000000000000000000000000000000000000000000000000",
-  "mode":"fixed_snapshot","capturedAt":"2026-12-31T01:00:00Z","analysisAuthoredAt":"2026-12-31T00:59:00Z",
-  "modules":[{"datasetKey":"sales","batchId":"batch-1","columns":[{"name":"city","dataType":"string","label":"城市"},{"name":"sales","dataType":"decimal","label":"销售额"}],"rows":[["杭州","150.00"],["宁波","80.00"]],"rowCount":2,"businessAsOf":"2026-12-30","asOfStatus":"known","completeness":"complete","missingNote":null,"coverageTuples":[["杭州"],["宁波"]]}]
-}
-```
+| dataset_key | dimensions | columns（顺序固定） | 语义 |
+|---|---|---|---|
+| current | [] | sales, profit, orders | 本期总计 |
+| previous | [] | sales, profit, orders | 上期总计 |
+| categories | [category] | category, sales, profit, orders | 本期逐分类 |
 
-```json
-{"datasetKey":"returns","batchId":null,"columns":[{"name":"city","dataType":"string","label":"城市"},{"name":"returned","dataType":"integer","label":"退货订单数"}],"rows":[],"rowCount":0,"businessAsOf":null,"asOfStatus":"unknown","completeness":"partial_missing","missingNote":"退货批次尚未到达","coverageTuples":[]}
-```
+orders 为去重订单数。period 是平台生成的期间说明，不能作第四个块。举例见[A1 夹具](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/fixtures.md#demo)。
 
 <a id="authoring"></a>
-## 3. HTML、受控脚本与发布
+## 3. 普通 HTML 与发布
 
 ### 模板判定
 
-输入 UTF-8 单文件。候选子集只允许一页、固定组件树和单层受控交互。Agent 决定布局、颜色、字体层级、组件组合及联动关系。文档内仅允许一个样式区和一个标记为受控事件的脚本区，分别按下表解析。平台解析为有类型的结构再装配，禁止把上传脚本原文直接当成已核准代码运行。
-
-| 输入 | 可接受 | 失败出口 |
-|---|---|---|
-| HTML 与文字 | main、section、header、div、span、h1～h3、p、button、table 语义结构，id、class、受控 data 属性及无障碍标签。标题、说明、脚注只允许平台词表和绑定占位，业务标签由模块解析 | 未知节点、属性、隐藏业务常量、内嵌历史结果、注释载荷、自由业务结论拒绝 `app_template_unverified` |
-| CSS | class 选择器，白名单颜色、间距、字号、网格、对齐和边框。数字限设计令牌与许可单位 | 导入、URL、生成内容、覆盖外层、无界尺寸、未知声明拒绝 |
-| 自定义 JS | 仅受控事件绑定语句。事件限定 select、filter、hover、zoom、sort、reset。动作限定筛选、排序、图表联动、重绘及 §2 登记指标，参数只能引用组件、具名列、受限枚举与事件值 | 拒绝自由执行、递归、循环、动态属性、任意函数、外部调用或字符串业务值。不能完整解析则拒绝 |
-| 资源 | 仅平台离线目录中的 ECharts 与批准地图，按资源 ID、确切版本、内容摘要、许可及适用区域核对 | 未登记资源、远程地址、混合来源、目录版本缺失一律 `app_external_dependency_rejected` |
-
-候选语法示例 `on("cityRank","select",filter("sales","city",eventValue))`。只允许顶层 on 调用和固定签名，解析器以组件表、绑定表和动作类型核验每个参数，编译成动作清单，拒绝未消费字节与循环依赖。`<section data-module="sales"></section>` 可以作为已登记模块容器。即使默认不可见，脚注中的手填销售额、脚本数组的历史行或未核验地图也拒绝整份。平台词表只含通用标签。具体区域、日期、指标值由内容绑定生成。无法表达的动作回报给作者，保留本地成果，不静默删除。
-
-```text
-parse full document, style rules and event expressions with strict grammars
-reject ambiguous parse, duplicate bindings, unknown constructs and non-catalog assets
-resolve every reference, including hidden variants, against approved descriptors
-require bounded acyclic action graph and complete input lineage
-normalize page, freeze runtime and asset versions, digest, recheck on confirmation
-```
-
-资源目录至少含 resource_id、version、sha256、license_ref、scope、enabled。M0 须补实际版本、摘要、许可凭据和可用正例。目录为空则无可用资源，不能默认使用 latest 或公网后备。
+1. 仅接收[静态子集](#lite)。先验预算、编码和单根结构，拒绝重复属性、解析歧义、非白名单节点、资源和样式。保留作者在允许范围内的配色与布局。
+2. 解析到受限结构，逐块核对标题、槽位与可见性。平台按批准列和固定期界生成指标与表格。仅从核准结构重新生成待展示内容，拒绝直接透传原文。对同义输入的规范化、序列化复核及极限版式须另行举证。
+3. 预览、确认、复访、分享均核对静态配置及同一内容摘要。无图表库、地图、动作语句或脚本运行入口。超范围时保留本地文件，拒绝发布，禁止静默删改后代为确认。
 
 ### 两工具消息与重试
 
@@ -189,17 +187,61 @@ normalize page, freeze runtime and asset versions, digest, recheck on confirmati
 
 | 操作 | 业务输入 | 正式结果 |
 |---|---|---|
-| gov_app_apply | title、template_html、analysis_authored_at、assets 数组（resource_id、version、sha256）、bindings 数组（dataset_key、required 布尔、query_receipt_id、columns 名称数组、dimensions 有序数组） | draft_id、content_digest、expires_at、state=draft |
+| gov_app_apply | title、template_html、analysis_authored_at、template_profile=static_html_v1、assets=[]、bindings 数组（dataset_key、required 布尔、query_receipt_id、columns 名称数组、dimensions 有序数组） | draft_id、content_digest、expires_at、state=draft |
 | gov_app_publish | action=request_personal_confirmation、draft_id、content_digest | slug、personal_url、expires_at、state=pending。返回同一站内书签，提示本人确认 |
 | 本人 confirm | slug、expected_version、content_digest、operation_id | state=active、snapshot_id、version、effective_at 与原书签 |
 
-可选未到模块仅在目录可证明时以 `required=false`、`query_receipt_id=null` 申请空占位，服务端重建其字段与原因。两工具缺省 dry_run=true。预演返回 operation_id、classification、blockers、supported_actions，通过才含 plan_id、confirm_digest、expires_at。正式提交重送原业务输入并附 dry_run=false、plan_id、confirm_digest、idempotency_key，响应含 operation_id。计划 15 分钟且不超过候选或最早回执期限。规范化请求指纹排除幂等键和 dry_run，绑定动作、参数、依赖和版本。拒绝码沿用 A1 §3，附 reason、next_step、operation_id，无原文。原键重查先验证现权，参数不同返回冲突。已消费计划和过期计划不可新提交，操作回执至少留 24 小时，回执过期不能再用原计划创建。
+两工具缺省 dry_run=true。预演返回 operation_id、classification、blockers、supported_actions，通过才含 plan_id、confirm_digest、expires_at。正式提交重送原业务输入并附 dry_run=false、plan_id、confirm_digest、idempotency_key，响应含 operation_id。计划 15 分钟且不超过候选或最早回执期限。规范化请求指纹排除幂等键和 dry_run，绑定动作、参数、依赖和版本。拒绝码沿用 A1 §3，附 reason、next_step、operation_id，无原文。原键重查先验证现权，参数不同返回冲突。已消费计划和过期计划不可新提交，操作回执至少留 24 小时，回执过期不能再用原计划创建。
 
 正式调用时，前一步只传不可变引用，后一步须独立预演。下面用符号代替服务端 ID 和摘要，不能拿示例值直接提交。标题“销售概览”为通用词表示例。
 
 ```json
 {
-  "apply_preview":{"title":"销售概览","template_html":"<main><section data-module=\"sales\"></section></main>","analysis_authored_at":"2026-12-31T00:59:00Z","assets":[],"bindings":[{"dataset_key":"sales","required":true,"query_receipt_id":"R1","columns":["city","sales"],"dimensions":["city"]}]},
+  "apply_preview":{
+  "title": "销售概览",
+  "template_profile": "static_html_v1",
+  "template_html": "<main><style>.report{display:block}</style><header><h1>销售概览</h1><div data-slot=\"period\"></div></header><section class=\"report\"><h2>本期</h2><div data-slot=\"current\"></div></section><section class=\"report\"><h2>上期</h2><div data-slot=\"previous\"></div></section><section class=\"report\"><h2>商品分类</h2><div data-slot=\"categories\"></div></section></main>",
+  "analysis_authored_at": "2026-12-31T00:59:00Z",
+  "assets": [],
+  "bindings": [
+    {
+      "dataset_key": "current",
+      "required": true,
+      "query_receipt_id": "R1",
+      "columns": [
+        "sales",
+        "profit",
+        "orders"
+      ],
+      "dimensions": []
+    },
+    {
+      "dataset_key": "previous",
+      "required": true,
+      "query_receipt_id": "R2",
+      "columns": [
+        "sales",
+        "profit",
+        "orders"
+      ],
+      "dimensions": []
+    },
+    {
+      "dataset_key": "categories",
+      "required": true,
+      "query_receipt_id": "R3",
+      "columns": [
+        "category",
+        "sales",
+        "profit",
+        "orders"
+      ],
+      "dimensions": [
+        "category"
+      ]
+    }
+  ]
+},
   "apply_commit_extra":{"dry_run":false,"plan_id":"P1","confirm_digest":"H1","idempotency_key":"K1"},
   "publish_preview":{"action":"request_personal_confirmation","draft_id":"D1","content_digest":"C1"},
   "publish_commit_extra":{"dry_run":false,"plan_id":"P2","confirm_digest":"H2","idempotency_key":"K2"},
@@ -207,7 +249,7 @@ normalize page, freeze runtime and asset versions, digest, recheck on confirmati
 }
 ```
 
-两个 preview 分别表示业务参数，正式请求在原业务参数上合并同名前缀的 commit_extra 字段。D1、C1 来自 apply 提交结果，S1 和预期版本来自 publish 提交及本人页面当前状态。apply 与 publish 不能复用计划。空资源列表仅用于无需图表资源的结构样例。
+两个 preview 分别表示业务参数，正式请求在原业务参数上合并同名前缀的 commit_extra 字段。D1、C1 来自 apply 提交结果，S1 和预期版本来自 publish 提交及本人页面当前状态。apply 与 publish 不能复用计划。资源列表必须为空。
 
 | 状态 | 允许动作 | 禁止及终态 |
 |---|---|---|
@@ -241,9 +283,9 @@ normalize page, freeze runtime and asset versions, digest, recheck on confirmati
 
 ### 隔离边界
 
-外层保留身份、操作、可信日期、过期与停显提示。候选采用单域名 sandbox=allow-scripts 的内嵌文档，仅装载平台审核过的离线渲染器和解析后的动作配置。先验证实例与专用通道就绪，再单次传入只读信封。控制回执只允许就绪和存活信号，不回传业务值或执行能力。销毁时关闭通道，迟到信号无效。不得将账户、凭据、原始 HTML 脚本或回执送入内容区。
+外层保留身份、操作、可信日期和停显提示，先核验版本和许可。按[静态子集](#lite)将转义填槽后的文档装入空权限 sandbox 的 srcdoc。无同源权限，禁止内容侧脚本、外联、表单、嵌套、导航与持久化。外层独立维持授权与卸载，不接受内容侧自报成功。
 
-全局安全头保持原有约束。子文档需独立限制网络、表单、导航、嵌套和持久化，不得以放宽管理站点的脚本或嵌入策略解决加载问题。M0 需给出实际装配方式、响应策略、受控离线资源、外层计时与异常卸载共存的证据。无证据时此选型不得冻结。
+全局安全头保持原有约束。装配证明应覆盖受控结构、同摘要、槽值和目标策略下的实际可读性。仅 load 不足以放行。若无法在空权限下给出可靠就绪判据，保持遮挡并停止准入。
 
 <a id="acceptance"></a>
 ## 5. B1-a 的接收资格、审批与撤回
@@ -261,7 +303,7 @@ normalize page, freeze runtime and asset versions, digest, recheck on confirmati
 | 申请 | request_id、申请人、目标 UID、申请截止、期望授权截止、冻结依据、candidate_digest、version、state、operation_id |
 | 授权 | grant_id、request_id、report_id、viewer_uid、viewer_epoch、recipient_epoch、share_epoch、policy_id 及版本、审批人及资格版本、approved_at、expires_at、state、终止原因 |
 
-冻结依据由 A1 在服务端重取：实例、报告号、active 状态及版本、作者绑定与代次、快照号、内容与资源摘要、不可变来源描述及授权水位。另绑定双方人员关系版本、接收策略、名单上限与收件代次。A1 只提供当前判定和失效事件，不提供客户端可持有的读权。审批摘要为上述冻结依据、受众、申请动作和期限的规范化摘要。审批页面显示脱敏报告号、业务范围、来源分类、覆盖日期与缺批、依赖版本、具体收件人、截止与影响，不提供正文或原始业务明细。
+冻结依据由 A1 在服务端重取：实例、报告号、active 状态及版本、作者绑定与代次、快照号、内容与静态配置摘要、不可变来源描述及授权水位。另绑定双方人员关系版本、接收策略、名单上限与收件代次。A1 只提供当前判定和失效事件，不提供客户端可持有的读权。审批摘要为上述冻结依据、受众、申请动作和期限的规范化摘要。审批页面显示脱敏报告号、业务范围、来源分类、覆盖日期与范围、依赖版本、具体收件人、截止与影响，不提供正文或原始业务明细。
 
 ### 范围包含关系
 
@@ -270,7 +312,7 @@ normalize page, freeze runtime and asset versions, digest, recheck on confirmati
 | 实例 | 判定 |
 |---|---|
 | B、D 均有华东全部来源与列，策略覆盖两期 | 可分别申请，逐人批准。未批准者不可读 |
-| C 不在名单，E 仅杭州，或仅准当期但报告含比较期 | 分别拒绝，杭州默认筛选不改变结果 |
+| C 不在名单，E 仅杭州，或仅准当期但报告含比较期 | 分别拒绝，仅展示分类汇总也不缩小审核范围 |
 | O 只有治理权，A 有查询权 | O 只能查审批依据。A 的查询资格不能传给 B |
 | 一人分属两个角色，各自只覆盖部分列 | 无完整分支，拒绝 |
 
@@ -304,7 +346,7 @@ O 必须当前有效、独立于 A 和收件人，三方人员映射必须可区
 
 | 竞争或变更 | 在同一报告写锁内的结果 |
 |---|---|
-| 同人重复核准或两人争最后名额 | 每申请至多一条授权，每报告每人至多一个有效授权及一个待批申请。先排除已到期项再计数，先提交者成功，另一方冲突，不覆盖 |
+| 同人重复核准或两人争最后名额 | 每申请至多一条授权，按实例、报告和 person_ref 互斥，待批或有效二选一，跨账号共用同一席位约束。先排除已到期项再计数，先提交者成功，另一方冲突，不覆盖 |
 | 取消与批准交错 | 先取消则旧批准失败。先批准则取消冲突，允许即时撤回。撤回先推进代次，旧批准不得复活 |
 | 撤 B 与批 D | recipient_epoch 按报告与查看人独立维护，B 的变化不使 D 失效。全部撤回或停用分享推进 share_epoch，废止全份待批与授权 |
 | 审批时来源、人员、策略、内容或上限变化 | 先检查权威再原子提交。旧候选不得沿用。已批准者逐人重验，缩小范围立即撤销不再覆盖者，不能确定保留集合则冻结相应分享 |
@@ -321,7 +363,7 @@ O 必须当前有效、独立于 A 和收件人，三方人员映射必须可区
 |---|---|
 | report、snapshot、lineage | report_id、slug 分别唯一且不复用，每报告一份不可变快照，来源标识与权限代次可反查回执、草稿、待确认件和正式件。状态变更必须匹配原 version |
 | plan、receipt、operation | 计划号单次消费，查询回执按主体、绑定和到期时间索引。操作按实例、主体及代次、动作、目标和键唯一，创建时目标用绑定及候选号 |
-| policy、request、grant | 仅 B1-a 增加。授权关联唯一申请，按报告、查看人和状态互斥，读路径实时校验当前身份、策略、代次、到期与 A1 资格 |
+| policy、request、grant | 仅 B1-a 增加。授权关联唯一申请，按实例、报告及 person_ref 在待批和有效两态合并互斥，实际读权限于获批 UID 及其代次，读路径实时校验当前身份、策略、代次、到期与 A1 资格 |
 | denial、cleanup、event | 拒绝水位单调推进，清理按撤销事件和对象去重，记录原始生效时刻、截止、尝试、失败类别与复核回执。审计与业务提交同事务 |
 
 创建先写不可见暂存，校验长度和摘要后原子改名，再锁内核实当前权威、消费计划、写元数据、回执及审计，事务提交后才交付。中断前未引用文件由回收任务处理。提交成功但响应中断，按原号读取，禁止生成第二份。引用文件缺失、校验失败时封存单份，其他对象继续。
@@ -342,7 +384,7 @@ O 必须当前有效、独立于 A 和收件人，三方人员映射必须可区
 | 不可达、超时或无有效回执 | 检测到即警示，无法确认现权先遮挡，距上次成功核权最多 60 秒销毁。取已知授权、会话到期和该截止中的最早者。失败不续期。权威明确不可用的 503 立即停止敏感展示 |
 | 时间与乱序 | 用请求发出时的单调时钟作保守起点，服务端时间差换算剩余有效期。已知截止优先。只接收当前实例最新未超时序号，旧代次、旧摘要或迟到结果无效。时钟连续性不可证明即隐藏并重验 |
 | 后退、切页、休眠、恢复 | 离开先隐藏并废弃通道，恢复首帧不可见旧数字，重取有效许可后重装。注销、切换身份和到期不等待下一次轮询 |
-| 失去响应 | 外层每 5 秒检查存活，连续 10 秒无响应卸载。外层无法保活即判隔离选型失败 |
+| 装配未就绪 | 初始遮挡，错误立即卸载，连续 10 秒仍未就绪即卸载。外层不可操作即失败，不要求内层脚本心跳 |
 
 ### 恢复矩阵
 
@@ -360,7 +402,7 @@ O 必须当前有效、独立于 A 和收件人，三方人员映射必须可区
 
 ### 资源与降级
 
-以下为 S1 候选上限，需按 M0 证据复核。单实例 2C/4Gi、lean 小夹具、复用隔离命名卷。模板 ≤512 KiB，完整请求不超过实际代理上限（默认 1 MiB）。单份解压信封 ≤5 MiB，每模块 ≤5000 行，1～10 模块。构建并发 2、正文读取并发 4 由两项共用。按上限仅 6 份信封就有 30 MiB 原始数据，需另计序列化、渲染与临时副本，不据此承诺内存达标。最多 200 份未清理对象，在线受控文件及临时结果合计 ≤2 GiB，磁盘剩余低于 512 MiB 停止新增。
+以下为 S1 候选上限，需按 M0 证据复核。单实例 2C/4Gi、lean 小夹具、复用隔离命名卷。模板 ≤16 KiB 且 ≤100 元素，完整请求不超过实际代理上限（默认 1 MiB）。单份解压信封 ≤5 MiB，每模块 ≤5000 行，1～10 模块。构建并发 2、正文读取并发 4 由两项共用。按上限仅 6 份信封就有 30 MiB 原始数据，需另计序列化、渲染与临时副本，不据此承诺内存达标。最多 200 份未清理对象，在线受控文件及临时结果合计 ≤2 GiB，磁盘剩余低于 512 MiB 停止新增。
 
 B1-a 候选预算为单实例 200 个有效查看账号、单报告 20 名有效收件人、每报告 20 个待批申请，全实例待批 200，按各限制先到者拒绝。预演不占名额，正式提交事务内重算。Demo 夹具 Owner 上限另设 2 人。超限返回可重试原因，不加队列无限等待，不降低原查询预算。普通读取槽耗尽不挤占核权、撤销和清理，若保留能力无法维持则暂停新增与敏感交付。
 
@@ -368,4 +410,4 @@ B1-a 候选预算为单实例 200 个有效查看账号、单报告 20 名有效
 
 ## 尚待验证
 
-M0-01 真实批次、口径和 J18 任务签认，M0-02 模板可表达性、资源版本和体积，M0-03 浏览器隔离、异常卸载与停显，M0-04 名册、整份授权依据和撤销恢复时序均未闭合。见[第一轮评审](../reviews/2027-01-01-req0373-demo-m0-round1-review.md)。示例问数及模板静态抽查已有局部证据，单域名装配与异常卸载退回评审，身份仅作推演。不可证明时缩小范围并重新评审。两份 Spec 交互六问仍未评，终审与开发另行决定。
+S1 待补证项见[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md)。[第一轮评审](../reviews/2027-01-01-req0373-demo-m0-round1-review.md)与 Lite 实验保留原判定。图表联动、脚本装配与 J18 动作签认转入 A3，未获验收。两份 Spec 仍需分别完成交互六问和独立终审。

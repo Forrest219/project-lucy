@@ -1,0 +1,896 @@
+{
+  "model": {
+    "baseline": "17867c5e7ddb5d412098c59a480afb0acd67c031",
+    "attempt": 1,
+    "python": "3.9.6",
+    "sqlite": "3.54.0",
+    "probe_sha256": "8e5fc15edcd09ecb059201072bf6201380fb9b638c123f6352f43aa9f4831da9",
+    "started_utc": "2026-12-31T16:58:00.358662+00:00",
+    "synthetic_start_utc": 1798765200,
+    "fixture": {
+      "id": "lite-1",
+      "connection": "demo-mysql",
+      "table": "superstore_orders",
+      "regions": [
+        "East"
+      ],
+      "period": {
+        "previous": [
+          "2026-11-01",
+          "2026-11-30"
+        ],
+        "current": [
+          "2026-12-01",
+          "2026-12-30"
+        ]
+      },
+      "source_columns": [
+        "sales",
+        "profit",
+        "category",
+        "order_id",
+        "order_date",
+        "region",
+        "is_deleted"
+      ],
+      "delivery_fields": {
+        "current": [
+          "sales",
+          "profit",
+          "order_count"
+        ],
+        "previous": [
+          "sales",
+          "profit",
+          "order_count"
+        ],
+        "categories": [
+          "category",
+          "sales",
+          "profit",
+          "order_count"
+        ],
+        "period": [
+          "current",
+          "previous"
+        ]
+      },
+      "scripts": false
+    },
+    "people": {
+      "A": [
+        "person-A",
+        "author"
+      ],
+      "O": [
+        "person-O",
+        "owner"
+      ],
+      "B": [
+        "person-B",
+        "reader"
+      ],
+      "C": [
+        "person-C",
+        "reader"
+      ],
+      "E": [
+        "person-E",
+        "reader"
+      ],
+      "R": [
+        "person-R",
+        "query"
+      ]
+    },
+    "checks": [
+      {
+        "case": "before-A",
+        "actor": "A",
+        "operation": "read",
+        "parameters": {},
+        "expected": "self",
+        "observed": "self",
+        "match": true
+      },
+      {
+        "case": "before-B",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {},
+        "expected": "no-approval",
+        "observed": "no-approval",
+        "match": true
+      },
+      {
+        "case": "before-C",
+        "actor": "C",
+        "operation": "read",
+        "parameters": {},
+        "expected": "outside-list",
+        "observed": "outside-list",
+        "match": true
+      },
+      {
+        "case": "before-R",
+        "actor": "R",
+        "operation": "query",
+        "parameters": {},
+        "expected": "query-only",
+        "observed": "query-only",
+        "match": true
+      },
+      {
+        "case": "anonymous",
+        "actor": "anonymous",
+        "operation": "read",
+        "parameters": {},
+        "expected": "no-session",
+        "observed": "no-session",
+        "match": true
+      },
+      {
+        "case": "owner-body",
+        "actor": "O",
+        "operation": "read",
+        "parameters": {},
+        "expected": "no-reader",
+        "observed": "no-reader",
+        "match": true
+      },
+      {
+        "case": "R-body",
+        "actor": "R",
+        "operation": "read",
+        "parameters": {},
+        "expected": "no-reader",
+        "observed": "no-reader",
+        "match": true
+      },
+      {
+        "case": "E-West",
+        "actor": "E",
+        "operation": "read",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "C-full-unlisted",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {
+          "target": "C"
+        },
+        "expected": "outside-list",
+        "observed": "outside-list",
+        "match": true
+      },
+      {
+        "case": "E-listed-West",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {
+          "target": "E"
+        },
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "C-apply",
+        "actor": "C",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-author",
+        "observed": "not-author",
+        "match": true
+      },
+      {
+        "case": "omit-category",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "omit-is_deleted",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "omit-order_date",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "omit-order_id",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "omit-profit",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "omit-region",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "omit-sales",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "current-only",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "missing-last-day",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "wrong-table",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "wrong-connection",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "two-partial",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "request",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {},
+        "expected": "pending",
+        "observed": "pending",
+        "match": true
+      },
+      {
+        "case": "pending",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {},
+        "expected": "pending",
+        "observed": "pending",
+        "match": true
+      },
+      {
+        "case": "self-approval-A",
+        "actor": "A",
+        "operation": "approve",
+        "parameters": {},
+        "expected": "not-owner",
+        "observed": "not-owner",
+        "match": true
+      },
+      {
+        "case": "self-approval-B",
+        "actor": "B",
+        "operation": "approve",
+        "parameters": {},
+        "expected": "not-owner",
+        "observed": "not-owner",
+        "match": true
+      },
+      {
+        "case": "O-same-A",
+        "actor": "O",
+        "operation": "approve",
+        "parameters": {},
+        "expected": "independence-unproven",
+        "observed": "independence-unproven",
+        "match": true
+      },
+      {
+        "case": "O-same-B",
+        "actor": "O",
+        "operation": "approve",
+        "parameters": {},
+        "expected": "independence-unproven",
+        "observed": "independence-unproven",
+        "match": true
+      },
+      {
+        "case": "O-unknown",
+        "actor": "O",
+        "operation": "approve",
+        "parameters": {},
+        "expected": "independence-unproven",
+        "observed": "independence-unproven",
+        "match": true
+      },
+      {
+        "case": "approval",
+        "actor": "O",
+        "operation": "approve",
+        "parameters": {},
+        "expected": "approved",
+        "observed": "approved",
+        "match": true
+      },
+      {
+        "case": "approved-A",
+        "actor": "A",
+        "operation": "read",
+        "parameters": {},
+        "expected": "self",
+        "observed": "self",
+        "match": true
+      },
+      {
+        "case": "approved-B",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {},
+        "expected": "shared",
+        "observed": "shared",
+        "match": true
+      },
+      {
+        "case": "approved-C",
+        "actor": "C",
+        "operation": "read",
+        "parameters": {},
+        "expected": "outside-list",
+        "observed": "outside-list",
+        "match": true
+      },
+      {
+        "case": "approved-R",
+        "actor": "R",
+        "operation": "query",
+        "parameters": {},
+        "expected": "query-only",
+        "observed": "query-only",
+        "match": true
+      },
+      {
+        "case": "B-no-query",
+        "actor": "B",
+        "operation": "query",
+        "parameters": {},
+        "expected": "no-query",
+        "observed": "no-query",
+        "match": true
+      },
+      {
+        "case": "B-other-report",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {
+          "report": "other"
+        },
+        "expected": "unknown",
+        "observed": "unknown",
+        "match": true
+      },
+      {
+        "case": "C-withdraw",
+        "actor": "C",
+        "operation": "withdraw",
+        "parameters": {},
+        "expected": "not-author",
+        "observed": "not-author",
+        "match": true
+      },
+      {
+        "case": "reopen-shared",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {},
+        "expected": "shared",
+        "observed": "shared",
+        "match": true
+      },
+      {
+        "case": "A-withdraw",
+        "actor": "A",
+        "operation": "withdraw",
+        "parameters": {},
+        "expected": "revoked",
+        "observed": "revoked",
+        "match": true
+      },
+      {
+        "case": "revoked-A",
+        "actor": "A",
+        "operation": "read",
+        "parameters": {},
+        "expected": "self",
+        "observed": "self",
+        "match": true
+      },
+      {
+        "case": "revoked-B",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {},
+        "expected": "revoked",
+        "observed": "revoked",
+        "match": true
+      },
+      {
+        "case": "revoked-C",
+        "actor": "C",
+        "operation": "read",
+        "parameters": {},
+        "expected": "outside-list",
+        "observed": "outside-list",
+        "match": true
+      },
+      {
+        "case": "revoked-R",
+        "actor": "R",
+        "operation": "query",
+        "parameters": {},
+        "expected": "query-only",
+        "observed": "query-only",
+        "match": true
+      },
+      {
+        "case": "B-relogin",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {},
+        "expected": "revoked",
+        "observed": "revoked",
+        "match": true
+      },
+      {
+        "case": "reopen-revoked",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {},
+        "expected": "revoked",
+        "observed": "revoked",
+        "match": true
+      },
+      {
+        "case": "O-reapprove-revoked",
+        "actor": "O",
+        "operation": "approve",
+        "parameters": {},
+        "expected": "stale",
+        "observed": "stale",
+        "match": true
+      },
+      {
+        "case": "new-request",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {
+          "gen": 2
+        },
+        "expected": "pending",
+        "observed": "pending",
+        "match": true
+      },
+      {
+        "case": "prior-approval-does-not-carry",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {},
+        "expected": "pending",
+        "observed": "pending",
+        "match": true
+      },
+      {
+        "case": "new-approval",
+        "actor": "O",
+        "operation": "approve",
+        "parameters": {
+          "gen": 2
+        },
+        "expected": "approved",
+        "observed": "approved",
+        "match": true
+      },
+      {
+        "case": "old-withdrawal",
+        "actor": "A",
+        "operation": "withdraw",
+        "parameters": {
+          "gen": 1
+        },
+        "expected": "stale",
+        "observed": "stale",
+        "match": true
+      },
+      {
+        "case": "just-before-expiry",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {
+          "now": 1798765259
+        },
+        "expected": "shared",
+        "observed": "shared",
+        "match": true
+      },
+      {
+        "case": "at-expiry",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {
+          "now": 1798765260
+        },
+        "expected": "expired",
+        "observed": "expired",
+        "match": true
+      },
+      {
+        "case": "after-expiry",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {
+          "now": 1798765261
+        },
+        "expected": "expired",
+        "observed": "expired",
+        "match": true
+      },
+      {
+        "case": "A-still-self",
+        "actor": "A",
+        "operation": "read",
+        "parameters": {
+          "now": 1798765261
+        },
+        "expected": "self",
+        "observed": "self",
+        "match": true
+      },
+      {
+        "case": "R-still-query",
+        "actor": "R",
+        "operation": "query",
+        "parameters": {
+          "now": 1798765261
+        },
+        "expected": "query-only",
+        "observed": "query-only",
+        "match": true
+      },
+      {
+        "case": "scope-sample",
+        "actor": "A",
+        "operation": "apply",
+        "parameters": {
+          "gen": 3,
+          "now": 1798765262
+        },
+        "expected": "pending",
+        "observed": "pending",
+        "match": true
+      },
+      {
+        "case": "scope-approval",
+        "actor": "O",
+        "operation": "approve",
+        "parameters": {
+          "gen": 3,
+          "now": 1798765262
+        },
+        "expected": "approved",
+        "observed": "approved",
+        "match": true
+      },
+      {
+        "case": "before-narrowing",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {
+          "now": 1798765262
+        },
+        "expected": "shared",
+        "observed": "shared",
+        "match": true
+      },
+      {
+        "case": "after-narrowing",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {
+          "now": 1798765263
+        },
+        "expected": "not-covered",
+        "observed": "not-covered",
+        "match": true
+      },
+      {
+        "case": "withdraw-narrowed",
+        "actor": "A",
+        "operation": "withdraw",
+        "parameters": {
+          "gen": 3,
+          "now": 1798765263
+        },
+        "expected": "revoked",
+        "observed": "revoked",
+        "match": true
+      },
+      {
+        "case": "restored-after-withdrawal",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {
+          "now": 1798765264
+        },
+        "expected": "revoked",
+        "observed": "revoked",
+        "match": true
+      },
+      {
+        "case": "old-session",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {
+          "now": 1798765265
+        },
+        "expected": "no-session",
+        "observed": "no-session",
+        "match": true
+      },
+      {
+        "case": "replacement-B",
+        "actor": "B",
+        "operation": "read",
+        "parameters": {
+          "now": 1798765265
+        },
+        "expected": "no-approval",
+        "observed": "no-approval",
+        "match": true
+      }
+    ],
+    "result": "PASS",
+    "decisions": {
+      "before": {
+        "A": true,
+        "B": false,
+        "C": false
+      },
+      "approved": {
+        "A": true,
+        "B": true,
+        "C": false
+      },
+      "revoked": {
+        "A": true,
+        "B": false,
+        "C": false
+      }
+    },
+    "events": [
+      {
+        "seq": 1,
+        "gen": 1,
+        "actor": "A",
+        "decision": "pending"
+      },
+      {
+        "seq": 2,
+        "gen": 1,
+        "actor": "O",
+        "decision": "approved"
+      },
+      {
+        "seq": 3,
+        "gen": 1,
+        "actor": "A",
+        "decision": "revoked"
+      },
+      {
+        "seq": 4,
+        "gen": 2,
+        "actor": "A",
+        "decision": "pending"
+      },
+      {
+        "seq": 5,
+        "gen": 2,
+        "actor": "O",
+        "decision": "approved"
+      },
+      {
+        "seq": 6,
+        "gen": 3,
+        "actor": "A",
+        "decision": "pending"
+      },
+      {
+        "seq": 7,
+        "gen": 3,
+        "actor": "O",
+        "decision": "approved"
+      },
+      {
+        "seq": 8,
+        "gen": 3,
+        "actor": "A",
+        "decision": "revoked"
+      }
+    ],
+    "matched": 64
+  },
+  "reopen": [
+    {
+      "step": 0,
+      "pid": 51542,
+      "integrity": "ok",
+      "checks": [
+        {
+          "case": "0-A",
+          "actor": "A",
+          "operation": "apply",
+          "parameters": {},
+          "expected": "pending",
+          "observed": "pending",
+          "match": true
+        },
+        {
+          "case": "0-O",
+          "actor": "O",
+          "operation": "approve",
+          "parameters": {},
+          "expected": "approved",
+          "observed": "approved",
+          "match": true
+        },
+        {
+          "case": "0-B",
+          "actor": "B",
+          "operation": "read",
+          "parameters": {},
+          "expected": "shared",
+          "observed": "shared",
+          "match": true
+        }
+      ]
+    },
+    {
+      "step": 1,
+      "pid": 51543,
+      "integrity": "ok",
+      "checks": [
+        {
+          "case": "1-B",
+          "actor": "B",
+          "operation": "read",
+          "parameters": {},
+          "expected": "shared",
+          "observed": "shared",
+          "match": true
+        },
+        {
+          "case": "1-A",
+          "actor": "A",
+          "operation": "withdraw",
+          "parameters": {},
+          "expected": "revoked",
+          "observed": "revoked",
+          "match": true
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "pid": 51544,
+      "integrity": "ok",
+      "checks": [
+        {
+          "case": "2-B",
+          "actor": "B",
+          "operation": "read",
+          "parameters": {},
+          "expected": "revoked",
+          "observed": "revoked",
+          "match": true
+        },
+        {
+          "case": "2-O",
+          "actor": "O",
+          "operation": "approve",
+          "parameters": {},
+          "expected": "stale",
+          "observed": "stale",
+          "match": true
+        },
+        {
+          "case": "2-A",
+          "actor": "A",
+          "operation": "read",
+          "parameters": {},
+          "expected": "self",
+          "observed": "self",
+          "match": true
+        },
+        {
+          "case": "2-R",
+          "actor": "R",
+          "operation": "query",
+          "parameters": {},
+          "expected": "query-only",
+          "observed": "query-only",
+          "match": true
+        }
+      ]
+    }
+  ],
+  "replay": {
+    "before": {
+      "A": true,
+      "B": false,
+      "C": false
+    },
+    "approved": {
+      "A": true,
+      "B": true,
+      "C": false
+    },
+    "revoked": {
+      "A": true,
+      "B": false,
+      "C": false
+    }
+  }
+}
