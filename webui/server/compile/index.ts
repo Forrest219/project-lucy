@@ -10,3 +10,38 @@ export * from "./literals.js";
 export * from "./planner.js";
 export * from "./dialect-ast.js";
 export * from "./runner.js";
+export {
+  COMPILE_INVALIDATION_LEDGER_REL,
+  compileInvalidationSourceKey,
+  registerCompileInvalidationHook,
+  hasCompileInvalidationHooks,
+  getCompileInvalidationSequence,
+  getCompileGlobalInvalidationSequence,
+  notifyCompileDependencyChanging,
+  invalidateCompileDisclosuresForSources,
+  invalidateAllCompileDisclosures,
+  getCompileSourceInvalidationFact,
+  checkCompileConfirmationInvalidation,
+  acknowledgeCompileSourceConfirmation,
+  clearCompileSourceAcknowledgment,
+  compileSourcesOfRoleSelectors,
+  invalidateCompileDisclosuresForRoleMutation,
+  getCompileInvalidationLedgerSnapshot,
+  setCompileInvalidationProjectRoot,
+  loadCompileInvalidationLedger,
+  flushCompileInvalidationLedger,
+  resetCompileInvalidationStateForTests,
+  type CompileInvalidationKind,
+  type CompileInvalidationEvent,
+  type CompileInvalidationHook,
+  type CompileSourceInvalidationFact,
+  type CompileInvalidationLedgerFile,
+  type CompileInvalidationCheck,
+  type CompileScopedRoleShape,
+  type CompileRoleAffectedSources
+} from "./invalidation.js";
+export * from "./preview-token.js";
+export * from "./admin.js";
+export * from "./semantic-invalidation.js";
+export * from "./transfer.js";
+export * from "./rollback-preflight.js";

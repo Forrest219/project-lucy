@@ -49,6 +49,31 @@ import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/
 import { parseRowPolicySqlCondition } from "../proxy/row-policy-sql.js";
 import { DATA_QUERY_COMPILE_TOOL } from "../compile/constants.js";
 import { compileSourceKey, type CompileDisclosure } from "../compile/disclosure.js";
+import {
+  acknowledgeCompileDisclosureRecords,
+  actorKeyFromRequest,
+  buildCompilePreview,
+  compileOperationContentHash,
+  lookupCompileOperationReplay,
+  recordCompileOperationReceipt,
+  checkCompileAdminPermission,
+  computeCompileStatusForRole,
+  computeRoleConcreteSources,
+  detectCompileBoundChange,
+  parseCompileConfirmation,
+  parseCompileIntent,
+  rejectClientCompileDisclosure,
+  verifyAndBuildCompileDisclosure,
+  type CompileAdminError,
+  type CompileConfirmation,
+  type CompileIntent,
+  type CompileStatusItem
+} from "../compile/admin.js";
+import {
+  compileSourcesOfRoleSelectors,
+  invalidateAllCompileDisclosures,
+  invalidateCompileDisclosuresForSources
+} from "../compile/invalidation.js";
 // L25-16 — 控制面工具登记表（角色保存路径校验 `allow.ops` 用）。
 import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/control-plane.js";
 import {
@@ -557,6 +582,338 @@ function isTableTouchingTool(tool: string): boolean {
     "lucy_freshness",
     DATA_QUERY_COMPILE_TOOL
   ].includes(tool);
+}
+
+// ─── REQ-0377 T3 — compile admin helpers ─────────────────────────────────────
+
+function sendCompileAdminError(reply: FastifyReply, error: CompileAdminError) {
+  return reply.status(error.status).send({
+    ok: false,
+    error: {
+      code: error.code,
+      message: error.message,
+      ...(error.detail ? { detail: error.detail } : {})
+    }
+  });
+}
+
+function parseCompileRequestFields(body: Record<string, unknown>): {
+  intent?: CompileIntent;
+  confirmation?: CompileConfirmation;
+  error?: CompileAdminError;
+} {
+  const hasIntent = body.compileIntent !== undefined && body.compileIntent !== null;
+  const hasConfirmation = body.compileConfirmation !== undefined && body.compileConfirmation !== null;
+  if (!hasIntent && !hasConfirmation) return {};
+  if (!hasIntent && hasConfirmation) {
+    return {
+      error: {
+        ok: false,
+        status: 400,
+        code: "COMPILE_CONFIRMATION_INVALID",
+        message: "compileConfirmation 必须与 compileIntent 一同提交。"
+      }
+    };
+  }
+  const parsedIntent = parseCompileIntent(body.compileIntent);
+  if (!parsedIntent.ok) return { error: parsedIntent.error };
+  if (!hasConfirmation) return { intent: parsedIntent.value };
+  const parsedConfirmation = parseCompileConfirmation(body.compileConfirmation);
+  if (!parsedConfirmation.ok) return { error: parsedConfirmation.error };
+  return { intent: parsedIntent.value, confirmation: parsedConfirmation.value };
+}
+
+function compileReplayContext(
+  request: FastifyRequest,
+  body: Record<string, unknown>,
+  fields: { intent?: CompileIntent; confirmation?: CompileConfirmation },
+  roleId: string
+): { actorKey: string; operationId: string; contentHash: string } | undefined {
+  if (!fields.intent || !fields.confirmation) return undefined;
+  const operationId = typeof body.operationId === "string" ? body.operationId.trim() : "";
+  if (!operationId) return undefined;
+  const contentHash = compileOperationContentHash({
+    roleId,
+    baseObjectVersion: body.baseObjectVersion ?? null,
+    version: body.version ?? null,
+    role: body.role ?? null,
+    patch: body.patch ?? null,
+    compileIntent: fields.intent,
+    compileConfirmation: fields.confirmation
+  });
+  return { actorKey: actorKeyFromRequest(request), operationId, contentHash };
+}
+
+function respondCompileReplayIfAny(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  body: Record<string, unknown>,
+  fields: { intent?: CompileIntent; confirmation?: CompileConfirmation },
+  roleId: string
+): boolean | undefined {
+  const context = compileReplayContext(request, body, fields, roleId);
+  if (!context) return undefined;
+  const replay = lookupCompileOperationReplay(context);
+  if (replay.kind === "conflict") {
+    sendCompileAdminError(reply, {
+      ok: false,
+      status: 409,
+      code: "COMPILE_PREVIEW_CONFLICT",
+      message: "同一 operationId 不能用于不同的 SQL 编译授权内容。"
+    });
+    return true;
+  }
+  if (replay.kind === "replay") {
+    void reply.status(200).send(replay.response);
+    return true;
+  }
+  return undefined;
+}
+
+function recordCompileReplyReceipt(
+  request: FastifyRequest,
+  body: Record<string, unknown>,
+  fields: { intent?: CompileIntent; confirmation?: CompileConfirmation },
+  roleId: string,
+  response: unknown
+): void {
+  const context = compileReplayContext(request, body, fields, roleId);
+  if (!context) return;
+  recordCompileOperationReceipt({ ...context, response });
+}
+
+function compileBaseObjectVersionFor(
+  roleId: string,
+  existingRole: YamlRole | undefined
+): string {
+  if (!existingRole) return serializeBaseObjectVersion(baseObjectVersionForAbsence("role", roleId));
+  return serializeBaseObjectVersion(computeRoleBaseObjectVersion(roleId, existingRole));
+}
+
+function roleCompileSurfaceFingerprint(role: YamlRole | undefined): string {
+  if (!role?.allow) return stableJson({ allow: null });
+  return stableJson({
+    connections: [...(role.allow.connections ?? [])].sort(),
+    source_scope: role.allow.source_scope ?? null,
+    tools: [...(role.allow.tools ?? [])].sort(),
+    selectors: (role.allow.tableSelectors ?? []).map((selector) => ({
+      connection: "connection" in selector ? selector.connection ?? null : null,
+      schema: selector.schema ?? null,
+      names: "names" in selector ? [...(selector.names ?? [])].sort() : null,
+      prefix: "prefix" in selector ? selector.prefix ?? null : null,
+      row_access: selector.row_access ?? null,
+      row_policy: selector.row_policy ?? null
+    }))
+  });
+}
+
+function selectorSourceFingerprint(
+  role: YamlRole | undefined,
+  connectionId: string,
+  sourceName: string
+): string {
+  const matching: unknown[] = [];
+  for (const selector of role?.allow?.tableSelectors ?? []) {
+    if (!("names" in selector)) continue;
+    const connection = selector.connection?.trim();
+    if (connection !== connectionId) continue;
+    if (!(selector.names ?? []).includes(sourceName)) continue;
+    matching.push({
+      schema: selector.schema ?? null,
+      row_access: selector.row_access ?? null,
+      row_policy: selector.row_policy ?? null
+    });
+  }
+  return stableJson(matching);
+}
+
+/**
+ * Determine which concrete sources a role create/patch/delete can affect for
+ * compile confirmations. Description-only and compileDisclosure-only edits
+ * affect nothing. Unknown/prefix/catalog_bound scope closes all compile.
+ */
+function roleMutationCompileInvalidation(
+  before: YamlRole | undefined,
+  after: YamlRole | undefined
+): { mode: "none" } | { mode: "all"; reason: string } | { mode: "sources"; sources: Array<{ connectionId: string; sourceName: string }> } {
+  if (roleCompileSurfaceFingerprint(before) === roleCompileSurfaceFingerprint(after)) {
+    return { mode: "none" };
+  }
+  const beforeAffected = before ? compileSourcesOfRoleSelectors(before) : { enumerable: true as const, sources: [] };
+  const afterAffected = after ? compileSourcesOfRoleSelectors(after) : { enumerable: true as const, sources: [] };
+  if (!beforeAffected.enumerable || !afterAffected.enumerable) {
+    return { mode: "all", reason: "role_scope_unenumerable" };
+  }
+  const keys = new Map<string, { connectionId: string; sourceName: string }>();
+  for (const source of [...beforeAffected.sources, ...afterAffected.sources]) {
+    keys.set(compileSourceKey(source.connectionId, source.sourceName), source);
+  }
+  if (keys.size === 0) return { mode: "none" };
+  const beforeTools = [...(before?.allow?.tools ?? [])].sort();
+  const afterTools = [...(after?.allow?.tools ?? [])].sort();
+  const toolsChanged = beforeTools.length !== afterTools.length || beforeTools.some((tool, index) => tool !== afterTools[index]);
+  const changed: Array<{ connectionId: string; sourceName: string }> = [];
+  for (const [key, source] of keys) {
+    if (toolsChanged) {
+      changed.push(source);
+      continue;
+    }
+    if (selectorSourceFingerprint(before, source.connectionId, source.sourceName) !== selectorSourceFingerprint(after, source.connectionId, source.sourceName)) {
+      changed.push(source);
+    }
+    void key;
+  }
+  if (changed.length === 0) return { mode: "none" };
+  return { mode: "sources", sources: changed };
+}
+
+/**
+ * Synchronously notify compile invalidation BEFORE a role mutation becomes
+ * visible. Never waits: the T4 write barrier hooks attach here.
+ */
+function invalidateCompileForRoleMutation(
+  projectRoot: string,
+  before: YamlRole | undefined,
+  after: YamlRole | undefined,
+  kind: "role_write" | "row_policy" = "role_write"
+): void {
+  const affected = roleMutationCompileInvalidation(before, after);
+  if (affected.mode === "none") return;
+  if (affected.mode === "all") {
+    invalidateAllCompileDisclosures({
+      reason: affected.reason,
+      kind,
+      projectRoot
+    });
+    return;
+  }
+  invalidateCompileDisclosuresForSources(affected.sources, {
+    reason: kind === "row_policy" ? "role_row_policy_changed" : "role_changed",
+    kind,
+    projectRoot
+  });
+}
+
+interface CompileCopyStripResult {
+  role: YamlRole;
+  strippedTool: boolean;
+  strippedDisclosure: boolean;
+  toolsEmpty: boolean;
+}
+
+function stripCompileForRoleCopy(role: YamlRole): CompileCopyStripResult {
+  const hadDisclosure = role.compileDisclosure !== undefined;
+  const { compileDisclosure: _ignored, ...withoutDisclosure } = role;
+  const tools = role.allow?.tools;
+  const nextTools = (tools ?? []).filter((tool) => tool !== DATA_QUERY_COMPILE_TOOL);
+  const strippedTool = Array.isArray(tools) && nextTools.length !== tools.length;
+  const nextAllow = role.allow
+    ? { ...role.allow, ...(tools !== undefined ? { tools: nextTools } : {}) }
+    : undefined;
+  const toolsEmpty = Array.isArray(tools) && tools.length > 0 && nextTools.length === 0;
+  return {
+    role: {
+      ...withoutDisclosure,
+      ...(nextAllow ? { allow: nextAllow } : {})
+    },
+    strippedTool,
+    strippedDisclosure: hadDisclosure,
+    toolsEmpty
+  };
+}
+
+const COMPILE_COPY_NOTICE =
+  "复制已移除 SQL 编译授权与披露绑定；如需编译能力，请在新角色中重新选择具体范围并完成披露确认。";
+
+interface CompileCommitResolutionInput {
+  request: FastifyRequest;
+  projectRoot: string;
+  roleId: string;
+  method: string;
+  routeTemplate: string;
+  candidateRole: YamlRole;
+  existingRole?: YamlRole;
+  config: YamlAccessConfig;
+  body: Record<string, unknown>;
+  intent?: CompileIntent;
+  confirmation?: CompileConfirmation;
+}
+
+async function resolveCompileCommitCandidate(input: CompileCommitResolutionInput): Promise<
+  | { ok: true; candidateRole: YamlRole; compileStatus?: CompileStatusItem[] }
+  | { ok: false; error: CompileAdminError }
+> {
+  const { request, projectRoot, roleId, candidateRole, existingRole, config, body, intent, confirmation } = input;
+  if (!intent) {
+    invalidateCompileForRoleMutation(projectRoot, existingRole, candidateRole, "role_write");
+    // Preserve any server-managed binding verbatim — a non-compile edit can
+    // neither drop nor refresh it.
+    if (existingRole?.compileDisclosure) {
+      // Re-acknowledge the kept bindings when the role surface itself changed
+      // (the confirmation record is preserved; only the invalidation ledger
+      // would otherwise mark it stale).
+      acknowledgeCompileDisclosureRecords({
+        roleId,
+        disclosure: existingRole.compileDisclosure,
+        projectRoot
+      });
+      return {
+        ok: true,
+        candidateRole: { ...candidateRole, compileDisclosure: existingRole.compileDisclosure }
+      };
+    }
+    const { compileDisclosure: _ignored, ...rest } = candidateRole;
+    return { ok: true, candidateRole: rest };
+  }
+  const permission = await checkCompileAdminPermission({
+    request,
+    projectRoot,
+    method: input.method,
+    routeTemplate: input.routeTemplate,
+    sources: intent.sources
+  });
+  if (!permission.ok) return { ok: false, error: permission.error };
+  if (!confirmation) {
+    return {
+      ok: false,
+      error: {
+        ok: false,
+        status: 400,
+        code: "COMPILE_CONFIRMATION_REQUIRED",
+        message: "提交 SQL 编译授权变更前必须携带 compileConfirmation 确认披露内容。"
+      }
+    };
+  }
+  const baseObjectVersion = compileBaseObjectVersionFor(roleId, existingRole);
+  const verified = await verifyAndBuildCompileDisclosure({
+    projectRoot,
+    roleId,
+    candidateRole,
+    existingRole,
+    config,
+    existingDisclosure: existingRole?.compileDisclosure,
+    actorKey: actorKeyFromRequest(request),
+    baseObjectVersion,
+    previewToken: body.previewToken,
+    compileInputsDigest: body.compileInputsDigest,
+    compileIntent: intent,
+    compileConfirmation: confirmation
+  });
+  if (!verified.ok) return { ok: false, error: verified.error };
+  const next = verified.result.nextDisclosure;
+  const hasRecords = Object.keys(next.sources).length > 0;
+  const { compileDisclosure: _ignored, ...base } = candidateRole;
+  const commitCandidate = hasRecords ? { ...base, compileDisclosure: next } : base;
+  // Synchronous write barrier AFTER a successful verification: invalidate the
+  // affected sources for other roles, then re-acknowledge this role's kept or
+  // freshly confirmed bindings so they stay valid against the new sequence.
+  invalidateCompileForRoleMutation(projectRoot, existingRole, commitCandidate, "role_write");
+  acknowledgeCompileDisclosureRecords({ roleId, disclosure: next, projectRoot });
+  return {
+    ok: true,
+    candidateRole: commitCandidate,
+    compileStatus: verified.result.statuses
+  };
 }
 
 /**
@@ -1881,6 +2238,9 @@ export async function prepareDelegatedRoleWrite(
         throw new Error("ops_plan_stale");
       await audit.beforeFileWrite();
     };
+    // REQ-0377 T3 — delegated writes (gov_role_apply / gov_row_policy_apply)
+    // invalidate affected compile confirmations synchronously before visibility.
+    invalidateCompileForRoleMutation(projectRoot, oldRole, validated.value, rowPolicy ? "row_policy" : "role_write");
     const result = await writeAccessYaml(projectRoot, candidate, {
       enabled: true, expectedVersion: audit.expectedVersion, actor: audit.actor, requestId: audit.requestId,
       changeType: rowPolicy ? "row_policy_update" : oldRole ? "role_patch" : "role_create", targetId: roleId,
@@ -2822,6 +3182,9 @@ async function handleWalRolePatch(
   if (racsOp?.kind === "racs") {
     if (!(await walReplayGate(port, { operationId: racsOp.operationId, actor: actorKey, requestDigest: patchIdentity }, reply))) return;
   }
+  const compileFields = parseCompileRequestFields(body);
+  if (compileFields.error) return sendCompileAdminError(reply, compileFields.error);
+  if (!dryRun && compileFields.intent && compileFields.confirmation && typeof body.operationId === "string" && respondCompileReplayIfAny(request, reply, body, compileFields, roleId)) return;
   // The verified WAL projection is the ONLY read of access while wired.
   const initialRead = await port.readSnapshot();
   if (walReadRefusal(initialRead, reply, "write")) return;
@@ -2958,6 +3321,33 @@ async function handleWalRolePatch(
     });
   }
   const { validated, newConfig, templateDiagnostics, proposedYaml, diff, gate, compileInputsDigest } = preflightResult;
+  const compileBoundChange = detectCompileBoundChange(existing, validated.value);
+  if (!compileFields.intent && compileBoundChange.required) {
+    return sendCompileAdminError(reply, {
+      ok: false,
+      status: 400,
+      code: "COMPILE_INTENT_REQUIRED",
+      message: "修改 SQL 编译绑定来源、行策略或工具时必须携带 compileIntent 并先完成预览确认。"
+    });
+  }
+  if (!dryRun && compileFields.intent) {
+    if (!compileFields.confirmation) {
+      return sendCompileAdminError(reply, {
+        ok: false,
+        status: 400,
+        code: "COMPILE_CONFIRMATION_REQUIRED",
+        message: "提交 SQL 编译授权变更前必须携带 compileConfirmation 确认披露内容。"
+      });
+    }
+    if (typeof body.operationId !== "string" || !isValidClientOperationId(body.operationId.trim())) {
+      return sendCompileAdminError(reply, {
+        ok: false,
+        status: 400,
+        code: "COMPILE_CONFIRMATION_INVALID",
+        message: "operationId 必须是客户端 UUID。"
+      });
+    }
+  }
   const racsPreviewArgs = versionMode.mode === "object"
     ? {
         kind: "role" as const,
@@ -2972,6 +3362,36 @@ async function handleWalRolePatch(
     : undefined;
   const racsPreview = racsPreviewArgs ? computeRoleAgentPreviewBinding(racsPreviewArgs) : undefined;
   if (dryRun) {
+    let compilePreviewData: Record<string, unknown> = {};
+    if (compileFields.intent) {
+      const permission = await checkCompileAdminPermission({
+        request,
+        projectRoot,
+        method: "PATCH",
+        routeTemplate: "/api/admin/roles/:roleId",
+        sources: compileFields.intent.sources
+      });
+      if (!permission.ok) return sendCompileAdminError(reply, permission.error);
+      const compiled = await buildCompilePreview({
+        projectRoot,
+        roleId,
+        candidateRole: validated.value,
+        existingRole: existing,
+        config: initial.config,
+        intent: compileFields.intent,
+        baseObjectVersion: compileBaseObjectVersionFor(roleId, existing),
+        actorKey: actorKeyFromRequest(request),
+        existingDisclosure: existing.compileDisclosure
+      });
+      if (!compiled.ok) return sendCompileAdminError(reply, compiled.error);
+      compilePreviewData = {
+        previewToken: compiled.result.previewToken,
+        baseObjectVersion: compiled.result.baseObjectVersion,
+        compileInputsDigest: compiled.result.compileInputsDigest,
+        expiresAt: compiled.result.expiresAt,
+        compilePreview: compiled.result.compilePreview
+      };
+    }
     return {
       ok: true,
       data: {
@@ -2988,7 +3408,8 @@ async function handleWalRolePatch(
               previewToken: racsPreview!.previewToken,
               compileInputsDigest
             }
-          : {})
+          : {}),
+        ...compilePreviewData
       }
     };
   }
@@ -3141,9 +3562,28 @@ async function handleWalRolePatch(
         });
       }
     }
-    const freshConfigWithRole = mergeConfigWithRole(fresh.config, roleId, freshValidated.value);
+    const compileCommitResolved = await resolveCompileCommitCandidate({
+      request,
+      projectRoot,
+      roleId,
+      method: "PATCH",
+      routeTemplate: "/api/admin/roles/:roleId",
+      candidateRole: freshValidated.value,
+      existingRole: freshExisting,
+      config: fresh.config,
+      body,
+      intent: compileFields.intent,
+      confirmation: compileFields.confirmation
+    });
+    if (!compileCommitResolved.ok) {
+      settleRowPolicyProof?.("confirmed_not_committed");
+      return sendCompileAdminError(deferred, compileCommitResolved.error);
+    }
+    const compileCandidate = compileCommitResolved.candidateRole;
+    const compileStatus = compileCommitResolved.compileStatus;
+    const freshConfigWithRole = mergeConfigWithRole(fresh.config, roleId, compileCandidate);
     const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
-      targetKind: "role", targetId: roleId, oldRole: freshExisting, newRole: freshValidated.value,
+      targetKind: "role", targetId: roleId, oldRole: freshExisting, newRole: compileCandidate,
       reuse: windowReuse, roleCompileMemo: phaseWindow.roleCompileMemo
     }));
     const verifyDoneAt = performance.now();
@@ -3194,11 +3634,11 @@ async function handleWalRolePatch(
     const freshAttribution = buildRowPolicyAuditAttribution(
       roleId,
       freshExisting,
-      freshValidated.value,
+      compileCandidate,
       fresh.config,
       operationId
     );
-    stampWikiInitialReaders(freshValidated.value, request, freshExisting);
+    stampWikiInitialReaders(compileCandidate, request, freshExisting);
     const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const command: WalRoleRouteWriteCommand = {
       kind: "patch",
@@ -3212,7 +3652,7 @@ async function handleWalRolePatch(
       expectedDeps: fresh.deps,
       candidateConfig: freshConfigWithRole,
       candidateAccessDigest: candidate.digest,
-      changedRole: freshValidated.value,
+      changedRole: compileCandidate,
       previousRole: freshExisting,
       changedAgentIds: walChangedAgentIds(fresh.config, roleId)
     };
@@ -3258,7 +3698,7 @@ async function handleWalRolePatch(
         policyRuntimeAck: outcome.runtimeAck
       }
     });
-    return {
+    const walPatchResponse = {
       ok: true,
       data: {
         status: "committed",
@@ -3275,15 +3715,18 @@ async function handleWalRolePatch(
         templateWarnings: templateDiagnostics.warnings,
         operationId,
         ...(freshValidated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: freshValidated.rowPolicyDiagnostics } : {}),
+        ...(compileStatus ? { compileStatus } : {}),
         ...(versionMode.mode === "object"
           ? {
               baseObjectVersion: serializeBaseObjectVersion(
-                computeRoleBaseObjectVersion(roleId, freshValidated.value)
+                computeRoleBaseObjectVersion(roleId, compileCandidate)
               )
             }
           : {})
       }
     };
+    recordCompileReplyReceipt(request, body, compileFields, roleId, walPatchResponse);
+    return walPatchResponse;
     } finally {
       phaseWindow.dispose();
     }
@@ -3434,6 +3877,36 @@ async function handleWalRoleCreate(
       }
     });
   }
+  const compileFields = parseCompileRequestFields(body);
+  if (compileFields.error) return sendCompileAdminError(reply, compileFields.error);
+  const compileBoundChange = detectCompileBoundChange(undefined, validated.value);
+  if (!compileFields.intent && compileBoundChange.required) {
+    return sendCompileAdminError(reply, {
+      ok: false,
+      status: 400,
+      code: "COMPILE_INTENT_REQUIRED",
+      message: "新增 SQL 编译授权必须携带 compileIntent 并先完成预览确认。"
+    });
+  }
+  if (!dryRun && compileFields.intent) {
+    if (!compileFields.confirmation) {
+      return sendCompileAdminError(reply, {
+        ok: false,
+        status: 400,
+        code: "COMPILE_CONFIRMATION_REQUIRED",
+        message: "提交 SQL 编译授权变更前必须携带 compileConfirmation 确认披露内容。"
+      });
+    }
+    if (typeof body.operationId !== "string" || !isValidClientOperationId(body.operationId.trim())) {
+      return sendCompileAdminError(reply, {
+        ok: false,
+        status: 400,
+        code: "COMPILE_CONFIRMATION_INVALID",
+        message: "operationId 必须是客户端 UUID。"
+      });
+    }
+    if (respondCompileReplayIfAny(request, reply, body, compileFields, roleId)) return;
+  }
   const actorKey = stableWalOperationActorKey(trustedActorFromRequest(request));
   const createIdentity = rolesAgentRequestDigest({
     ...body,
@@ -3496,6 +3969,35 @@ async function handleWalRoleCreate(
       }
       throw error;
     }
+    let compilePreviewData: Record<string, unknown> = {};
+    if (compileFields.intent) {
+      const permission = await checkCompileAdminPermission({
+        request,
+        projectRoot,
+        method: "POST",
+        routeTemplate: "/api/admin/roles",
+        sources: compileFields.intent.sources
+      });
+      if (!permission.ok) return sendCompileAdminError(reply, permission.error);
+      const compiled = await buildCompilePreview({
+        projectRoot,
+        roleId,
+        candidateRole: validated.value,
+        existingRole: undefined,
+        config: initial.config,
+        intent: compileFields.intent,
+        baseObjectVersion: compileBaseObjectVersionFor(roleId, undefined),
+        actorKey: actorKeyFromRequest(request)
+      });
+      if (!compiled.ok) return sendCompileAdminError(reply, compiled.error);
+      compilePreviewData = {
+        previewToken: compiled.result.previewToken,
+        baseObjectVersion: compiled.result.baseObjectVersion,
+        compileInputsDigest: compiled.result.compileInputsDigest,
+        expiresAt: compiled.result.expiresAt,
+        compilePreview: compiled.result.compilePreview
+      };
+    }
     return {
       ok: true,
       data: {
@@ -3505,7 +4007,8 @@ async function handleWalRoleCreate(
         migration: validated.migration,
         templateWarnings: templateDiagnostics.warnings,
         ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
-        ...preview
+        ...preview,
+        ...compilePreviewData
       }
     };
   }
@@ -3604,9 +4107,28 @@ async function handleWalRoleCreate(
       settleRowPolicyProof?.("confirmed_not_committed");
       return deferred.status(freshGuard.status).send({ ok: false, error: freshGuard });
     }
-    const freshConfigWithRole = mergeConfigWithRole(fresh.config, roleId, validated.value);
+    const compileCommitResolved = await resolveCompileCommitCandidate({
+      request,
+      projectRoot,
+      roleId,
+      method: "POST",
+      routeTemplate: "/api/admin/roles",
+      candidateRole: validated.value,
+      existingRole: undefined,
+      config: fresh.config,
+      body,
+      intent: compileFields.intent,
+      confirmation: compileFields.confirmation
+    });
+    if (!compileCommitResolved.ok) {
+      settleRowPolicyProof?.("confirmed_not_committed");
+      return sendCompileAdminError(deferred, compileCommitResolved.error);
+    }
+    const compileCandidate = compileCommitResolved.candidateRole;
+    const compileStatus = compileCommitResolved.compileStatus;
+    const freshConfigWithRole = mergeConfigWithRole(fresh.config, roleId, compileCandidate);
     const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
-      targetKind: "role", targetId: roleId, newRole: validated.value, reuse: { accessConfig: fresh.config }
+      targetKind: "role", targetId: roleId, newRole: compileCandidate, reuse: { accessConfig: fresh.config }
     }));
     if (freshGate.decision === "block" || (freshGate.decision === "override_required"
         && !evaluateGovernanceOverride(body.override as AccessGovernanceOverrideRequest | undefined, freshGate).ok)) {
@@ -3620,7 +4142,7 @@ async function handleWalRoleCreate(
       try {
         await walAssertObjectPreview({
           action: "create", objectId: roleId, config: fresh.config, candidate: freshConfigWithRole,
-          fields: body, gate: freshGate, request, value: validated.value
+          fields: body, gate: freshGate, request, value: compileCandidate
         });
       } catch (error) {
         const mapped = mapConcurrentEditError(error);
@@ -3638,7 +4160,7 @@ async function handleWalRoleCreate(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, deferred);
     if (!operationId) return;
-    stampWikiInitialReaders(validated.value, request);
+    stampWikiInitialReaders(compileCandidate, request);
     const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const outcome = await port.commitRoleWrite({
       kind: "create",
@@ -3652,7 +4174,7 @@ async function handleWalRoleCreate(
       expectedDeps: fresh.deps,
       candidateConfig: freshConfigWithRole,
       candidateAccessDigest: candidate.digest,
-      changedRole: validated.value,
+      changedRole: compileCandidate,
       changedAgentIds: walChangedAgentIds(fresh.config, roleId)
     });
     settleRowPolicyProof?.(walProofTerminalFor(outcome));
@@ -3662,10 +4184,10 @@ async function handleWalRoleCreate(
     if (outcome.kind !== "committed") {
       return walRefusalOutcomeReply(outcome, deferred);
     }
-    const committedRow: ResolvedRole = { id: roleId, role: validated.value, source: "yaml" };
+    const committedRow: ResolvedRole = { id: roleId, role: compileCandidate, source: "yaml" };
     const summary = buildRoleSummary(freshConfigWithRole, committedRow);
-    const preview = await previewRolePermissionsForAdmin(roleId, { role: validated.value, config: freshConfigWithRole });
-    return {
+    const preview = await previewRolePermissionsForAdmin(roleId, { role: compileCandidate, config: freshConfigWithRole });
+    const walCreateResponse = {
       ok: true,
       data: {
         status: "committed",
@@ -3677,11 +4199,12 @@ async function handleWalRoleCreate(
         policyRev: outcome.policyRev,
         policyVersion: outcome.version,
         policyRuntimeAck: outcome.runtimeAck === true,
-        rowPolicy: buildRowPolicyAuditAttribution(roleId, undefined, validated.value, fresh.config, operationId),
+        rowPolicy: buildRowPolicyAuditAttribution(roleId, undefined, compileCandidate, fresh.config, operationId),
         gate,
         templateWarnings: templateDiagnostics.warnings,
         operationId,
         ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+        ...(compileStatus ? { compileStatus } : {}),
         role: {
           ...summary,
           sourceCount: preview.ok ? preview.permissions.sources.length : 0,
@@ -3689,13 +4212,15 @@ async function handleWalRoleCreate(
           invalid: !preview.ok,
           warnings: preview.ok ? [] : [preview.reason],
           role: {
-            description: validated.value.description,
-            allow: validated.value.allow ?? {}
+            description: compileCandidate.description,
+            allow: compileCandidate.allow ?? {}
           },
           effectivePermissions: preview.ok ? effectivePermissionsToPreview(preview.permissions) : undefined
         }
       }
     };
+    recordCompileReplyReceipt(request, body, compileFields, roleId, walCreateResponse);
+    return walCreateResponse;
   });
 }
 
@@ -3748,11 +4273,23 @@ async function handleWalRoleCopy(
         allow: source.role.allow
       }
     : (body.role as YamlRole);
+  // REQ-0377 T3 — copying strips SQL 编译 and its disclosure binding.
+  const copyStrip = stripCompileForRoleCopy(clonedRole);
+  if (copyStrip.toolsEmpty) {
+    return sendCompileAdminError(reply, {
+      ok: false,
+      status: 400,
+      code: "COMPILE_STRIPPED_EMPTY_TOOLS",
+      message: "复制时已移除 SQL 编译授权；剥离后工具为空，请先选择至少一个有效工具再保存。"
+    });
+  }
+  const copyNotices = copyStrip.strippedTool || copyStrip.strippedDisclosure ? [COMPILE_COPY_NOTICE] : [];
+  const copySourceRole = copyStrip.role;
   // REQ-0170 SC-06 — 复制全启用表／等价宽包：Ops 可预览，提交须 owner。
   if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
     dryRun,
     roleId: newRoleId,
-    role: clonedRole,
+    role: copySourceRole,
     sourceRoleId,
     sourceRole: source.role
   }))) return;
@@ -3766,12 +4303,12 @@ async function handleWalRoleCopy(
         error: { code: "CONNECTIONS_UNAVAILABLE", message: "连接候选读取失败，请稍后重试或到连接概览核对配置。" }
       });
     }
-    const pre = validateLucyConfigCopyCandidate(clonedRole, source.role, configCopyConnections);
+    const pre = validateLucyConfigCopyCandidate(copySourceRole, source.role, configCopyConnections);
     if (!pre.ok) {
       return reply.status(pre.status).send({ ok: false, error: { code: pre.code, message: pre.message } });
     }
   }
-  const validated = await resolveRoleForWrite(newRoleId, clonedRole, { allowTemplateId: true, reuse: { accessConfig: initial.config } });
+  const validated = await resolveRoleForWrite(newRoleId, copySourceRole, { allowTemplateId: true, reuse: { accessConfig: initial.config } });
   if (!validated.ok) {
     return reply.status(validated.status).send({
       ok: false,
@@ -3852,6 +4389,7 @@ async function handleWalRoleCopy(
         migration: validated.migration,
         templateWarnings: templateDiagnostics.warnings,
         ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+        ...(copyNotices.length ? { copyNotices } : {}),
         ...preview
       }
     };
@@ -4043,6 +4581,7 @@ async function handleWalRoleCopy(
         gate,
         templateWarnings: templateDiagnostics.warnings,
         ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+        ...(copyNotices.length ? { copyNotices } : {}),
         operationId,
         role: {
           ...summary,
@@ -4300,6 +4839,7 @@ async function handleWalRoleDelete(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, effectiveReply);
     if (!operationId) return;
+    invalidateCompileForRoleMutation(projectRoot, existingRole, undefined, "role_write");
     const candidate = await walCandidateAccessDigest(newConfig);
     const outcome = await port.commitRoleWrite({
       kind: "delete",
@@ -4447,6 +4987,27 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       }
     );
     const sourceNames = sourceNamesFromPreview(preview);
+    // REQ-0377 T3 — readback compile status from current definitions/evidence.
+    // Raw writable `compileDisclosure` is never returned.
+    let compileStatus: Awaited<ReturnType<typeof computeCompileStatusForRole>> = [];
+    try {
+      compileStatus = await computeCompileStatusForRole({
+        projectRoot,
+        roleId: resolved.id,
+        role: resolved.role,
+        config
+      });
+    } catch {
+      const tools = resolved.role.allow?.tools ?? [];
+      compileStatus = tools.includes(DATA_QUERY_COMPILE_TOOL) || resolved.role.compileDisclosure
+        ? [{
+            connectionId: "",
+            sourceName: "",
+            status: "unavailable",
+            recoverableReason: "compile_status_unavailable"
+          }]
+        : [];
+    }
     // REQ-0151 SC-04 — 全量 Skill／Wiki／上下文清单扫描移出关键 GET；
     // 上下文可见范围字段改由第二路径 GET .../context-access 承载。
     return {
@@ -4463,6 +5024,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           description: resolved.role.description,
           allow: resolved.role.allow ?? {}
         },
+        compileStatus,
         effectivePermissions: preview.ok ? effectivePermissionsToPreview(preview.permissions) : undefined,
         ...(resolved.source === "yaml" && resolved.role.allow
           ? {
@@ -4523,6 +5085,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     if (!ROLE_ID_RE.test(roleId)) {
       return reply.status(400).send({ ok: false, error: { code: "INVALID_ROLE_ID", message: "roleId must match ^[A-Za-z0-9_-]{1,64}$" } });
     }
+    const previewDisclosureErr = rejectClientCompileDisclosure(role);
+    if (previewDisclosureErr) return sendCompileAdminError(reply, previewDisclosureErr);
     const shape = validateRoleShape(role);
     if (!shape.ok) {
       return reply.status(400).send({ ok: false, error: { code: "INVALID_ROLE", message: shape.reason } });
@@ -4572,6 +5136,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
   }>("/api/admin/roles", async (request, reply) => {
     const dryRun = request.body?.dryRun !== false;
     const projectRoot = await resolveProjectRoot();
+    // REQ-0377 T3 — clients never submit `compileDisclosure` (server-managed).
+    const createDisclosureErr = rejectClientCompileDisclosure(request.body ?? {});
+    if (createDisclosureErr) return sendCompileAdminError(reply, createDisclosureErr);
     // REQ-0171 T09 full route slice — WAL 投影上的 create。
     if (options?.walRoleRoutes) {
       return handleWalRoleCreate(options.walRoleRoutes, request.body, request, reply);
@@ -4580,6 +5147,16 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     const { roleId, role } = request.body ?? {};
     if (typeof roleId !== "string" || !roleId.trim()) {
       return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "roleId is required" } });
+    }
+    const compileFields = parseCompileRequestFields((request.body ?? {}) as Record<string, unknown>);
+    if (compileFields.error) return sendCompileAdminError(reply, compileFields.error);
+    if (!dryRun && compileFields.intent && !compileFields.confirmation) {
+      return sendCompileAdminError(reply, {
+        ok: false,
+        status: 400,
+        code: "COMPILE_CONFIRMATION_REQUIRED",
+        message: "提交 SQL 编译授权变更前必须携带 compileConfirmation 确认披露内容。"
+      });
     }
     // Read the document once and reuse it for the write validation preview so
     // large access.yaml files are not re-read/re-parsed per preview call.
@@ -4598,6 +5175,16 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         }
       });
     }
+    const compileBoundChange = detectCompileBoundChange(undefined, validated.value);
+    if (!compileFields.intent && compileBoundChange.required) {
+      return sendCompileAdminError(reply, {
+        ok: false,
+        status: 400,
+        code: "COMPILE_INTENT_REQUIRED",
+        message: "新增 SQL 编译授权必须携带 compileIntent 并先完成预览确认。"
+      });
+    }
+    if (!dryRun && compileFields.intent && respondCompileReplayIfAny(request, reply, (request.body ?? {}) as Record<string, unknown>, compileFields, roleId)) return;
     if (!dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
       resolveAccessWriteVersionMode(request.body), "role", roleId,
       { ...request.body, patch: { action: "create", value: validated.value, copySourceId: null } })) return;
@@ -4654,6 +5241,36 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       const diff = makeDiff(raw, proposedYaml);
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: roleId, action: "create", dryRun: true,
         config, candidate: newConfig, gate, fields: request.body ?? {}, value: validated.value });
+      let compilePreviewData: Record<string, unknown> = {};
+      if (compileFields.intent) {
+        const permission = await checkCompileAdminPermission({
+          request,
+          projectRoot,
+          method: "POST",
+          routeTemplate: "/api/admin/roles",
+          sources: compileFields.intent.sources
+        });
+        if (!permission.ok) return sendCompileAdminError(reply, permission.error);
+        const baseObjectVersion = compileBaseObjectVersionFor(roleId, undefined);
+        const built = await buildCompilePreview({
+          projectRoot,
+          roleId,
+          candidateRole: validated.value,
+          existingRole: undefined,
+          config,
+          intent: compileFields.intent,
+          baseObjectVersion,
+          actorKey: actorKeyFromRequest(request)
+        });
+        if (!built.ok) return sendCompileAdminError(reply, built.error);
+        compilePreviewData = {
+          previewToken: built.result.previewToken,
+          baseObjectVersion: built.result.baseObjectVersion,
+          compileInputsDigest: built.result.compileInputsDigest,
+          expiresAt: built.result.expiresAt,
+          compilePreview: built.result.compilePreview
+        };
+      }
       return {
         ok: true,
         data: {
@@ -4663,7 +5280,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           migration: validated.migration,
           templateWarnings: templateDiagnostics.warnings,
           ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
-          ...protocol?.preview
+          ...protocol?.preview,
+          ...compilePreviewData
         }
       };
     }
@@ -4790,14 +5408,33 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         }
       }
 
+      const compileCommitResolved = await resolveCompileCommitCandidate({
+        request,
+        projectRoot,
+        roleId,
+        method: "POST",
+        routeTemplate: "/api/admin/roles",
+        candidateRole: validated.value,
+        existingRole: undefined,
+        config: freshConfig,
+        body: (request.body ?? {}) as Record<string, unknown>,
+        intent: compileFields.intent,
+        confirmation: compileFields.confirmation
+      });
+      if (!compileCommitResolved.ok) {
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return sendCompileAdminError(reply, compileCommitResolved.error);
+      }
+      const compileCandidate = compileCommitResolved.candidateRole;
+      const compileStatus = compileCommitResolved.compileStatus;
       const freshConfigWithRole: YamlAccessConfig = {
         ...freshConfig,
-        roles: { ...(freshConfig.roles ?? {}), [roleId]: validated.value }
+        roles: { ...(freshConfig.roles ?? {}), [roleId]: compileCandidate }
       };
       const freshAttribution = buildRowPolicyAuditAttribution(
         roleId,
         undefined,
-        validated.value,
+        compileCandidate,
         freshConfig,
         operationId
       );
@@ -4808,11 +5445,11 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         return reply.status(freshGuard.status).send({ ok: false, error: freshGuard });
       }
       const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
-        targetKind: "role", targetId: roleId, newRole: validated.value,
+        targetKind: "role", targetId: roleId, newRole: compileCandidate,
         reuse: { accessConfig: freshConfig }
       }));
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: roleId, action: "create", dryRun: false,
-        config: freshConfig, candidate: freshConfigWithRole, gate: freshGate, fields: request.body ?? {}, value: validated.value });
+        config: freshConfig, candidate: freshConfigWithRole, gate: freshGate, fields: request.body ?? {}, value: compileCandidate });
       if (!protocol) {
         // prepareRolesAgentMutation already REPLIED (gate block / protocol
         // reject / idempotency reject). A replay response is unreachable
@@ -4845,7 +5482,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       newSummary: {
         ...(protocol.audit.racsReceipt ? { racsReceipt: protocol.audit.racsReceipt } : {}),
         roleIds: Object.keys(freshConfigWithRole.roles ?? {}),
-        description: validated.value.description,
+        description: compileCandidate.description,
         ...(freshAttribution
           ? {
               rowPolicy: {
@@ -4898,6 +5535,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         templateWarnings: templateDiagnostics.warnings,
         operationId,
         ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+        ...(compileStatus ? { compileStatus } : {}),
         role: {
           ...summary,
           sourceCount: preview.ok ? preview.permissions.sources.length : 0,
@@ -4911,6 +5549,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           effectivePermissions: preview.ok ? effectivePermissionsToPreview(preview.permissions) : undefined
         }
       });
+      if (response.body && (response.body as { ok?: boolean }).ok === true) {
+        recordCompileReplyReceipt(request, (request.body ?? {}) as Record<string, unknown>, compileFields, roleId, response.body);
+      }
       return reply.status(response.statusCode).send(response.body);
     });
     };
@@ -4937,6 +5578,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       rowPolicyConfirmation?: unknown;
     };
   }>("/api/admin/roles/:roleId", async (request, reply) => {
+    // REQ-0377 T3 — clients never submit `compileDisclosure` (server-managed).
+    const patchDisclosureErr = rejectClientCompileDisclosure(request.body ?? {});
+    if (patchDisclosureErr) return sendCompileAdminError(reply, patchDisclosureErr);
     // REQ-0171 T09 — 单独显式开关存在时，正式 Role 的 description-only PATCH
     // 走 WAL 唯一写者链；本模块其余变更及 legacy 原路径完全不受影响。
     if (options?.splitWalRoleWrite) {
@@ -4950,6 +5594,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     const dryRun = request.body?.dryRun !== false;
     const projectRoot = await resolveProjectRoot();
     const executeRequest = async (reply: FastifyReply) => {
+    const compileFields = parseCompileRequestFields((request.body ?? {}) as Record<string, unknown>);
+    if (compileFields.error) return sendCompileAdminError(reply, compileFields.error);
+    if (!dryRun && compileFields.intent && respondCompileReplayIfAny(request, reply, (request.body ?? {}) as Record<string, unknown>, compileFields, request.params.roleId)) return;
     let versionMode;
     try {
       versionMode = resolveAccessWriteVersionMode(request.body ?? {});
@@ -5052,6 +5699,34 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         }
       });
     }
+    const compileBoundChange = detectCompileBoundChange(existing, validated.value);
+    if (!compileFields.intent && compileBoundChange.required) {
+      return sendCompileAdminError(reply, {
+        ok: false,
+        status: 400,
+        code: "COMPILE_INTENT_REQUIRED",
+        message: "修改 SQL 编译绑定来源、行策略或工具时必须携带 compileIntent 并先完成预览确认。"
+      });
+    }
+    if (!dryRun && compileFields.intent) {
+      if (!compileFields.confirmation) {
+        return sendCompileAdminError(reply, {
+          ok: false,
+          status: 400,
+          code: "COMPILE_CONFIRMATION_REQUIRED",
+          message: "提交 SQL 编译授权变更前必须携带 compileConfirmation 确认披露内容。"
+        });
+      }
+      const operationIdValue = (request.body as { operationId?: unknown } | undefined)?.operationId;
+      if (typeof operationIdValue !== "string" || !isValidClientOperationId(operationIdValue.trim())) {
+        return sendCompileAdminError(reply, {
+          ok: false,
+          status: 400,
+          code: "COMPILE_CONFIRMATION_INVALID",
+          message: "operationId 必须是客户端 UUID。"
+        });
+      }
+    }
     const newConfig: YamlAccessConfig = {
       ...config,
       roles: { ...(config.roles ?? {}), [request.params.roleId]: validated.value }
@@ -5097,6 +5772,36 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         : undefined;
 
     if (dryRun) {
+      let compilePreviewData: Record<string, unknown> = {};
+      if (compileFields.intent) {
+        const permission = await checkCompileAdminPermission({
+          request,
+          projectRoot,
+          method: "PATCH",
+          routeTemplate: "/api/admin/roles/:roleId",
+          sources: compileFields.intent.sources
+        });
+        if (!permission.ok) return sendCompileAdminError(reply, permission.error);
+        const compiled = await buildCompilePreview({
+          projectRoot,
+          roleId: request.params.roleId,
+          candidateRole: validated.value,
+          existingRole: existing,
+          config,
+          intent: compileFields.intent,
+          baseObjectVersion: compileBaseObjectVersionFor(request.params.roleId, existing),
+          actorKey: actorKeyFromRequest(request),
+          existingDisclosure: existing.compileDisclosure
+        });
+        if (!compiled.ok) return sendCompileAdminError(reply, compiled.error);
+        compilePreviewData = {
+          previewToken: compiled.result.previewToken,
+          baseObjectVersion: compiled.result.baseObjectVersion,
+          compileInputsDigest: compiled.result.compileInputsDigest,
+          expiresAt: compiled.result.expiresAt,
+          compilePreview: compiled.result.compilePreview
+        };
+      }
       return {
         ok: true,
         data: {
@@ -5113,7 +5818,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
                 previewToken: racsPreview!.previewToken,
                 compileInputsDigest
               }
-            : {})
+            : {}),
+          ...compilePreviewData
         }
       };
     }
@@ -5306,9 +6012,28 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         }
       }
 
-      const freshConfigWithRole = mergeConfigWithRole(freshConfig, request.params.roleId, freshValidated.value);
+      const compileCommitResolved = await resolveCompileCommitCandidate({
+        request,
+        projectRoot,
+        roleId: request.params.roleId,
+        method: "PATCH",
+        routeTemplate: "/api/admin/roles/:roleId",
+        candidateRole: freshValidated.value,
+        existingRole: freshExisting,
+        config: freshConfig,
+        body: (request.body ?? {}) as Record<string, unknown>,
+        intent: compileFields.intent,
+        confirmation: compileFields.confirmation
+      });
+      if (!compileCommitResolved.ok) {
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return sendCompileAdminError(reply, compileCommitResolved.error);
+      }
+      const compileCandidate = compileCommitResolved.candidateRole;
+      const compileStatus = compileCommitResolved.compileStatus;
+      const freshConfigWithRole = mergeConfigWithRole(freshConfig, request.params.roleId, compileCandidate);
       const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
-        targetKind: "role", targetId: request.params.roleId, oldRole: freshExisting, newRole: freshValidated.value, reuse: windowCatalog.reuse, roleCompileMemo: phaseWindow.roleCompileMemo
+        targetKind: "role", targetId: request.params.roleId, oldRole: freshExisting, newRole: compileCandidate, reuse: windowCatalog.reuse, roleCompileMemo: phaseWindow.roleCompileMemo
       }));
       const verifyDoneAt = performance.now();
       if (freshGate.decision === "block" || (freshGate.decision === "override_required" && !evaluateGovernanceOverride(request.body?.override, freshGate).ok)) {
@@ -5377,12 +6102,12 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       // have finished; release parsed manifests and field Sets BEFORE YAML
       // serialization, disk write, and runtime reload (counts remain readable).
       phaseWindow.dispose();
-      stampWikiInitialReaders(freshValidated.value, request, freshExisting);
+      stampWikiInitialReaders(compileCandidate, request, freshExisting);
       const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
       const freshAttribution = buildRowPolicyAuditAttribution(
         request.params.roleId,
         freshExisting,
-        freshValidated.value,
+        compileCandidate,
         freshConfig,
         operationId
       );
@@ -5398,8 +6123,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
 
       let racsIdempotencyKey: string | undefined;
       let newSummaryPayload: Record<string, unknown> = {
-        description: freshValidated.value.description,
-        allow: freshValidated.value.allow,
+        description: compileCandidate.description,
+        allow: compileCandidate.allow,
         ...(freshAttribution
           ? {
               rowPolicy: {
@@ -5454,7 +6179,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           const replay = await respondRacsIdempotencyReplay(claim.auditId, {
             operationId: racsOp.operationId,
             baseObjectVersion: serializeBaseObjectVersion(
-              computeRoleBaseObjectVersion(request.params.roleId, freshValidated.value)
+              computeRoleBaseObjectVersion(request.params.roleId, compileCandidate)
             )
           });
           return reply.status(replay.statusCode).send(replay.body);
@@ -5561,14 +6286,18 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         templateWarnings: templateDiagnostics.warnings,
         operationId: request.body?.operationId ?? operationId,
         ...(freshValidated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: freshValidated.rowPolicyDiagnostics } : {}),
+        ...(compileStatus ? { compileStatus } : {}),
         ...(versionMode.mode === "object"
           ? {
               baseObjectVersion: serializeBaseObjectVersion(
-                computeRoleBaseObjectVersion(request.params.roleId, freshValidated.value)
+                computeRoleBaseObjectVersion(request.params.roleId, compileCandidate)
               )
             }
           : {})
       });
+      if (response.body && (response.body as { ok?: boolean }).ok === true) {
+        recordCompileReplyReceipt(request, (request.body ?? {}) as Record<string, unknown>, compileFields, request.params.roleId, response.body);
+      }
       return reply.status(response.statusCode).send(response.body);
       } finally {
         phaseWindow.dispose();
@@ -5801,6 +6530,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           error: { code: "SECURITY_STORE_UNAVAILABLE", message: "Role id retirement could not be recorded; the role was not deleted" }
         });
       }
+      invalidateCompileForRoleMutation(projectRoot, existingRole, undefined, "role_write");
       const writeResult = await writeAccessYaml(projectRoot, newConfig, {
         enabled: true,
         idempotencyKey: protocol.audit.idempotencyKey,
@@ -5851,6 +6581,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
   }>("/api/admin/roles/:roleId/copy", async (request, reply) => {
     const dryRun = request.body?.dryRun !== false;
     const projectRoot = await resolveProjectRoot();
+    const copyDisclosureErr = rejectClientCompileDisclosure(request.body ?? {});
+    if (copyDisclosureErr) return sendCompileAdminError(reply, copyDisclosureErr);
     // REQ-0171 T09 full route slice — WAL 投影上的 copy。
     if (options?.walRoleRoutes) {
       return handleWalRoleCopy(options.walRoleRoutes, request.params.roleId, request.body, request, reply);
@@ -5878,11 +6610,24 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           allow: source.role.allow
         }
       : (role as YamlRole);
+    // REQ-0377 T3 — copying strips SQL 编译 and its disclosure binding; empty
+    // tool set after stripping is refused with an explicit prompt.
+    const copyStrip = stripCompileForRoleCopy(clonedRole);
+    if (copyStrip.toolsEmpty) {
+      return sendCompileAdminError(reply, {
+        ok: false,
+        status: 400,
+        code: "COMPILE_STRIPPED_EMPTY_TOOLS",
+        message: "复制时已移除 SQL 编译授权；剥离后工具为空，请先选择至少一个有效工具再保存。"
+      });
+    }
+    const copyNotices = copyStrip.strippedTool || copyStrip.strippedDisclosure ? [COMPILE_COPY_NOTICE] : [];
+    const copySourceRole = copyStrip.role;
     // REQ-0170 SC-06 — 复制全启用表／等价宽包：Ops 可预览，提交须 owner。
     if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
       dryRun,
       roleId: newRoleId,
-      role: clonedRole,
+      role: copySourceRole,
       sourceRoleId: request.params.roleId,
       sourceRole: source.role
     }))) return;
@@ -5898,12 +6643,12 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           error: { code: "CONNECTIONS_UNAVAILABLE", message: "连接候选读取失败，请稍后重试或到连接概览核对配置。" }
         });
       }
-      const pre = validateLucyConfigCopyCandidate(clonedRole, source.role, configCopyConnections);
+      const pre = validateLucyConfigCopyCandidate(copySourceRole, source.role, configCopyConnections);
       if (!pre.ok) {
         return reply.status(pre.status).send({ ok: false, error: { code: pre.code, message: pre.message } });
       }
     }
-    const validated = await resolveRoleForWrite(newRoleId, clonedRole, { allowTemplateId: true });
+    const validated = await resolveRoleForWrite(newRoleId, copySourceRole, { allowTemplateId: true });
     if (!validated.ok) {
       return reply.status(validated.status).send({
         ok: false,
@@ -5977,6 +6722,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           migration: validated.migration,
           templateWarnings: templateDiagnostics.warnings,
           ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+          ...(copyNotices.length ? { copyNotices } : {}),
           ...protocol?.preview
         }
       };
@@ -6159,6 +6905,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         /** Catalog-level template issues — reported, never blocking (P2-2). */
         templateWarnings: templateDiagnostics.warnings,
         ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+        ...(copyNotices.length ? { copyNotices } : {}),
         role: {
           ...summary,
           sourceCount: preview.ok ? preview.permissions.sources.length : 0,

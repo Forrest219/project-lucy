@@ -1,4 +1,5 @@
 import { managedExecution } from "./semantic-execution-root.js";
+import { invalidateCompileDisclosuresForSemanticChange } from "./compile/semantic-invalidation.js";
 import { sourceEditIssue, INCOMPLETE_SCAN } from "./semantic-source-graph.js";
 // M19 — Semantic Asset Self-Service Publish And Export
 //
@@ -4643,6 +4644,17 @@ export async function publishSemanticAssets(
         .filter((file) => file.targetPath.startsWith("semantic-layer/"))
         .map((file) => ({ targetPath: file.targetPath, text: file.content }))
     );
+    // REQ-0377 T3 — invalidate compile confirmations only for sources whose
+    // substance actually changed (descriptions and unrelated sources excluded).
+    invalidateCompileDisclosuresForSemanticChange({
+      projectRoot,
+      before: executionBeforeFiles,
+      after: snapshot.files
+        .filter((file) => file.targetPath.startsWith("semantic-layer/"))
+        .map((file) => ({ targetPath: file.targetPath, text: file.content })),
+      reason: "semantic_publish_changed",
+      kind: "semantic_publish"
+    });
     let promoteFailed = false;
     let recoveryJournalId: string | null = null;
     try {

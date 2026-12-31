@@ -51,6 +51,7 @@
  */
 
 import type { WalConnection } from "./wal-schema.js";
+import { rejectCompileInMigrationRoleRecord } from "../compile/transfer.js";
 
 const MAX_IDENTIFIER_LENGTH = 256;
 const MAX_FIELD_LENGTH = 2_048;
@@ -288,7 +289,13 @@ function prepareImport(payload: MigrationImportPayload, digests: ImportDigests):
     if (!isRecord(record)) refuse("invalid_payload", `migration import requires roles[${index}] to be an object`);
     requireIdentifier("roles[].id", record.id);
     if (typeof record.enabled !== "boolean") refuse("invalid_payload", `migration import requires roles[${index}].enabled to be boolean`);
-    return { id: record.id as string, enabled: record.enabled ? 1 as const : 0 as const, spec: requireJsonRecord(`roles[${index}].spec`, record.spec) };
+    const spec = requireJsonRecord(`roles[${index}].spec`, record.spec);
+    // REQ-0377 T3 — ordinary/legacy import must never carry or overwrite
+    // SQL compile grants or disclosure bindings.
+    if (rejectCompileInMigrationRoleRecord(spec)) {
+      refuse("invalid_payload", `migration import refuses roles[${index}] carrying SQL 编译授权或披露绑定`);
+    }
+    return { id: record.id as string, enabled: record.enabled ? 1 as const : 0 as const, spec };
   });
   const agents = requireCollection("agents", payload.agents).map((record, index) => {
     if (!isRecord(record)) refuse("invalid_payload", `migration import requires agents[${index}] to be an object`);

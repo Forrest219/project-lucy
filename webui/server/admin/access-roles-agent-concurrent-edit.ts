@@ -7,6 +7,7 @@
  * are diagnostics only, never authoritative inputs to a save.
  */
 import { sha256Hex, stableJson } from "../config-digest.js";
+import { isLiveCompilePreviewToken } from "../compile/preview-token.js";
 import { randomUUID } from "node:crypto";
 import { evaluateGovernanceOverride, type AccessGovernanceOverrideRequest, type AccessGovernanceGateDecision } from "../access-governance-gate.js";
 import { expandRowPolicyTemplatesInConfig, type AccessConfigWithTemplates } from "./row-policy-templates.js";
@@ -142,6 +143,9 @@ export interface AccessWriteProtocolFields {
   previewToken?: string;
   operationId?: string;
   compileInputsDigest?: string;
+  /** REQ-0377 T3 — included in the request digest when present. */
+  compileIntent?: unknown;
+  compileConfirmation?: unknown;
 }
 
 export function parseSerializedBaseObjectVersion(serialized: string): BaseObjectVersion | undefined {
@@ -665,8 +669,15 @@ export async function runRolesAgentMutationRequest<T>(
 }
 
 export function rolesAgentRequestDigest(fields: AccessWriteProtocolFields & { patch?: unknown }): string {
+  const compileFields =
+    fields.compileIntent !== undefined || fields.compileConfirmation !== undefined
+      ? {
+          compileIntent: fields.compileIntent ?? null,
+          compileConfirmation: fields.compileConfirmation ?? null
+        }
+      : {};
   return sha256Hex(stableJson({ baseObjectVersion: fields.baseObjectVersion,
-    previewToken: fields.previewToken, patch: digestNormalizedPatch(fields.patch ?? {}) }));
+    previewToken: fields.previewToken, patch: digestNormalizedPatch(fields.patch ?? {}), ...compileFields }));
 }
 
 /** Creation/copy/deletion use the same preview, receipt and confirmation contract. */
@@ -844,7 +855,14 @@ export function assertPreviewTokenMatches(previewToken: string | undefined, reco
   if (!previewToken?.trim()) {
     throw new PreviewTokenRequiredError();
   }
-  const bound = previewEffectDigestFromToken(previewToken.trim());
+  const trimmed = previewToken.trim();
+  // REQ-0377 T3 — a compile preview token is bound to operator, role, base
+  // version, candidate body, sources and dependency digests and is verified
+  // (and consumed) by the compile confirmation path before this assertion.
+  if (trimmed.startsWith("compile-v1-preview:") && isLiveCompilePreviewToken(trimmed)) {
+    return;
+  }
+  const bound = previewEffectDigestFromToken(trimmed);
   if (!bound || bound !== recomputedEffectDigest.toLowerCase()) {
     throw new PreviewInputChangedError();
   }

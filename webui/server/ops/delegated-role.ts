@@ -23,6 +23,7 @@ import { collectOpsGrants, matchOpsGrantForTarget } from "./ops-grants.js";
 import { getOpsDatabase, loadOperationMembers, loadOperationRow, loadPlanRow, operationKey, planDigestOf } from "./ops-idempotency.js";
 import { recoverPending } from "./ops-recovery.js";
 import type { OpsToolInvocation } from "./ops-tools.js";
+import { DATA_QUERY_COMPILE_TOOL } from "../compile/constants.js";
 
 const roleName = "gov_role_apply", rowName = "gov_row_policy_apply";
 export const roleToolNames = [roleName, rowName];
@@ -139,7 +140,106 @@ function wideUnion(roles: Record<string, YamlRole>, ids: string[], wide: Wide) {
     } }, wide);
 }
 
-async function authorize(input: OpsToolInvocation, target: Request, replay = false) {
+function roleTouchesCompile(role: YamlRole | undefined): boolean {
+  if (!role) return false;
+  return (role.allow?.tools ?? []).includes(DATA_QUERY_COMPILE_TOOL) || role.compileDisclosure !== undefined;
+}
+
+/** Only a description change is allowed via gov_role_apply on a compile role. */
+function isCompileDescriptionOnlyUpdate(before: YamlRole, candidate: YamlRole): boolean {
+  if (roleTouchesCompile(candidate) && (candidate.allow?.tools ?? []).includes(DATA_QUERY_COMPILE_TOOL)) {
+    // target.role in the strict request schema never carries compile tool for
+    // a normal update unless the caller explicitly sent it; compare surface.
+  }
+  const strip = (role: YamlRole): Record<string, unknown> => {
+    const { description: _description, compileDisclosure: _compileDisclosure, ...rest } = role as YamlRole & { compileDisclosure?: unknown };
+    return rest;
+  };
+  if (compactDigest(strip(before)) !== compactDigest(strip(candidate))) return false;
+  if (typeof candidate.description !== "string" && candidate.description !== undefined) return false;
+  return candidate.description !== before.description;
+}
+
+/** Project a compile-preserving role for delegated description-only edits. */
+function compileProjectRole(raw: YamlRole, scope: DutyScope): { tools: string[]; sources: Array<{ connection_id: string; source: string; template: string | null }> } | null {
+  const allow = raw.allow;
+  if (!allow || !Array.isArray(allow.tools) || !Array.isArray(allow.connections) || !Array.isArray(allow.tableSelectors)) return null;
+  const tools = allow.tools.map(tool => canonicalizeToolName(tool));
+  if (!unique(tools)) return null;
+  if (!tools.every(tool => tool === DATA_QUERY_COMPILE_TOOL || dataTools.includes(tool))) return null;
+  if (!allow.connections.every(id => scope.connection_ids?.includes(id))) return null;
+  const sources: Array<{ connection_id: string; source: string; template: string | null }> = [];
+  for (const item of allow.tableSelectors as Array<{ connection?: string; schema?: string; names?: string[]; prefix?: string; row_policy?: { template?: string } }>) {
+    if (!item || typeof item.connection !== "string" || typeof item.schema !== "string" || !Array.isArray(item.names) || item.names.length === 0 || item.prefix !== undefined) return null;
+    if (!allow.connections.includes(item.connection)) return null;
+    const template = item.row_policy?.template;
+    if (template !== undefined && (!scope.allowed_row_policy_templates?.includes(template))) return null;
+    for (const table of item.names) {
+      if (typeof table !== "string" || !table) return null;
+      sources.push({ connection_id: item.connection, source: item.schema + "." + table, template: template ?? null });
+    }
+  }
+  if (sources.length === 0 || !unique(sources.map(s => s.connection_id + "|" + s.source))) return null;
+  return { tools, sources };
+}
+
+type Verified = {
+  access: Awaited<ReturnType<typeof readAccessYaml>>;
+  grants: ReturnType<typeof collectOpsGrants>;
+  impacted: YamlUser[];
+  prior: NonNullable<ReturnType<typeof projectRole>>;
+  next: NonNullable<ReturnType<typeof projectRole>>;
+  after: YamlRole;
+  proof: string;
+  binding: string;
+  ticket: { delegation_id: string; issuer_account_uid: string; subject_account_uid?: string };
+  delegatedFrom: string | null;
+};
+
+/**
+ * REQ-0377 T3 — compile governance decision for delegated role writes.
+ * Only a version-protected description-only update is allowed on a compile
+ * role (server preserves the compile tool/sources and compileDisclosure
+ * verbatim). Any grant/revoke/scope change must go through the Admin API/WebUI.
+ */
+export function evaluateDelegatedCompileChange(input: {
+  toolName: string;
+  before: YamlRole | undefined;
+  candidate: YamlRole | undefined;
+  copySourceRole?: YamlRole;
+  copyId?: string;
+  hasTemplate: boolean;
+  action?: string;
+}): { kind: "none" } | { kind: "deny" } | { kind: "description_only"; role: YamlRole } {
+  if (input.toolName !== roleName) return { kind: "none" };
+  const beforeTouches = roleTouchesCompile(input.before);
+  const sourceTouches = roleTouchesCompile(input.copySourceRole);
+  const candidateTouches = input.candidate
+    ? (input.candidate.allow?.tools ?? []).includes(DATA_QUERY_COMPILE_TOOL) ||
+      input.candidate.compileDisclosure !== undefined
+    : false;
+  if (!beforeTouches && !sourceTouches && !candidateTouches) return { kind: "none" };
+  if (
+    input.copyId ||
+    input.hasTemplate ||
+    input.action !== "update" ||
+    !input.before ||
+    !input.candidate
+  ) {
+    return { kind: "deny" };
+  }
+  if (!isCompileDescriptionOnlyUpdate(input.before, input.candidate)) return { kind: "deny" };
+  return {
+    kind: "description_only",
+    role: {
+      ...input.before,
+      description: input.candidate.description,
+      ...(input.before.compileDisclosure ? { compileDisclosure: input.before.compileDisclosure } : {})
+    }
+  };
+}
+
+async function authorize(input: OpsToolInvocation, target: Request, replay = false): Promise<Verified | { compileChangeDenied: true } | null> {
   const { projectRoot, userId, tokenHash, toolName } = input;
   const id = target.target_id;
   if (reserved(id) || !tokenHash || input.authority || input.dataPlane ||
@@ -155,8 +255,30 @@ async function authorize(input: OpsToolInvocation, target: Request, replay = fal
   if (!replay && (target.action === "create") === !!before) return null;
   const copyId = "copy_from" in target && target.copy_from;
   if (copyId && (reserved(copyId) || assigned.roleIds.includes(copyId) || copyId === id)) return null;
-  const after = replay ? before : "template" in target ? before && rowChange(before, target) :
-    copyId ? roles[copyId] : target.role;
+  let after: YamlRole | undefined = replay
+    ? before
+    : "template" in target
+      ? (before ? (rowChange(before, target) ?? undefined) : undefined)
+      : copyId
+        ? roles[copyId]
+        : (target.role as YamlRole | undefined);
+  let compileDescriptionOnly = false;
+  if (toolName === roleName) {
+    const compileDecision = evaluateDelegatedCompileChange({
+      toolName,
+      before,
+      candidate: after,
+      copySourceRole: copyId ? roles[copyId] : undefined,
+      copyId: typeof copyId === "string" ? copyId : undefined,
+      hasTemplate: "template" in target,
+      action: target.action
+    });
+    if (compileDecision.kind === "deny") return { compileChangeDenied: true };
+    if (compileDecision.kind === "description_only") {
+      after = compileDecision.role;
+      compileDescriptionOnly = true;
+    }
+  }
   if (!after || (!replay && before && compactDigest(before) === compactDigest(after))) return null;
   const connectionIds = [...(before?.allow?.connections ?? []), ...after.allow?.connections ?? []];
   const grants = collectOpsGrants(config, assigned.roleIds).filter(g => g.actions?.includes(target.action)
@@ -184,8 +306,10 @@ async function authorize(input: OpsToolInvocation, target: Request, replay = fal
     const { scope } = ticket;
     if (!validRoleCeiling({ ...scope, object_keys: [id] }, toolName) || (copyId && !scope.role_ids?.includes(copyId))) continue;
     if ("template" in target && !scope.allowed_row_policy_templates?.includes(target.template)) continue;
-    const prior = before ? projectRole(before, scope, toolName === rowName) : null;
-    const next = projectRole(after, scope, toolName === rowName);
+    const prior = before
+      ? (compileDescriptionOnly ? compileProjectRole(before, scope) : projectRole(before, scope, toolName === rowName))
+      : null;
+    const next = compileDescriptionOnly ? compileProjectRole(after, scope) : projectRole(after, scope, toolName === rowName);
     if (!next || (before && !prior)) continue;
     if (impacted.some(user => {
       const ids = ordinaryRoles(config, user as AccessConfig["users"][number], scope);
@@ -194,13 +318,13 @@ async function authorize(input: OpsToolInvocation, target: Request, replay = fal
     const binding = planDigestOf({ actor: userId, generation: subject.object_generation,
       delegation: ticket.delegation_id, revision: ticket.revision, target: id, toolName, action: target.action });
     const proof = planDigestOf({ binding, policy: policy.stamp, version: access.version, wide });
-    return { access, grants, impacted, prior, next, after, proof, binding, ticket,
+    return { access, grants, impacted, prior: prior as NonNullable<ReturnType<typeof projectRole>>, next, after, proof, binding, ticket,
       delegatedFrom: ticket.subject_account_uid ?? null };
   }
   return null;
 }
 
-type Verified = NonNullable<Awaited<ReturnType<typeof authorize>>>;
+
 type Prepared = {
   input: OpsToolInvocation;
   target: Request;
@@ -274,7 +398,8 @@ function adapterFor(toolName: string, prepared?: Prepared): OpsToolAdapter {
           tool: toolName, delegationId: auth.ticket.delegation_id, issuerUid: auth.ticket.issuer_account_uid,
           subjectUid: auth.ticket.subject_account_uid, actor: ctx.actor, requestId: requestId(ctx), expectedVersion: auth.access.version,
           beforeFileWrite: async () => {
-            if ((await authorize(input, target))?.proof !== auth.proof) throw new Error("ops_plan_stale");
+            const recheck = await authorize(input, target);
+            if (!recheck || "compileChangeDenied" in recheck || recheck.proof !== auth.proof) throw new Error("ops_plan_stale");
           }
         });
         reversible = result === "not_committed";
@@ -312,6 +437,9 @@ export async function invokeDelegatedRole(input: OpsToolInvocation, key: string 
     const db = await getOpsDatabase();
     const row = !dry_run ? loadOperationRow(db, operationKey(key!, toolName)) : undefined;
     const auth = await authorize(input, target, !!row && row.status !== "failed");
+    if (auth && "compileChangeDenied" in auth) {
+      return opsDeny("compile_change_requires_admin", undefined, "SQL 编译授权与披露绑定只能通过管理端 API 或角色页面变更，请由所有者办理。");
+    }
     if (!auth) return denied();
     const base = { projectRoot: input.projectRoot, actor: input.userId, delegatedFrom: auth.delegatedFrom };
     const tool = getOpsToolSpec(toolName)!;
@@ -354,7 +482,8 @@ export async function invokeDelegatedRole(input: OpsToolInvocation, key: string 
     if (confirmed && (confirmed.payload.compileDigest !== preparedWrite.compileDigest ||
         confirmed.payload.afterDigest !== compactDigest(preparedWrite.role) ||
         planDigestOf(confirmed.after) !== planDigestOf(previewAfter(auth, preparedWrite)))) return stale();
-    if ((await authorize(input, target))?.proof !== auth.proof) return stale();
+    const recheckAuth = await authorize(input, target);
+    if (!recheckAuth || "compileChangeDenied" in recheckAuth || recheckAuth.proof !== auth.proof) return stale();
     const adapter = adapterFor(toolName, { input, target, auth, requestDigest, preparedWrite });
     if (dry_run) return runOpsPreview({ ...base, request: input.args, adapter });
     return runOpsCommit({ ...commit, adapter });

@@ -75,6 +75,7 @@ import {
   collectRowPolicyTemplateReferences,
   expandRowPolicyTemplatesInConfig,
   roleIdsOf,
+  rowPolicyTemplateDigest,
   rowPolicyTemplateUsability,
   selectorsOfRole,
   validateRowPolicyTemplateCatalog,
@@ -84,6 +85,10 @@ import {
 } from "../row-policy-templates.js";
 import { adminListPageErrorBody, parseAdminListPageQuery } from "../admin-list-pagination.js";
 import { requireOwnerForOps } from "../../auth/guard.js";
+import {
+  invalidateAllCompileDisclosures,
+  invalidateCompileDisclosuresForSources
+} from "../../compile/invalidation.js";
 import {
   listRowPolicyFilterOptions,
   listRowPolicyTables,
@@ -331,6 +336,62 @@ function mapWalPersistOutcome(
   }
 }
 
+
+/**
+ * REQ-0377 T3 — propagate a row-policy template change to ALL roles that
+ * reference the changed/removed template (reverse template index). Pure
+ * description-only template edits are not semantic changes and do not
+ * invalidate. Unenumerable references close every compile binding.
+ */
+function invalidateCompileForTemplateOperation(
+  projectRoot: string,
+  before: TemplateConfig,
+  after: TemplateConfig,
+  applied: { changed: string[]; removed: string[] }
+): void {
+  const beforeTemplates = validateRowPolicyTemplateCatalog(before.row_policy_templates).templates;
+  const afterTemplates = validateRowPolicyTemplateCatalog(after.row_policy_templates).templates;
+  const names = new Set([...applied.changed, ...applied.removed]);
+  if (names.size === 0) return;
+  const refs = collectRowPolicyTemplateReferences(before as AccessConfigWithTemplates);
+  const affected = new Map<string, { connectionId: string; sourceName: string }>();
+  let allSources = false;
+  for (const name of names) {
+    const beforeDef = beforeTemplates[name];
+    const afterDef = afterTemplates[name];
+    if (beforeDef && afterDef && rowPolicyTemplateDigest(beforeDef) === rowPolicyTemplateDigest(afterDef)) {
+      continue;
+    }
+    for (const ref of refs.get(name) ?? []) {
+      if (ref.prefixSelector || !ref.connectionId || !ref.sourceNames?.length) {
+        allSources = true;
+        break;
+      }
+      for (const sourceName of ref.sourceNames) {
+        affected.set(`${ref.connectionId}::${sourceName}`, {
+          connectionId: ref.connectionId,
+          sourceName
+        });
+      }
+    }
+    if (allSources) break;
+  }
+  if (allSources) {
+    invalidateAllCompileDisclosures({
+      reason: "row_policy_template_reference_unenumerable",
+      kind: "row_policy_template",
+      projectRoot
+    });
+    return;
+  }
+  if (affected.size === 0) return;
+  invalidateCompileDisclosuresForSources([...affected.values()], {
+    reason: "row_policy_template_changed",
+    kind: "row_policy_template",
+    projectRoot
+  });
+}
+
 /**
  * The template write entry point.
  *
@@ -465,6 +526,9 @@ async function runTemplateOperation(input: {
         body: errorBody("NEW_PREVIEW_REQUIRED", "the candidate changed since the preview; run the dry-run again")
       };
     }
+    // REQ-0377 T3 — synchronous compile invalidation before the template write
+    // becomes visible (reverse template index → every referencing source).
+    invalidateCompileForTemplateOperation(input.projectRoot, before, after, applied);
 
     // ── 5w) WAL mode: persist the exact validated candidate through the
     //        typed adapter — NO legacy file write / rollback in this mode.

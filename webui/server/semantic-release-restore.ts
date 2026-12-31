@@ -88,6 +88,7 @@ import {
   type SemanticExecutionFileText
 } from "./semantic-execution-defs.js";
 import { settleSemanticExecution } from "./semantic-execution-settle.js";
+import { invalidateCompileDisclosuresForSemanticChange } from "./compile/semantic-invalidation.js";
 
 const PREVIEWS_REL = ".ktx-ui/semantic-restore-previews";
 
@@ -912,6 +913,16 @@ export async function submitSemanticRestore(
       executionAfterFiles.push({ targetPath: target.targetPath, text });
     }
     const executionSets = computeSemanticExecutionSets(executionBeforeFiles, executionAfterFiles);
+    // REQ-0377 T3 — restore/rollback is a semantic change too: invalidate the
+    // substantially changed sources (restoring an old definition still
+    // requires explicit re-confirmation).
+    invalidateCompileDisclosuresForSemanticChange({
+      projectRoot,
+      before: executionBeforeFiles,
+      after: executionAfterFiles,
+      reason: "semantic_restore_changed",
+      kind: "semantic_restore"
+    });
 
     try {
       for (const target of rebuilt.changedTargets) {

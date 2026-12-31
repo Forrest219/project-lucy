@@ -1334,10 +1334,22 @@ export type RoleOpsGrant = {
   instance_scope?: "read_only";
 };
 
+export type RoleCompileStatusItem = {
+  connectionId: string;
+  sourceName: string;
+  status: "valid" | "stale" | "unavailable";
+  recoverableReason?: string;
+  confirmedAt?: string;
+  grantRevision?: number;
+  definitionDigest?: string;
+};
+
 export type RoleDetail = Role & {
   version?: string;
   /** P1-59 RACS — serialized object version at read time. */
   baseObjectVersion?: string;
+  /** REQ-0377 T3 — per-source SQL 编译 confirmation status (no writable bindings). */
+  compileStatus?: RoleCompileStatusItem[];
   usageCount: number;
   users: RoleUserReference[];
   role: {

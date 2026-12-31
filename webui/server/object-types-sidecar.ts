@@ -13,6 +13,7 @@ import {
   type ObjectType,
   type ObjectTypeEvidence
 } from "./object-types";
+import { invalidateCompileDisclosuresForEvidenceChange } from "./compile/semantic-invalidation.js";
 
 export const OBJECT_TYPES_SIDECAR_REL = ".ktx-ui/object-types.json";
 /** v2 adds the compile base-table evidence snapshot; v1 files remain readable. */
@@ -616,13 +617,30 @@ export async function recordCompileEvidenceSnapshot(
     const { data } = await readSidecarRaw(projectRoot, input.onWarning);
     const store: Record<string, CompileBaseTableEvidence> = { ...(data.compileEvidence ?? {}) };
     const discardedKeys: string[] = [];
+    const compileChangedEntries: Array<{ connectionId: string; schema: string; table: string }> = [];
     let changed = false;
+
+    const substance = (entry: CompileBaseTableEvidence): string => JSON.stringify({
+      instanceId: entry.instanceId,
+      connectionId: entry.connectionId,
+      catalog: entry.catalog,
+      schema: entry.schema,
+      table: entry.table,
+      mappingFingerprint: entry.mappingFingerprint,
+      tableType: entry.tableType,
+      evidenceKind: entry.evidenceKind,
+      hmsTableKind: entry.hmsTableKind ?? null,
+      partitionKeys: [...entry.partitionKeys].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name))
+    });
 
     for (const [key, entry] of incoming) {
       const existing = store[key];
       if (existing && Number.isSafeInteger(existing.syncSeq) && existing.syncSeq > input.syncSeq) {
         discardedKeys.push(key);
         continue;
+      }
+      if (existing && substance(existing) !== substance(entry)) {
+        compileChangedEntries.push({ connectionId: entry.connectionId, schema: entry.schema, table: entry.table });
       }
       store[key] = entry;
       changed = true;
@@ -649,6 +667,7 @@ export async function recordCompileEvidenceSnapshot(
         invalidatedAt,
         invalidationReason: "absent_in_complete_sync"
       };
+      compileChangedEntries.push({ connectionId: existing.connectionId, schema: existing.schema, table: existing.table });
       changed = true;
     }
 
@@ -658,6 +677,17 @@ export async function recordCompileEvidenceSnapshot(
         discardedAsStale: discardedKeys.length > 0,
         ...(discardedKeys.length > 0 ? { discardedKeys } : {})
       };
+    }
+    if (compileChangedEntries.length > 0) {
+      // REQ-0377 T3 — substantial evidence change (type/mapping/partition)
+      // invalidates that source's compile confirmations; plain refresh of the
+      // same definition does not. Barrier runs before the evidence write.
+      await invalidateCompileDisclosuresForEvidenceChange({
+        projectRoot,
+        entries: compileChangedEntries,
+        reason: "evidence_substance_changed",
+        kind: "evidence_sync"
+      }).catch(() => undefined);
     }
     const next: ObjectTypeSidecarFile = {
       version: OBJECT_TYPES_SIDECAR_VERSION,
@@ -706,6 +736,7 @@ export async function invalidateCompileEvidence(
     const store: Record<string, CompileBaseTableEvidence> = { ...(data.compileEvidence ?? {}) };
     const invalidatedAt = new Date(now()).toISOString();
     let invalidated = 0;
+    const changedEntries: Array<{ connectionId: string; schema: string; table: string }> = [];
     for (const [key, existing] of Object.entries(store)) {
       if (existing.instanceId !== target.instanceId) continue;
       if (existing.connectionId !== target.connectionId) continue;
@@ -723,9 +754,19 @@ export async function invalidateCompileEvidence(
         invalidatedAt,
         invalidationReason: options.reason
       };
+      changedEntries.push({ connectionId: existing.connectionId, schema: existing.schema, table: existing.table });
       invalidated += 1;
     }
     if (invalidated === 0) return { invalidated: 0 };
+    // REQ-0377 T3 — explicit evidence invalidation (known DDL / target change)
+    // records a compile invalidation fact so a restored old definition still
+    // requires re-confirmation.
+    await invalidateCompileDisclosuresForEvidenceChange({
+      projectRoot,
+      entries: changedEntries,
+      reason: `evidence_invalidated:${options.reason}`,
+      kind: "evidence"
+    }).catch(() => undefined);
     await writeSidecarAtomic(projectRoot, {
       version: OBJECT_TYPES_SIDECAR_VERSION,
       entries: data.entries,
