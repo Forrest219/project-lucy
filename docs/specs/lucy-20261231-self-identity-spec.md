@@ -2,15 +2,15 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能合同 Spec / v1.0 |
+| 文档类型 / 版本 | 功能合同 Spec / v1.1 |
 | 阶段 | S2 |
 | 稳定 ID | REQ-0376 |
 | 台账号 | 无 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
 | 日期 | 2026-12-31 |
-| 状态 | S2｜v1.0 终稿已确权，未获开发授权 |
-| 独立终审 | [2026-12-31 三轮终审与闭合记录](../reviews/2026-12-31-req0376-s2-independent-review.md) |
-| 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`，批准目标版本与文档起草。2026-12-31 授权终审、优化与文档定稿。未授权实施、实测、开线或发布。 |
+| 状态 | S2｜v1.1 终稿已确权，未获开发授权 |
+| 独立终审 | [2026-12-31 四轮终审与闭合记录](../reviews/2026-12-31-req0376-s2-independent-review.md) |
+| 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`，批准目标版本与文档起草。2026-12-31 批准终审优化并定稿至 S2。未授权实施、实测或发布。 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §2、§4、§6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8、§9 · [设计系统](../../webui/docs/design-system/README.md) |
 | 设计章节 | [10 按钮](../../webui/docs/design-system/10-components-button.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) · [20 配置页](../../webui/docs/design-system/20-patterns-page-layout.md) |
@@ -67,7 +67,7 @@
 - 沿用现有角色管理权限，经授权的治理者在适用角色 `allow.tools` 中显式列出规范名。多个有效角色中至少一个授予即可。没有角色时，只有符合既有旧式直配准入且 `user.allow.tools` 明列此名才可自查。角色路径不叠加直配。无角色也无直配、单双角色字段冲突、无效角色或策略失效均按原错误拒绝。普通用户无需站点账号、目录权或运维权限。
 - 无隐式准入。历史 `*`、角色模板、Owner、委托、`allow.ops`、目录权及注册表声明均不能代替显式授权。全局禁用、未分类、绝对拒绝、认证失效与主体停用优先。判定须使用通配展开前的显式事实。未升级配置时所有身份维持原访问行为，不自动填权。新建、预设、系统模板（含 `lucy_admin`）与旧卷补写均须排除此项。治理者在既有角色页主动勾选，或在该项可授且可见时手动全选，确认保存后明列规范名才计显式配置。仅打开、取消、无关保存及历史全选不得补授。禁用本工具指撤去显式授予或全局拒绝，不新增独立开关。
 - `canonical` 和 `legacy` 都只用同一中性名，interactive 和 integration 同规则。发现、直调、提示与恢复共用判定。未获授时不列、不推荐、直调拒绝。`r1-frozen-v1` 是离线兼容检查清单，非第三种会话模式。保留原清单与原身份，不能凭清单绕过服务端授权。
-- 只读取本次认证主体及已生效策略。身份、角色、来源、凭据和可见动作必须属于同一已确认快照。配置已保存但未确认生效时不得宣称生效。遇撤权屏障、代次不明、授权编译失败，全卡失败。可选资料不可得时按 §3 降级，不得用旧卡补齐。
+- 只读取本次认证主体及已生效策略。身份、角色、来源、凭据和可见动作必须属于同一已确认快照。配置已保存但未确认生效时不得宣称生效。遇撤权屏障、代次不明、授权编译失败、全局策略降级（`degradedGlobal`）或访问配置待恢复（`isAccessRecoveryRequired`），发现阶段同步隐藏且直调全卡失败，不得因归属 Meta 类放行不完整卡片。可选资料不可得时按 §3 降级，不得用旧卡补齐。
 
 ## 3. 返回合同
 
@@ -75,15 +75,15 @@
 
 | 字段 | 含义及取值来源 |
 |---|---|
-| `as_of`、`instance_label` | 本次服务端核对时点及允许公开的实例显示名。无安全名称则为 null，不回显地址、文件路径或内部部署标识 |
-| `agent.id / display_name / created_at` | 本次认证 Agent。空显示名回退 id。创建时间只取可归于当代 Agent 的可靠记录，否则 null（未记录）。不是自然人注册时间 |
+| `as_of`、`instance_label` | 本次服务端核对时点及允许公开的实例显示名。仅当 `webui/config/branding.yaml` 显式覆写且读取有效（`valid_override`）时取 `productTitle`（空则回退 `productName`），经单行化与安全校验后返回；未覆写、缺失、损坏或不可读时均为 null，不输出默认“Lucy WebUI”，不回显地址、文件路径或内部部署标识 |
+| `agent.id / display_name / created_at` | 本次认证 Agent。空显示名回退 id。首期因现行授权快照（YAML 与既有 WAL `agents` 表）未独立记录可区分迁移导入与原生新建的同代创建来源，`created_at` 固定返回 null（明确“未记录”）；未来接入独立同代原生创建来源后再按同代原生创建证据输出。绝不用迁移/恢复导入时点、历史聚合、Token 签发（含 `MIN(issued_at)`）或首次使用替代，也不是自然人注册时间 |
 | `roles[]` | 与 0179 同源的已绑定授权角色 `id / description`，兼容 role 和 roles、按标识去重及 Unicode 码点排序，说明可空。确无绑定返回空数组。角色绑定不证明每个动作均已获准 |
 | `credential.label / created_at / created_date` | 仅本次唯一匹配行的安全名称和签发信息。带时区的时刻归一为 UTC 写 created_at，仅有 YYYY-MM-DD 则只写 created_date，不补午夜。两者互斥，证据不足均为 null。续期不能把续期时点写成签发时间。重名凭据不承诺仅凭标签唯一识别 |
 | `credential.token_hint` | 首期固定 null。管理列表核对片段不进入消费 MCP，禁止输出完整或部分密钥、任何 Token 哈希、可操作的凭据标识及其他 Token 信息 |
 | `credential.expiry_state / expires_at / remaining_seconds` | `dated` 返回认证所用截止时点，秒数为 ceil((截止毫秒 − as_of 毫秒)/1000)。仅日期按当日 UTC 23:59:59.999。准确匹配记录中明确依[认证规则](../../webui/server/proxy/token-expiry.ts)无期限（含缺省、空、never 等）才返回 `no_expiry`。若认证仍可可靠复验但展示资料缺失，返回 `unknown`。后两态时间和秒数均 null。非法日期、无法核实有效性、到达截止均拒绝 |
 | `access.actions[]` | 取本次会话实际可列工具名，按 profile 投影、去重、按码点排序。不得直接返回授权配置或旧会话缓存。无法建立可信投影则失败。只表示入口可用，具体对象仍须独立授权。敏感子动作、隐藏工具、运维 grant 明细不返回 |
-| `access.scope_state / sources[]` | `complete / partial / unavailable / not_granted`。限目录权限内可见的连接和语义来源显示项，每条含 `connection / source / query_access / row_scope`，规则见下。无目录授权时不暴露来源、数量或名称 |
-| `limits`、`next_steps[]` | 仅在已有可对外披露、对当前主体确定生效的统一上限时返回 `row_limit / timeout_ms`，否则对应值为 null。提示按权继续发现、重新连接、联系运维核对或续期。不得建议把 Token 发给运维 |
+| `access.scope_state / sources[]` | `complete / partial / unavailable / not_granted`。限目录权限内可见的连接和语义来源规范标识项，每条含 `connection`（已获准 `connectionId`）、`source`（已获准 `sourceName`）、`query_access`、`row_scope`，不额外扫盘读显示描述，规则见下。无目录授权时不暴露来源、数量或名称 |
+| `limits`、`next_steps[]` | `limits.row_limit` 取当前 `workloadClass` 经[查询上限策略](../../webui/server/proxy/query-limit-policy.ts)确认的统一 `maxLimit`（不可核实时为 null）；`limits.timeout_ms` 因当前无对主体统一对外承诺的固定查询超时上限，首期固定 null。提示按权继续发现、重新连接、联系运维核对或续期。不得建议把 Token 发给运维 |
 | `support_ref` | 仅使用既有可对外请求关联号，缺少则 null。可转交摘要限公开实例名、Agent ID、核对时点和关联号。凭据片段、角色与数据范围默认不进转交摘要 |
 
 ### 一次核对示例
@@ -105,10 +105,10 @@
     "actions": ["data_catalog_list", "data_query_run", "self_identity_get"],
     "scope_state": "complete",
     "sources": [
-      {"connection": "销售", "source": "收款", "query_access": "allowed", "row_scope": "restricted"}
+      {"connection": "sales_db", "source": "collections", "query_access": "allowed", "row_scope": "restricted"}
     ]
   },
-  "limits": {"row_limit": null, "timeout_ms": null},
+  "limits": {"row_limit": 1000, "timeout_ms": null},
   "next_steps": ["可用 data_catalog_list 查看目录。续期请联系签发方，无需发送密钥。"],
   "support_ref": "demo-request-01",
   "support_summary": {
@@ -118,7 +118,7 @@
 }
 ```
 
-对应回答可写为“你当前以分析员甲（demo_a）连接销售分析演示环境，授权角色为销售分析。可查询收款数据，行范围受限。Agent 创建时间未记录。当前凭据名为办公电脑，签发于 2026 年 12 月 1 日，将于 2027 年 1 月 2 日 16:00（北京时间）到期，还剩 2 天。请勿发送凭据原文。”
+对应回答可写为“你当前以分析员甲（demo_a）连接销售分析演示环境，授权角色为销售分析。可查询 sales_db 的 collections 来源，行范围受限，单次查询上限 1000 行。Agent 创建时间未记录。当前凭据名为办公电脑，签发于 2026 年 12 月 1 日，将于 2027 年 1 月 2 日 16:00（北京时间）到期，还剩 2 天。请勿发送凭据原文。”
 
 ### 范围、时效与降级
 
@@ -133,25 +133,30 @@
 ```text
 公共准入 → Bearer、入口审计、主体和信封检查
 识别工具后在采集前保留参数是否合法的布尔值，不采集原值
+检查全局策略降级（degradedGlobal）与待恢复状态（isAccessRecoveryRequired），任一命中即拒
 核对工具显式授权、拒绝规则、再判参数
-锁定本次唯一凭据匹配与同代有效权限，取服务端 as_of
+锁定本次唯一凭据匹配与同代有效权限（记录快照代次与匹配 expires_at），取服务端 as_of
 投影身份、凭据元数据、可列动作和有界来源摘要
 按白名单构造文本、结构化结果及转交摘要，缓冲全部响应
-复查权限 → 耐久写入 response_prepared → 发送前再次核实本次有效性
-若断连、失效、代次变化或未能确认，丢弃整卡并走失败终态
+安装响应释放守卫（beforeFlush）：复查 barrier.isCurrent()、isTokenExpired(matchedExpiresAt, now)、
+  已确认快照代次及匹配凭据 expires_at 一致性
+准备前复查上述有效性 → 耐久写入 response_prepared → 发送前触发 beforeFlush 再次核实
+若断连、撤权、停用、到期、续期致快照漂移或未能确认，丢弃整卡并走失败终态
 否则一次发送，按真实交付结果写终态，不跨请求缓存
 ```
 
-[公共准入](../../webui/server/proxy/admission.ts)在分派前对未知、吊销和过期凭据统一返回 401，不披露具体原因。已认证的工具拒绝和参数错误复用原授权与输入错误信封。审计接收或准备失败走原 503，断连不再发卡。准备后发生续期、撤权、主体更替、失效或代次变化时走原撤权／失效回执，仍有效的主体可重试或重连。失败不回退旧卡，不把 prepared 当作 delivered。其他合法请求独立判定。
+[公共准入](../../webui/server/proxy/admission.ts)在分派前对未知、吊销和过期凭据统一返回 401，不披露具体原因。已认证的工具拒绝和参数错误复用原授权与输入错误信封。全局策略降级与待恢复状态按原策略拒绝。审计接收或准备失败走原 503，断连不再发卡。由于既有[撤权屏障](../../webui/server/proxy/authorization-barrier.ts)仅追踪收窄写操作、不感知自然时钟到期或非收窄续期，本工具通过[响应提交释放守卫](../../webui/server/security/response-commit.ts)（`observeResponseRelease` 的 `beforeFlush`）在准备前与首字节发送前独立复核时钟到期与快照/凭据有效期一致性；准备后发生到期、续期、撤权、主体更替、失效或代次变化时一律丢弃旧卡、走原 `authorization_revoked` 失败回执并提示仍有效主体以新状态重试或重连。失败不回退旧卡，不把 prepared 当作 delivered。其他合法请求独立判定。
 
 ## 5. 受影响画像
 
-| 画像 | 判定 | 变更前后与依据 |
-|---|---|---|
-| P1 问数方 | ↑ | 从请管理员查名册到自己核对，再继续问数。报告入口不变。SC-01、05、10 |
-| P2 治理方 | ↑ | 可以凭实例、Agent 及时间核对配置，发权与语义管理职责不变。SC-02、08 |
-| P3 运维方 | ↑ | 获得可转交线索，部署与原审计权限不变。SC-06、09 |
-| P4 管理层 | ＝ | 未改变质量指标和业务结果。核对同题结果及轮次。SC-10、11 |
+> 事实源：[`docs/governance/user-personas.md`](../governance/user-personas.md)。4 画像逐行判定；跨子面方向不一致时按子面分列。
+
+| 画像 | 变更前体验 | 变更后体验 | 判定 | 依据（验收编号／证据） | 负向时的补偿路径 |
+|---|---|---|---|---|---|
+| P1 问数方 | 问数面：不知当前 Token 名称、到期时间与实时生效范围，换设备或变权后需联系管理员代查名册。报告面：仅通过 Live Report 固定 URL 访问 | 问数面：在原 MCP 客户端按需调用 `self_identity_get` 核对 Agent、角色、当前凭据与有界权限摘要并继续正常问数。报告面：未触碰 Live Report 固定 URL 与 Viewer Session 路径 | P1·问数面 ↑／P1·报告面 ＝ | SC-01、SC-03、SC-05、SC-10 | — |
+| P2 治理方 | 权限授权面：需在后台名册逐项帮问数方反查凭据与生效角色；角色页尚无主体自查工具选项。语义口径面：在语义层/Wiki/Skill/Eval 控制台维护口径 | 权限授权面：凭转交摘要快速核对实例、Agent 与时点，在既有角色页按需显式勾选授予或撤销，零隐式扩权。语义口径面：未触碰语义层/Wiki/Skill/Eval 维护路径 | P2·权限授权面 ↑／P2·语义口径面 ＝ | SC-02、SC-08、SC-09；`webui/src/components/RoleToolGrants.tsx` | — |
+| P3 运维方 | 运行观察面：排障缺少标准脱敏核对摘要，且用户易在工单中误发凭据原文。交付运维面：通过 Docker/K8s、`/api/health`、`/api/version` 与备份恢复运维 | 运行观察面：获得服务端白名单 `support_summary` 与请求关联号，原有审计与披露边界不变。交付运维面：未触碰部署编排、镜像出包、探针或备份恢复路径 | P3·运行观察面 ↑／P3·交付运维面 ＝ | SC-06、SC-09 | — |
+| P4 管理层 | 通过概览、审计摘要与业务报表评估口径质量与结果 | 质量指标、口径覆盖率、审计聚合与业务结果报表路径均未变更 | ＝ | SC-10、SC-11（未触碰报表与指标聚合逻辑） | — |
 
 ## 6. 验收标准
 
@@ -172,10 +177,11 @@
 
 ## 7. 来源与实施边界
 
-- 显式授权按 §2.2 执行。撤权与重授通过原治理路径完成。权限热路径、共享认证索引和响应释放涉及的 MIP 依 Plan 复核，不把文档结论用作运行证据。
+- 显式授权按 §2.2 执行。撤权与重授通过原治理路径完成。角色保存校验（`webui/server/admin/roles.ts` `validateRoleAllow`）与运行时 ACL（`policy.denyTools`）双层拦截 `defaults.deny_tools` 全局禁用工具，防止经由手填或直接调用管理 API 绕过。权限热路径、共享认证索引和响应释放涉及的 MIP 依 Plan 复核，不把文档结论用作运行证据。
 - 普通与 split＋WAL 均须在本次认证匹配点以完整匹配事实确定唯一记录，仅传请求内安全元数据。一次记录的多种表示去重，不同记录命中同一凭据时整卡拒绝。严禁以标签、哈希前缀、客户端或会话反查。不得为自查向数据面复制凭据库、增加密钥传输、打开管理 API 或审计库。签发资料缺失走 §3，不能借故关闭有效期限复核。
-- Agent 创建时间只采用同一对象代次、明确来自实际创建事件的可信时间。可取有原生新建证据的 WAL 插入时点。迁移、恢复导入时点、按 ID 聚合的最早历史、签发与首次使用均不合格。未提供代次证据时返回 null，明确“未记录”，不得猜测。实例名只取可公开显示的配置。没有确定的统一对外限制则各限额为 null，不能用默认配置冒充个人配额。
-- [管理侧片段合同](lucy-20261102-token-display-hint-spec.md)不扩展至本工具。自助续期、主动临期提醒、历史变更、精确配额、个人门户和自动授予均不在此次定稿范围。
+- `agent.created_at` 边界：现行 YAML 配置与 WAL `agents` 表（`webui/server/access-store/wal-schema.ts`）均无区分迁移导入与原生新建的同代创建来源字段，且 `wal-document.ts` 投影受 `access_config_digest` 校验约束。本非核心 P1 **不改动核心 WAL 表结构**、不污染兼容 YAML 摘要，首期 `agent.created_at` 固定返回 `null`（明确“未记录”）；严禁用迁移/恢复导入时点、按 ID 聚合的最早审计历史、Token 签发（含 `MIN(tokens.issued_at)`）或首次使用时间充数。未来若单立 WAL 创建来源增量并接入只读旁路投影，再按同代原生创建证据输出。
+- `instance_label` 仅取 `webui/config/branding.yaml` 显式覆写且状态为 `valid_override` 的公开显示名，未覆写或不可读返回 `null`；`limits.row_limit` 取当前 `workloadClass` 经 `resolveQueryLimitPolicy()` 确认的统一 `maxLimit`，`limits.timeout_ms` 首期固定 `null`。
+- [管理侧片段合同](lucy-20261102-token-display-hint-spec.md)不扩展至本工具。自助续期、主动临期提醒、历史变更、精确个人配额、WAL 创建来源表结构改造、个人门户和自动授予均不在此次定稿范围。
 
 ## 交互合同
 
@@ -184,7 +190,7 @@
 - 一件事：治理者在既有「允许的 MCP 工具」区授予或撤去本人自查，消费侧仍只需 MCP。
 - 状态：首访：新建默认未选，存量按显式配置回读；空：提示选择所需工具；加载：等候候选；错误：保留草稿并说明原因；0 条：说明无可授工具；成功：保存后回读；部分：保留其他选择
 - 主动作：沿用角色保存区唯一提交 primary，不做新控件、导航、Tab 或门户。
-- 决定信息：可授时展示唯一规范名 self_identity_get 及选择状态，沿用现有分组，没有旧别名。全局禁用时不可授。
+- 决定信息：可授时在角色工具选择器现有「其他」组展示唯一规范名 self_identity_get 及选择状态，同步校正底部静态说明以覆盖已授只读自查能力，没有旧别名。全局禁用时不可授。
 - 术语：沿用已登记的授权角色和 MCP 工具，协议名加翻译防御。
 - 台账：无新台账
 - 状态维度：草稿、持久授权与运行时生效分别核对，同一状态维度不得互相否定。
@@ -195,7 +201,7 @@
 - E2｜/admin/roles/new｜空｜允许的 MCP 工具｜未选任何工具时沿用工具必选提示，不自动补权
 - E3｜/admin/roles/new｜加载｜允许的 MCP 工具｜候选加载中不自动修改草稿
 - E4｜/admin/roles/new｜错误｜允许的 MCP 工具｜候选读取或保存失败时说明原因，保留原选择，不声称授权已生效
-- E5｜/admin/roles/new｜0 条｜允许的 MCP 工具｜无可授项时说明受限原因，不提供绕过全局拒绝的选项
+- E5｜/admin/roles/new｜0 条｜允许的 MCP 工具｜无可授项时在面板内显式说明受限原因，不提供绕过全局拒绝的选项，手填与 API 保存同步拦截全局禁用项
 - E6｜/admin/roles/new｜成功｜允许的 MCP 工具｜保存后回读显式工具清单，按生效状态复核发现和调用
 - E7｜/admin/roles/new｜部分｜允许的 MCP 工具｜仅选择部分工具时不扩大范围，其他勾选保持
 - E8｜/admin/roles/new｜主动作｜允许的 MCP 工具｜勾选或全选只改草稿，沿用原保存动作
@@ -204,7 +210,7 @@
 - E11｜/admin/roles/:roleId｜空｜允许的 MCP 工具｜未选任何工具时沿用工具必选提示，不自动补权
 - E12｜/admin/roles/:roleId｜加载｜允许的 MCP 工具｜候选加载中不自动修改草稿
 - E13｜/admin/roles/:roleId｜错误｜允许的 MCP 工具｜候选读取或保存失败时说明原因，保留原选择，不声称授权已生效
-- E14｜/admin/roles/:roleId｜0 条｜允许的 MCP 工具｜无可授项时说明受限原因，不提供绕过全局拒绝的选项
+- E14｜/admin/roles/:roleId｜0 条｜允许的 MCP 工具｜无可授项时在面板内显式说明受限原因，不提供绕过全局拒绝的选项，手填与 API 保存同步拦截全局禁用项
 - E15｜/admin/roles/:roleId｜成功｜允许的 MCP 工具｜保存后回读显式工具清单，按生效状态复核发现和调用
 - E16｜/admin/roles/:roleId｜部分｜允许的 MCP 工具｜仅选择部分工具时不扩大范围，其他勾选保持
 - E17｜/admin/roles/:roleId｜主动作｜允许的 MCP 工具｜勾选或全选只改草稿，沿用原保存动作
@@ -219,7 +225,27 @@
 - Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
 - Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
-以上为设计审阅。管理侧仅增加既有工具选择器的候选项，实施后以 DI-02、10 的前台、API 及 MCP 联合证据判定。
+## Design System Compliance
+
+### Referenced Specs
+
+- `webui/docs/design-system/10-components-button.md`
+- `webui/docs/design-system/16-patterns-states.md`
+- `webui/docs/design-system/20-patterns-page-layout.md`
+
+### What This Change Follows
+
+- 角色新建与详情页沿用既有 PageHeader、单主提交动作（primary）与次级预设/全选按钮层级，不新增导航、Tab、卡片或新视觉原语。
+- 「允许的 MCP 工具」面板的加载、空、错误、0 条受限提示均在面板内就地展示原因，保留用户草稿，不以静默空列表冒充可授状态。
+- `self_identity_get` 归入既有「其他」分组并使用 `notranslate` + `translate="no"` 翻译防御，保持既有配置页信息密度与排版。
+
+### Exceptions (If Any)
+
+- 无。不新增设计系统模式或破例样式。
+
+### Follow-up Needed
+
+- 以上交互评审为设计审阅。管理侧仅增加既有工具选择器的候选项，获 S3 开发授权实施后以 DI-02、10 的前台、API 及 MCP 联合证据，以及 Plan 浏览器验证与 `npm --prefix webui run lint:design-system` 判定。
 
 ## Terminology Compliance
 
@@ -228,6 +254,8 @@ This feature follows `webui/docs/00-product-terminology-standard.md`.
 New terms: 无。沿用 Agent、授权角色、角色标识、核对片段、最终行约束。工具名仅作协议标识。
 
 ## 修订记录
+
+2026-12-31 v1.1 第四轮独立对抗复审闭合修订：按 `origin/main`（`1d3c45955` / `0.46.0-preview`）同步基线；首期锁定 `agent.created_at = null`（不改核心 WAL 表结构）；明确 `beforeFlush` 复核在途时钟到期与续期快照漂移；补齐 §5 四画像 6 列复合判定与 `Design System Compliance` 四段式；钉死 `instance_label`、`access.sources` 规范名、`limits`、`degradedGlobal` 阻断及 `RoleToolGrants`/`validateRoleAllow` 全局禁用防绕过边界。
 
 2026-12-31 v1.0 终审修订，明确授权、时间精度、披露边界、目录开销与联合验收。
 

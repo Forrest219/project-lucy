@@ -5,9 +5,9 @@
 | 稳定 ID | REQ-0376 |
 | 类型 | 需求 |
 | 优先级 | P1，0.46-MCP 非核心跟踪，不入核心分母 |
-| 阶段 | S2｜v1.0 终稿已确权，未获开发授权 · [独立终审](../../reviews/2026-12-31-req0376-s2-independent-review.md) |
+| 阶段 | S2｜v1.1 终稿已确权，未获开发授权 · [独立终审](../../reviews/2026-12-31-req0376-s2-independent-review.md) |
 | 目标版本 | v0.46.0 |
-| 授权边界 | 2026-12-31 委托人选定 `self_identity_get`，要求与 REQ-0179 统筹、列入本版计划并起草 Spec、Plan、UAT。同日授权独立终审并优化定稿，未授权开发、实测、开线或发布。 |
+| 授权边界 | 2026-12-31 委托人选定 `self_identity_get`，要求与 REQ-0179 统筹、列入本版计划并起草 Spec、Plan、UAT。同日批准独立终审优化并定稿至 S2，未授权开发、实测或发布。 |
 
 ## 来源与背景
 
@@ -17,7 +17,7 @@
 
 ## 命名裁定
 
-2026-12-31 委托人批准使用 `self`。[ADJ-033](../../governance/arch-decisions.md) 与 [MCP 总纲](../../design/design-2026-12-11-mcp-capability-architecture-spec.md#self-service)确认主体自助服务域。首期仅 `self_identity_get`，当前凭据决定查询主体。旧草案名未发布，不注册别名。按既有工具授权机制显式授予，旧配置不自动新增。核对凭据名称、签发与到期信息，消费侧不披露密钥或核对片段，缺本代创建证据明示未记录。
+2026-12-31 委托人批准使用 `self`。[ADJ-033](../../governance/arch-decisions.md) 与 [MCP 总纲](../../design/design-2026-12-11-mcp-capability-architecture-spec.md#self-service)确认主体自助服务域。首期仅 `self_identity_get`，当前凭据决定查询主体。旧草案名未发布，不注册别名。按既有工具授权机制显式授予，旧配置不自动新增。核对凭据名称、签发与到期信息，消费侧不披露密钥或核对片段；首期不改核心 WAL 表结构，Agent 创建时间如实标明未记录。
 
 ## 任务与依据
 
