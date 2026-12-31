@@ -25,6 +25,7 @@ import { TagInput } from "../../components/TagInput";
 import { RoleTableGrants } from "../../components/RoleTableGrants";
 import { RoleToolGrants } from "../../components/RoleToolGrants";
 import { DisabledSkippedAgentsBanner, RoleRowPolicyPanel } from "../../components/RoleRowPolicyPanel";
+import { RoleAppAuthorsSection } from "../../components/RoleAppAuthorsSection";
 import {
   useRowPolicyPreview,
   type RowPolicyPreviewConfirmation,
@@ -1868,6 +1869,9 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                   <span className={`pl-status-badge ${user.enabled ? "pl-status-done" : "pl-status-not_started"}`}>{user.enabled ? "启用" : "禁用"}</span>
                 </Link>
               ))}
+              {!isReadOnlyTemplate && roleId ? (
+                <RoleAppAuthorsSection roleId={roleId} agents={detail?.users ?? []} />
+              ) : null}
             </div>
           ) : null}
         </main>

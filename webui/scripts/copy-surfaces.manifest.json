@@ -231,6 +231,18 @@
           "reason": "REQ-0220 步骤详情 SQL 复制复用共享 copyTextWithToast 合同；随 ATU-v043 前台浏览器 UAT 复验"
         }
       ]
+    },
+    "src/pages/apps/AppViewerPage.tsx": {
+      "callSites": 1,
+      "surfaces": [
+        {
+          "id": "app-viewer-approved-summary-copy",
+          "label": "个人静态报告外层：复制核准汇总",
+          "route": "/apps/:slug",
+          "coverage": "helper-only",
+          "reason": "REQ-0393 (ADJ-036 D2) 外层可信壳复制服务端核准指标汇总，复用共享 copyTextToClipboard 合同并随 M1 前台 Chrome 实测验证"
+        }
+      ]
     }
   }
 }

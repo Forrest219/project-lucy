@@ -22,7 +22,9 @@ import { AsyncRegion, ConfirmDialogHost } from "../components/ui";
 import { useUiPageViewBeacon } from "./ui-usage-beacon";
 import { BrandMark } from "../components/BrandMark";
 import { useBranding, useBrandingDocumentHead } from "../lib/useBranding";
-import { isHelpUiPath, isStartUiPath } from "../lib/publicAccess";
+import { isAppsUiPath, isHelpUiPath, isStartUiPath } from "../lib/publicAccess";
+import { AppsListPage } from "../pages/apps/AppsListPage";
+import { AppViewerPage } from "../pages/apps/AppViewerPage";
 import { StartPage } from "../pages/Start";
 import { HelpButton } from "../components/HelpButton";
 import { SidebarAccountMenu } from "../components/SidebarAccountMenu";
@@ -721,6 +723,19 @@ function Reader() {
 
 export function AppSurface() {
   const { pathname } = useLocation();
+  if (isAppsUiPath(pathname)) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <Routes>
+          <Route path="/apps" element={<AppsListPage />} />
+          <Route path="/apps/" element={<AppsListPage />} />
+          <Route path="/apps/:slug" element={<AppViewerPage />} />
+        </Routes>
+        <Toaster richColors position="bottom-right" />
+        <ConfirmDialogHost />
+      </QueryClientProvider>
+    );
+  }
   if (isStartUiPath(pathname)) {
     return (
       <QueryClientProvider client={queryClient}>

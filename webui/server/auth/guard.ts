@@ -63,6 +63,9 @@ export function isPublicApi(method: string, url: string): boolean {
   if (m === "GET" && pathOnly === "/api/branding/logo") return true;
   // REQ-0320: public MCP onboarding landing page read-only payload.
   if (m === "GET" && pathOnly === "/api/public/start") return true;
+  // REQ-0393 (A1): independent personal report author/viewer surface;
+  // enforces its own `lucy_viewer_session` cookie (never admin session) and returns 404 when feature flag is OFF.
+  if (pathOnly.startsWith("/api/viewer/")) return true;
   return false;
 }
 

@@ -1744,3 +1744,31 @@ type WikiUploadAccessSelection =
 预演提交 `validation_id` 和非空 `targets`（各含 `connection_id`、`schema` 和 `table`）。核对完整影响后保持原参数，另加 `dry_run: false`、原 `plan_id`、`confirm_digest`、`authorization_digest` 及一次生成的 `idempotency_key`。受理后沿用原键和相同参数复核，不缩小实际执行集。先处理 `recovery_required`，遇到 `pending_activation` 或执行层正在重载时等待并复查。实际问数还要核对 `query_ready`、发布记录和原用户复问。来源筛选和 CSV 均使用 `mcp_publish` 对应的助手发布。
 
 仅当原发布显示 `reindex_failed` 且已排除恢复义务，才可在原提交上增加 `retry_index: {release_id, failed_attempt_id}` 明确发起索引重试。使用原发布及其失败尝试标识，保留原始键、批次及全部摘要。受理后只用原提交参数复查，不再次附带重试指令。状态、权限、候选内容或完整范围变化时须重新核实，不能用手工同步产生的其他发布替代原回执。
+
+## 个人静态 HTML 报告托管（REQ-0393 · A1 M1）
+
+默认关闭（需 `LUCY_APP_HOSTING_ENABLED=1`，未启用时下列路由统一返回 `404`）。所有 `/api/viewer/*` 响应携带 `Cache-Control: no-store`，使用独立 `lucy_viewer_session` Cookie，不复用且不提升为管理员会话。
+
+### 所有者治理接口（需 Owner 会话）
+
+- `GET /api/admin/roles/:roleId/app-authors` — 列出指定角色关联的个人报告作者及专属 Agent 绑定状态。
+- `POST /api/admin/roles/:roleId/app-authors` — 预配个人报告作者与一对一专属 Agent 绑定，签发 15 分钟一次性激活凭据。
+- `POST /api/admin/roles/:roleId/app-authors/:authorUid/reset` — 重置激活凭据，立即失效旧会话并截断在途交付。
+- `POST /api/admin/roles/:roleId/app-authors/:authorUid/disable` — 停用作者、解绑专属 Agent、停止其活跃报告并截断在途交付。
+- `POST /api/admin/app-hosting/revoke-source` — 按来源撤销托管权限（T0 先截断在途再提交权威拒绝，并清理在线快照文件）。
+- `POST /api/admin/app-hosting/recovery-check` — 核查恢复连续性或在保守废弃隔离后解除冻结（历史旧报告不可复活）。
+
+### 个人作者独立访问与确认接口（独立作者会话）
+
+- `GET /api/viewer/auth/status` — 查询当前个人作者登录状态与恢复隔离状态。
+- `POST /api/viewer/auth/activate` — 使用一次性 15 分钟激活凭据设定作者登录密码。
+- `POST /api/viewer/auth/login` — 作者独立密码登录并签发 `lucy_viewer_session` Cookie。
+- `POST /api/viewer/auth/logout` — 退出个人作者会话并立即截断在途流。
+- `GET /api/viewer/intents/:correlationId` — 按关联号查验本人待批准或已批准的托管取数请求。
+- `POST /api/viewer/intents/:correlationId/approve` — 本人点击「允许本次取数」，落盘 15 分钟不续时授权。
+- `POST /api/viewer/intents/:correlationId/cancel` — 取消尚未消费的取数请求（含领取中竞态），若已消费则返回止损提示。
+- `GET /api/viewer/apps` — 列出当前作者本人的个人报告列表。
+- `GET /api/viewer/apps/:slug/meta` — 查询本人报告元数据、来源版本、业务截至日与服务端核准汇总文案。
+- `GET /api/viewer/apps/:slug/bundle` — 获取本人报告的空权限沙箱静态 HTML、内容摘要、核准汇总与初始租约（受在途屏障保护）。
+- `POST /api/viewer/apps/:slug/lease` — 续期复核作者会话、绑定代次、报告状态、来源权限与摘要一致性。
+- `POST /api/viewer/apps/:slug/actions` — 本人执行 `confirm`（待确认→生效）、`stop`（停止托管）或 `delete`（删除并清理）。
