@@ -16,6 +16,7 @@ let projectRoot: string;
 let previousRoot: string | undefined;
 let previousContentRoot: string | undefined;
 let previousAuditDb: string | undefined;
+const cacheTtlMs = 50;
 
 // We mock the heavy-work-capacity module so we can control permit availability,
 // and the audit-summary-worker-client so we can simulate timeout.
@@ -85,8 +86,7 @@ beforeEach(async () => {
   process.env.KTX_PROJECT_ROOT = projectRoot;
   process.env.LUCY_CONTENT_ROOT = ".";
   process.env.LUCY_AUDIT_DB = auditDbPath;
-  // Use a very short cache TTL so tests run independently
-  process.env.LUCY_AUDIT_SUMMARY_CACHE_TTL_MS = "50";
+  vi.stubEnv("LUCY_AUDIT_SUMMARY_CACHE_TTL_MS", String(cacheTtlMs));
 });
 
 afterEach(async () => {
@@ -96,7 +96,7 @@ afterEach(async () => {
   else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
   if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
   else process.env.LUCY_AUDIT_DB = previousAuditDb;
-  delete process.env.LUCY_AUDIT_SUMMARY_CACHE_TTL_MS;
+  vi.unstubAllEnvs();
   await rm(projectRoot, { recursive: true, force: true });
 });
 
@@ -130,6 +130,9 @@ describe("SC-03: cache hit on repeated call with same window", () => {
     const { buildServer } = await import("../index");
     const app = buildServer();
     await app.ready();
+    // Only advance the cache clock. HTTP and worker timeouts still use real timers.
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
     try {
       const res1 = await request(app.server).get(url).expect(200);
       expect(res1.body.data.summary).not.toBeNull();
@@ -137,12 +140,20 @@ describe("SC-03: cache hit on repeated call with same window", () => {
       expect(invokeAfterFirst).toBe(1);
 
       // Second call with identical window — should hit the cache
+      clock.mockReturnValue(now + cacheTtlMs - 1);
       const res2 = await request(app.server).get(url).expect(200);
       expect(res2.body.data.summary).not.toBeNull();
       // Worker invoke count must NOT have increased
       expect(mockWorker.invokeCount).toBe(invokeAfterFirst);
       expect(res2.body.data.summaryDegraded).toBe(false);
+
+      clock.mockReturnValue(now + cacheTtlMs + 1);
+      const expired = await request(app.server).get(url).expect(200);
+      expect(expired.body.data.summary).not.toBeNull();
+      expect(expired.body.data.summaryDegraded).toBe(false);
+      expect(mockWorker.invokeCount).toBe(invokeAfterFirst + 1);
     } finally {
+      clock.mockRestore();
       await app.close();
     }
   });
