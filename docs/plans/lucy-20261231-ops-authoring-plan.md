@@ -10,8 +10,8 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../releases/v0.46.1-scope.md) · [需求台裁定](../backlog/README.md#ops-authoring-0461) |
-| 状态 | S4.1｜已获开发授权，v0.5 整改与独立复核，Docker UAT 暂停 |
-| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮已授权 Claude Code + DeepSeek-Flash 修复全部 P0、P1 和回归，由 Codex 独立 CR。Docker UAT 继续暂停。不合并 main，不开线、不发布、不交付。 |
+| 状态 | S4.2｜[Docker Day-0](../qa/uat/suites/req0375-ops-authoring/runs/2026-12-31-docker-day0/report.md) FAIL，SC-01 两宿主首轮未取得语义预览 |
+| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮已授权 Claude Code + DeepSeek-Flash 修复全部 P0、P1 和回归，由 Codex 独立 CR。已恢复 Docker UAT，授权 Claude Code 验证和提交跑次。不合并 main，不开线、不发布、不交付。 |
 | v0.5 修订 | [对抗性评审](../reviews/2026-12-31-req0375-adversarial-review.md) · [整改复核](../reviews/2026-12-31-req0375-v05-cr.md) |
 | 合同复审 | [Codex 自审与 Kimi CLI 三轮复审](../reviews/2026-12-31-req0375-contract-review.md) · v0.4 |
 | 代码审查 | [独立审查与回归记录](../reviews/2026-12-31-req0375-cr.md) |
@@ -36,11 +36,11 @@
 
 - **范围已确认**。本版按一个核心需求安排 B0～B5，六项作者与两条触发路径共同验收。前序 v0.46.0 的范围、顺序和验收分母保持不变。未核定人周与上线日期。
 - **版本登记**。按[版本合同 §2.1](../specs/lucy-20261118-version-axis-naming-spec.md#21-目标基线与允许的变更)，待主干可登记下一目标时再由版本负责人单独登记。实际开线须核对前序版本已结束及目标可用。本次不修改产品号、版本投影或制品台账。
-- **功能与发布**。S2 与开发授权已记录，本轮获准修复对抗性评审全部 P0、P1 并补自动化回归，Docker UAT 暂停。后续在同一候选上核对双宿主、纯 MCP、六项执行证据与原事务。必验失败或缺证时停止放行；如需改变范围，另行提交委托人裁定。
+- **功能与发布**。S2 与开发授权已记录，本轮获准修复对抗性评审全部 P0、P1 并补自动化回归，已恢复 [Docker Day-0](../qa/uat/suites/req0375-ops-authoring/runs/2026-12-31-docker-day0/report.md)，SC-01 实测 FAIL，进入 S4.2。后续在同一候选上核对双宿主、纯 MCP、六项执行证据与原事务。必验失败或缺证时停止放行；如需改变范围，另行提交委托人裁定。
 
 ## 开工前置
 
-**S2 独立终审已完成，设计冻结，结论与剩余验证阻断见 [review](../reviews/2026-12-31-req0375-s2.md)。** 设计、协议、限额、事务与规则样例已闭合并写入 [Spec](../specs/lucy-20261231-ops-authoring-spec.md)；开发与 UAT 已获委托人授权（v0.46.1，基线 `ebb37a749`）。下列为原开工条件，现按批次复核证据。B0 只有基线探查，B1 已完成离线对拍，镜像未验，B2～B4 有分支实现和自动化回归，尚缺拆分部署及真实事务复验。B5 未运行。阶段与台账镜像由流程维护者按审核记录同批同步。
+**S2 独立终审已完成，设计冻结，结论与剩余验证阻断见 [review](../reviews/2026-12-31-req0375-s2.md)。** 设计、协议、限额、事务与规则样例已闭合并写入 [Spec](../specs/lucy-20261231-ops-authoring-spec.md)；开发与 UAT 已获委托人授权（v0.46.1，基线 `ebb37a749`）。下列为原开工条件，现按批次复核证据。B0 已跑隔离基线，B1 已完成离线对拍和镜像制品核对，B2～B4 有分支实现和自动化回归，尚缺拆分部署及真实事务复验。B5 已运行 Day-0，SC-01 失败，余项见跑次。阶段与台账镜像由流程维护者按审核记录同批同步。
 
 1. **协议与职责（已冻结）**。准备入口 `gov_config_prepare` 已定名并冻结登记（`TOOL_REGISTRY`+控制面派生标记 `derived:true`、双 profile 同名、不可单独授予、角色编辑器不展示、拆分运行时经控制通道同一权威）。可见性与调用级门禁使用原 `allow.ops` 完整匹配派生谓词；逐目标匹配先于任何探查；混合请求按分项 `denied` 原拒绝码处理，整批无权走原拒绝信封。不得以角色 ID、站点身份、业务 Skill 权限或新增默认 grant 替代。核对 REQ-0252 注册表测试计数/工具分级（`accessGrade:"prepare"`、`CANONICAL_OPS_CONTROL_PLANE_TOOLS` 排除）与 WebUI 工具目录零变化。
 2. **作者交付（已冻结）**。初始源修订 `20261229.8`；制品由仓内导出器生成到 `deploy/authoring/20261229.8/`，镜像固定 `/usr/share/lucy/authoring/20261229.8/`（root 0555/0444），`.cursor` 不进构建上下文；运行时为随服务编译的确定性 TypeScript 执行器（无 Python/外部命令/网络/模型密钥）。每项输入、可执行规则、诊断码、正反例与离线等价基准按 Spec「S2 冻结：作者制品、规则样例、执行与审计」冻结；B1 出口须证离线与内置对同组正反例产物/诊断一致，差异有版本解释。
