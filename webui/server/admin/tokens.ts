@@ -32,6 +32,7 @@ import {
 import { resolveRoleIds } from "../proxy/acl.js";
 import { invalidateAccessConfigCache, isTokenExpired } from "../proxy/identity.js";
 import { narrowAuthorization, tokenHashPrefixOf } from "../proxy/authorization-barrier.js";
+import { notifyCompileDependencyChanging } from "../compile/invalidation.js";
 import { actorIdFromRequest, requireOwnerForOps } from "../auth/guard.js";
 import { auditActorFields, stableWalOperationActorKey, trustedActorFromRequest } from "../security/request-actor.js";
 import {
@@ -49,6 +50,18 @@ import { sha256Hex, stableJson } from "../config-digest.js";
 import type { WalTokenChange } from "../access-store/wal-joint-rows.js";
 
 const ACCESS_YAML_REL = "webui/config/access.yaml";
+
+// REQ-0377 T4 — credential writes are a compile dependency: synchronously
+// notify the write barrier before the credential change is visible.
+function notifyCompileCredentialWrite(projectRoot: string, reason: string): void {
+  notifyCompileDependencyChanging({
+    kind: "role_write",
+    reason,
+    allSources: true,
+    projectRoot
+  });
+}
+
 
 function hashToken(token: string): string {
   return "sha256:" + createHash("sha256").update(token).digest("hex");
@@ -1044,6 +1057,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       try {
         // Spec 174 §3.2 — display barrier spans write + runtime commit.
         const runtime = await withDisplayWriteBarrier(["P"], async () => {
+          notifyCompileCredentialWrite(projectRoot, "credential_write");
           await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, undefined, {
             intentId,
             deferTerminal: true
@@ -1389,7 +1403,8 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
         let runtime: Awaited<ReturnType<typeof commitPolicyRuntimeAck>>;
         try {
           runtime = await withDisplayWriteBarrier(["P"], async () => {
-            await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, undefined, {
+            notifyCompileCredentialWrite(projectRoot, "credential_write");
+          await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, undefined, {
               intentId,
               deferTerminal: true
             });
@@ -1428,7 +1443,8 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
 
       // Spec 174 §3.2 — display barrier spans write + runtime commit.
       const runtime = await withDisplayWriteBarrier(["P"], async () => {
-        await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, {
+        notifyCompileCredentialWrite(projectRoot, "credential_write");
+          await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, {
           enabled: true,
           changeType: "token_revoke",
           assetKind: "governance",
@@ -1746,7 +1762,8 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
         const intentId = intent.intentId;
         try {
           const runtime = await withDisplayWriteBarrier(["P"], async () => {
-            await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, undefined, {
+            notifyCompileCredentialWrite(projectRoot, "credential_write");
+          await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, undefined, {
               intentId,
               deferTerminal: true
             });
@@ -1791,6 +1808,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
 
       try {
         const runtime = await withDisplayWriteBarrier(["P"], async () => {
+          notifyCompileCredentialWrite(projectRoot, "credential_write");
           await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, {
             enabled: true,
             changeType: "token_renew",

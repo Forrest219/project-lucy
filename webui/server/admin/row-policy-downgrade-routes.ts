@@ -3,6 +3,7 @@
  * downgrade maintenance window and checkpoint recovery.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { notifyCompileDependencyChanging } from "../compile/invalidation.js";
 import { requireOwnerForOps } from "../auth/guard.js";
 import { readAccessYaml, writeAccessYaml, type YamlAccessConfig } from "./access-config.js";
 import { resolveProjectRoot } from "../project.js";
@@ -91,6 +92,7 @@ export function registerRowPolicyDowngradeRoutes(app: FastifyInstance): void {
       return reply.status(409).send({ ok: false, error: { code: result.reason, message: result.reason } });
     }
     if (persisted) {
+      notifyCompileDependencyChanging({ kind: "row_policy", reason: "row_policy_downgrade_maintenance", allSources: true, projectRoot });
       const write = await writeAccessYaml(projectRoot, persisted, {
         enabled: true,
         changeType: "row_policy_downgrade_convert",
@@ -213,6 +215,7 @@ export function registerRowPolicyDowngradeRoutes(app: FastifyInstance): void {
     for (const entry of verified.orderedEntries) {
       next = applyReplayPayload(next, entry);
     }
+    notifyCompileDependencyChanging({ kind: "row_policy", reason: "row_policy_checkpoint_cutover", allSources: true, projectRoot });
     const write = await writeAccessYaml(projectRoot, next, {
       enabled: true,
       changeType: "row_policy_checkpoint_cutover",

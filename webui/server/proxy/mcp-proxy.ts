@@ -30,6 +30,20 @@ import { DATA_HANDOFF_PREPARE_TOOL, isDataModelingEnabled } from "../modules/dat
 import { dataHandoffPrepareToolDescriptor, executeDataHandoffPrepare } from "../modules/data-modeling/handoff.js";
 import { DATA_QUERY_COMPILE_TOOL } from "../compile/constants.js";
 import { buildDataQueryCompileInputSchema } from "../compile/tool-schema.js";
+import { DATA_QUERY_COMPILE_TOOL as COMPILE_TOOL_FOR_T4 } from "../compile/constants.js";
+import { inspectRawCompileJsonRpcEnvelope } from "../compile/raw-envelope.js";
+import {
+  handleCompileCall,
+  createProductionCompileDeps,
+  createNodeCompileDeliveryTarget,
+  createProductionCompileAuditWriter,
+  prepareCompileDaemonRuntime,
+  type CompileTestSyncHooks
+} from "../compile/handler.js";
+import type { CompileSnapshotLoader, CompileSendBarrier } from "../compile/barrier.js";
+import type { CompileCandidateProvider } from "../compile/runner.js";
+import { recordCompileUsage } from "../compile/usage.js";
+
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
@@ -16675,6 +16689,17 @@ export type BuildProxyOptions = {
     identifyBearer: IdentifyBearer;
     invokeControlPlaneTool?: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>;
   };
+  /** Tests only: inject a deterministic compile provider / loader / barrier and sync hooks. */
+  compile?: {
+    candidateCompiler?: CompileCandidateProvider;
+    testHooks?: CompileTestSyncHooks;
+    barrier?: CompileSendBarrier;
+    loader?: CompileSnapshotLoader;
+    now?: () => number;
+    daemon?: import("../hive/compile-bridge.js").HiveDaemonCommand;
+    spawner?: import("../hive/compile-bridge.js").HiveSpawner;
+    env?: NodeJS.ProcessEnv;
+  };
 };
 
 let pendingMcpCalls = 0;
@@ -16863,6 +16888,11 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       });
   }
   buildBasicInstructions(); // 预热进程级基础指引：降级路径只同步取值。
+  // REQ-0377 T4 — resolve & cache the read-only ktx daemon command at startup
+  // (build/KTX version keyed); never discovered per compile request.
+  if (process.env.NODE_ENV !== "test") {
+    void prepareCompileDaemonRuntime();
+  }
   const ledger = options.ledger ?? new ReleaseLedger();
   const skillsPassthroughEnabled = skillsPassthroughRequested();
   const port = Number(process.env.LUCY_PROXY_PORT ?? 7879);
@@ -17200,6 +17230,177 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         return;
       }
       if (!admitted.ok) return;
+      // REQ-0377 T4 — raw JSON-RPC envelope guard runs INSIDE the existing
+      // body-size & identity gates and BEFORE JSON.parse / splitInquiryCaptureArgs
+      // / translateIncomingToolCall / generic audit argument capture.
+      if (admitted.route === "mcp" && req.method === "POST" && admitted.body && admitted.body.byteLength > 0) {
+        const rawEnvelopeText = admitted.body.toString("utf8");
+        const rawEnvelope = inspectRawCompileJsonRpcEnvelope(rawEnvelopeText);
+        if (rawEnvelope.decision === "reject") {
+          authorizationStamp.release();
+          res.off("close", authorizationStamp.release);
+          const rejection = rawEnvelope.rejection!;
+          const rpcId = rawEnvelope.id ?? null;
+          const rejectBody = JSON.stringify({
+            jsonrpc: "2.0",
+            id: rpcId,
+            error: {
+              code: rejection.jsonRpcCode,
+              message: rejection.reason === "invalid_arguments" ? "Invalid params" : "Invalid Request",
+              data: { reason: rejection.reason, detail: rejection.detail }
+            }
+          });
+          res.writeHead(rejection.httpStatus, {
+            "content-type": "application/json",
+            "content-length": Buffer.byteLength(rejectBody)
+          });
+          res.end(rejectBody);
+          const rejectTraceId = `trace_${randomUUID()}`;
+          const rejectRequestId = rpcId === null || rpcId === undefined ? "" : String(rpcId);
+          const rejectOutcome = "denied" as const;
+          try {
+            const auditWriter = createProductionCompileAuditWriter();
+            await auditWriter.writeAdmission({
+              operationId: ingressIdentity.operationId,
+              traceId: rejectTraceId,
+              requestId: rejectRequestId,
+              principalId: admitted.identity.userId,
+              outcome: rejectOutcome,
+              decisionReason: rejection.reason,
+              durationMs: 0,
+              deliveryStatus: "unknown",
+              ingressEventId: ingressIdentity.ingressEventId,
+              endpointId: ingressIdentity.endpointId,
+              attemptId: ingressIdentity.attemptId,
+              ...(rejectRequestId ? { rpcRequestId: rejectRequestId } : {}),
+              ...(admitted.identity.client ? { client: admitted.identity.client } : {})
+            });
+          } catch {
+            // Audit failure must not forward the malformed / duplicate compile request.
+          }
+          try {
+            recordCompileUsage({ outcome: "denied", reason: rejection.reason, durationMs: 0 });
+          } catch {
+            // ignore usage failures
+          }
+          await ledger.failed({
+            operationId: ingressIdentity.operationId,
+            actor: admitted.identity.userId,
+            actorType: "agent",
+            networkInfo: req.socket?.remoteAddress,
+            sessionFingerprint: admitted.identity.tokenHashPrefix,
+            traceId: rejectTraceId,
+            method: "tools/call",
+            tool: COMPILE_TOOL_FOR_T4
+          }, rejection.reason).catch(() => undefined);
+          options.onOperationSettled?.();
+          return;
+        }
+        if (rawEnvelope.decision === "compile") {
+          const compileSessionId = normalizeHeader(req.headers["mcp-session-id"]);
+          const compileProfileCheck = resolveRequestToolProfile(
+            compileSessionId,
+            req.headers[MCP_TOOL_PROFILE_HEADER]
+          );
+          if (!compileProfileCheck.ok) {
+            authorizationStamp.release();
+            res.off("close", authorizationStamp.release);
+            const profileErrBody = JSON.stringify({
+              jsonrpc: "2.0",
+              id: null,
+              error: {
+                code: -32602,
+                message: compileProfileCheck.message,
+                data: { code: compileProfileCheck.code }
+              }
+            });
+            res.writeHead(400, {
+              "content-type": "application/json",
+              "content-length": Buffer.byteLength(profileErrBody)
+            });
+            res.end(profileErrBody);
+            return;
+          }
+          let parsedCompileBody: Record<string, unknown> | undefined;
+          try {
+            parsedCompileBody = JSON.parse(rawEnvelopeText) as Record<string, unknown>;
+          } catch {
+            parsedCompileBody = undefined;
+          }
+          const rawParams = parsedCompileBody?.params;
+          const compileParams =
+            rawParams && typeof rawParams === "object" && !Array.isArray(rawParams)
+              ? (rawParams as Record<string, unknown>)
+              : {};
+          const rawId = parsedCompileBody?.id;
+          const compileRequestId =
+            typeof rawId === "string" || typeof rawId === "number" || rawId === null
+              ? rawId
+              : null;
+          const compileArgs = compileParams.arguments;
+          const compileTraceId = `trace_${randomUUID()}`;
+          const compileBarrier = beginGuardedRequest(admitted.identity, res, authorizationStamp, {
+            checksCatalogScope: true
+          });
+          res.off("close", authorizationStamp.release);
+          const compileDisconnect = new AbortController();
+          const onCompileResClose = (): void => {
+            if (!res.writableFinished) compileDisconnect.abort();
+          };
+          res.once("close", onCompileResClose);
+          try {
+            const compileOptions = options.compile;
+            const compileDeps = await createProductionCompileDeps({
+              identity: admitted.identity,
+              ledger,
+              ...(compileOptions?.barrier ? { barrier: compileOptions.barrier } : {}),
+              ...(compileOptions?.candidateCompiler
+                ? { candidateCompiler: compileOptions.candidateCompiler }
+                : {}),
+              ...(compileOptions?.testHooks ? { testHooks: compileOptions.testHooks } : {}),
+              ...(compileOptions?.now ? { now: compileOptions.now } : {}),
+              ...(compileOptions?.daemon ? { daemon: compileOptions.daemon } : {}),
+              ...(compileOptions?.spawner ? { spawner: compileOptions.spawner } : {}),
+              ...(compileOptions?.env ? { env: compileOptions.env } : {})
+            });
+            if (compileOptions?.loader) compileDeps.loadSnapshot = compileOptions.loader;
+            const compileTarget = createNodeCompileDeliveryTarget(res, {
+              sendAdmission: () => {
+                const handle = currentBarrierHandle();
+                return handle ? handle.sendAdmission() : "missing";
+              }
+            });
+            await runWithBarrier(compileBarrier, async () => {
+              await handleCompileCall(compileDeps, {
+                requestId: compileRequestId,
+                traceId: compileTraceId,
+                operationId: ingressIdentity.operationId,
+                identity: admitted.identity,
+                args: compileArgs,
+                ...(rawEnvelope.argumentsRaw !== undefined
+                  ? { rawArgumentsJson: rawEnvelope.argumentsRaw }
+                  : {}),
+                mode: compileProfileCheck.profile === "canonical" ? "canonical" : "legacy",
+                transport: compileTarget,
+                signal: compileDisconnect.signal,
+                auditMeta: {
+                  ingressEventId: ingressIdentity.ingressEventId,
+                  endpointId: ingressIdentity.endpointId,
+                  attemptId: ingressIdentity.attemptId,
+                  ...(compileRequestId !== null && compileRequestId !== ""
+                    ? { rpcRequestId: String(compileRequestId) }
+                    : {}),
+                  ...(admitted.identity.client ? { client: admitted.identity.client } : {})
+                }
+              });
+            });
+          } finally {
+            res.off("close", onCompileResClose);
+          }
+          options.onOperationSettled?.();
+          return;
+        }
+      }
       // T07 / Spec §5.1: durable `request_admitted` before any upstream work;
       // content is released only after a durable `response_prepared`.
       shape = ledgerRequestShape(req, admitted.body);

@@ -521,7 +521,7 @@ export async function checkCompileAdminPermission(input: {
 
 const MONOTONIC_LIMIT_RE = /^\s*sum\s*\(\s*(?:`([A-Za-z_][A-Za-z0-9_]*)`|([A-Za-z_][A-Za-z0-9_]*))\s*\)\s*$/i;
 
-interface LoadedSemanticSource {
+export interface LoadedSemanticSource {
   ok: true;
   physicalTableRaw: string;
   tableShapeUnsupported: boolean;
@@ -532,7 +532,7 @@ interface LoadedSemanticSource {
   partitionKeys: CompileBaseTableEvidence["partitionKeys"];
 }
 
-type SemanticSourceLoadResult =
+export type SemanticSourceLoadResult =
   | LoadedSemanticSource
   | { ok: false; reason: "unavailable" | "unsupported"; detail: string };
 
@@ -615,7 +615,7 @@ async function readManifestTableDefinition(
   return { ok: true, tableDef, overlay };
 }
 
-async function loadSemanticSourceForCompile(
+export async function loadSemanticSourceForCompile(
   projectRoot: string,
   connectionId: string,
   schema: string,

@@ -13,6 +13,7 @@ import { withAdminsWrite } from "../auth/admins-store.js";
 import { computeAccessConfigDigest, getPolicyRuntimeStatus } from "../proxy/acl.js";
 import { isTokenRevoked } from "../proxy/audit.js";
 import { narrowAuthorization, tokenHashPrefixOf } from "../proxy/authorization-barrier.js";
+import { notifyCompileDependencyChanging } from "../compile/invalidation.js";
 import { canonicalConfiguredTokenHashes, invalidateAccessConfigCache, normalizeExpiresAtInput, type AccessConfig } from "../proxy/identity.js";
 import { instanceBinding } from "../shared-operations.js";
 import { stringifyAccessYamlDocument } from "../yaml-parse-async.js";
@@ -141,6 +142,12 @@ async function writeCredential(ctx: OpsGroupContext, p: Prepared) {
   const updated = { ...agent, tokens };
   const candidate = { ...access.config, users: access.config.users.map(item => item.id === agent.id ? updated : item) };
   const info = metadata(agent.id, token);
+  notifyCompileDependencyChanging({
+    kind: "role_write",
+    reason: "delegated_credential_write",
+    allSources: true,
+    projectRoot: ctx.projectRoot
+  });
   const result = await writeAccessConfigFileWithAuditClosure(ctx.projectRoot, ACCESS_YAML_REL,
     await stringifyAccessYamlDocument(candidate), {
       enabled: true, actor: ctx.actor, actorType: "mcp_control_plane", requestId: auditId(ctx.executionId),

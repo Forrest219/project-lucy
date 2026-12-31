@@ -38,6 +38,11 @@ import {
   type TraceSpanRow
 } from "./audit-trace-span.js";
 import { resolveLedgerSeq } from "./audit-reconcile.js";
+import { DATA_QUERY_COMPILE_TOOL } from "../compile/constants.js";
+import {
+  isolateCompileAccessLogRowParams,
+  type CompileDeliveryStatus
+} from "../compile/audit-columns.js";
 import { AuditTestFaultError, auditTestFaultsEnabled, consumeAuditTxAbortFailure, enterAuditTestProjectionWrite } from "./audit-test-faults.js";
 import { encodeCostCaptureJson, draftFromAuditObservation, type CostObservedCapture } from "./question-cost-capture.js";
 import { ensureModelUsageFactsSchema } from "./model-usage-facts.js";
@@ -289,6 +294,8 @@ export interface AccessLogEntry {
   rpcMethod?: string | null;
   reconstructedFromLedger?: boolean;
   // ─── REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）────────────────────────────
+  /** REQ-0377 — compile rows carry the authoritative delivery event (prepared/sent/acknowledged/unknown). */
+  deliveryStatus?: CompileDeliveryStatus;
   /** `sql_text`：KTX 编译观测点 SQL 文本（UTF-8 原文，超限截断）；null 表示不可得。*/
   sqlText?: string | null;
   /** `sql_text` 缺失原因。 */
@@ -1724,6 +1731,52 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
   }
 }
 
+/**
+ * REQ-0377 — update the authoritative delivery/outcome fields of an existing
+ * `data_query_compile` access_log row (identified by its operationId).
+ * Only the minimal compile columns are touched; no other row is matched.
+ */
+export async function updateCompileAccessLogRow(
+  operationId: string,
+  patch: {
+    deliveryStatus?: CompileDeliveryStatus;
+    outcome?: "ok" | "denied" | "error";
+    decisionReason?: string | null;
+  }
+): Promise<void> {
+  if (!operationId) return;
+  const sets: string[] = [];
+  const values: unknown[] = [];
+  if (patch.deliveryStatus !== undefined) {
+    sets.push("delivery_status = ?");
+    values.push(patch.deliveryStatus);
+  }
+  if (patch.outcome !== undefined) {
+    sets.push("outcome = ?");
+    values.push(patch.outcome);
+  }
+  if (patch.decisionReason !== undefined) {
+    sets.push("decision_reason = ?");
+    values.push(patch.decisionReason);
+  }
+  if (sets.length === 0) return;
+  const database = await getDb();
+  const run = () =>
+    database
+      .prepare(
+        `UPDATE access_log SET ${sets.join(", ")} WHERE operation_id = ? AND tool = ?`
+      )
+      .run(...values, operationId, DATA_QUERY_COMPILE_TOOL);
+  if (dailyWriterEnabled()) {
+    await dailySqlite(database, "access-log", () => {
+      run();
+      return 1;
+    });
+    return;
+  }
+  run();
+}
+
 async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   const slow = usageSlowMark({
     tool: entry.tool,
@@ -1861,7 +1914,7 @@ function buildAccessLogRow(
     || sanitizedSqlMissingReason.replaced
     || sanitizedAttempts.replaced
     || sourceAlreadyReplaced;
-  const rowParams = {
+  let rowParams = {
     ts: entry.ts,
     userId: entry.userId,
     tokenLabel: entry.tokenLabel ?? null,
@@ -2007,6 +2060,32 @@ function buildAccessLogRow(
     timeoutDiagnosticsJson: entry.timeoutDiagnosticsJson ?? null,
     costCaptureJson: encodeAuditCostCapture(entry)
   };
+  if (entry.tool === DATA_QUERY_COMPILE_TOOL) {
+    // REQ-0377 — compile rows are minimal: zero SQL/filter text, zero
+    // non-applicable nullable columns, fixed execution/SQL observation values
+    // and an authoritative delivery status.
+    rowParams = isolateCompileAccessLogRowParams(rowParams, {
+      ts: entry.ts,
+      userId: entry.userId,
+      outcome: entry.outcome === "budget_stop" ? "denied" : entry.outcome,
+      durationMs: entry.durationMs,
+      requestId: String(entry.requestId),
+      traceId: entry.traceId ?? null,
+      ledgerSeq: resolvedLedgerSeq ?? null,
+      operationId: entry.operationId ?? null,
+      ingressEventId: entry.ingressEventId ?? null,
+      endpointId: entry.endpointId ?? null,
+      attemptId: entry.attemptId ?? null,
+      rpcRequestId: entry.rpcRequestId ?? null,
+      permissionSnapshotHash:
+        entry.permissionSnapshotHash ?? entry.permissionSnapshot?.hash ?? null,
+      decisionReason: entry.decisionReason ?? null,
+      deliveryStatus:
+        entry.deliveryStatus
+        ?? entry.executionEvidence?.deliveryStatus
+        ?? "unknown"
+    }) as typeof rowParams;
+  }
   const inquiryTurnId = typeof entry.lucyTurnId === "string" && entry.lucyTurnId.trim()
     ? entry.lucyTurnId.trim()
     : null;
@@ -2630,14 +2709,17 @@ export async function readR1AuditObservability(options: { hours?: number; slowMs
     error_detail: string | null;
   }>;
 
-  const businessRows = rows.filter((row) => classifyUsage({
-    tool: row.tool,
-    outcome: row.outcome,
-    ingressKind: row.ingress_kind,
-    errorDetail: row.error_detail,
-    evalMark: row.eval_mark === 1,
-    args: parseJsonObject(row.args_summary)
-  }) !== "protocol");
+  const businessRows = rows.filter((row) => {
+    const usage = classifyUsage({
+      tool: row.tool,
+      outcome: row.outcome,
+      ingressKind: row.ingress_kind,
+      errorDetail: row.error_detail,
+      evalMark: row.eval_mark === 1,
+      args: parseJsonObject(row.args_summary)
+    });
+    return usage !== "protocol" && usage !== "compile";
+  });
   // Spec 162 §7.6 / SC-16 — the default view drops protocol traffic and probe
   // calls that are BOTH name-matched and explicitly eval-marked. Raw rows stay
   // in access_log; only this default view is split.

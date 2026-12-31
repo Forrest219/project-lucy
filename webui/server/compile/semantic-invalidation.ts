@@ -11,6 +11,7 @@ import { parse } from "yaml";
 import {
   invalidateAllCompileDisclosures,
   invalidateCompileDisclosuresForSources,
+  notifyCompileDependencyChanging,
   type CompileInvalidationKind
 } from "./invalidation.js";
 import { canonicalCompileJson, compileSourceKey } from "./disclosure.js";
@@ -166,6 +167,18 @@ export function invalidateCompileDisclosuresForSemanticChange(input: {
     return { changedSources: [], invalidatedAll: true };
   }
   if (comparison.sources.length === 0) {
+    // REQ-0377 T4 — an unrelated / description-only publish changes the
+    // published semantic generation without changing any source substance.
+    // No confirmation is invalidated (no re-sign needed), but any in-flight
+    // compile snapshot must observe the generation change and return stale
+    // so a retry uses the current `semantic_version`.
+    notifyCompileDependencyChanging({
+      kind: input.kind ?? "semantic_publish",
+      reason: `${input.reason}:no_substance_change`,
+      sources: [],
+      allSources: false,
+      projectRoot: input.projectRoot
+    });
     return { changedSources: [], invalidatedAll: false };
   }
   const result = invalidateCompileDisclosuresForSources(comparison.sources, {

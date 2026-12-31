@@ -45,3 +45,8 @@ export * from "./admin.js";
 export * from "./semantic-invalidation.js";
 export * from "./transfer.js";
 export * from "./rollback-preflight.js";
+export * from "./raw-envelope.js";
+export * from "./barrier.js";
+export * from "./usage.js";
+export * from "./audit-columns.js";
+export * from "./handler.js";
