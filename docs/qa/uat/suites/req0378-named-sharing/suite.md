@@ -2,7 +2,7 @@
 
 | 字段 | 值 |
 |---|---|
-| Suite ID / 版本 | `UAT-SUITE-REQ0378-NAMED-SHARING` / v0.4 |
+| Suite ID / 版本 | `UAT-SUITE-REQ0378-NAMED-SHARING` / v0.6 |
 | 关联 | [REQ-0378](../../../../backlog/entries/REQ-0378-named-sharing.md) · [Spec](../../../../specs/lucy-20261231-named-sharing-spec.md) · [Plan](../../../../plans/lucy-20261231-named-sharing-plan.md) · [测试台](../../INDEX.md) |
 | 当前状态 | **NOT RUN**，S1 草案。无正式跑次，未获开发或 UAT 授权 |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [约定](../../CONVENTIONS.md) · [技术判据](../../../../design/design-2027-01-01-app-hosting-core-contracts.md) |
@@ -27,3 +27,11 @@
 
 - 前台 Chrome 对 E1～E27 逐项记录动作、可见状态及即时耗时。冷首访、同版复访从导航到数字、业务日期和状态可读。另记外层审批与撤回反馈。分列登录回跳、API、后台清理及错误。相同设备、网络和模板每组至少 20 次，保留样本和 P95。冷首访 3 秒、复访 1.5 秒仅为观测目标，超出须记录和复核。10 秒异常卸载、在线 30 秒、失联 60 秒和清理 10 分钟按逐次上限判断。
 - MIP local 按同一只读身份、同一问题、同一夹具和缓存条件，在负载前、分享并发负载期间和负载解除后各至少 10 次。记录成功、错误、调用数、延迟分布和资源峰值。非预期错误必须为零，明显回退须定位。触及共享缓存、调度、执行引擎、权限热路径或跨请求放大时升级[对应 MIP](../mcp-inquiry-performance/suite.md)并同步 suite-faces、INDEX 和跑次，缺适用实测不得收口。
+
+## 本轮准入复核对照
+
+按 Spec「验收范围与追加依据」执行。设计反例见[静态准入复审](../../../../reviews/2027-01-01-req0373-static-s2-gate.md)。保留既有用例分母，以下对照归入同号用例。仅作设计取证，全部产品路径 NOT RUN。
+
+## 四项补证后的执行口径
+
+先验独立名册与完整策略，再区分撤单人、撤来源和身份更正，逐进程核对。见[四项补证复审](../../../../reviews/2027-01-01-req0373-static-s2-recheck.md)。仅细化原用例，合成实验证据不计入产品通过数。

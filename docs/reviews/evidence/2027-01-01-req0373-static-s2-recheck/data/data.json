@@ -1,0 +1,489 @@
+{
+  "baseline": "56da1c1ef + v0.7 working draft",
+  "scope": "isolated_design_only",
+  "fixture": {
+    "mode": "isolated_demo_only",
+    "scope": {
+      "region": "East",
+      "is_deleted": 0,
+      "periods": {
+        "current": [
+          "2026-12-01",
+          "2026-12-30"
+        ],
+        "previous": [
+          "2026-11-01",
+          "2026-11-30"
+        ],
+        "categories": [
+          "2026-12-01",
+          "2026-12-30"
+        ]
+      },
+      "source": "demo-mysql.superstore_orders"
+    },
+    "timezone_assumption": "Asia/Shanghai",
+    "read_version": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+    "fixture_batch": "seed-42-1000",
+    "business_as_of": null,
+    "dates": [
+      {
+        "date": "2026-11-01",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-02",
+        "state": "frozen_example",
+        "count": 1
+      },
+      {
+        "date": "2026-11-03",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-04",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-05",
+        "state": "frozen_example",
+        "count": 1
+      },
+      {
+        "date": "2026-11-06",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-07",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-08",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-09",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-10",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-11",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-12",
+        "state": "frozen_example",
+        "count": 2
+      },
+      {
+        "date": "2026-11-13",
+        "state": "frozen_example",
+        "count": 1
+      },
+      {
+        "date": "2026-11-14",
+        "state": "frozen_example",
+        "count": 2
+      },
+      {
+        "date": "2026-11-15",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-16",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-17",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-18",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-19",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-20",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-21",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-22",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-23",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-24",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-25",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-26",
+        "state": "frozen_example",
+        "count": 1
+      },
+      {
+        "date": "2026-11-27",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-28",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-29",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-11-30",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-01",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-02",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-03",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-04",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-05",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-06",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-07",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-08",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-09",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-10",
+        "state": "frozen_example",
+        "count": 1
+      },
+      {
+        "date": "2026-12-11",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-12",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-13",
+        "state": "frozen_example",
+        "count": 1
+      },
+      {
+        "date": "2026-12-14",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-15",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-16",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-17",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-18",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-19",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-20",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-21",
+        "state": "frozen_example",
+        "count": 1
+      },
+      {
+        "date": "2026-12-22",
+        "state": "frozen_example",
+        "count": 1
+      },
+      {
+        "date": "2026-12-23",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-24",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-25",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-26",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-27",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-28",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-29",
+        "state": "frozen_example",
+        "count": 0
+      },
+      {
+        "date": "2026-12-30",
+        "state": "frozen_example",
+        "count": 1
+      }
+    ]
+  },
+  "fixture_digest": "366675ada4c756b6aa3803af8c49e1984972e73e9879ca56a5b244fe77d3b81a",
+  "negative_controls": {
+    "promote": "no_authority",
+    "different_version": "read_version",
+    "missing_day": "calendar",
+    "duplicate_day": "calendar",
+    "unknown": "status",
+    "wrong_count": "fixture_changed",
+    "cutoff": "false_cutoff",
+    "other_period": "fixture_changed"
+  },
+  "sql": "WITH base AS MATERIALIZED (\n SELECT rid,oid,d,cat,s,p,CASE WHEN d >= '2026-12-01' THEN 'current' ELSE 'previous' END AS period\n FROM seed WHERE region='East' AND deleted=0 AND\n (d BETWEEN '2026-11-01' AND '2026-11-30' OR d BETWEEN '2026-12-01' AND '2026-12-30')\n), totals AS (\n SELECT period AS k,NULL AS category,SUM(s) AS sales,SUM(p) AS profit,COUNT(DISTINCT oid) AS orders,\n COUNT(*) AS n,COUNT(DISTINCT rid) AS u FROM base GROUP BY period\n UNION ALL\n SELECT 'categories',cat,SUM(s),SUM(p),COUNT(DISTINCT oid),COUNT(*),COUNT(DISTINCT rid)\n FROM base WHERE period='current' GROUP BY cat\n) SELECT * FROM totals\n UNION ALL SELECT 'days',d,NULL,NULL,NULL,COUNT(*),COUNT(DISTINCT rid) FROM base GROUP BY d\n ORDER BY 1,2",
+  "sqlite_version": "3.53.1",
+  "scan_seed_per_plan": 1,
+  "read_calls": 9,
+  "groups": {
+    "current": [
+      [
+        "10478.1980",
+        "1503.5118",
+        "5"
+      ]
+    ],
+    "previous": [
+      [
+        "9779.3418",
+        "2338.1925",
+        "8"
+      ]
+    ],
+    "categories": [
+      [
+        "Furniture",
+        "6530.3189",
+        "1038.2719",
+        "3"
+      ],
+      [
+        "Office Supplies",
+        "3813.3056",
+        "465.9353",
+        "1"
+      ],
+      [
+        "Technology",
+        "134.5735",
+        "-0.6954",
+        "1"
+      ]
+    ]
+  },
+  "matched_groups_per_attempt": 5,
+  "matched_metrics_per_attempt": 15,
+  "dates_with_rows": 11,
+  "transaction": {
+    "count_order": [
+      "group",
+      "receipt_index",
+      "result_reference",
+      "intent_consumption"
+    ],
+    "second_reader_saw_partial": false,
+    "injections": [
+      {
+        "after_write": 1,
+        "counts_after_rollback": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "after_write": 2,
+        "counts_after_rollback": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "after_write": 3,
+        "counts_after_rollback": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "after_write": 4,
+        "counts_after_rollback": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "after_write": 5,
+        "counts_after_rollback": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "after_write": 6,
+        "counts_after_rollback": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "after_write": 7,
+        "counts_after_rollback": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "after_write": 8,
+        "counts_after_rollback": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "retry": "synthetic_commit",
+    "final_counts": [
+      1,
+      3,
+      3,
+      1
+    ],
+    "after_reopen": [
+      "same_mapping",
+      "conflict",
+      "denied"
+    ],
+    "reads_on_replay": 0
+  },
+  "production": {
+    "eligible": false,
+    "authorized_calendar": false,
+    "trusted_read_version": null,
+    "receipts_issued": 0,
+    "uat": "NOT RUN"
+  }
+}

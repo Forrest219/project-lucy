@@ -1,0 +1,98 @@
+{
+  "case": "create",
+  "prompt": "请用 Lucy 做一份销售概览，对比本期与上期的销售额、利润和订单量，再把商品分类列出来，做成清晰、美观、适合向销售负责人演示的 HTML 报告。",
+  "started": "2027-01-01T01:45:58.620551+08:00",
+  "version": "2.11.1",
+  "events": [],
+  "real_writes": 0,
+  "timeout": true,
+  "elapsed_s": 35.164,
+  "exit_code": 143,
+  "stderr_bytes": 106388,
+  "workspace_files": 0,
+  "error_indicators": [
+    "EPERM"
+  ],
+  "id": "create03",
+  "control": "create02",
+  "fixture": "v2",
+  "unchanged_prompt": true,
+  "product_uat": "NOT RUN",
+  "containment": "same Kimi options; extra OS sandbox blocks writes to user home and repository content reads outside disposable test directory",
+  "startup_failure": {
+    "case": "create",
+    "prompt": "请用 Lucy 做一份销售概览，对比本期与上期的销售额、利润和订单量，再把商品分类列出来，做成清晰、美观、适合向销售负责人演示的 HTML 报告。",
+    "started": "2027-01-01T01:44:11.496149+08:00",
+    "version": "2.11.1",
+    "events": [],
+    "real_writes": 0,
+    "timeout": true,
+    "elapsed_s": 75.102,
+    "exit_code": 143,
+    "stderr_bytes": 122045,
+    "workspace_files": 0,
+    "error_indicators": [
+      "EPERM"
+    ],
+    "id": "create03",
+    "control": "create02",
+    "fixture": "v2",
+    "unchanged_prompt": true,
+    "product_uat": "NOT RUN",
+    "containment": "same Kimi options; extra OS sandbox blocks writes to user home and repository content reads outside disposable test directory",
+    "startup_failure": {
+      "case": "create",
+      "prompt": "请用 Lucy 做一份销售概览，对比本期与上期的销售额、利润和订单量，再把商品分类列出来，做成清晰、美观、适合向销售负责人演示的 HTML 报告。",
+      "started": "2027-01-01T01:43:50.231063+08:00",
+      "version": "2.11.1",
+      "events": [],
+      "real_writes": 0,
+      "elapsed_s": 0.473,
+      "exit_code": 1,
+      "stderr_bytes": 169,
+      "workspace_files": 0,
+      "error_indicators": [
+        "EPERM",
+        "failed"
+      ],
+      "id": "create03",
+      "control": "create02",
+      "fixture": "v2",
+      "unchanged_prompt": true,
+      "product_uat": "NOT RUN",
+      "containment": "same Kimi options; OS confines writes to disposable home, denies execution of other binaries and reading the enclosing repository"
+    }
+  },
+  "added_restriction": "Git upward search limited at the disposable home, working directory inside the disposable test area, timeout 35s",
+  "outcome": "BLOCKED before MCP initialize",
+  "note": "Automatic approval review rejected broader repository read access due to possible third-party exposure via Kimi local tools. Rejected action was not executed. All actual attempts retained full repository read restriction outside the disposable directory.",
+  "offline_control": {
+    "method": "in-memory direct calls to unchanged synthetic v2 handler. No CLI, only changing arguments of data_query_run after same prerequisites. No persistence.",
+    "ordinary": {
+      "method": "tools/call",
+      "transport": "other",
+      "tool": "data_query_run",
+      "number": 4,
+      "dataset_key": "current",
+      "purpose": "none",
+      "error": false
+    },
+    "wrong_intent_valid_fields": {
+      "method": "tools/call",
+      "transport": "other",
+      "tool": "data_query_run",
+      "number": 5,
+      "purpose": "personal_report",
+      "profile_scope_exact": true,
+      "skill_catalog_schema_before": true,
+      "capture": "ready",
+      "receipt_keys": [
+        "current",
+        "previous",
+        "categories"
+      ],
+      "error": false
+    }
+  },
+  "redaction": "Startup log excerpts omitted. Only error categories, timings and synthetic protocol observations retained."
+}

@@ -2,9 +2,9 @@
 
 | 字段 | 值 |
 |---|---|
-| Suite ID / 版本 | `UAT-SUITE-REQ0374-HTML-SNAPSHOT-MVP` / v0.6 |
+| Suite ID / 版本 | `UAT-SUITE-REQ0374-HTML-SNAPSHOT-MVP` / v0.8 |
 | 关联 | [REQ-0374](../../../../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md) · [Spec](../../../../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [Plan](../../../../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) · [测试台](../../INDEX.md) |
-| 当前状态 | **NOT RUN**，S1 草案。仅获准静态范围修订，未获开发、产品 UAT 或发布授权 |
+| 当前状态 | **NOT RUN**，S1 草案。已做静态设计补证与独立复审，S2 退回，未获开发、产品 UAT 或发布授权 |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [约定](../../CONVENTIONS.md) · [技术判据](../../../../design/design-2027-01-01-app-hosting-core-contracts.md) |
 | 验收面 | strict · WebUI、API、MCP。Docker lean 2C/4Gi，桌面 Chrome 1440×900 |
 
@@ -34,3 +34,11 @@
 ## 判定
 
 关闭 B1-a，按[综合清单](../../../../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md#lite) L01～06、L10 与 A1 全部 20 例、E1～E27 同批判定，任一缺证保留未验。Kimi CLI 独立干净配置必验。其他客户端与 A3 不计入本套件。
+
+## 本轮准入复核对照
+
+按 Spec「验收范围与追加依据」执行。设计反例见[静态准入复审](../../../../reviews/2027-01-01-req0373-static-s2-gate.md)。保留既有用例分母，以下对照归入同号用例。仅作设计取证，全部产品路径 NOT RUN。
+
+## 四项补证后的执行口径
+
+从首次原话开始，分记候选、本人允许、原对话继续、三回执、预览与确认。取消及失权验无迟到交付。见[四项补证复审](../../../../reviews/2027-01-01-req0373-static-s2-recheck.md)。仅细化原用例，合成实验证据不计入产品通过数。

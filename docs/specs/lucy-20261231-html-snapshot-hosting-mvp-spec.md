@@ -2,12 +2,12 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v0.6 |
-| 日期 / 基线 | 2027-01-01 · 文档 17867c5e7 · 原运行接点 1d3c45955，S2 前重核主干与在途编号 |
+| 文档类型 / 版本 | 功能 Spec / v0.8 |
+| 日期 / 基线 | 2027-01-01 · 文档及源码 56da1c1ef，主干治理对照 a6470e2c3，合入前复核同号草案 |
 | 稳定 ID | [REQ-0374](../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)）· [实施计划](../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) |
 | 阶段 | S1 |
-| 状态 | S1｜v0.6 草案，A1 普通 HTML 本人托管独立交付。终稿未确权，未获开发授权 |
-| 授权边界 | 2027-01-01 委托人确认静态 A1 独立交付、交互增强另行入池。仅修订文档，未获 S2 确权、开发、导航调整、产品 UAT 或发布授权。见[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md) |
+| 状态 | S1｜v0.8 草案，A1 普通 HTML 本人托管独立交付。终稿未确权，未获开发授权 |
+| 授权边界 | 委托人批准继续多方并行验证与评审。仅限设计证据和文档。未确权、未授权开发、导航变更、产品 UAT 或发布。见[静态准入复审](../reviews/2027-01-01-req0373-static-s2-gate.md)及[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md) |
 | 目标版本 | —（最早候选窗口 v0.51，不入当前列车核心分母） |
 | 台账号 | 无 |
 | 适用域 | 产品取舍、架构、WebUI |
@@ -41,7 +41,7 @@
 
 [核心合同](../design/design-2027-01-01-app-hosting-core-contracts.md#lite)限定唯一版式协议。Agent 负责无数据单页 HTML 与有限 CSS。平台校验标题与槽位，按可信结果转义填入期间、两期各三项指标及本期分类表。外层负责身份、范围、日期、状态、操作和停显。仅支持这个模板子集，拒绝任意网页上传、脚本、事件、图表库、地图及外部资源。
 
-Kimi CLI 为首个必验客户端。干净会话只接 Lucy MCP，以用户原话触发获准 Skill，无手工安装、点名或附加提示。仅制作 HTML 时保留本地成果且托管零写入。明确要求托管才申请回执并进入双预演。Claude Code 兼容性后评。
+Kimi CLI 为首个必验客户端。干净会话只接 Lucy MCP，以用户原话触发获准 Skill，无手工安装、点名或附加提示。仅制作 HTML 时保留本地成果且托管零写入。明确托管先由本人允许本次取数，拿到回执后进入双预演。Claude Code 兼容性后评。
 
 演练允许用独立对账的示例结果离线填槽，不得将其当作 §2 的受控回执、可信业务水位或已激活报告。正式路径沿用 §1～5 的身份、权限、血缘、双预演、本人确认、审计、失效、清理和恢复要求。内容版本及确认摘要必须绑定所用模板规则、规范化结构、期间及数据，禁止校验后调换或自动切换到脚本模式。遇到不支持的交互要明确告知作者，保留本地成果及普通问数。
 
@@ -84,9 +84,13 @@ allow:
 
 ### 2.1 只为本次创作保留结果
 
-`data_query_run` 可选 `purpose=personal_report`，仅向具有创作资格的绑定开放。仅为该用途生成受控回执、模板 16 KiB 与 100 个元素的预算和独立本地作者登录均为本草案建议，未单独确权。沿用现有查询策略及预算，查询成功、结果完整且可证明当前行列范围才由服务端签发 `query_receipt_id`。普通查询不留托管副本。结果截断、跨源拼接、未知暴露、取数失败时不签发，原合法问数结果按原合同返回。客户端不能上传业务行，审计或测试回执不能充当结果。
+`data_query_run` 可选 `purpose=personal_report`，仅向具有创作资格的绑定开放。仅为该用途生成受控回执、模板 16 KiB 与 100 个元素的预算和独立本地作者登录均为本草案建议，未单独确权。沿用现有查询策略及预算，本人允许后服务端按附件 §2 的 report_profile 与 report_scope 单次取数。查询成功、结果完整且可证明当前行列范围才原子签发 capture_id 及 receipts 三项具名引用。普通查询不留托管副本。结果截断、跨源拼接、未知暴露、取数失败时不签发，本次托管取数失败不交付业务结果，独立普通问数沿用原合同。客户端不能上传业务行，审计或测试回执不能充当结果。
 
 回执索引绑定实例、作者、Agent 实例与绑定批次、当前完整角色、查询批次、表列与行策略摘要、覆盖组合、业务水位、结果摘要及到期时间。原始载荷仅存受控目录，默认 24 小时后失效并清理，来源失权提前清理。重放不得重新查库。创建时固化独立不可变快照，回执自然到期不影响已核准且仍有权的报告。确认时重核来源和绑定，候选期限不得超过最早回执期限。
+
+**取数前由本人决定是否允许留存。** 仅制作 HTML 保留本地成果，普通查询照旧。明确托管且参数齐备时，首次请求只发起临时意图，返回 capture_status=intent_required、intent_id、operation_id、expires_at 及固定入口 /apps。Agent 告知关联号与下一步。本人以独立作者身份打开该入口，输入关联号，核对发起者、来源、本人用途、区域、指标、双期、留存与取消方式，再选择“允许本次取数”或取消。默认不勾选。返回原对话说“继续”，原 Agent 携原号和相同规范参数重送。无须转交口令、会话或重新粘贴数据。丢失原任务则重办。批准仅限一次取数与回执留存，成稿后仍须另行预览并“确认托管”。两步都不授权分享。
+
+按[附件 §2](../design/design-2027-01-01-app-hosting-core-contracts.md#data)自候选起限 15 分钟。未批准不读业务、不落任务或结果。取消先于签发时，即使 Agent 刚领取导致内部版本前进也须停止，同一意图迟到提交不得留存。已签发则告知已取数，封禁与清理。原号丢响应须按现权重放，不补读。
 
 ### 2.2 输入与内容判定
 
@@ -95,7 +99,7 @@ allow:
 1. 新建无业务数据的单文件 UTF-8 模板。仅接收 static_html_v1 和空资源数组。按附件 §3 解析并重新构造，无法证明语义和显示一致时拒绝整份。
 2. bindings 恰为 current、previous、categories。每项含唯一 dataset_key、有效 query_receipt_id、required=true、columns 和 dimensions。两期总计不分组，本期分类仅按 category 分组。period 从同一来源版本及获准期界推导。
 3. `LucySnapshotEnvelope v1` 固定包含 contractVersion、snapshotId、contentDigest、mode=fixed_snapshot、capturedAt、analysisAuthoredAt、modules。每块含 datasetKey、batchId、columns（name/dataType/label）、rows、rowCount、businessAsOf、asOfStatus、completeness、missingNote、coverageTuples。时间戳为 UTC，业务日按来源日历。大整数与高精度小数传字符串。原始 SQL、身份与回执不进入内容页。
-4. 可信业务日须有已完成批次或可证明完整的业务时间列依据。三个模块均须 complete、known，且覆盖与同版依据齐备。无行须有独立覆盖证明，保留列定义并标明零行。缺项、混批或未知日期拒绝，不以查询时间、缓存或补零替代。
+4. 须有同版逐日完成清单和可追溯的来源责任方，见附件 §2。单独的时间列不够。三个模块均须 complete、known，且覆盖与同版依据齐备。无行须有独立覆盖证明，保留列定义并标明零行。缺项、混批或未知日期拒绝，不以查询时间、缓存或补零替代。
 
 ## 3. 创作协议与本人确认
 
@@ -105,7 +109,7 @@ allow:
 | gov_app_publish | action 固定为 request_personal_confirmation、draft_id、content_digest | 仅生成本人待确认的 slug、期限及个人 URL。禁止改版、回退、收件人和自动分发 |
 | 浏览器确认 | 已核实的本人会话、slug、expected_version、content_digest、操作号 | 隔离预览通过且本人确认后激活同一链接，返回 active、snapshot_id 与生效时间 |
 
-两工具均默认 dry_run=true，返回 plan_id、confirm_digest、expires_at，无生效对象。正式提交须原参、dry_run=false、有效计划、确认摘要和 idempotency_key。计划有效 15 分钟，绑定规范化参数、内容与依赖、操作者、授权代次和目标版本。草稿及待确认自首次持久化起最多 24 小时。重放先按当前权限查操作回执，作用域为实例、主体、绑定、动作和键；同键同参返回原状态，同键异参冲突，过期计划不可新提交。操作回执保留至少 24 小时，已消费计划不可重复激活。拒绝输出 code、reason、next_step、operation_id，不回显输入。
+两工具均默认 dry_run=true，仅预演通过才返回 plan_id、confirm_digest、expires_at，无生效对象。正式提交须原参、dry_run=false、有效计划、确认摘要和 idempotency_key。计划有效 15 分钟，绑定规范化参数、内容与依赖、操作者、授权代次和目标版本。草稿及待确认自首次持久化起最多 24 小时。重放先按当前权限查操作回执，作用域为实例、主体、绑定、动作和键；同键同参仅按现权返回当前可见的操作结果，同键异参冲突，过期计划不可新提交。操作回执保留至少 24 小时，已消费计划不可重复激活。拒绝输出 code、reason、next_step、operation_id，不回显输入。
 
 | 错误族 | 对外行为与恢复 |
 |---|---|
@@ -126,6 +130,7 @@ allow:
 | 路径（相对 /api） | 合同 |
 |---|---|
 | POST author/auth/activate、login、logout，GET author/auth/status | 独立激活、登录、注销和本人状态，限流、统一失败提示。注销撤销会话并停显 |
+| POST viewer/intents/inspect、viewer/intents/decision | 仅本人查验或决定本次取数，按意图及摘要核对 |
 | GET viewer/apps | 仅本人待确认、生效和可删除的已停止摘要，列表按当前可见资格过滤。未核准的正文不得出现在摘要中 |
 | GET viewer/apps/:slug/bundle | 本人待确认可隔离预览，生效可读；返回可信元数据、授权代次、状态版本、内容摘要、经核验的模板结构、静态配置版本和信封 |
 | GET viewer/apps/:slug/lease | 返回 ok、checkedAt、最早截止、会话版本、授权代次、状态版本、内容摘要。只为同一份可读内容续期，状态变化先隐藏再重取 |
@@ -142,22 +147,28 @@ allow:
 
 先遮挡再核验。外层须能判定本次装配就绪，仅 load 事件不足以证明内容正确可读。无内容脚本心跳。装配错误立即卸载，连续 10 秒无法确认就绪即卸载，保留外层止损。判据无法实证则停在 S1。
 
+可信生成端从核验后的固定结构和最终槽值构建不可见、不可交互的测量副本，仅由平台创建白名单节点、文本及固定样式。禁止在可信页注入作者 HTML 或 CSS。按实际内容区、遮挡范围、字体和缩放逐段检查所有文字含尾注、日期的配色及行框。禁止裁剪、越界、遮挡、文字重叠及未解释的缺字。可按固定规则换行后重验。平台测量与隔离输出须来自同一规范描述，绑定摘要、静态配置、装配号和环境。失败、超预算或无法证明等价就卸载，测量副本随即清除。不得借产品页读取空权限子页 DOM。测试驱动只作独立对照。
+
+实际失焦、隐藏、离开、断联、布局环境改变时先遮挡、废弃旧装配号，清除旧正文。恢复首帧仍遮挡，重新聚焦且可见后重核当前资格，重新装配并在揭示前复核。须区分页内焦点和真正离开，单靠 visibilitychange 或外层 blur 都可能漏报。静态候选由可信页承接指针与顺序焦点，只读隔离区不接收鼠标和 Tab。点击内容仍可读，离开后必须遮挡。若影响选字、键盘阅读或辅助技术，须先给出等价的可访问路径并复评。恢复首帧、休眠、往返缓存与极限数据仍须扩验。
+
 | 起点 | 截止与条件 |
 |---|---|
 | 授权收窄、停用、停止或删除生效 | 立即禁止新增输出。确认撤权前持久失效并处理在途交付，首字节与后续块均复核，已发送字节无法追回 |
 | 在线且前台正常 | 从撤权生效至停显最长 30 秒。草案按 20 秒发起复核、5 秒超时留余量，30 秒是外部上限。明确失权响应即销毁 |
 | 断网或未获有效回执 | 一经检测即遮挡且置顶不可关闭警示，独立截止计时从上次成功核权起最多 60 秒。失败重试不续期，超时销毁。断网与在线样本分列 |
-| 切页、后退、休眠及唤醒 | 离开时先隐藏，恢复先核权再重装。时钟跳变、代次不同或前后台时间不可证明时不复用旧画面 |
+| 失焦、切页、后退、休眠及唤醒 | 离开时先隐藏，恢复先核权再重装。时钟跳变、代次不同或前后台时间不可证明时不复用旧画面 |
 | 来源许可收回 | 全血缘立即停发，自撤权生效起 10 分钟内清理在线载荷及派生缓存，独立于是否有人访问 |
 
 ### 4.3 Demo 创作结果与 B1-a 交接（SC-02、05～12、13～17）
 
 以下为 M1 独立验收与后续交接条件。
 
-- [销售晨会](../stories/LUS-005-agent-app-hosting.md#demo)按上述单端入口完成取数与双预演，甲登录核对后本人确认，关闭 Agent 次日复访。不得补查或刷新。
+- [销售晨会](../stories/LUS-005-agent-app-hosting.md#demo)按上述单端入口由甲先登录允许本次取数，回原会话完成取数与双预演，甲核对后本人确认，关闭 Agent 次日复访。不得补查或刷新。
 - 同一固定页面展示两期销售额、利润、去重订单量及本期各分类三项指标。逐值对独立基准，期间与口径可见。分类订单数不可相加推算总计。
 - A1 单独启用和 B1-a 未批准时，§4.1 仅本人可读。本人确认只产生 active。供 [B1-a](lucy-20261231-named-sharing-spec.md) 受控引用的最小依据为实例、内部报告号、slug、作者绑定代次、状态版本、snapshot_id、内容与依赖摘要、全模块血缘及当前授权水位。依赖摘要涵盖配置版本、模板结构、槽位语义和空资源清单。服务端重取，不返回回执、管理凭据或可转交读权。回执自然到期与来源失权分开判断。
 - B1-a 在同一书签按所选身份进入独立查看接口，不扩展个人工具、作者接口或 A1 默认列表。停止、删除、解绑及来源收窄在发出成功确认前阻断所有受影响交付，持久记录失效版本和生效时间。B1-a 消费事件做撤销与清理，读取不等待异步事件。缺当前权威即拒绝。另建报告须另发链接、另批名单。撤回某位查看人不终止本人托管。
+
+指定来源或绑定的治理写服务、单人授权库分别负责其变更的 T0。先持久登记拒绝并关闭受影响输出，再提交权威变更。每个发放进程均须确认切断，协调者持久汇总后方可回报完成。无法确认则保持拒绝，返回待核实，按原操作号续办。外部失效无法同步观察时关闭对应能力。运维须在整卷恢复域外保管实例、最新提交序号、代次、撤销事件与清理待办。部署入口在启动及切换前核验最低读写版本与连续性，无法证明则在进程外阻止旧版挂载及对外服务。仅有本库连续序号不足以恢复。
 
 ## 5. 持久化、恢复和资源
 
@@ -175,16 +186,22 @@ allow:
 
 ```text
 on capture(query, principal):
-  result = policyRuntime.query(query, principal)
-  unless explicitPersonalPurpose and eligible(principal): return originalResult
-  require complete(result) and currentSingleGrant(principal, result.lineage)
-  return result + storeScopedReceipt(result, expiry=24h)
+  if ordinaryQuery: return policyRuntime.query(query, principal)
+  require explicitPersonalPurpose and eligible(principal) and negotiatedStaticProfile and validScope
+  if noIntent: return boundedMemoryCandidateOnly(ttl=900s)
+  if consumed: return guardedReplayOfCurrentGroupOrDeny()
+  require claimApprovedIntentOnceOrStop()
+  result = controlledGroupedReadOnce(query, report_scope, principal)
+  unless completeSameVersionAndCalendar(result) and currentSingleGrant(principal, result.lineage): return discardAndDeny()
+  group = recheckIntentExpiryAndGrantsThenCommitOnce(result, expiry=24h)
+  unless group.committed: return discardAndDeny()
+  return guardedDeliveryIfStillCurrentOrDeny(group)
 
 on applyOrPublish(input, principal):
   require enabled and currentBinding and fullGrant and credentialConverted
   validateExactSchemaAndBudget(input)
   if replay: return auditedCurrentRelease(originalReceiptOrConflict)
-  candidate = apply ? checkTemplateAndResolveAllReceipts() : loadOwnedImmutableDraft()
+  candidate = apply ? checkTemplateAndResolveOneCompleteCapture() : loadOwnedImmutableDraft()
   verifyLineageCoverageAndDigest(candidate)
   if dry_run != false: return previewBoundPlan(candidate, ttl=15m)
   atomically under write lock:
@@ -229,7 +246,7 @@ on policyEventOrReconcile():
 | SC-02 | 受限发现与创作 | 甲可按自然语言获得创作指导。通配和拼权均拒绝，缺 Skill 权限有修复提示，原问数不受影响 | R1 |
 | SC-03 | 首写与重授 | 按前后有效写集合转换，旧凭据持久失效后另行确认签发；已有有效同级不重复换钥；只读 Agent 连续可用 | R1 |
 | SC-04 | 本人绑定 | 仅本人有效批次成立，冲突时拒绝且不迁移旧数据，普通成员无需管理员资格 | R22 |
-| SC-05 | 查询回执 | 仅显式获准的完整批次可构建；普通问数不留托管副本，重取后可新建 | R1、R20 |
+| SC-05 | 查询回执 | 本人先准取数，取消优先于迟到签发，仅同版完整批次可构建；普通问数不留托管副本，重取后可新建 | R1、R20 |
 | SC-06 | 模板与来源 | 合规四槽与标题匹配才接收，错位、脚本、依赖和旧件拒绝，说明本地退路 | R9、R16、R19、R22 |
 | SC-07 | 预演与重放 | 预演不激活；一次提交只产生一份对象，合法重放找回原结果，冲突拒绝，撤权后不释放原回执 | R1 |
 | SC-08 | 本人确认 | 预览不等于生效，只有本人确认后激活一次，越界或过期不落生效对象 | R22 |
@@ -261,13 +278,17 @@ on policyEventOrReconcile():
 
 现有一级分组、二级菜单及分页 Tab 均不变。个人页通过 Agent 返回的固定链接或个人列表直接进入，预配在现有角色详情折叠区。任何导航调整另行确认。
 
+## 验收范围与追加依据
+
+最低配置 2C/4Gi，lean，复用隔离卷并小批量自建。SC-01～12 从真实客户端及本人书签验创作、拒绝和恢复。SC-13～19 的直接承诺涉及发送、持久确认、清理与旧备份。静态截图不能证明时序，需在发送块间撤权、提交后回执前中断并同键重试、恢复撤权前副本，核对拒绝持续及无关对象可读。仅到受影响进程边界。SC-20 核对前台与 API。M1 关闭 B1-a 可独立验收。普通问数复用本组 mip local 计时。若改共享权限、调度等热路径，局部对照不足以排除跨请求影响，升级对应 mip linked。缺证仅阻断涉及的合同承诺。整版升级、系统级故障及全面性能取证归发布。
+
 ## 交互合同
 
 - 路由：新路由：/apps、新路由：/apps/:slug、/admin/roles/:roleId
 - 基准页：/admin/agents
 - 一件事：普通作者核对并复访自己的固定报告，Owner 仅负责预配与止损。
 - 状态：首访：登录或核实授权对象；空：注明没有报告或绑定；加载：显示骨架并禁用提交；错误：说明原因和可恢复动作；0 条：区分无匹配与合法空数据；成功：可确认或查看；部分：提示弱网或未就绪
-- 主动作：每个作用域最多一个 primary，按状态为激活或登录、确认托管或保存，不做分享、改版、更新或在线编辑。
+- 主动作：每个作用域最多一个 primary，按状态为激活或登录、允许本次取数、确认托管或保存，不做分享、改版、更新或在线编辑。
 - 决定信息：本人、授权范围、固定快照、业务截至日、撰写日、覆盖、终止影响
 - 术语：本条新增个人报告、固定快照、业务截至日
 - 台账：无新台账
@@ -276,19 +297,19 @@ on policyEventOrReconcile():
 ## 元素清单
 
 - E1｜/apps｜首访｜个人列表｜独立激活或登录，成功后回站内原入口
-- E2｜/apps｜空｜个人列表｜无报告时引导向 Agent 发起创作
+- E2｜/apps｜空｜个人列表｜无报告时也可查验取数请求，或向 Agent 发起创作
 - E3｜/apps｜加载｜个人列表｜显示骨架
-- E4｜/apps｜错误｜个人列表｜加载失败可重试
+- E4｜/apps｜错误｜个人列表｜加载失败可重试，取数请求失效提示回原对话重办
 - E5｜/apps｜0 条｜个人列表｜筛选无匹配保留条件
 - E6｜/apps｜成功｜个人列表｜仅列本人，已停止只保留删除入口
 - E7｜/apps｜部分｜个人列表｜显示待确认期限及核验状态
-- E8｜/apps｜主动作｜个人列表｜打开报告，删除须二次确认
-- E9｜/apps｜决定信息｜个人列表｜标题、状态、日期及本人范围
+- E8｜/apps｜主动作｜个人列表｜查验取数为次级，弹层仅允许本次取数为主，取消为次级。行内打开为次级，删除须二次确认
+- E9｜/apps｜决定信息｜个人列表｜标题、状态、日期及本人范围。取数决定另列发起者、来源、区域、指标、双期、留存期限与停止后果
 - E10｜/apps/:slug｜首访｜可信页｜登录并回到原链接
 - E11｜/apps/:slug｜空｜可信页｜无可读内容时统一不可用
 - E12｜/apps/:slug｜加载｜可信页｜核权前不挂载内容
 - E13｜/apps/:slug｜错误｜可信页｜拒绝或到期停显，允许重验
-- E14｜/apps/:slug｜0 条｜可信页｜区分空数据与未收录组合
+- E14｜/apps/:slug｜0 条｜可信页｜已证完整范围零行，缺覆盖不展示
 - E15｜/apps/:slug｜成功｜可信页｜核对固定双期和分类，停止和删除均二次确认
 - E16｜/apps/:slug｜部分｜可信页｜显示遮挡、断网提示及重连
 - E17｜/apps/:slug｜主动作｜可信页｜待确认时仅确认托管为 primary，阅读无 primary
@@ -305,12 +326,22 @@ on policyEventOrReconcile():
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
+
+## 页面与操作约束
+
+- **Q1 入口**　个人报告页头标明当前作者，主区可凭关联号查验请求，允许后明确提示回原对话继续，可再查该号用独立操作取消，取消后给出留存结果。也可选择报告或按引导创作。书签页先登录，待确认时核对范围与日期后确认，生效后只读。角色详情从作者授权区开始预配。不改导航。
+- **Q3 空与拒绝**　列表无报告时给出创作入口说明，筛选无结果可清空，加载失败在原面板重试。书签无权或不存在统一显示“当前不可查看”，提供重新登录。完整范围零行在对应块说明。缺块拒绝成稿。授权区无绑定、无合格 Agent、版本冲突分别给出预配、核对资格和重新加载。
+- **Q4 决定依据**　确认前显示本人、固定范围、两期起止、来源业务截至日、快照与撰写时间。停止和删除列明旧书签失效、不可复活、无法追回已保存副本。角色保存前展示影响账号与凭据。
+- **Q2 操作**　每页 PageHeader 按[按钮 §3.8](../../webui/docs/design-system/10-components-button.md)最多三个可见操作，至多一个 primary 和两个次级或图标操作，溢出收进更多。角色详情不增加页头动作。行内打开、复制、并列维护和只读不设 primary。每个操作组最多一个推荐动作。停止、删除或撤回使用独立 danger 二次确认，取消后焦点返回触发处。
+- **Q3～4 展示**　空、错误、零条的原因和下一步在对应面板内。合法用户长字段可展开，隐藏字段说明权限原因，关键范围、期限或影响不可核对时禁提交。断联即先遮挡，倒计时只表示距销毁的剩余时间。
+- **Q5 控件**　复用 /admin/agents 的 PageHeader、DataGridShell、RowMoreMenu、ModalDialog 与现有角色详情布局。按[列表](../../webui/docs/design-system/11-components-data-grid.md)、[弹层](../../webui/docs/design-system/15-components-overlay.md)、[状态](../../webui/docs/design-system/16-patterns-states.md)处理。静态报告仅提供内容，页头、身份与止损均在外层。
+- **Q6 术语**　界面将 Owner 显示为“所有者”。专业术语与对象名节点同时使用 translate="no" 和 notranslate 类，含平台填槽生成的专业名称。由平台在模板验收后装配，禁止作者自带额外属性。
 
 ## Design System Compliance
 
@@ -331,10 +362,10 @@ on policyEventOrReconcile():
 
 ### Follow-up Needed
 
-S2 前复核六问，S3 后执行设计系统 lint，按 Plan 验证 E1～E27。
+现有三条路由六问通过独立文档评审，新增的取数决定纳入本次复评，见[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md)，S3 后执行设计系统 lint，按 Plan 验证 E1～E27。
 
 ## Terminology Compliance
 
 This feature follows [Lucy terminology](../../webui/docs/00-product-terminology-standard.md).
 
-New terms: 个人报告（仅本人）、固定快照（不会随复访更新）、业务截至日（数据覆盖的业务日期）。不得标为实时看板或共享报告。工具名、对象名、字段、区域码、slug 及技术标识节点加 `translate="no"`。
+New terms: 允许本次取数（限本次读取和暂存）、关联号（查找取数请求）、待确认（本人尚未确认托管）、停止托管（旧链接不再可读）、个人报告（仅本人）、固定快照（不会随复访更新）、业务截至日（数据覆盖的业务日期）。不得标为实时看板或共享报告。工具名、对象名、字段、区域码、slug 及技术标识节点加 `translate="no"`。

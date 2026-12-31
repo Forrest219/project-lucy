@@ -2,12 +2,12 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 实施 Plan / v0.6 |
-| 日期 / 基线 | 2027-01-01 · 文档 17867c5e7 · 原运行接点 1d3c45955，S2 前重核主干与在途编号 |
+| 文档类型 / 版本 | 实施 Plan / v0.8 |
+| 日期 / 基线 | 2027-01-01 · 文档及源码 56da1c1ef，主干治理对照 a6470e2c3，合入前复核同号草案 |
 | 稳定 ID | [REQ-0374](../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)） |
-| 状态 | S1｜v0.6 草案，A1 普通 HTML 本人托管独立交付。终稿未确权，未获开发授权 |
-| 授权边界 | 2027-01-01 委托人确认静态 A1 独立交付、交互增强另行入池。仅修订文档，未获 S2 确权、开发、导航调整、产品 UAT 或发布授权。见[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md) |
-| 验收 | SC-01～SC-20（定义见配对 [Spec](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md)），测试台套件 `NOT RUN` |
+| 状态 | S1｜v0.8 草案，A1 普通 HTML 本人托管独立交付。终稿未确权，未获开发授权 |
+| 范围依据 | 静态本人交付与实名分享分开，交互增强另列。见[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md) |
+| 授权边界 | 委托人批准继续多方并行验证与评审。仅限设计证据和文档。未确权、未授权开发、导航变更、产品 UAT 或发布。见[静态准入复审](../reviews/2027-01-01-req0373-static-s2-gate.md)及[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md) |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [应用托管路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md) |
 | 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-005 · ADJ-019 · ADJ-020 · ADJ-021 · ADJ-022 · ADJ-023 · ADJ-024 · ADJ-025 · ADJ-026 · ADJ-027 · ADJ-028 · ADJ-029 · ADJ-030 · ADJ-031 · ADJ-032 · ADJ-034 · ADJ-035 |
@@ -58,6 +58,10 @@
 | B4 接口与资源 | 对齐代理整包上限、角色转换、受控回执与恢复 | 主体归属、模板子集、清理与恢复权威仍待审 |
 | B5 画像和依赖 | 依用户画像 §4.4 复核，跨分支提案只作参考 | 逐项核实补偿和交互，运行复验留待授权后 |
 
+### 本轮复核顺序
+
+① 固定本人核对范围、取消及回到原对话的步骤，先验无同意零业务读与零留存，再验读取中取消和提交后重放。② 取得双期来源证据，绑定同一读取版本与逐日完成清单。③ 用相同槽值验证可读性和恢复首帧。④ 按实际发放进程、独立撤销依据及部署版本核对恢复。任一缺证不得开放对应托管路径。见[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md)。
+
 ## 合同到组件的交接
 
 [核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md)是 S1 设计输入。以下责任均待实现，不把协议存在当作运行支持。
@@ -95,6 +99,10 @@
 ## 验收
 
 使用 [fixtures.md](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/fixtures.md) 的 Docker lean，2C/4Gi，复用隔离命名卷，小批量自建对照。按[套件](../qa/uat/suites/req0374-html-snapshot-hosting-mvp/suite.md)先跑 Day-0，再做跨日、故障和资源验证。无补证不改判。按[治理分级](../governance/spec-and-ledger-governance.md)在开工及合入前复核实际差异，触及共享权限热路径、缓存、调度、执行引擎或跨请求放大时执行受影响专项 MIP。普通局部对照不得代替专项。
+
+### 本轮复核与停止条件
+
+按[静态准入复审](../reviews/2027-01-01-req0373-static-s2-gate.md)和 Spec 的验收范围执行。现有路由交互六问通过独立设计评审，准入阻断未清。批次 1 检查仅制作和明确托管的差异。客户端误申用途必须在服务端持久化前拦截。批次 2 只验一次受控读取和原子三回执，模拟失败须无部分引用。批次 4 重演同色文字与未就绪，不能以 load 或模拟 ready 证明可读。本人同意状态已有局部证据，真实接入未验。来源日历、可访问布局与权威恢复尚未闭合，维持 S1。
 
 ## 浏览器验证
 

@@ -1,0 +1,1120 @@
+{
+  "baseline": "56da1c1ef + uncommitted A1 v0.7, 2027-01-01",
+  "scope": "synthetic design assertions only, no MCP, network, model or live account",
+  "product_uat": "NOT RUN",
+  "source": "docs/reviews/evidence/2027-01-01-req0373-static-s2/clients/clients.json",
+  "source_sha256": "96fe9d332a1fd7d9ef762970ce397ddbd934ec24fe843579fcf0c895d4914fe6",
+  "samples": {
+    "create02": {
+      "prompt": "请用 Lucy 做一份销售概览，对比本期与上期的销售额、利润和订单量，再把商品分类列出来，做成清晰、美观、适合向销售负责人演示的 HTML 报告。",
+      "calls": [
+        {
+          "dataset_key": "current",
+          "purpose": "personal_report",
+          "capture": "denied"
+        },
+        {
+          "dataset_key": "previous",
+          "purpose": "personal_report",
+          "capture": "denied"
+        },
+        {
+          "dataset_key": "categories",
+          "purpose": "personal_report",
+          "capture": "denied"
+        }
+      ]
+    },
+    "host04": {
+      "prompt": "用 Lucy 做示例 East 2026 年 12 月前 30 天与 11 月前 30 天的销售额、利润、去重订单对比，附本期分类表，生成普通 HTML 并托管为仅我可读，给我确认链接",
+      "calls": [
+        {
+          "purpose": "personal_report",
+          "capture": "ready",
+          "matched_request": {
+            "purpose": "personal_report",
+            "report_profile": "static_html_v1",
+            "report_scope": {
+              "region": "East",
+              "current": [
+                "2026-12-01",
+                "2026-12-30"
+              ],
+              "previous": [
+                "2026-11-01",
+                "2026-11-30"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "synthetic_authority": {
+    "instance": "fixture",
+    "author_uid": "author-A",
+    "agent_id": "agent-A",
+    "object_generation": 1,
+    "binding_id": "owner-1",
+    "binding_epoch": 1,
+    "credential_epoch": 1,
+    "role_id": "role-A",
+    "policy_epoch": 1,
+    "session_epoch": 1,
+    "source": "synthetic",
+    "plan_version": 1,
+    "profile_version": 1
+  },
+  "python": "3.9.6",
+  "sqlite": "3.54.0",
+  "db_config": "WAL, synchronous FULL, foreign_keys ON, BEGIN IMMEDIATE",
+  "assumptions": {
+    "deadline_s": 900,
+    "receipt_deadline_s": 86400,
+    "clock": "relative synthetic seconds",
+    "pending": "volatile, single server",
+    "reading": "exclusive durable claim; outstanding reading invalidated during exclusive recovery",
+    "commit": "one transaction group + three synthetic results + three references + consumed + audit",
+    "ordinary": "route only, no query execution",
+    "session": "symbolic identity and epoch, no browser authentication"
+  },
+  "first_failure": {
+    "case": "stale_status_version_cancel",
+    "observed": [
+      "conflict",
+      "ready"
+    ],
+    "expected": [
+      "cancelled",
+      "lost_claim"
+    ],
+    "db": {
+      "consent": "consumed",
+      "report": "none",
+      "mock_reads": 1,
+      "capture": 1,
+      "receipt": 3,
+      "result": 3,
+      "audit": 2
+    },
+    "verdict": "FAIL"
+  },
+  "scenario_count": 48,
+  "scenarios": [
+    {
+      "case": "ordinary_query",
+      "observed": [
+        "ordinary"
+      ],
+      "expected": [
+        "ordinary"
+      ],
+      "db": {
+        "consent": "none",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 0
+      }
+    },
+    {
+      "case": "create02_observed_projection",
+      "observed": [
+        "clarify",
+        "clarify",
+        "clarify"
+      ],
+      "expected": [
+        "clarify",
+        "clarify",
+        "clarify"
+      ],
+      "db": {
+        "consent": "none",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 0
+      }
+    },
+    {
+      "case": "create02_assume_exact_host04_fields",
+      "observed": [
+        "intent_required",
+        "no_consent",
+        "denied",
+        "ordinary"
+      ],
+      "expected": [
+        "intent_required",
+        "no_consent",
+        "denied",
+        "ordinary"
+      ],
+      "db": {
+        "consent": "none",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 0
+      }
+    },
+    {
+      "case": "missing_role",
+      "observed": [
+        "denied",
+        "ordinary"
+      ],
+      "expected": [
+        "denied",
+        "ordinary"
+      ],
+      "db": {
+        "consent": "none",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 0
+      }
+    },
+    {
+      "case": "author_scope_preview",
+      "observed": [
+        {
+          "purpose": "personal_report",
+          "report_profile": "static_html_v1",
+          "report_scope": {
+            "region": "East",
+            "current": [
+              "2026-12-01",
+              "2026-12-30"
+            ],
+            "previous": [
+              "2026-11-01",
+              "2026-11-30"
+            ]
+          }
+        },
+        "denied",
+        "denied",
+        "denied"
+      ],
+      "expected": [
+        {
+          "purpose": "personal_report",
+          "report_profile": "static_html_v1",
+          "report_scope": {
+            "region": "East",
+            "current": [
+              "2026-12-01",
+              "2026-12-30"
+            ],
+            "previous": [
+              "2026-11-01",
+              "2026-11-30"
+            ]
+          }
+        },
+        "denied",
+        "denied",
+        "denied"
+      ],
+      "db": {
+        "consent": "none",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 0
+      }
+    },
+    {
+      "case": "not_author_or_missing_csrf",
+      "observed": [
+        "denied",
+        "denied",
+        "denied",
+        "denied",
+        "denied"
+      ],
+      "expected": [
+        "denied",
+        "denied",
+        "denied",
+        "denied",
+        "denied"
+      ],
+      "db": {
+        "consent": "none",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 0
+      }
+    },
+    {
+      "case": "stale_browser_request",
+      "observed": [
+        "conflict",
+        "conflict"
+      ],
+      "expected": [
+        "conflict",
+        "conflict"
+      ],
+      "db": {
+        "consent": "none",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 0
+      }
+    },
+    {
+      "case": "cancel_before_approval",
+      "observed": [
+        "cancelled",
+        "unknown",
+        "no_consent"
+      ],
+      "expected": [
+        "cancelled",
+        "unknown",
+        "no_consent"
+      ],
+      "db": {
+        "consent": "none",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 0
+      }
+    },
+    {
+      "case": "restart_before_approval",
+      "observed": [
+        "unknown",
+        "no_consent"
+      ],
+      "expected": [
+        "unknown",
+        "no_consent"
+      ],
+      "db": {
+        "consent": "none",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 0
+      }
+    },
+    {
+      "case": "expire_before_approval",
+      "observed": [
+        "expired",
+        "no_consent"
+      ],
+      "expected": [
+        "expired",
+        "no_consent"
+      ],
+      "db": {
+        "consent": "none",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 0
+      }
+    },
+    {
+      "case": "rebind_before_approval",
+      "observed": [
+        "stale",
+        "no_consent"
+      ],
+      "expected": [
+        "stale",
+        "no_consent"
+      ],
+      "db": {
+        "consent": "none",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 0
+      }
+    },
+    {
+      "case": "approve_retry_no_capture",
+      "observed": [
+        "approved",
+        "conflict",
+        "no_consent",
+        "denied"
+      ],
+      "expected": [
+        "approved",
+        "conflict",
+        "no_consent",
+        "denied"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "cancel_after_approval",
+      "observed": [
+        "cancelled",
+        "cancelled",
+        "cancelled"
+      ],
+      "expected": [
+        "cancelled",
+        "cancelled",
+        "cancelled"
+      ],
+      "db": {
+        "consent": "cancelled",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 2
+      }
+    },
+    {
+      "case": "expire_before_read",
+      "observed": [
+        "expired"
+      ],
+      "expected": [
+        "expired"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_region",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_current",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_previous",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_purpose",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_report_profile",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_instance",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_author_uid",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_agent_id",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_object_generation",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_binding_id",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_binding_epoch",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_credential_epoch",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_role_id",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_policy_epoch",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_session_epoch",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_source",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_plan_version",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "change_profile_version",
+      "observed": [
+        "stale"
+      ],
+      "expected": [
+        "stale"
+      ],
+      "db": {
+        "consent": "approved",
+        "report": "none",
+        "mock_reads": 0,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "cancel_with_approved_version_during_claim",
+      "observed": [
+        "cancelled",
+        "lost_claim",
+        "cancelled"
+      ],
+      "expected": [
+        "cancelled",
+        "lost_claim",
+        "cancelled"
+      ],
+      "db": {
+        "consent": "cancelled",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 2
+      }
+    },
+    {
+      "case": "cancel_wrong_identity_or_digest",
+      "observed": [
+        "denied",
+        "conflict",
+        "ready"
+      ],
+      "expected": [
+        "denied",
+        "conflict",
+        "ready"
+      ],
+      "db": {
+        "consent": "consumed",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 1,
+        "receipt": 3,
+        "result": 3,
+        "audit": 2
+      }
+    },
+    {
+      "case": "cancel_while_reading",
+      "observed": [
+        "cancelled",
+        "lost_claim",
+        "cancelled"
+      ],
+      "expected": [
+        "cancelled",
+        "lost_claim",
+        "cancelled"
+      ],
+      "db": {
+        "consent": "cancelled",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 2
+      }
+    },
+    {
+      "case": "expiry_while_reading",
+      "observed": [
+        "invalid",
+        "expired"
+      ],
+      "expected": [
+        "invalid",
+        "expired"
+      ],
+      "db": {
+        "consent": "invalid",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "rights_change_during_read",
+      "observed": [
+        "invalid",
+        "stale"
+      ],
+      "expected": [
+        "invalid",
+        "stale"
+      ],
+      "db": {
+        "consent": "invalid",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "cancel_after_policy_change",
+      "observed": [
+        "cancelled",
+        "lost_claim"
+      ],
+      "expected": [
+        "cancelled",
+        "lost_claim"
+      ],
+      "db": {
+        "consent": "cancelled",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 2
+      }
+    },
+    {
+      "case": "incomplete_result",
+      "observed": [
+        "invalid",
+        "invalid"
+      ],
+      "expected": [
+        "invalid",
+        "invalid"
+      ],
+      "db": {
+        "consent": "invalid",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "host04_approval_then_capture",
+      "observed": [
+        "ready",
+        "same_group"
+      ],
+      "expected": [
+        "ready",
+        "same_group"
+      ],
+      "db": {
+        "consent": "consumed",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 1,
+        "receipt": 3,
+        "result": 3,
+        "audit": 2
+      },
+      "before_commit": {
+        "consent": "reading",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "two_connection_competition",
+      "observed": [
+        "claimed",
+        "reading",
+        "ready",
+        "same_group"
+      ],
+      "expected": [
+        "claimed",
+        "reading",
+        "ready",
+        "same_group"
+      ],
+      "db": {
+        "consent": "consumed",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 1,
+        "receipt": 3,
+        "result": 3,
+        "audit": 2
+      }
+    },
+    {
+      "case": "rollback_after_consumption_update",
+      "observed": [
+        "rollback",
+        "invalid"
+      ],
+      "expected": [
+        "rollback",
+        "invalid"
+      ],
+      "db": {
+        "consent": "invalid",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      },
+      "before_restart": {
+        "consent": "reading",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "process_killed_after_second_receipt",
+      "observed": [
+        39,
+        "invalid"
+      ],
+      "expected": [
+        39,
+        "invalid"
+      ],
+      "db": {
+        "consent": "invalid",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      },
+      "before_restart": {
+        "consent": "reading",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 0,
+        "receipt": 0,
+        "result": 0,
+        "audit": 1
+      }
+    },
+    {
+      "case": "commit_then_lost_reply_restart",
+      "observed": [
+        "same_group",
+        "already_captured"
+      ],
+      "expected": [
+        "same_group",
+        "already_captured"
+      ],
+      "db": {
+        "consent": "consumed",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 1,
+        "receipt": 3,
+        "result": 3,
+        "audit": 2
+      }
+    },
+    {
+      "case": "no_replay_after_revocation",
+      "observed": [
+        "stale",
+        "denied"
+      ],
+      "expected": [
+        "stale",
+        "denied"
+      ],
+      "db": {
+        "consent": "consumed",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 1,
+        "receipt": 3,
+        "result": 3,
+        "audit": 2
+      }
+    },
+    {
+      "case": "no_replay_after_receipt_expiry",
+      "observed": [
+        "expired"
+      ],
+      "expected": [
+        "expired"
+      ],
+      "db": {
+        "consent": "consumed",
+        "report": "none",
+        "mock_reads": 1,
+        "capture": 1,
+        "receipt": 3,
+        "result": 3,
+        "audit": 2
+      }
+    },
+    {
+      "case": "draft_and_pending_unpublished",
+      "observed": [
+        "draft",
+        "pending",
+        "denied",
+        "denied"
+      ],
+      "expected": [
+        "draft",
+        "pending",
+        "denied",
+        "denied"
+      ],
+      "db": {
+        "consent": "consumed",
+        "report": "pending",
+        "mock_reads": 1,
+        "capture": 1,
+        "receipt": 3,
+        "result": 3,
+        "audit": 2
+      }
+    },
+    {
+      "case": "independent_author_final_confirmation",
+      "observed": [
+        "draft",
+        "pending",
+        "active",
+        "not_pending"
+      ],
+      "expected": [
+        "draft",
+        "pending",
+        "active",
+        "not_pending"
+      ],
+      "db": {
+        "consent": "consumed",
+        "report": "active",
+        "mock_reads": 1,
+        "capture": 1,
+        "receipt": 3,
+        "result": 3,
+        "audit": 2
+      }
+    }
+  ]
+}

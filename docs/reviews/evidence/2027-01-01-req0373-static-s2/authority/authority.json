@@ -1,0 +1,229 @@
+{
+  "baseline": "56da1c1ef03bfe10216238cc8ef8cb2f139cdde6",
+  "started_utc": "2026-12-31T17:40:17.550025+00:00",
+  "python": "3.9.6",
+  "sqlite": "3.54.0",
+  "node": "22.20.0",
+  "vitest": "4.1.9",
+  "prior_probe_sha256": "8e5fc15edcd09ecb059201072bf6201380fb9b638c123f6352f43aa9f4831da9",
+  "fixture": "Lite East, 2026-11-01..11-30 vs 12-01..12-30, 7 input columns. Only authorization state reused; no actual query.",
+  "existing_tests": [
+    {
+      "file": "server/access-store/guarded-wal-commit.test.ts",
+      "passed": 11,
+      "total": 11
+    },
+    {
+      "file": "server/__tests__/authorization-guard-cutoff.test.ts",
+      "passed": 9,
+      "total": 9
+    }
+  ],
+  "simulation": "Local SQLite only. Sequence units are ordered events, not measured time. Output markers are not network bytes. Distinct files on one filesystem do not prove an independent authority.",
+  "checks": [
+    {
+      "case": "Lite A submit",
+      "expected": "pending",
+      "observed": "pending",
+      "match": true
+    },
+    {
+      "case": "Lite O approve",
+      "expected": "approved",
+      "observed": "approved",
+      "match": true
+    },
+    {
+      "case": "Lite B read",
+      "expected": "shared",
+      "observed": "shared",
+      "match": true
+    },
+    {
+      "case": "Lite B2 distinct UID",
+      "expected": "no-approval",
+      "observed": "no-approval",
+      "match": true
+    },
+    {
+      "case": "Lite another UID of same person, duplicate accepted in prior model (control)",
+      "expected": "pending",
+      "observed": "pending",
+      "match": true
+    },
+    {
+      "case": "B receives first seat",
+      "expected": "pending",
+      "observed": "pending",
+      "match": true
+    },
+    {
+      "case": "competing seat writer while B is pending",
+      "expected": "busy",
+      "observed": "busy",
+      "match": true
+    },
+    {
+      "case": "B2 retry pending conflict",
+      "expected": "conflict",
+      "observed": "conflict",
+      "match": true
+    },
+    {
+      "case": "D unrelated seat",
+      "expected": "pending",
+      "observed": "pending",
+      "match": true
+    },
+    {
+      "case": "B2 retry active conflict",
+      "expected": "conflict",
+      "observed": "conflict",
+      "match": true
+    },
+    {
+      "case": "B2 not approved as UID",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "B approved",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "B changed identity epoch",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "B admitted before first handoff",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "revoke serialized behind handoff",
+      "expected": "busy",
+      "observed": "busy",
+      "match": true
+    },
+    {
+      "case": "cached admission alone would still allow B (control)",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "B subsequent handoff stopped",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "B fresh first handoff stopped",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "D unaffected",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "A retains own report",
+      "expected": "self",
+      "observed": "self",
+      "match": true
+    },
+    {
+      "case": "R independent question branch",
+      "expected": "query-only",
+      "observed": "query-only",
+      "match": true
+    },
+    {
+      "case": "B post-T0 handoff count",
+      "expected": 0,
+      "observed": 0,
+      "match": true
+    },
+    {
+      "case": "old backup alone still has B approved (control)",
+      "expected": {
+        "B": "approved",
+        "D": "approved"
+      },
+      "observed": {
+        "B": "approved",
+        "D": "approved"
+      },
+      "match": true
+    },
+    {
+      "case": "replay independent retained denial in model",
+      "expected": {
+        "B": "revoked",
+        "D": "approved"
+      },
+      "observed": {
+        "B": "revoked",
+        "D": "approved"
+      },
+      "match": true
+    },
+    {
+      "case": "missing external authority",
+      "expected": "freeze",
+      "observed": "freeze",
+      "match": true
+    },
+    {
+      "case": "missing entry under expected head 2",
+      "expected": "freeze",
+      "observed": "freeze",
+      "match": true
+    }
+  ],
+  "product_uat": "NOT RUN",
+  "ordered_markers": [
+    {
+      "seq": 1,
+      "uid": "B",
+      "action": "handoff-1"
+    },
+    {
+      "seq": 2,
+      "uid": "B",
+      "action": "T0-revoke"
+    },
+    {
+      "seq": 3,
+      "uid": "B",
+      "action": "denied-2"
+    },
+    {
+      "seq": 4,
+      "uid": "B",
+      "action": "denied-new-1"
+    },
+    {
+      "seq": 5,
+      "uid": "D",
+      "action": "handoff-1"
+    }
+  ],
+  "match": 26,
+  "count": 26,
+  "limitations": [
+    "The Lite duplicate is a negative control on a prior local model only.",
+    "Scope and identity are fixtures. Epoch and mapping are not a staff directory.",
+    "Seat and recovery examples cover a fixed report, instance and known expected head only.",
+    "No actual network release, cutoff acknowledgement, cross-process queue, rollback domain, identity verification or browser."
+  ]
+}

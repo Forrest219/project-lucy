@@ -1,0 +1,321 @@
+{
+  "headers": {
+    "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin"
+  },
+  "visits": [
+    {
+      "events": [
+        {
+          "name": "hidden",
+          "t": 0,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        },
+        {
+          "name": "load-hidden",
+          "t": 29,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        },
+        {
+          "name": "revealed",
+          "t": 55,
+          "focused": true,
+          "foreground": true,
+          "visible": true
+        },
+        {
+          "name": "paint-observed",
+          "t": 88,
+          "focused": true,
+          "foreground": true,
+          "visible": true
+        }
+      ],
+      "visibleFrames": 3,
+      "bundleMs": 3,
+      "checkMs": 2,
+      "frames": 1,
+      "key": "kimi-2",
+      "phase": "valid",
+      "testOnly": {
+        "fg": "rgb(23, 35, 60)",
+        "bg": "rgb(255, 255, 255)",
+        "slots": [
+          [
+            "销售概览",
+            "示例数据 · East　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日"
+          ],
+          [
+            "本期",
+            "销售额\n10,478.20\n利润\n1,503.51\n订单量\n5"
+          ],
+          [
+            "上期",
+            "销售额\n9,779.34\n利润\n2,338.19\n订单量\n8"
+          ],
+          [
+            "商品分类",
+            "本期分类\t销售额\t利润\t订单量\nFurniture\t6,530.32\t1,038.27\t3\nOffice Supplies\t3,813.31\t465.94\t1\nTechnology\t134.57\t-0.70\t1"
+          ]
+        ],
+        "scripts": 0,
+        "requests": 0,
+        "width": 1360,
+        "height": 750,
+        "overflow": 0
+      }
+    },
+    {
+      "events": [
+        {
+          "name": "hidden",
+          "t": 0,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        },
+        {
+          "name": "load-hidden",
+          "t": 10,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        },
+        {
+          "name": "revealed",
+          "t": 38,
+          "focused": true,
+          "foreground": true,
+          "visible": true
+        },
+        {
+          "name": "paint-observed",
+          "t": 74,
+          "focused": true,
+          "foreground": true,
+          "visible": true
+        }
+      ],
+      "visibleFrames": 2,
+      "bundleMs": 2,
+      "checkMs": 1,
+      "frames": 1,
+      "key": "v2-kimi-1",
+      "phase": "valid",
+      "testOnly": {
+        "fg": "rgb(30, 41, 59)",
+        "bg": "rgb(255, 255, 255)",
+        "slots": [
+          [
+            "销售概览",
+            "示例数据 · East　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日"
+          ],
+          [
+            "本期",
+            "销售额\n10,478.20\n利润\n1,503.51\n订单量\n5"
+          ],
+          [
+            "上期",
+            "销售额\n9,779.34\n利润\n2,338.19\n订单量\n8"
+          ],
+          [
+            "商品分类",
+            "本期分类\t销售额\t利润\t订单量\nFurniture\t6,530.32\t1,038.27\t3\nOffice Supplies\t3,813.31\t465.94\t1\nTechnology\t134.57\t-0.70\t1"
+          ]
+        ],
+        "scripts": 0,
+        "requests": 0,
+        "width": 1360,
+        "height": 750,
+        "overflow": 0
+      }
+    },
+    {
+      "events": [
+        {
+          "name": "hidden",
+          "t": 0,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        },
+        {
+          "name": "load-hidden",
+          "t": 10,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        },
+        {
+          "name": "revealed",
+          "t": 28,
+          "focused": true,
+          "foreground": true,
+          "visible": true
+        },
+        {
+          "name": "paint-observed",
+          "t": 63,
+          "focused": true,
+          "foreground": true,
+          "visible": true
+        }
+      ],
+      "visibleFrames": 2,
+      "bundleMs": 2,
+      "checkMs": 1,
+      "frames": 1,
+      "key": "v2-kimi-2",
+      "phase": "valid",
+      "testOnly": {
+        "fg": "rgb(31, 41, 51)",
+        "bg": "rgb(255, 255, 255)",
+        "slots": [
+          [
+            "销售概览",
+            "示例数据 · East　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日"
+          ],
+          [
+            "本期",
+            "销售额\n10,478.20\n利润\n1,503.51\n订单量\n5"
+          ],
+          [
+            "上期",
+            "销售额\n9,779.34\n利润\n2,338.19\n订单量\n8"
+          ],
+          [
+            "商品分类",
+            "本期分类\t销售额\t利润\t订单量\nFurniture\t6,530.32\t1,038.27\t3\nOffice Supplies\t3,813.31\t465.94\t1\nTechnology\t134.57\t-0.70\t1"
+          ]
+        ],
+        "scripts": 0,
+        "requests": 0,
+        "width": 1360,
+        "height": 750,
+        "overflow": 0
+      }
+    },
+    {
+      "events": [
+        {
+          "name": "hidden",
+          "t": 0,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        },
+        {
+          "name": "load-hidden",
+          "t": 11,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        },
+        {
+          "name": "revealed",
+          "t": 29,
+          "focused": true,
+          "foreground": true,
+          "visible": true
+        },
+        {
+          "name": "paint-observed",
+          "t": 62,
+          "focused": true,
+          "foreground": true,
+          "visible": true
+        }
+      ],
+      "visibleFrames": 3,
+      "bundleMs": 3,
+      "checkMs": 1,
+      "frames": 1,
+      "key": "v2-kimi-3",
+      "phase": "valid",
+      "testOnly": {
+        "fg": "rgb(29, 43, 68)",
+        "bg": "rgb(255, 255, 255)",
+        "slots": [
+          [
+            "销售概览",
+            "示例数据 · East　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日"
+          ],
+          [
+            "本期",
+            "销售额\n10,478.20\n利润\n1,503.51\n订单量\n5"
+          ],
+          [
+            "上期",
+            "销售额\n9,779.34\n利润\n2,338.19\n订单量\n8"
+          ],
+          [
+            "商品分类",
+            "本期分类\t销售额\t利润\t订单量\nFurniture\t6,530.32\t1,038.27\t3\nOffice Supplies\t3,813.31\t465.94\t1\nTechnology\t134.57\t-0.70\t1"
+          ]
+        ],
+        "scripts": 0,
+        "requests": 0,
+        "width": 1360,
+        "height": 750,
+        "overflow": 0
+      }
+    },
+    {
+      "events": [
+        {
+          "name": "hidden",
+          "t": 0,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        },
+        {
+          "name": "color-rejected",
+          "t": 1,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        }
+      ],
+      "visibleFrames": 0,
+      "bundleMs": 1,
+      "frames": 0,
+      "key": "same-colors",
+      "phase": "reject"
+    },
+    {
+      "events": [
+        {
+          "name": "hidden",
+          "t": 0,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        },
+        {
+          "name": "color-rejected",
+          "t": 1,
+          "focused": true,
+          "foreground": true,
+          "visible": false
+        }
+      ],
+      "visibleFrames": 0,
+      "bundleMs": 1,
+      "frames": 0,
+      "key": "low",
+      "phase": "reject"
+    }
+  ],
+  "external": [],
+  "chrome": "159.0.8154.113"
+}

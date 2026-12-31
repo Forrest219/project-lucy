@@ -3,9 +3,9 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | Roadmap · 跨版本产品规划 |
-| 版本 / 日期 | v0.9 / 2027-01-01 |
+| 版本 / 日期 | v0.10 / 2027-01-01 |
 | 状态 | S0｜静态 A1 独立交付，B1-a 后续实名分享，A3 单独储备。S2 暂缓，候选窗口未排期 |
-| 授权边界 | 2027-01-01 委托人确认静态 A1 独立交付、交互增强另行入池。仅修订文档，未获 S2 确权、开发、导航调整、产品 UAT 或发布授权。见[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md) |
+| 授权边界 | 已确认静态 A1 先行及 A3 独立入池，继续隔离验证与评审。未授权开发、导航、产品 UAT 或发布 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](lucy-20261212-product-architecture-framework.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [Live Report](../design/design-agent-live-report.md) · [REQ-0304](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) |
 | 架构对齐 | MCP §6.3 · MCP §6.5 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-019 · ADJ-020 · ADJ-021 · ADJ-022 · ADJ-023 · ADJ-024 · ADJ-025 · ADJ-026 · ADJ-027 · ADJ-028 · ADJ-029 · ADJ-030 · ADJ-031 · ADJ-032 · ADJ-034 · ADJ-035 |
@@ -21,7 +21,7 @@
 <a id="demo"></a>
 ## Demo MVP · 从个人书签到实名分享
 
-[交付清单](lucy-20261231-app-hosting-demo-mvp-checklist.md#lite)沿用 Lite 两波证据。首个独立交付为静态 A1。M1、M2 均未执行。
+[交付清单](lucy-20261231-app-hosting-demo-mvp-checklist.md#lite)沿用 Lite 两波证据。首个独立交付为静态 A1。M1、M2 均未执行。[静态准入复审](../reviews/2027-01-01-req0373-static-s2-gate.md)记录两项 S2 退回原因，六问通过仅覆盖当时路由。[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md)记录 A1 v0.8 与 B1-a v0.6 的新判定。本人允许本次取数后回原对话，成稿再确认托管。来源方未提供同版逐日完成清单前只展示固定示例。实名名册独立补证，不阻塞 A1 单独评审。
 
 | 用户目标 | 优先路径 | 后续独立验证 |
 |---|---|---|
