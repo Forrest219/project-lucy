@@ -7,7 +7,7 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
 | 日期 | 2026-12-31 |
-| 状态 | S4.2｜开发授权已获得（2026-12-31 与 REQ-0179 同期实施）。2027-01-01 UAT **FAIL**，DI-11 区域追问两版均有工具错误，受控正反序 MCP 首结果 P95 增量均越线。[REQ-0388](../backlog/entries/REQ-0388-region-followup-aggregate-sort-key.md) 独立跟进排序短名，未满足存量解除条件。 |
+| 状态 | S5｜功能合同已收口（2027-01-01 [DI-11 三版配对 60 轮与存量归因](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-paired60.md)、[收口记录](../reviews/2027-01-01-req0376-s5-closure-record.md)；前序 FAIL 原判保留）；UAT：**PASS WITH GAP**（Agent 旅程排序短名为存量，转 [REQ-0388](../backlog/entries/REQ-0388-region-followup-aggregate-sort-key.md)）；功能合同收口 ≠ 可上线。 |
 | 独立终审 | [2026-12-31 四轮终审与闭合记录](../reviews/2026-12-31-req0376-s2-independent-review.md) |
 | 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`；2026-12-31 批准定稿并明示授予 S3 开发授权（与 REQ-0179 同期放行，推进至 S5 收口）。已执行隔离 UAT 与前台浏览器取证，尚未收口；未授权发布。 |
 | 适用域 | 产品取舍、架构、WebUI |

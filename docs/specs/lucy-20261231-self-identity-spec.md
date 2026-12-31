@@ -3,14 +3,14 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.1 |
-| 阶段 | S4.2 |
+| 阶段 | S5 |
 | 稳定 ID | REQ-0376 |
 | 台账号 | 无 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
 | 日期 | 2026-12-31 |
-| 状态 | S4.2｜开发授权已获得（2026-12-31 与 REQ-0179 同期实施）。2027-01-01 UAT **FAIL**，DI-11 区域追问两版均有工具错误，受控正反序 MCP 首结果 P95 增量均越线。[REQ-0388](../backlog/entries/REQ-0388-region-followup-aggregate-sort-key.md) 独立跟进排序短名，未满足存量解除条件。 |
+| 状态 | S5｜功能合同已收口（2027-01-01 [DI-11 三版配对 60 轮与存量归因](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-paired60.md)、[收口记录](../reviews/2027-01-01-req0376-s5-closure-record.md)；前序 FAIL 原判保留）；UAT：**PASS WITH GAP**（Agent 旅程排序短名为存量，转 [REQ-0388](../backlog/entries/REQ-0388-region-followup-aggregate-sort-key.md)）；功能合同收口 ≠ 可上线。 |
 | 独立终审 | [2026-12-31 四轮终审与闭合记录](../reviews/2026-12-31-req0376-s2-independent-review.md) |
-| 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`；2026-12-31 批准终审定稿至 S2，并明示授予 S3 开发授权（与 REQ-0179 同期实施并推进至 S5 收口）。已执行隔离 UAT，尚未收口；未授权发布。 |
+| 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`；2026-12-31 批准终审定稿至 S2，并明示授予 S3 开发授权（与 REQ-0179 同期实施并推进至 S5 收口）。功能合同已收口（2027-01-01）；未授权发布。 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §2、§4、§6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8、§9 · [设计系统](../../webui/docs/design-system/README.md) |
 | 设计章节 | [10 按钮](../../webui/docs/design-system/10-components-button.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) · [20 配置页](../../webui/docs/design-system/20-patterns-page-layout.md) |

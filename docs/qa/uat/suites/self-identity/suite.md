@@ -5,7 +5,7 @@
 | Suite ID | UAT-SUITE-SELF-IDENTITY |
 | 总账 | [REQ-0376](../../../../backlog/entries/REQ-0376-self-identity.md) · v0.46.0 非核心 |
 | 关联 | [Spec](../../../../specs/lucy-20261231-self-identity-spec.md) · [Plan](../../../../plans/lucy-20261231-self-identity-plan.md) · [测试台](../../INDEX.md) |
-| 版本与结果 | v1.1 · S4.2 · **FAIL**。开发授权已获得。双栈、角色页、升级和 0179 联验已有实测。DI-11 有工具错误，受控正反序 MCP 首结果 P95 增量均越线。 |
+| 版本与结果 | v1.1 · S5 · **PASS WITH GAP**。历次 FAIL 保留。DI-11 以 60 轮配对和存量归因收口，缺口见[配对复验](runs/2027-01-01-req0376-paired60.md)。 |
 | 环境 | 隔离 Docker lean，复用已有卷。消费侧走真实公共 MCP 与真实客户端，治理侧用真实前台角色页及管理 API |
 | 执行入口 | [夹具与真值](fixtures.md) · [SC-01～12 对应用例](cases.md) · [0179 握手对照](../mcp-initialize-current-identity/suite.md) |
 
@@ -31,3 +31,4 @@
 - [2027-01-01 受影响场景复验](runs/2027-01-01-req0376.md) · **FAIL**。保留历次结果。MCP 轻量档 340/340 符合预期，绝对预算和哨兵通过，相对判定 `SEED_ONLY`。校准身份的 Agent 实测仍有失败。
 - 2027-01-01 [主干与候选归因复核](runs/2027-01-01-req0376-attribution.md) · **FAIL**。区域追问两版均有工具错误，反序 MCP P95 增量越线。[REQ-0388](../../../../backlog/entries/REQ-0388-region-followup-aggregate-sort-key.md) 另行跟进，未满足存量解除条件。
 - 2027-01-01 [受控负载复验](runs/2027-01-01-req0376-controlled.md) · **FAIL**。DI-11 确定性问数 160/160 正确，正反序配对均触发 D8。反序 Agent 两版均有工具错误。
+- 2027-01-01 [三版配对 60 轮与存量归因](runs/2027-01-01-req0376-paired60.md) · **PASS WITH GAP**。三版各 60/60 正确，B−C 未越 D8。Agent 旅程工具错误存量转 REQ-0388。
