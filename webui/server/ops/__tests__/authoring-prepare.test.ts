@@ -304,6 +304,10 @@ describe("configPrepareDescriptor", () => {
     expect(configPrepareDescriptor.name).toBe("gov_config_prepare");
     expect(configPrepareDescriptor.description).toContain("不提交");
     expect(configPrepareDescriptor.description).toContain("Skill");
+    expect(configPrepareDescriptor.description).toContain("首次新增");
+    expect(configPrepareDescriptor.description).toContain("update");
+    expect(configPrepareDescriptor.description).toContain("真实差异");
+    expect(configPrepareDescriptor.description).toContain("不得只展示候选草稿");
     const schema = configPrepareDescriptor.inputSchema as {
       type: string;
       additionalProperties: boolean;
@@ -771,6 +775,140 @@ describe("原件核实与复核边界", () => {
     const target = (envelope.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
     expect(target.status).toBe("ready");
     expect(JSON.stringify(target.findings)).not.toContain("ORIGINAL_UNVERIFIED");
+  });
+
+  it("F1：无读权 update 命中已有 Manifest 表且无 overlay 时按首次创建语义就绪，保留审计且不泄露原值", async () => {
+    const manifest = manifestPath(fixtureRoot);
+    await writeFile(
+      manifest,
+      "tables:\n  orders:\n    table: orders\n    columns: []\n",
+      "utf8"
+    );
+    try {
+      mocks.runAuthor.mockResolvedValue(
+        readyEngineResult({
+          changes: [
+            {
+              item: "sales_amount",
+              action: "add",
+              field: "metrics.sales_amount",
+              before: "SECRET_OLD_VALUE",
+              after: "sum(paid_cents) / 100",
+              reason: "首次新增"
+            }
+          ]
+        })
+      );
+      const envelope = await invokeConfigPrepare(
+        makeInvocation({ intent: "update", targets: [SEMANTIC_TARGET], materials: ORDER_MATERIALS }),
+        [semanticWriteGrant()]
+      );
+      expect(envelope.ok).toBe(true);
+      if (!envelope.ok) return;
+      expect(mocks.invokeSemanticReadTool).not.toHaveBeenCalled();
+      const target = (envelope.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
+      expect(target.status).toBe("ready");
+      expect(JSON.stringify(target.findings)).not.toContain("ORIGINAL_UNVERIFIED");
+      expect(target.next_step).toEqual({ action: "preview", tool: "gov_source_semantic_apply" });
+      // 按首次创建语义交给作者，且不带任何客户端自证原件。
+      const input = engineCalls()[0]!;
+      expect(input.intent).toBe("create");
+      expect(input.original).toBeUndefined();
+      expect((input.materials as Record<string, unknown>).origin).toBeUndefined();
+      // 无读权不返回 before，不泄露被拒绝的原件内容。
+      const changes = target.changes as Array<Record<string, unknown>>;
+      expect(changes[0]!.before).toBeUndefined();
+      expect(JSON.stringify(envelope.data)).not.toContain("SECRET_OLD_VALUE");
+      // 真实审计保留调用方意图与 ready 状态。
+      expect(auditRows()).toHaveLength(1);
+      expect(auditRows()[0]).toMatchObject({
+        actor: "user-a",
+        tool: "gov_config_prepare",
+        intent: "update",
+        target_kind: "semantic",
+        status: "ready"
+      });
+      expect(forbiddenPlanField(envelope.data)).toBeUndefined();
+    } finally {
+      await writeFile(manifest, "tables: {}\n", "utf8");
+    }
+  });
+
+  it("F1 反例：有 base_version、同名 overlay、缺 Manifest 或 Manifest 不明时不得推断为首次创建", async () => {
+    const manifest = manifestPath(fixtureRoot);
+    try {
+      // 有 base_version：不推断不存在。
+      await writeFile(manifest, "tables:\n  orders:\n    table: orders\n    columns: []\n", "utf8");
+      const withBase = await invokeConfigPrepare(
+        makeInvocation({
+          intent: "update",
+          targets: [SEMANTIC_TARGET],
+          materials: ORDER_MATERIALS,
+          base_version: "v1"
+        }),
+        [semanticWriteGrant()]
+      );
+      expect(withBase.ok).toBe(true);
+      if (!withBase.ok) return;
+      const baseTarget = (withBase.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
+      expect(baseTarget.status).toBe("needs_review");
+      expect(baseTarget.findings).toEqual(
+        expect.arrayContaining([expect.objectContaining({ code: "ORIGINAL_UNVERIFIED", severity: "blocking" })])
+      );
+      expect(engineCalls()[0]!.intent).toBe("update");
+      expect((baseTarget.next_step as { action: string }).action).toBe("clarify");
+
+      // 大小写同名 overlay 已存在：防覆盖，不泄露旧值。
+      const sameNameOverlay = path.join(fixtureRoot, "config", "semantic-layer", "shop", "Orders.yaml");
+      await writeFile(
+        sameNameOverlay,
+        "tables:\n  orders:\n    table: orders\n    description: SECRET_OLD_VALUE\n    columns: []\n",
+        "utf8"
+      );
+      try {
+        mocks.runAuthor.mockClear();
+        const sameName = await invokeConfigPrepare(
+          makeInvocation({ intent: "update", targets: [SEMANTIC_TARGET], materials: ORDER_MATERIALS }),
+          [semanticWriteGrant()]
+        );
+        expect(sameName.ok).toBe(true);
+        if (!sameName.ok) return;
+        const sameNameTarget = (sameName.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
+        expect(sameNameTarget.status).toBe("needs_review");
+        expect(sameNameTarget.findings).toEqual(
+          expect.arrayContaining([expect.objectContaining({ code: "ORIGINAL_UNVERIFIED" })])
+        );
+        expect(engineCalls()[0]!.intent).toBe("update");
+        expect(JSON.stringify(sameName.data)).not.toContain("SECRET_OLD_VALUE");
+      } finally {
+        await rm(sameNameOverlay, { force: true });
+      }
+
+      // 缺件、解析错误、不同物理表和大小写歧义均不能确认首次新增。
+      for (const value of [
+        undefined,
+        "tables: [",
+        "tables: {orders: {table: other.orders}}",
+        "tables: {orders: null}",
+        "tables: {orders: {table: orders}, Orders: {table: Orders}}"
+      ]) {
+        if (value === undefined) await rm(manifest, { force: true });
+        else await writeFile(manifest, value, "utf8");
+        mocks.runAuthor.mockClear();
+        const reply = await invokeConfigPrepare(
+          makeInvocation({ intent: "update", targets: [SEMANTIC_TARGET], materials: ORDER_MATERIALS }),
+          [semanticWriteGrant()]
+        );
+        expect(reply.ok).toBe(true);
+        if (!reply.ok) throw new Error("expected preparation result");
+        const item = (reply.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
+        expect(item.status).toBe("needs_review");
+        expect(item.findings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "ORIGINAL_UNVERIFIED" })]));
+        expect(engineCalls()[0]!.intent).toBe("update");
+      }
+    } finally {
+      await writeFile(manifest, "tables: {}\n", "utf8");
+    }
   });
 });
 

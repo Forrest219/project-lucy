@@ -547,6 +547,8 @@ interface MetricSpec {
   explicitDenominator: boolean;
   denominatorValue: unknown;
   numeratorValue: unknown;
+  /** 来源为 materials.definition 文本子句；仅作补充，不得覆盖结构化度量。 */
+  fromDefinitionText?: boolean;
 }
 
 interface MaterialView {
@@ -689,7 +691,8 @@ function extractMetricSpecs(m: MaterialView): MetricSpec[] {
             description: text,
             explicitDenominator: false,
             denominatorValue: undefined,
-            numeratorValue: undefined
+            numeratorValue: undefined,
+            fromDefinitionText: true
           });
         }
       } else if (specs.length === 0 && clauses.length === 1) {
@@ -700,7 +703,8 @@ function extractMetricSpecs(m: MaterialView): MetricSpec[] {
           description: clause,
           explicitDenominator: false,
           denominatorValue: undefined,
-          numeratorValue: undefined
+          numeratorValue: undefined,
+          fromDefinitionText: true
         });
       }
     }
@@ -1128,6 +1132,17 @@ function compileMetrics(
     unresolved: [],
     missingName: false
   };
+  // 仅比较简单聚合公式。保留结构化指标的原始表达式，不折叠字符串、其它来源或不同运算。
+  const structuredFormulas = new Set<string>();
+  const formulaKey = (formula: string): string => {
+    if (!/^[\w.,()+*/\s-]+$/u.test(formula)) return formula;
+    const local = qualifier
+      ? formula.replace(new RegExp(`\\b${escapeRegExp(qualifier)}\\.(?=\\w)`, "gu"), "")
+      : formula;
+    return local.replace(/\b(sum|count|avg|min|max|nullif)(?=\s*\()/giu, fn => fn.toLowerCase())
+      .replace(/\b(\d+)\.0+\b/gu, "$1")
+      .replace(/\s*([(),+*/-])\s*/gu, "$1").trim();
+  };
   for (const spec of m.metrics) {
     const name = spec.name;
     if (!name) {
@@ -1265,6 +1280,11 @@ function compileMetrics(
     if (/分/u.test(description) && unit === "元" && !description.includes("元")) {
       description = `${stripTrailingPeriod(description)}；单位：元。`;
     }
+    // 结构化 measures/metrics 优先：definition 文本子句若编译出与结构化指标相同的公式，
+    // 视为同义重复（仅名称/语言不同），不再生成第二套度量。
+    const key = formulaKey(expr);
+    if (spec.fromDefinitionText && structuredFormulas.has(key)) continue;
+    if (!spec.fromDefinitionText) structuredFormulas.add(key);
     result.metrics.push({
       name,
       expr,
@@ -2264,8 +2284,21 @@ function normalizeGrain(
 ): { grain?: string[]; warning?: string; missing?: string[] } {
   const names = columns.map((c) => c.name);
   const lowerMap = new Map(names.map((n) => [n.toLowerCase(), n]));
+  const compact = (value: string) => value.replace(/[\s，,。；;：:、（）()]/gu, "").toLowerCase();
+  const resolveDescriptor = (value: string): string | undefined => {
+    const target = compact(value);
+    if (!target) return undefined;
+    const matches = columns.filter((c) => {
+      const labels = [c.description ?? "", ...c.aliases].filter((label) => label.trim());
+      return labels.some((label) => {
+        const normalized = compact(label);
+        return normalized.length > 1 && (normalized === target || target.includes(normalized));
+      });
+    });
+    return matches.length === 1 ? matches[0].name : undefined;
+  };
   const resolveName = (value: string): string | undefined =>
-    lowerMap.get(value.toLowerCase()) ?? (names.includes(value) ? value : undefined);
+    lowerMap.get(value.toLowerCase()) ?? (names.includes(value) ? value : undefined) ?? resolveDescriptor(value);
   if (Array.isArray(raw)) {
     const list: string[] = [];
     const missing: string[] = [];
@@ -2273,12 +2306,11 @@ function normalizeGrain(
       if (typeof item !== "string" || !item.trim()) continue;
       const resolved = resolveName(item.trim());
       if (resolved) list.push(resolved);
-      else {
-        list.push(item.trim());
-        if (columns.length > 0) missing.push(item.trim());
-      }
+      else if (columns.length > 0) missing.push(item.trim());
     }
-    if (list.length === 0) return { warning: "grain 为空" };
+    if (list.length === 0) {
+      return { warning: "grain 为空", ...(missing.length ? { missing } : {}) };
+    }
     return { grain: unique(list), ...(missing.length ? { missing } : {}) };
   }
   if (typeof raw !== "string" || !raw.trim()) {
@@ -2288,6 +2320,8 @@ function normalizeGrain(
   const text = raw.trim();
   const mentioned = names.filter((name) => text.includes(name));
   if (mentioned.length > 0) return { grain: unique(mentioned) };
+  const described = resolveDescriptor(text);
+  if (described) return { grain: [described] };
   const pkColumns = columns.filter((c) => c.pk).map((c) => c.name);
   if (pkColumns.length > 0) return { grain: unique(pkColumns) };
   const idColumns = names.filter((name) => /(^id$|_id$)/iu.test(name));
@@ -5768,7 +5802,11 @@ export function executeAuthoring(input: AuthorInput): AuthorResult {
         } else if (safeInput.intent === "create") {
           const markedExisting =
             rawTarget.existing === true || rawTarget.exists === true || materials.raw?.existing === true;
-          if (originalForTarget || markedExisting) {
+          // 语义 create：物理 Manifest 只是新增 overlay 的前提，不算同名语义定义；
+          // 仅当服务端可信原件中已存在 overlay 时判定已存在同名对象。
+          const existingForCreate =
+            norm.kind === "semantic" ? Boolean(ctx.original.overlayYaml) : originalForTarget;
+          if (existingForCreate || markedExisting) {
             ctx.originalUnverified = true;
             api.finding(
               "ORIGINAL_UNVERIFIED",

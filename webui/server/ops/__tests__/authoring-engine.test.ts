@@ -1067,6 +1067,75 @@ describe("v0.5 原件、零搬运只审与历史恢复", () => {
     expect(missingOriginal.candidate).toBe(historical);
   });
 
+  it("语义 create 仅有 Manifest 无 overlay 时不报同名，已有 overlay 仍拦截覆盖", () => {
+    const generated = executeAuthoring({
+      intent: "create",
+      target: SEMANTIC_TARGET,
+      materials: ORDER_MATERIALS
+    }).candidate!;
+    const manifestOnly = executeAuthoring({
+      intent: "create",
+      target: SEMANTIC_TARGET,
+      candidate: generated,
+      materials: ORDER_MATERIALS,
+      original: { origin: "read", manifest_yaml: ORIGINAL_MANIFEST }
+    });
+    expect(codes(manifestOnly)).not.toContain("ORIGINAL_UNVERIFIED");
+    expect(manifestOnly.status).toBe("ready");
+    expect(manifestOnly.candidate).toBe(generated);
+
+    const withOverlay = executeAuthoring({
+      intent: "create",
+      target: SEMANTIC_TARGET,
+      candidate: generated,
+      materials: ORDER_MATERIALS,
+      original: { origin: "read", manifest_yaml: ORIGINAL_MANIFEST, overlay_yaml: ORIGINAL_OVERLAY }
+    });
+    expect(withOverlay.status).toBe("needs_review");
+    expect(codes(withOverlay)).toContain("ORIGINAL_UNVERIFIED");
+
+    const noReadMarkedExisting = executeAuthoring({
+      intent: "create",
+      target: { ...SEMANTIC_TARGET, existing: true },
+      candidate: generated,
+      materials: ORDER_MATERIALS
+    });
+    expect(noReadMarkedExisting.status).toBe("needs_review");
+    expect(codes(noReadMarkedExisting)).toContain("ORIGINAL_UNVERIFIED");
+  });
+
+  it("自然语言 grain 映射到物理列，无法映射时不写入非法字段", () => {
+    const columns = [
+      { name: "ticket_code", type: "text", description: "票号" },
+      { name: "amount", type: "number", description: "金额" }
+    ];
+    const mapped = executeAuthoring({
+      intent: "create",
+      target: { kind: "semantic", connection_id: "shop", schema: "sales", table: "tickets" },
+      materials: { columns, grain: "每票一行（按票号）", source: "Owner 口径 v1" }
+    });
+    expect(mapped.status).toBe("ready");
+    expect((parseYaml(mapped.candidate!) as Record<string, any>).grain).toEqual(["ticket_code"]);
+
+    const unmapped = executeAuthoring({
+      intent: "create",
+      target: { kind: "semantic", connection_id: "shop", schema: "sales", table: "tickets" },
+      materials: { columns, grain: "一行一单", source: "Owner 口径 v1" }
+    });
+    const unmappedDoc = parseYaml(unmapped.candidate!) as Record<string, any>;
+    expect(unmappedDoc.grain).toBeUndefined();
+
+    const invalidArray = executeAuthoring({
+      intent: "create",
+      target: { kind: "semantic", connection_id: "shop", schema: "sales", table: "tickets" },
+      materials: { columns, grain: ["一行一单"], source: "Owner 口径 v1" }
+    });
+    const invalidDoc = invalidArray.candidate
+      ? (parseYaml(invalidArray.candidate) as Record<string, any>)
+      : {};
+    expect(invalidDoc.grain).toBeUndefined();
+  });
+
   it("Wiki 零搬运只审与历史恢复零生成零改写", () => {
     const wikiTarget = { kind: "wiki", wiki_key: "sales/refund.md" };
     const historical = VALID_WIKI_DOC.replace("当前正文", "历史正文");
@@ -1151,6 +1220,31 @@ describe("v0.5 原件、零搬运只审与历史恢复", () => {
       "sum(receipts.returned_fen) / nullif(sum(receipts.gross_fen), 0)"
     );
     expect(doc.measures.find((m: any) => m.name === "row_count").expr).toBe("count(1)");
+    // 结构化 measures 优先：同义 definition 子句不生成第二套中文/英文重复度量
+    expect(doc.measures.map((m: any) => m.name)).toEqual(["net_sales", "refund_rate", "row_count"]);
+
+    // 结构化指标保留，definition 中真正独立的指标仍补充生成
+    const mixed = executeAuthoring({
+      intent: "create",
+      target: {
+        kind: "semantic",
+        connection_id: "shop",
+        schema: "sales",
+        table: "receipts"
+      },
+      materials: {
+        columns: receiptColumns,
+        grain: "一行一票",
+        measures: [{ name: "net_sales", definition: "实收金额扣除退款金额后的净额（元）" }],
+        definition: "销售额为实收金额扣除退款金额后的净额（元）；退款总额为退款金额汇总",
+        source: "财务口径 v2"
+      }
+    });
+    expect(mixed.status).toBe("ready");
+    const mixedDoc = parseYaml(mixed.candidate!) as Record<string, any>;
+    expect(mixedDoc.measures.some((m: any) => m.name === "net_sales")).toBe(true);
+    expect(mixedDoc.measures.some((m: any) => m.name === "销售额")).toBe(false);
+    expect(mixedDoc.measures.some((m: any) => m.name === "退款总额")).toBe(true);
 
     // definition 文本子句（无 measures 数组）同样支持净额与比率公式
     const clauseOnly = executeAuthoring({

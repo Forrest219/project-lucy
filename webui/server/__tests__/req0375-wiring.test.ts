@@ -1664,6 +1664,51 @@ describe("REQ-0375 B0 隔离真实 HTTP MCP proxy 纯 MCP 验证", () => {
     AUTO_TEST_TIMEOUT
   );
 
+  it("Day-0：只写角色给已有物理表增加首份语义定义，准备和预览均可用", async () => {
+    if (BASELINE) return;
+    const file = path.join(projectRoot, "semantic-layer", SHOP_CONNECTION, SHOP_TABLE + ".yaml");
+    const harness = await startHarness();
+    const client = createMcpClient(harness, "a");
+    await client.initialize();
+    const request = { ...PREPARE_ORDER_REQUEST, intent: "update" };
+    for (const profile of ["canonical", "legacy"]) {
+      const reply = await client.callTool("gov_config_prepare", request, profile);
+      const item = reply.json.result.data.targets[0];
+      expect(item.status, JSON.stringify(item.findings)).toBe("ready");
+      expect(item.next_step.action).toBe("preview");
+      const preview = await client.callTool(item.next_step.tool, {
+        ...SOURCE_PREVIEW_ARGS, targets: [{ ...SOURCE_PREVIEW_ARGS.targets[0], yaml: item.candidate }]
+      }, profile);
+      expectPreviewOk(preview, "first overlay");
+      expect(preview.json.result.data.authoring).toMatchObject({ status: "ready", plan_schema_version: 2 });
+    }
+    await expect(readFile(file)).rejects.toMatchObject({ code: "ENOENT" });
+    // 同一业务口径同时作为结构化表达式和文字说明到达，不能生成两套指标。
+    const bilingual = await client.callTool("gov_config_prepare", {
+      ...request,
+      materials: {
+        columns: ORDER_MATERIALS.columns,
+        grain: "一行一单",
+        measures: [
+          { name: "sales_amount", expression: "sum(paid_cents) / 100.0", unit: "元", description: "销售额" },
+          { name: "refund_rate", expression: "sum(refund_cents) / nullif(sum(paid_cents), 0)", description: "退款率" }
+        ],
+        definition: "销售额=sum(paid_cents)/100；退款率=sum(refund_cents)/sum(paid_cents)，分母为零返回 null。"
+      }
+    });
+    const { parse } = await import("yaml");
+    const doc = parse(bilingual.json.result.data.targets[0].candidate);
+    expect(doc.measures.map((m: { name: string }) => m.name)).toEqual(["sales_amount", "refund_rate", "row_count"]);
+    const stale = await client.callTool("gov_config_prepare", { ...request, base_version: "old" });
+    expect(stale.json.result.data.targets[0].status).toBe("needs_review");
+    await writeFile(file, SEMANTIC_IMPORT_YAML.replace("实收分", "私有原件9672"));
+    const existing = await client.callTool("gov_config_prepare", request);
+    expect(existing.json.result.data.targets[0].status).toBe("needs_review");
+    expect(existing.json.result.data.targets[0].next_step.action).not.toBe("preview");
+    expect(existing.text).not.toContain("私有原件9672");
+    await harness.close();
+  }, 30000);
+
   it("v0.5 真实代理：只写同名不覆盖，可读审查不搬运原文，客户自报原件不能替代受信原件", async () => {
     const existing = path.join(projectRoot, "semantic-layer", SHOP_CONNECTION, SHOP_TABLE + ".yaml");
     const original = SEMANTIC_IMPORT_YAML.replace("实收分汇总除以 100", "原件独有描述9281");
@@ -1776,7 +1821,7 @@ describe("REQ-0375 B0 隔离真实 HTTP MCP proxy 纯 MCP 验证", () => {
           ...SOURCE_PREVIEW_ARGS, targets: [{ ...SOURCE_PREVIEW_ARGS.targets[0], yaml }]
         });
         expectPreviewOk(preview, "generated semantic candidate");
-        expect(preview.json.result.data.authoring).toMatchObject({ plan_schema_version: 2 });
+        expect(preview.json.result.data.authoring).toMatchObject({ status: "ready", plan_schema_version: 2 });
         // Use the server's next step verbatim. A canonical name absent from a
         // legacy tools/list cannot be executed by a strict MCP client.
         for (const [profile, tool] of [["canonical", "gov_source_semantic_apply"], ["legacy", "lucy_ops_source_import"]] as const) {
