@@ -1130,7 +1130,7 @@ function hasZeroDenominatorGuard(expr: string): boolean {
 }
 
 function hasPlaceholderDenominator(expr: string): boolean {
-  return /(?:\/|÷|除以)\s*(?:待定|未知|未指定|分母)(?=\s*(?:$|[,，;；。]))/u.test(expr);
+  return /(?:\/|÷|除以)\s*(?:nullif\s*\(\s*)?(?:<\s*分母\s*>|待定|待确认|未知|未指定|分母)(?=\s*(?:$|[,，;；。)]))/iu.test(expr);
 }
 
 interface CompiledMetric {
@@ -1179,7 +1179,10 @@ function compileMetrics(
       continue;
     }
     const text = spec.text ?? spec.description ?? "";
-    if (spec.expression && hasPlaceholderDenominator(spec.expression)) {
+    // A supplied expression cannot turn an explicitly unresolved denominator into a fact.
+    const pendingDenominator = typeof spec.denominatorValue === "string" &&
+      /^(?:待定|待确认|未知|未指定|未提供|<分母>)$/u.test(spec.denominatorValue.trim());
+    if (pendingDenominator || (spec.expression && hasPlaceholderDenominator(spec.expression))) {
       result.missingDenominator.push({ name, message: '比率指标 ' + name + ' 缺少分母定义', text });
       continue;
     }
