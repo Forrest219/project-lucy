@@ -1,5 +1,7 @@
 # 定稿 main 到客户双 Release
 
+发布任务从[定版、打标到客户下载链接](lucy-release.md)进入，默认只读，按当次授权分阶段执行。
+
 [出包 SOP](lucy-customer-image-delivery-sop.md) · [批次清单](lucy-customer-image-delivery-checklist.md) · [REQ-0313](../backlog/entries/REQ-0313-fast-customer-delivery.md) · [手动工作流](../../.github/workflows/lucy-offline-delivery.yml)
 
 仅适用于隔离集成验证。沿用 `npm run delivery` 的版本、身份、门禁及封包合同。客户仓仅限 Forrest219/lucy-customer-delivery。禁止改产品 tag、产品 Latest、上线或分发私有引导材料。完整 G5、C14b、RS、RG 和现场验收按原清单分别登记。自动结果只覆盖执行过的检查。

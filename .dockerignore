@@ -75,3 +75,6 @@ webui/config/admins.yaml
 # Host-side build receipts / identity evidence are never image inputs.
 **/build-receipt*.json
 
+# Repository release instructions stay outside customer images.
+.agents/skills/
+.claude/skills/

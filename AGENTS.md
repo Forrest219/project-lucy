@@ -1,5 +1,7 @@
 # project-lucy Agent 开发入口
 
+发布任务从[定版、打标到客户下载链接](docs/runbooks/lucy-release.md)进入，默认只读，按当次授权分阶段执行。
+
 本仓库开发治理规则以 [`docs/governance/DEVELOPMENT.md`](docs/governance/DEVELOPMENT.md) 为总纲，专题正文分置如下（本文件只做入口与高频红线提示，不复述第二套口径）：
 
 | 场景 | 唯一正文（SOT） |
