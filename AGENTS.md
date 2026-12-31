@@ -21,6 +21,7 @@
 - **[先验证问题，再扩大投入](docs/governance/DEVELOPMENT.md#problem-validation)**。提出产品缺口或因测试失败追加改造前，按[问题验证手册](docs/runbooks/lucy-problem-validation/SKILL.md)核对任务、证据和决定。已有有效证据直接复用。
 - **主路径可用性优先（第一性原理）**：迭代／新功能可以加约束，但不得把最终用户既有主路径变成无逃生的不可用；验收须同时覆盖「约束生效」与「合法用户仍可用」（含纯 MCP）。新功能 Spec 必含 [`docs/governance/user-personas.md`](docs/governance/user-personas.md) 4 画像判定，判 `↓` 须有补偿路径与验收编号。
 - **Docker 对齐 & Compose 生命周期**：日常开发与测试以功能合同为主，环境对齐本机 Docker（compose / demo），默认不谈客户 K8s / Helm。一律用 `docker compose -f deploy/compose/<file>.yml` 启停并显式指定项目名；一次性 / UAT 用 `run --rm`，会话结束必须 `down`（保留 named volume），禁止裸 `docker run`。
+- **[新 Spec 的验收范围](docs/governance/spec-and-ledger-governance.md#acceptance-scope)**。普通功能验证本条承诺及直接相关的拒绝与恢复，普通 MCP 默认 `mip local`。追加故障演练、专项 MIP 或跨 Spec 联验须说明必要性和阻断边界，Plan 与 UAT 同步。
 - **新 Spec 的测试基线**：普通功能默认 `2C/4Gi`、`lean` 小夹具，不继承历史低配或 `target-3m` 压测。仅性能、容量或特定压力场景按需提高资源。起草时按[选型与示例](docs/qa/uat/scale-baseline.md#new-contracts)分列资源、夹具和复用策略。大卷先 `check`，仅资源不符不得重灌。
 - **导航 IA 变更（委托人独立确认）**：增删改一级分组、二级菜单项或二级页内分页 Tab，必须获委托人针对当次清单的独立明示确认；终稿确权／开发授权／功能收口均不代替。
 - **WebUI 新建／改版与浏览器验证**：新建／改版页遵循 [`webui/docs/design-system/25-new-page-blueprint.md`](webui/docs/design-system/25-new-page-blueprint.md) 并过 `npm --prefix webui run lint:design-system`。触及 WebUI 用户可见面必须真实前台浏览器＋即时计时（与 API 耗时分列）；非 WebUI 默认不测浏览器；默认不做移动窄屏测试。
