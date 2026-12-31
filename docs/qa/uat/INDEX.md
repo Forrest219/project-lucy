@@ -6,7 +6,7 @@
 
 > [v0.45.1 开线六项](../../releases/v0.45.1-scope.md#joint) · [追加第七项 LUCY-057](../../backlog/entries/REQ-0363-semantic-source-recovery.md#lucy-057) · [作者到问答联验](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint) · [五项运行时联合验收计划](../../design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#joint-uat) · [LUCY-057 独立回归](suites/req0363-semantic-source-recovery/suite.md)与原五套件分别记录跑次，跨套件场景复用证据链接。
 
-> **环境档位（开跑前选型）**：本机 demo **一栈四档**——**lean**（默认）／**scale**／**target-3m**／**target-10k**。按**最低充分档**选型；万表优先复用本机 Docker／OrbStack named volume（先 `check`，区分数据水位 vs 2C／4Gi 资源 FAIL，勿误重灌）。选型表＝[`scale-baseline.md` §0](scale-baseline.md#0-环境档位选型leanscale)；规则＝[`CONVENTIONS.md`](CONVENTIONS.md)「环境档位选型」。跑次须写明档位与是否复用已有卷；规模用例不得在 lean 上主张 PASS；禁止无故抬档。
+> **新合同环境选型**。普通功能默认 `2C/4Gi`、`lean`。按用例选择资源与夹具，专项结果单列。复用卷先核对水位，仅资源不符不得重灌。见[选型示例](scale-baseline.md#new-contracts)与[执行约定](CONVENTIONS.md)。既有套件按原合同判定。
 
 > **P0 问数六套件（2026-11-14 升级后复跑）**：本机 Mac mini／demo 已 `demo:upgrade`（容器 `gitSha=9d59337d`；≠ 上午 Wave A 的 `3aa402c9`）；新增必做 `UAT-R0-UPGRADE`；Plan [`lucy-20261114-p0-post-upgrade-uat-cursor-claude-plan.md`](../../plans/lucy-20261114-p0-post-upgrade-uat-cursor-claude-plan.md)。上午 Wave A 跑次仍保留作对照。**≠ 可上线**。
 
