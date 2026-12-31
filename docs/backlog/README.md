@@ -82,7 +82,7 @@
 
 | 原列车 | 需求 | 处理 | 目标版本 | 依据与边界 |
 |---|---|---|---|---|
-| v0.46.0 | REQ-0377 | 补列 | v0.46.0 | [12 月 31 日批准](#req0377-scope)，0.46-MCP 非核心，编译独立授权，开发授权已获得 |
+| v0.46.0 | REQ-0377 | 补列 | v0.46.0 | [12 月 31 日批准](#req0377-scope)，0.46-MCP 非核心，编译独立授权，S5 功能合同已收口（UAT PASS WITH GAP） |
 | v0.45.0 | REQ-030-099 | 补列 | v0.45.0 | 从 v0.41.0 顺延，A 类工程修复和 B 类升级复验归入同列车非核心，C 类仅归档。保留正式性能验收阻断，见[续办范围](#mip-045) |
 | v0.45.0 | REQ-0230 | 补列 | v0.45.0 | 原范围单遗漏。保留[已合入的治理统计修复](entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md)，专项 UAT 独立跟进 |
 | v0.45.0 | REQ-030-089 | 顺延 | v0.45.x | 原范围单 L56、L99 的运维步骤账修复及前台复测顺延，保留两项已知限制。见[处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md) |
@@ -134,7 +134,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0377 | — | 需求 | P1（0.46-MCP，非核心） | 语义查询 SQL 编译与独立授权（`data_query_compile`） | S3｜ | v0.46.0 | [正文](entries/REQ-0377-query-compile.md) · [Spec](../specs/lucy-20261231-query-compile-spec.md) · [Plan](../plans/lucy-20261231-query-compile-plan.md) · [UAT](../qa/uat/suites/query-compile/suite.md) |
+| REQ-0377 | — | 需求 | P1（0.46-MCP，非核心） | 语义查询 SQL 编译与独立授权（`data_query_compile`） | S5｜ | v0.46.0 | [正文](entries/REQ-0377-query-compile.md) · [Spec](../specs/lucy-20261231-query-compile-spec.md) · [Plan](../plans/lucy-20261231-query-compile-plan.md) · [UAT](../qa/uat/suites/query-compile/suite.md) · [收口](../reviews/2026-12-31-req0377-s5-closure-record.md) |
 | REQ-0373 | — | 概念 | P1（建议，优先级待定，不入既有核心分母） | Agent 生成的交互式 HTML 快照与数据应用托管 | S0｜ | — | [正文](entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · [路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [产品与架构决策](../design/design-2026-12-30-agent-app-hosting-decisions.md) · [ADJ-019～028](../governance/arch-decisions.md) |
 | REQ-0372 | — | 缺陷 | P1（不入既有核心分母） | 指标绑定规范来源输出、`data_query_run` 字符串过滤前缀规范化、上游错误留痕与 `op=between` 契约对齐 | S5｜ | v0.45.1 | [正文](entries/REQ-0372-string-filter-prefix-and-between-contract.md) · [Spec](../specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [Plan](../plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md) · [终审](../reviews/2026-12-30-req0372-s2-independent-review.md) · [UAT](../qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) · [收口](../reviews/2026-12-30-req0372-s5-closure-record.md) |
 | REQ-0363 | LUCY-057 | 事故修复 | P0（不入既有核心分母） | 语义资产完整性、逐源装载与故障恢复 | S5｜ | v0.45.1 | [正文](entries/REQ-0363-semantic-source-recovery.md) · [Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [Plan](../plans/lucy-20261229-semantic-source-recovery-plan.md) · [UAT](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) |

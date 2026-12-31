@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 实施 Plan / v1.1 |
 | 稳定 ID | REQ-0377 |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（2026-12-31 委托人授权使用 Claude Code 推进至 S5 与提交） |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（UAT PASS WITH GAP，见 [S5 收口记录](../reviews/2026-12-31-req0377-s5-closure-record.md)） |
 | 独立终审 | [原审](../reviews/2026-12-31-req0377-contract-review.md) → [对抗性评审退回](../reviews/2026-12-31-req0377-adversarial-review.md) → [v1.1 复审通过](../reviews/2026-12-31-req0377-reassessment.md) |
 | 日期 | 2026-12-31 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
@@ -17,7 +17,7 @@
 | 设计章节 | [状态](../../webui/docs/design-system/16-patterns-states.md) · [布局](../../webui/docs/design-system/20-patterns-page-layout.md) · [字体](../../webui/docs/design-system/03-foundations-typography.md) |
 | 验收夹具 | [lean](../qa/uat/suites/query-compile/fixtures.md)，复用已有隔离卷，小批量自建 |
 | 基于材料 | [原始诉求](../backlog/entries/REQ-0377-query-compile.md#来源与背景) · [0.46 裁定](../backlog/README.md#req0198-b0) |
-| 验收 | [UAT-SUITE-QUERY-COMPILE](../qa/uat/suites/query-compile/suite.md) · SC-01～18 · NOT RUN |
+| 验收 | [UAT-SUITE-QUERY-COMPILE](../qa/uat/suites/query-compile/suite.md) · SC-01～18 · PASS WITH GAP（[2026-12-31 跑次](../qa/uat/suites/query-compile/runs/2026-12-31-claude-docker-lean/report.md)） |
 | 配对 Spec | [功能合同](../specs/lucy-20261231-query-compile-spec.md) |
 
 ## 产品取舍
@@ -71,7 +71,7 @@ main 已由 PR #349 开线至 0.46.0。按 [REQ-0331](../governance/DEVELOPMENT.
 - 路由：/admin/roles/new、/admin/roles/:roleId
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10
-- 证据：未执行
+- 证据：已执行（2026-12-31，Google Chrome `159.0.8154.113` 真实前台 `headless=false`，1920×1080，页面错误 0）。E1–E10 全部实测通过；导航到 `primaryReady` `93 ms`，切换编译至披露预览可交互 `139 ms`，确认保存到回读 `4453 ms`；API 耗时分列（预览 `49–120 ms`、创建 `580 ms`、PATCH 确认 `565–709 ms`、回读 `2–300 ms`）；6 张脱敏截图与逐项实测见 [2026-12-31 跑次报告](../qa/uat/suites/query-compile/runs/2026-12-31-claude-docker-lean/report.md)。
 
 由获授权角色管理员在真实前台浏览器操作，逐元素记录入口、截图、键盘焦点、可读提示及翻译防御。即时记录导航到 primaryReady、切换工具到可交互、保存到回读的耗时，候选、保存和回读 API 耗时分列。对照纯 MCP 身份，不能借用管理员凭据完成编译。
 

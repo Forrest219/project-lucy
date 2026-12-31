@@ -5,7 +5,7 @@
 | Suite ID | UAT-SUITE-QUERY-COMPILE |
 | 总账 | [REQ-0377](../../../../backlog/entries/REQ-0377-query-compile.md) · P1 · v0.46.0 非核心 |
 | 关联 | [Spec](../../../../specs/lucy-20261231-query-compile-spec.md) · [Plan](../../../../plans/lucy-20261231-query-compile-plan.md) · [测试台](../../INDEX.md) |
-| 版本与结果 | v1.1 · S3 · **NOT RUN**。[对抗性评审](../../../../reviews/2026-12-31-req0377-adversarial-review.md)退回后[复审通过](../../../../reviews/2026-12-31-req0377-reassessment.md)，开发授权已获得 |
+| 版本与结果 | v1.1 · S5 · **PASS WITH GAP**（2026-12-31 隔离 Docker 2C/4Gi 全真验收通过，Doris/Kerberos 与客户外部会话缺口留存；见 [S5 收口记录](../../../../reviews/2026-12-31-req0377-s5-closure-record.md)） |
 | 验收面 | strict · WebUI、管理 API、纯 MCP 与真实客户端 · MIP linked |
 | 执行入口 | [夹具](fixtures.md) · [验收步骤](cases.md) · [跑次约定](../../CONVENTIONS.md) |
 
@@ -23,4 +23,4 @@
 
 ## 跑次
 
-暂无。未来按 `runs/YYYY-MM-DD-<agent>-<short>.md` 记录版本、时间窗、身份代号、矩阵、提交与配置摘要、证据路径、浏览器和 API 分列计时、专项引用与清场结果。只保存合成数据、差异布尔值、计数与无秘密的追踪索引。不得保存真实凭据、连接串、客户 SQL、业务值或完整请求日志。
+- [2026-12-31 真实 Docker + 前台 Chrome + 纯 MCP + MySQL 8.4 跑次](runs/2026-12-31-claude-docker-lean/report.md)（`project-lucy:req0377-uat` `sha256:2494070c…`，对应修复提交 `92553b1dd`，**PASS WITH GAP**）

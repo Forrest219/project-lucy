@@ -5,9 +5,9 @@
 | 稳定 ID | `REQ-0377` |
 | 类型 | 需求 |
 | 优先级 | P1（0.46-MCP 非核心） |
-| 阶段 | S3 |
+| 阶段 | S5 |
 | 目标版本 | [v0.46.0 非核心](../README.md#req0377-scope) |
-| 授权边界 | 2026-12-31 批准 v0.46.0 非核心归属，[v1.1 独立复审通过，恢复 S2](../../reviews/2026-12-31-req0377-reassessment.md)，同日委托人授权使用 Claude Code 完成 S3→S5 推进与提交。 |
+| 授权边界 | 2026-12-31 批准 v0.46.0 非核心归属，[v1.1 独立复审通过，恢复 S2](../../reviews/2026-12-31-req0377-reassessment.md)，同日委托人授权使用 Claude Code 推进至 S5 与提交；已完成隔离 Docker 2C/4Gi 全真 UAT（PASS WITH GAP）并收口（[S5 收口记录](../../reviews/2026-12-31-req0377-s5-closure-record.md)）。 |
 
 ## 来源与背景
 
@@ -40,4 +40,4 @@
 
 ## 关联
 
-[常青需求池](../README.md) · [REQ-0198 语义 Data API](REQ-0198-governed-semantic-data-api.md) · [REQ-0252 工具注册与兼容](REQ-0252-mcp-tool-registry-and-compatibility.md)。[Spec](../../specs/lucy-20261231-query-compile-spec.md) · [Plan](../../plans/lucy-20261231-query-compile-plan.md) · [UAT](../../qa/uat/suites/query-compile/suite.md)，v1.1 终稿，UAT NOT RUN。
+[常青需求池](../README.md) · [REQ-0198 语义 Data API](REQ-0198-governed-semantic-data-api.md) · [REQ-0252 工具注册与兼容](REQ-0252-mcp-tool-registry-and-compatibility.md)。[Spec](../../specs/lucy-20261231-query-compile-spec.md) · [Plan](../../plans/lucy-20261231-query-compile-plan.md) · [UAT](../../qa/uat/suites/query-compile/suite.md) · [S5 收口](../../reviews/2026-12-31-req0377-s5-closure-record.md)，v1.1，UAT PASS WITH GAP。

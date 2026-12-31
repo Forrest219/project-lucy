@@ -5,8 +5,9 @@
 | 文档类型 / 版本 | 功能合同 Spec / v1.1 |
 | 稳定 ID | REQ-0377 |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（2026-12-31 委托人批准恢复至 S2 并授权使用 Claude Code 推进至 S5 与提交） |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（UAT PASS WITH GAP，2026-12-31 隔离 Docker 2C/4Gi 全真验收与 4 项实栈修复复验通过；见 [S5 收口记录](../reviews/2026-12-31-req0377-s5-closure-record.md)） |
+| 收口范围 | 隔离 Docker 2C/4Gi（MySQL 8.4 + KTX 0.16.0）、真实前台 Chrome E1–E10、纯 MCP（含 Claude Code 客户端）、管理 API、审计零泄漏与本机自动化 135 项全绿；Doris 2.0.14/Kerberos HMS 容器、MJ 客户外部会话与正式 release MIP 留存为 GAP |
 | 独立终审 | [原审](../reviews/2026-12-31-req0377-contract-review.md) → [对抗性评审退回](../reviews/2026-12-31-req0377-adversarial-review.md) → [v1.1 复审通过](../reviews/2026-12-31-req0377-reassessment.md) |
 | 日期 | 2026-12-31 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
@@ -17,7 +18,7 @@
 | 设计章节 | [状态](../../webui/docs/design-system/16-patterns-states.md) · [布局](../../webui/docs/design-system/20-patterns-page-layout.md) · [字体](../../webui/docs/design-system/03-foundations-typography.md) |
 | 验收夹具 | [lean](../qa/uat/suites/query-compile/fixtures.md)，复用已有隔离卷，小批量自建 |
 | 基于材料 | [原始诉求](../backlog/entries/REQ-0377-query-compile.md#来源与背景) · [0.46 裁定](../backlog/README.md#req0198-b0) |
-| 验收 | [UAT-SUITE-QUERY-COMPILE](../qa/uat/suites/query-compile/suite.md) · SC-01～18 · NOT RUN |
+| 验收 | [UAT-SUITE-QUERY-COMPILE](../qa/uat/suites/query-compile/suite.md) · SC-01～18 · PASS WITH GAP（[2026-12-31 跑次](../qa/uat/suites/query-compile/runs/2026-12-31-claude-docker-lean/report.md)） |
 | 配对 Plan | [实施计划](../plans/lucy-20261231-query-compile-plan.md) |
 
 ## 产品取舍
