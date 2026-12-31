@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0375-OPS-AUTHORING
 
-REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · **NOT RUN** · 仅验收设计，未授权开发及执行。
+REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · **NOT RUN** · 已获开发和隔离验收授权。
 
 [原始任务](../../../../backlog/entries/REQ-0375-ops-authoring.md#来源与背景) · [Spec](../../../../specs/lucy-20261231-ops-authoring-spec.md) · [Plan](../../../../plans/lucy-20261231-ops-authoring-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 

@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 实施 Plan / v0.2 · 2026-12-31 |
+| 文档类型 / 版本 | 实施 Plan / v0.3 · 2026-12-31（S2 定稿冻结） |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §5–6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §3–9 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2、§4–5 |
 | 架构对齐 | MCP §6.3 · MCP §6.5 · AUTH-01 · AUTH-02 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-08 · AUTH-09 · AUTH-10 · AUTH-11 · 治理面 §2 · AR-02 · AR-03 · AR-05 · ADJ-004 · ADJ-005 |
@@ -10,8 +10,9 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../releases/v0.46.1-scope.md) · [需求台裁定](../backlog/README.md#ops-authoring-0461) |
-| 状态 | S1｜已立项，设计草案，终稿未确权，未获开发授权 |
-| 授权边界 | 2026-12-31 委托人批准将本条列为 v0.46.1 核心功能，仅同步范围与设计文档。先不开发。接口与迁移方案待独立终审，开线、开发、执行验收与发布另行授权。 |
+| 状态 | S3｜已获开发授权，开发中 |
+| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。不合并 main，不开线、不发布、不交付。 |
+| 独立终审 | [S2 独立终审与定稿冻结](../reviews/2026-12-31-req0375-s2.md) · 2026-12-31 |
 | 验收夹具 | [lean](../qa/uat/suites/req0375-ops-authoring/fixtures.md) · 复用已有隔离卷，小批量自建，遵循[分档](../qa/uat/scale-baseline.md#0-环境档位选型leanscale) |
 | 配对 Spec | [功能合同](../specs/lucy-20261231-ops-authoring-spec.md) |
 | 验收 | [UAT-SUITE-REQ0375-OPS-AUTHORING](../qa/uat/suites/req0375-ops-authoring/suite.md) · SC-01～SC-14 |
@@ -36,14 +37,12 @@
 
 ## 开工前置
 
-**当前只交付文档。** 后续先完成独立终审，结论与阻断关闭记录落 `docs/reviews/` 并回链，再按阶段规则申请单独的开发授权。无授权不得改产品、提示词、作者源、角色、构建或测试代码，亦不得在实例执行候选验收。本文所有批次为未来计划。
+**S2 独立终审已完成，设计冻结，结论与剩余验证阻断见 [review](../reviews/2026-12-31-req0375-s2.md)。** 设计、协议、限额、事务与规则样例已闭合并写入 [Spec v0.3](../specs/lucy-20261231-ops-authoring-spec.md)；开发与 UAT 已获委托人授权（v0.46.1，基线 `ebb37a749`）。实施前仍须逐批核对下列前置，通过后进入 B0；无授权不得改产品、提示词、作者源、角色、构建或测试代码。阶段与台账镜像由流程维护者按审核记录同批同步。
 
-终审前用主干实际变更复查以下设计选择，必要时升版 Spec、Plan、UAT。
-
-1. **协议与职责**。由 MCP 和授权维护者复核准备入口四问、依据原操作映射的可见性、新旧 profile 和纯 MCP。不得以角色 ID、站点身份、业务 Skill 权限或新增默认 grant 替代。若与已决授权边界冲突，按[框架 §5](../roadmap/lucy-20261212-product-architecture-framework.md)先裁决。
-2. **作者交付**。对齐 REQ-0360 最新修订、独立维护的离线规则与服务制品，冻结每项输入、可执行规则、诊断、输出等价样例及兼容矩阵。确认服务端构建不会携带客户内容、示例答案或开发目录。不得依赖另装 Python、模型密钥或能运行本地命令的客户端。
-3. **事务与资源**。逐工具核对预览最终目标、审查记录绑定、提交与回放顺序，以及旧版在途兼容。按现行上限列出目标数、材料字节、返回字节、工作截止、并发和隔离方案，缺项不进入终稿。核对原有控制面、审计、代理与问询预算差异。
-4. **验收范围**。明确两种真实宿主版本、隔离身份、候选平台、无项目规则的启动方式及基线。Claude Code 与 Codex CLI 必须分别验收，另验最小纯 MCP 客户端。缺宿主不得拿脚本代替。
+1. **协议与职责（已冻结）**。准备入口 `gov_config_prepare` 已定名并冻结登记（`TOOL_REGISTRY`+控制面派生标记 `derived:true`、双 profile 同名、不可单独授予、角色编辑器不展示、拆分运行时经控制通道同一权威）。可见性与调用级门禁使用原 `allow.ops` 完整匹配派生谓词；逐目标匹配先于任何探查；混合请求按分项 `denied` 原拒绝码处理，整批无权走原拒绝信封。不得以角色 ID、站点身份、业务 Skill 权限或新增默认 grant 替代。核对 REQ-0252 注册表测试计数/工具分级（`accessGrade:"prepare"`、`CANONICAL_OPS_CONTROL_PLANE_TOOLS` 排除）与 WebUI 工具目录零变化。
+2. **作者交付（已冻结）**。初始源修订 `20261229.8`；制品由仓内导出器生成到 `deploy/authoring/20261229.8/`，镜像固定 `/usr/share/lucy/authoring/20261229.8/`（root 0555/0444），`.cursor` 不进构建上下文；运行时为随服务编译的确定性 TypeScript 执行器（无 Python/外部命令/网络/模型密钥）。每项输入、可执行规则、诊断码、正反例与离线等价基准按 Spec「S2 冻结：作者制品、规则样例、执行与审计」冻结；B1 出口须证离线与内置对同组正反例产物/诊断一致，差异有版本解释。
+3. **事务与资源（已冻结）**。限额：请求体继承 1 MiB；prepare 目标 ≤20（`manifest` ≤1）；`materials`、`candidate`/`base_version` 各每项 ≤64 KiB、合计 ≤256 KiB；prepare 响应 ≤256 KiB；`findings` ≤50/目标、≤200/请求；prepare 执行预算 ≤8 s（排队 ≤2 s、执行 ≤5 s），直接预览作者 ≤3 s 且不延长 120 s 硬截止；worker 池 2、队列 16、内存 128 MiB，隔离临时目录。预览在最终 `perTarget` 后执行作者，`authoring_runs` 与新 v2 计划同事务落盘；提交在幂等重放判定后核验 v2 `authoring_digest`/候选摘要/审计行（`ops_plan_authoring_missing`/`ops_plan_authoring_mismatch`），不重新生成；v1 旧计划原合同自然过期/完成；旧版服务对 v2 摘要失配 fail-closed；回退前先处置 v2 在途计划。核对控制面、审计、代理、问询预算（prepare 为 `prepare` 级、不占问数预算）与发送屏障差异。
+4. **验收范围（已冻结）**。基线 `ebb37a749`；宿主固定为 Claude Code `2.1.346`（模型 `DeepSeek-Flash`）与 Codex CLI `0.180.0`，另备最小纯 MCP 客户端（仅标准握手与 Tools）；隔离身份、无项目规则/指令/预装包、唯一连接。Claude Code 与 Codex CLI 分别验收，缺宿主不得拿脚本代替。UAT `fixtures.md` 开跑前按此同步锁定宿主版本与镜像摘要；v0.46.1 版本登记仍待版本负责人在主干办理（Dockerfile 现值 `LUCY_VERSION=0.45.1`）。
 
 ## 拟分批实施
 
@@ -51,17 +50,18 @@
 
 | 批次与依赖 | 责任与改动位置 | 工作和出口 | 验收 |
 |---|---|---|---|
-| B0 · 开工前置齐备 | 验收负责人、MCP 与作者维护者 | 锁定基线、身份矩阵、输入与期望。先在无作者包宿主实录现有行为，确认两个原预览可达。复跑只增业务规程权限的对照，保留首次结果。建立六项离线规则的独立正反样例 | SC-01～07、13、14 基线 |
-| B1 · B0 | 作者与构建维护者，[作者源](../../.cursor/skills/README.md)、[镜像边界](../../.dockerignore)、[构建入口](../../Dockerfile) | 形成受版本控制的规则清单、模板、可执行实现与对应检查。构建上下文排除开发目录，预先生成专用只读制品并核对源摘要，独立校验服务版本和包完整性。空客户卷、存量卷、无仓库镜像均可运行，缺件测试能失败 | SC-02～06、12、13 |
-| B2 · B0，接口冻结后可与 B1 并行 | MCP 与授权维护者，[注册表](../../webui/server/mcp/tool-registry.ts)、[协议投影](../../webui/server/mcp/tool-profile.ts)、[代理](../../webui/server/proxy/mcp-proxy.ts)、[配置授权](../../webui/server/ops/ops-grants.ts) | 注册准备能力及目标映射，按动作和对象复核。工具描述覆盖自然语言起草，握手只做短提示。不改变默认角色、不要求发现／读取业务规程。先验最窄授权、旧名、无指引及混合职责，禁止把未连接实际执行器的入口对外宣称可用 | SC-01、04、05、09、10、13 |
-| B3 · B1 + B2 | 配置与作者维护者，[派发器](../../webui/server/ops/ops-tools.ts)、[语义](../../webui/server/ops/ops-source-batch.ts)、[Wiki](../../webui/server/ops/wiki-adapter.ts) | 打通准备、材料补全、已有候选直达预览和分项回执。先完成新建、存量复核和直接导入，再接表范围、Manifest、Wiki、规程及 Eval 草稿。逐项验证模板生成、审查负控和未选项零执行。独立部署的数据面与控制面必须走相同权威与结果语义 | SC-01～07、09、10、13 |
-| B4 · B3 | 原事务与审计维护者，[计划与提交](../../webui/server/ops/ops-batch.ts)、[幂等](../../webui/server/ops/ops-idempotency.ts)、[发送屏障](../../webui/server/proxy/authorization-barrier.ts) | 将最终候选、规则版本和真实检查关联到原计划。覆盖独立确认、冲突、撤权、审计失败、旧版在途、重放与未知结果。演练故障和回退，复核原工具仍可恢复且旧计划不能冒充新回执 | SC-07～13 |
-| B5 · B4 | 独立验收与性能复核 | 在最终候选重跑全套真实场景。分别核对自然语言任务、纯 MCP、受限恢复、调用成本、镜像一致性和清场。把实际跑次挂测试台，独立复核真实差异及剩余缺口 | SC-01～14 |
+| B0 · 开工前置齐备 | 验收负责人、MCP 与作者维护者 | 锁定基线 `ebb37a749`、宿主版本（Claude Code `2.1.346`/`DeepSeek-Flash`、Codex CLI `0.180.0`）、身份矩阵、输入与期望；同步 UAT fixtures 的宿主/镜像摘要。先在无作者包宿主实录现有行为，确认四个原预览可达。复跑只增业务规程权限的对照，保留首次结果。建立六项离线规则的独立正反样例 | SC-01～07、13、14 基线 |
+| B1 · B0 | 作者与构建维护者，[作者源](../../.cursor/skills/README.md)、[镜像边界](../../.dockerignore)、[构建入口](../../Dockerfile) | 导出版本化制品 `deploy/authoring/20261229.8/`（清单/模板/摘要，无 demo/客户内容/脚本），镜像固定 `/usr/share/lucy/authoring/20261229.8/`（root 0555/0444），`.cursor` 不进构建上下文；实现确定性 TypeScript 执行器与 worker 隔离；空客户卷、存量卷、无仓库镜像均可运行，缺件/摘要错/不兼容/空规则失败。对固定正反例集核对离线 Python 与内置产物/诊断/退出等级，差异有版本解释 | SC-02～06、12、13 |
+| B2 · B0，接口冻结后可与 B1 并行 | MCP 与授权维护者，[注册表](../../webui/server/mcp/tool-registry.ts)、[协议投影](../../webui/server/mcp/tool-profile.ts)、[代理](../../webui/server/proxy/mcp-proxy.ts)、[配置授权](../../webui/server/ops/ops-grants.ts) | 注册 `gov_config_prepare`（`derived:true`、`accessGrade:"prepare"`、双 profile 同名、无 legacy 别名、`minLegacyGrant:[]`），补登记表测试/分级排除/派发恒等映射与蛇形豁免；实现派生可见性谓词并接入 `allowedToolNames`/`aclCheck`/拆分运行时控制通道；管理员目录与角色编辑器不展示、`allow.ops` 直接列名无效。工具描述覆盖自然语言起草，完整握手仅短提示；不改变默认角色/模板/令牌。先验最窄授权、旧名、无指引、忽略指引、混合职责、旧客户端无新增必填字段 | SC-01、04、05、09、10、13 |
+| B3 · B1 + B2 | 配置与作者维护者，[派发器](../../webui/server/ops/ops-tools.ts)、[语义](../../webui/server/ops/ops-source-batch.ts)、[Wiki](../../webui/server/ops/wiki-adapter.ts) | 实现 prepare 协议（白名单校验、限额、分项状态、changes/findings/next_step、authoring 回执、`authoring_runs`）、材料补全与模板骨架回填、四类直接预览附加 `data.authoring` 与降级路径；先新建/存量复核/直接导入，再表范围、Manifest、Wiki、规程与 Eval 草稿；逐项验证规则负控、未选项零执行、无读权不泄露原值、超限不截断候选；独立部署数据面与控制面共用执行器与权威语义 | SC-01～07、09、10、13 |
+| B4 · B3 | 原事务与审计维护者，[计划与提交](../../webui/server/ops/ops-batch.ts)、[幂等](../../webui/server/ops/ops-idempotency.ts)、[发送屏障](../../webui/server/proxy/authorization-barrier.ts) | 实现 v2 计划可选 `authoring` 绑定与摘要（v1 摘要不变）、预览时 `authoring_runs`+计划同事务落盘、提交时幂等重放后核验绑定/候选摘要/审计行、审计失败回落/拒绝、旧版 v2 fail-closed 与 v1 在途兼容、回退前处置 v2 在途；覆盖独立确认、冲突、撤权、换版、重放、未知结果与发送前再裁决 | SC-07～13 |
+| B5 · B4 | 独立验收与性能复核 | 在最终候选按固定宿主版本重跑全套真实场景。分别核对自然语言任务、纯 MCP 直接预览、双 profile/无指引、受限恢复、调用成本、无仓库镜像一致性与清场。把实际跑次挂测试台，独立复核真实差异及剩余缺口 | SC-01～14 |
 
 ## 验收
 
+- **基线、版本与宿主**。基线 `ebb37a749`；候选固定为随服务内置制品（`/usr/share/lucy/authoring/20261229.8/`）且无仓库挂载的最终镜像。真实宿主固定 Claude Code `2.1.346`（模型 `DeepSeek-Flash`）与 Codex CLI `0.180.0`，分别独立验收；另备仅标准握手与 Tools 的最小纯 MCP 客户端。无预装作者包、项目规则/指令、额外服务或第二条连接。v0.46.1 版本登记由版本负责人在主干可登记时办理（Dockerfile 现值 `LUCY_VERSION=0.45.1`）；UAT fixtures 开跑前同步锁定宿主版本与镜像摘要。
 - **Day-0**。获授权后在隔离 Compose 中先做约 5～10 分钟的最小贯穿验证。新会话列工具、获准新增样例表配置、语义自动审查、缺口径补问、越界拒绝、合法恢复及原问数。失败保留原样，不先做长跑。
-- **正式验收**。按[逐项用例](../qa/uat/suites/req0375-ops-authoring/cases.md)完成双宿主自然请求及最小纯 MCP 对照。每项以用户输入、实际工具轨迹、作者步骤与命中规则、产物、权限及真实写入状态相互印证。记录手动安装和点名次数，以及正常澄清与确认次数。条件具备仍需人工路由则失败。
+- **正式验收**。按[逐项用例](../qa/uat/suites/req0375-ops-authoring/cases.md)完成双宿主自然请求及最小纯 MCP 对照。每项以用户输入、实际工具轨迹、作者步骤与命中规则、产物、权限及真实写入状态相互印证。记录手动安装和点名次数，以及正常澄清与确认次数。条件具备仍需人工路由则失败。正常澄清/确认与工具许可单列；宿主首轮未调用不得用手工强制后的成功抵消。检查双 profile 同名、无指引/截止降级、旧客户端无新增必填字段、拆分运行时控制通道一致、角色编辑器零可见变化与 `authoring_runs` 审计对照。
 - **MIP 分级**。拟按 `mip local` 执行，只复用现有授权结果做局部投影，执行限于配置请求，不改变共享授权、调度或发送屏障。对照主干与候选的握手、列表、命中、未命中、拒绝及恢复。开工和合入前按实际差异复核，若改共享裁决、预算、缓存、并发池、全局响应提交或有跨请求放大风险，改登记 `linked` 并完成受影响的 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md)，保留历史失败。
 - **验证面**。仅 MCP。无 WebUI 或导航变更。若实现涉及可见面，先修订设计与套件登记，补真实前台浏览器和 API 分列计时。文档阶段仅运行单文件严格检查、索引、台账、术语、IA 和文档门禁。
 
@@ -81,12 +81,13 @@
 
 ## 完成定义
 
-1. S1 文档出口为需求台、配对 Spec 与 Plan、测试设计、索引和勾连一致。当前没有候选、测试结论或开发授权。
+1. S1 文档出口为需求台、配对 Spec 与 Plan、测试设计、索引和勾连一致。后续授权及实测结果分开登记。
 2. 后续功能出口要求 SC-01～14 有可复核证据、两宿主独立成交、纯 MCP 兼容、六项作者正反对照、真实事务及恢复、性能分级和清场完整。未执行、环境阻塞或实际失败分开登记，功能代码交付后按测试台实况进入 S4.1 或 S4.2。
 3. 通过后按治理流程记录独立复核与功能收口，更新镜像。版本负责人另核 v0.46.1 整版发布证据。客户部署、对外交付和发布另行决定。
 
 ## 修订记录
 
+- v0.3 · 2026-12-31 · S2 独立终审定稿冻结（[记录](../reviews/2026-12-31-req0375-s2.md)）：开工前置逐项闭合为冻结结论；冻结基线 `ebb37a749`、宿主 Claude Code `2.1.346`（DeepSeek-Flash）与 Codex CLI `0.180.0`、版本登记待办、派生授权与角色编辑器不可见、制品目录与离线等价、限额/执行池/审计、v2 计划绑定与 v1/v2 回退、B1～B5 出口与验收补充。
 - v0.2 · 2026-12-31 · 确认 v0.46.1 核心排期与验收顺序。原计划批次保留，均未启动。
 
 ## Terminology Compliance
