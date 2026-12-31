@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0179` |
 | 类型 | 需求 |
 | 优先级 | P1（建议，不入既有核心分母） |
-| 阶段 | **S2**（终稿已确权 v0.4；2026-12-25 Batch 3 独立对抗评审通过，报告见 `docs/reviews/2026-12-25-req0179-s2-independent-review.md`） |
+| 阶段 | **S5**（功能合同已收口 v0.4；2026-12-31 隔离 Docker lean UAT 与 23 项单测全部 PASS，见 [跑次报告](../../qa/uat/suites/mcp-initialize-current-identity/runs/2026-12-31-req0179-lean-uat.md) 与 [收口记录](../../reviews/2026-12-31-req0179-s5-closure-record.md)；原终审见 `docs/reviews/2026-12-25-req0179-s2-independent-review.md`） |
 | 目标版本 | `v0.46.0`（2026-12-28 自 `v0.45.0` 推迟） |
-| 授权边界 | **S2 终稿确权 ≠ S3 开发授权 ≠ UAT PASS ≠ 可上线**。**不是** REQ-0182 子波；未获委托人 S3 开发授权前不得改运行代码或执行 UAT。UAT：NOT RUN。2026-12-28 委托人批准目标版本自 `v0.45.0` 推迟至 `v0.46.0`。 |
+| 授权边界 | 2026-12-31 获委托人 S3 开发授权并完成实现与隔离 Docker UAT，**S5 功能合同收口 ≠ 可上线**。**不是** REQ-0182 子波。UAT：**PASS**。 |
 
 ## 来源与背景
 

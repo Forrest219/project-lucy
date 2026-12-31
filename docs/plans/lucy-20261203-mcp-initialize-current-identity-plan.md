@@ -20,8 +20,8 @@
 | 适用范围 | 配对 Spec 的实施提纲；**未获 S3 开发授权前暂不开发** |
 | 输出位置 | docs/plans/lucy-20261203-mcp-initialize-current-identity-plan.md |
 | 稳定 ID | REQ-0179 |
-| 状态 | S4｜开发授权已获得（2026-12-31 委托人批准与 REQ-0376 同期实施）；v0.4 实现与单测已落地，待 UAT 验收；UAT：NOT RUN。 |
-| 授权边界 | 2026-12-31 委托人明示授予 S3 开发授权（与 REQ-0376 同期放行，推进至 S5 收口）；当前已完成实现与单测，待隔离 Docker UAT 取证 |
+| 状态 | S5｜功能合同已收口（2026-12-31 隔离 Docker lean UAT 全部 PASS，见[跑次报告](../qa/uat/suites/mcp-initialize-current-identity/runs/2026-12-31-req0179-lean-uat.md)与[收口记录](../reviews/2026-12-31-req0179-s5-closure-record.md)）；UAT：**PASS**；功能合同收口 ≠ 可上线。 |
+| 授权边界 | 2026-12-31 委托人明示授予 S3 开发授权（与 REQ-0376 同期放行，推进至 S5 收口）；已完成实现、单测与隔离 Docker UAT，推进至 S5 功能合同收口（≠ 可上线） |
 | 验收 | SC-01–SC-15；测试台 [UAT-SUITE-MCP-INIT-IDENTITY](../qa/uat/suites/mcp-initialize-current-identity/suite.md) |
 
 ## 目标
@@ -52,7 +52,7 @@
 
 ## 验收
 
-以 Spec SC-01–SC-15 为准；UAT 用例 MII-R0／MII-01–15。纯 MCP＋单测取证；证据脱敏禁 Token 原文。开发台状态按 DEVELOPMENT 更新。**MIP：** 本套件范围不含问数暖态热路径；MCP 功能收口不依赖 UAT-MIP（见 suite-faces 豁免）。若未来主张问数暖态性能，须另挂 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 与可比基线（[baselines](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本套件仍 NOT RUN。
+以 Spec SC-01–SC-15 为准；UAT 用例 MII-R0／MII-01–15。纯 MCP＋单测取证；证据脱敏禁 Token 原文。开发台状态按 DEVELOPMENT 更新。**MIP：** 本套件范围不含问数暖态热路径；MCP 功能收口不依赖 UAT-MIP（见 suite-faces 豁免）。若未来主张问数暖态性能，须另挂 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 与可比基线（[baselines](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本套件已于 2026-12-31 **PASS**，见[跑次报告](../qa/uat/suites/mcp-initialize-current-identity/runs/2026-12-31-req0179-lean-uat.md)。
 
 ## 风险
 
@@ -70,7 +70,7 @@
 
 ## v0.45.0／P1-A：文档差集与后续实施设计
 
-以 [Spec §10](../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) 为新增合同。身份说明不属于0182四子波，不新增whoami／宿主展示／权限扩张。历史优化时为 S0。现值按文首 S2，UAT NOT RUN。
+以 [Spec §10](../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) 为新增合同。身份说明不属于0182四子波，不新增whoami／宿主展示／权限扩张。历史优化时为 S0。现值按文首 S5，UAT PASS。
 
 | 核心用户／总纲映射 | Before → After／计划承接 |
 |---|---|
