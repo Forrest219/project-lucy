@@ -1249,6 +1249,7 @@ export async function createProductionCompileDeps(
         },
         source: {
           name: ctx.sourceName,
+          grain: semantic.grain,
           columns: semantic.columns.map((column) => ({
             name: column.name,
             type: column.type,

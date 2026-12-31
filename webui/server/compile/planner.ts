@@ -41,7 +41,12 @@ export type CompileTargetDialect = "doris" | "mysql";
 
 export interface CompileSemanticColumn {
   name: string;
-  /** Declared SQL column type, e.g. `decimal(12,2)`, `int`, `date`, `varchar(32)`. */
+  /**
+   * Declared column type. Accepts BOTH the canonical published semantic-layer
+   * types (`number` / `string` / `time` / `boolean`, enforced by the KTX
+   * semantic contract) and explicit SQL types (`decimal(12,2)`, `int`, `date`,
+   * `varchar(32)`).
+   */
   type: string;
   visible: boolean;
   /** Present when the column is a formula/expression column rather than a base column. */
@@ -69,6 +74,8 @@ export interface CompileSemanticMeasure {
 export interface CompileSemanticSource {
   name: string;
   sourceKind?: string;
+  /** Published or derived non-empty grain used only for the KTX bridge source. */
+  grain?: readonly string[];
   table?: {
     type?: string;
     customSql?: string | null;
@@ -193,6 +200,13 @@ export type ColumnTypeCategory =
 export function classifyCompileColumnType(rawType: string): ColumnTypeCategory {
   const type = typeof rawType === "string" ? rawType.trim().toLowerCase().replace(/\s+/g, " ") : "";
   if (!type) return "unsupported";
+  // Canonical semantic-layer contract types (published manifests/overlays may
+  // only carry `string|number|time|boolean`). `number` maps to the exact
+  // decimal category with safe-integer bounds (see parseNumericColumnBounds);
+  // `time` is treated as a date-capable column just like `date`. Explicit SQL
+  // types below remain supported for callers/fixtures that carry them.
+  if (type === "number") return "decimal";
+  if (type === "time") return "date";
   if (/^(tinyint|smallint|mediumint|int|integer|bigint)(\s*\(\s*\d+\s*\))?(\s+(unsigned|signed))*$/.test(type)) {
     return "int";
   }
@@ -228,6 +242,18 @@ function clampToSafe(value: bigint): bigint {
 /** Exact integer bounds for INT / DECIMAL(p,s), clamped to the safe-integer contract. */
 export function parseNumericColumnBounds(rawType: string): NumericColumnBounds | null {
   const type = typeof rawType === "string" ? rawType.trim().toLowerCase().replace(/\s+/g, " ") : "";
+  // Canonical semantic `number` has no published SQL precision; conservatively
+  // bound it by the full signed safe-integer range (DECIMAL(16,0) equivalent).
+  if (type === "number") {
+    return {
+      category: "decimal",
+      unsigned: false,
+      precision: 16,
+      scale: 0,
+      min: MIN_SAFE_INTEGER_BIGINT,
+      max: MAX_SAFE_INTEGER_BIGINT
+    };
+  }
   const intMatch = /^(tinyint|smallint|mediumint|int|integer|bigint)(\s*\(\s*\d+\s*\))?((\s+(unsigned|signed))*)$/.exec(type);
   if (intMatch) {
     const base = intMatch[1]!;

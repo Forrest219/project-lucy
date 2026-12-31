@@ -9,6 +9,7 @@ import {
   DORIS_VERIFIED_SESSION_MODE,
   MYSQL_SESSION_MODES,
   buildExpectedCompilePlan,
+  buildBridgeQueryForPlan,
   buildMinimalBridgeSource,
   classifyCompileColumnType,
   computeCompileMappingFingerprint,
@@ -484,6 +485,82 @@ describe("REQ-0377 T2b — expected plan builder", () => {
     // String column rejects numeric literals (no implicit number->string cast).
     expect(withFilter("orders.region", 5)).toMatchObject({ ok: false, detail: "implicit_cast" });
     expect(withFilter("orders.region", "East").ok).toBe(true);
+  });
+
+  it("accepts canonical published semantic-layer column types (number/string/time/boolean) from real manifests", () => {
+    // The KTX semantic contract only allows string|number|time|boolean; real
+    // manifests never carry SQL types. Regression for the live Docker UAT gap.
+    expect(classifyCompileColumnType("number")).toBe("decimal");
+    expect(classifyCompileColumnType("time")).toBe("date");
+    expect(classifyCompileColumnType("string")).toBe("string");
+    expect(classifyCompileColumnType("boolean")).toBe("boolean");
+    expect(parseNumericColumnBounds("number")).toMatchObject({
+      category: "decimal",
+      min: -9007199254740991n,
+      max: 9007199254740991n
+    });
+
+    const semanticOrders: CompileSemanticSource = {
+      ...ORDERS_SOURCE,
+      columns: [
+        { name: "id", type: "number", visible: true },
+        { name: "region", type: "string", visible: true },
+        { name: "status", type: "string", visible: true },
+        { name: "amount", type: "number", visible: true },
+        { name: "amount_v2", type: "number", visible: true },
+        { name: "internal_note", type: "string", visible: false }
+      ]
+    };
+    const ordersPlan = mustPlan(
+      orderArgs({
+        dimensions: [{ field: "orders.region" }],
+        filters: [{ field: "orders.status", op: "eq", value: "paid" }],
+        limit: 100
+      }),
+      mysqlOrdersSetup({}, semanticOrders)
+    );
+    expect(ordersPlan.columns.map((c) => [c.alias, c.declaredType, c.valueCategory])).toEqual([
+      ["region", "string", "string"],
+      ["amount_sum", "number", "decimal"]
+    ]);
+    expect(
+      planWith(orderArgs({ filters: [{ field: "orders.amount", op: "eq", value: 9007199254740991 }] }), mysqlOrdersSetup({}, semanticOrders)).ok
+    ).toBe(true);
+    expect(
+      planWith(orderArgs({ filters: [{ field: "orders.amount", op: "eq", value: 9007199254740992 }] }), mysqlOrdersSetup({}, semanticOrders))
+    ).toMatchObject({ ok: false, reason: "invalid_arguments" });
+
+    const semanticDaily: CompileSemanticSource = {
+      ...DAILY_SOURCE,
+      columns: [
+        { name: "region", type: "string", visible: true },
+        { name: "status", type: "string", visible: true },
+        { name: "dt", type: "time", visible: true },
+        { name: "dt_str", type: "string", visible: true },
+        { name: "amount", type: "number", visible: true },
+        { name: "amount_v2", type: "number", visible: true },
+        { name: "secret_note", type: "string", visible: false }
+      ]
+    };
+    const dailyPlan = mustPlan(
+      dailyArgs({
+        dimensions: [{ field: "daily.dt" }],
+        filters: [
+          { field: "daily.dt", op: "gte", value: "2026-01-01" },
+          { field: "daily.dt", op: "lt", value: "2026-01-08" }
+        ],
+        order_by: [{ field: "daily.dt", direction: "asc" }],
+        limit: 8
+      }),
+      dailyInternalSetup({}, semanticDaily)
+    );
+    expect(dailyPlan.expectedPredicates.map((p) => [p.field, p.op, p.literal.value, p.origin])).toEqual([
+      ["dt", "gte", "2026-01-01", "client"],
+      ["dt", "lt", "2026-01-08", "client"],
+      ["region", "eq", "East", "system_row"]
+    ]);
+    expect(planWith(dailyArgs({ filters: [{ field: "daily.dt", op: "eq", value: "2026-02-29" }] }), dailyInternalSetup({}, semanticDaily)))
+      .toMatchObject({ ok: false, reason: "invalid_arguments" });
   });
 
   it("validates real calendar dates, range pairing, 31-day span and non-date operator limits", () => {
@@ -1121,7 +1198,6 @@ describe("REQ-0377 T2b — dialect rendering, candidate-to-target rewrite & AST 
       ["OFFSET", `${BASE_SQL} OFFSET 1`, "offset_not_allowed"],
       ["INTO OUTFILE", `${BASE_SQL} INTO OUTFILE '/tmp/x'`, "output_file_not_allowed"],
       ["FOR UPDATE", `${BASE_SQL} FOR UPDATE`, "locking_not_allowed"],
-      ["missing order direction", BASE_SQL.replace(" ASC", ""), "order_direction_required"],
       ["wrong order direction", BASE_SQL.replace(" ASC", " DESC"), "order_by_direction_mismatch"],
       ["wrong order key", BASE_SQL.replace("ORDER BY `dt`", "ORDER BY `amount_sum`"), "order_by_mismatch"],
       ["wrong limit", BASE_SQL.replace("LIMIT 8", "LIMIT 7"), "limit_mismatch"],
@@ -1143,6 +1219,10 @@ describe("REQ-0377 T2b — dialect rendering, candidate-to-target rewrite & AST 
       }
     }
 
+    // Explicit ascending order with omitted ASC is valid SQL (ASC default) and
+    // matches the real KTX compiler output.
+    expect(verifyDoris(BASE_SQL.replace(" ASC", ""), plan).ok).toBe(true);
+
     // Unrequested default ORDER BY is rejected when the plan did not request sorting.
     const noOrderPlan = mustPlan(
       dailyArgs({
@@ -1157,6 +1237,27 @@ describe("REQ-0377 T2b — dialect rendering, candidate-to-target rewrite & AST 
       " ORDER BY `dt` ASC LIMIT 8"
     );
     expect(verifyDoris(withDefaultOrder, noOrderPlan)).toMatchObject({
+      ok: false,
+      detail: "unrequested_order_by"
+    });
+    // KTX 0.16.0 appends positional `ORDER BY 1..dimCount` for grouped queries
+    // without requested ordering; that exact compiler artifact is accepted and
+    // dropped from the canonical delivered SQL.
+    const ktxDefaultOrder = renderCanonicalSqlForPlan(noOrderPlan).replace(
+      " LIMIT 8",
+      " ORDER BY 1 LIMIT 8"
+    );
+    const ktxDefaultVerified = verifyDoris(ktxDefaultOrder, noOrderPlan);
+    expect(ktxDefaultVerified.ok, JSON.stringify(ktxDefaultVerified)).toBe(true);
+    if (ktxDefaultVerified.ok) {
+      expect(ktxDefaultVerified.sql).not.toContain("ORDER BY");
+    }
+    // Wrong positional default (out of range / explicit direction) is rejected.
+    expect(verifyDoris(ktxDefaultOrder.replace("ORDER BY 1", "ORDER BY 2"), noOrderPlan)).toMatchObject({
+      ok: false,
+      detail: "unrequested_order_by"
+    });
+    expect(verifyDoris(ktxDefaultOrder.replace("ORDER BY 1", "ORDER BY 1 DESC"), noOrderPlan)).toMatchObject({
       ok: false,
       detail: "unrequested_order_by"
     });
@@ -1909,9 +2010,49 @@ describe("REQ-0377 T2b — compile execution pipeline", () => {
     const envelope = JSON.parse(fake.calls[0]!.stdin);
     expect(envelope.dialect).toBe("mysql");
     expect(envelope.query.limit).toBe(1);
-    expect(envelope.query.filters).toContainEqual({ field: "daily.region", op: "eq", value: "East" });
+    expect(envelope.query.filters).toEqual(["daily.region = 'East'"]);
     expect(resolveImpl).toHaveBeenCalledTimes(1);
     expect(getKtxDaemonCommandCacheState({ env }).discoveries).toBe(1);
     expect(governor.snapshot()).toMatchObject({ active: 0, totalCompleted: 1, quarantinedSlots: 0 });
+  });
+});
+
+describe("REQ-0377 T2b — real KTX 0.16.0 bridge payload compatibility", () => {
+  it("builds non-empty grain and string SQL filters for the KTX daemon contract", () => {
+    const plan = mustPlan(
+      orderArgs({
+        dimensions: [{ field: "orders.region" }],
+        filters: [{ field: "orders.status", op: "eq", value: "paid" }],
+        limit: 100
+      }),
+      mysqlOrdersSetup()
+    );
+    const source = { ...ORDERS_SOURCE, grain: ["id"] };
+    const bridgeSource = buildMinimalBridgeSource(source, plan);
+    expect(bridgeSource.grain).toEqual(["id"]);
+    expect(Array.isArray(bridgeSource.columns)).toBe(true);
+    const query = buildBridgeQueryForPlan(plan);
+    expect(query.filters).toEqual([
+      "orders.status = 'paid'",
+      "orders.region = 'East'"
+    ]);
+    expect(query.measures).toEqual(["orders.amount_sum"]);
+    expect(query.dimensions).toEqual([{ field: "orders.region" }]);
+    expect(query.limit).toBe(100);
+    // Fallback grain stays non-empty even when the published source omits it.
+    expect(buildMinimalBridgeSource({ ...ORDERS_SOURCE, grain: [] }, plan).grain).toEqual(["id"]);
+    // Single-quote literal rendering doubles embedded quotes and never uses backslashes.
+    const quotePlan = mustPlan(
+      orderArgs({
+        filters: [{ field: "orders.status", op: "eq", value: "O'Brien" }],
+        limit: 10
+      }),
+      mysqlOrdersSetup(),
+      { literalPolicy: { allowEmbeddedQuote: true } }
+    );
+    expect(buildBridgeQueryForPlan(quotePlan).filters).toEqual([
+      "orders.status = 'O''Brien'",
+      "orders.region = 'East'"
+    ]);
   });
 });

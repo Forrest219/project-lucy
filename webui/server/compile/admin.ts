@@ -530,6 +530,8 @@ export interface LoadedSemanticSource {
   measures: CompileDefinitionMeasure[];
   formulas: CompilePreviewFormula[];
   partitionKeys: CompileBaseTableEvidence["partitionKeys"];
+  /** Non-empty grain column list (visible base columns) for the KTX bridge source. */
+  grain: string[];
 }
 
 export type SemanticSourceLoadResult =
@@ -700,6 +702,27 @@ export async function loadSemanticSourceForCompile(
   measures.sort((a, b) => a.name.localeCompare(b.name) || a.column.localeCompare(b.column));
   formulas.sort((a, b) => a.name.localeCompare(b.name));
 
+  // The KTX semantic contract requires a non-empty grain. Prefer the
+  // published grain, then manifest primary-key columns, then the first
+  // visible direct column; every grain entry must be a visible base column.
+  const visibleNames = new Set(directVisibleColumns.map((col) => col.name));
+  const publishedGrain = Array.isArray(overlay.grain)
+    ? overlay.grain
+    : Array.isArray(tableDef.grain)
+      ? tableDef.grain
+      : [];
+  let grain = publishedGrain
+    .filter((entry): entry is string => typeof entry === "string" && visibleNames.has(entry));
+  if (grain.length === 0) {
+    grain = rawColumns
+      .filter((raw) => raw.pk === true || raw.primary_key === true)
+      .map((raw) => (typeof raw.name === "string" ? raw.name.trim() : ""))
+      .filter((name) => name.length > 0 && visibleNames.has(name));
+  }
+  if (grain.length === 0 && directVisibleColumns.length > 0) {
+    grain = [directVisibleColumns[0]!.name];
+  }
+
   return {
     ok: true,
     physicalTableRaw,
@@ -708,7 +731,8 @@ export async function loadSemanticSourceForCompile(
     directVisibleColumns,
     measures,
     formulas,
-    partitionKeys: []
+    partitionKeys: [],
+    grain: Array.from(new Set(grain))
   };
 }
 
@@ -1566,19 +1590,27 @@ export async function verifyAndBuildCompileDisclosure(input: {
       confirmedAt
     });
     confirmedKeys.add(key);
-    acknowledgeCompileSourceConfirmation({
-      roleId,
-      connectionId: source.connectionId,
-      sourceName: source.sourceName,
-      projectRoot
-    });
   }
 
-  // Every candidate concrete source must end up with a valid binding.
-  const statuses: CompileStatusItem[] = [];
+  // Every candidate concrete source must end up with a valid binding:
+  //  - freshly confirmed (requested) sources must match the previewed digest;
+  //  - non-requested candidate sources (targeted refresh subset) keep their
+  //    existing binding and must already have one (never implicitly granted).
   for (const [key, concrete] of candidateConcrete.byKey) {
     const item = previewItemByKey.get(key);
     const saved = next.sources[key];
+    if (!confirmedKeys.has(key)) {
+      if (!saved) {
+        return {
+          ok: false,
+          error: fail(409, "COMPILE_REFRESH_REQUIRED", "仍有来源未完成披露确认，请重新预览。", {
+            connectionId: concrete.connectionId,
+            sourceName: concrete.sourceName
+          })
+        };
+      }
+      continue;
+    }
     if (!item || !item.definitionDigest) {
       return {
         ok: false,
@@ -1589,25 +1621,36 @@ export async function verifyAndBuildCompileDisclosure(input: {
       };
     }
     if (!saved || saved.definitionDigest !== item.definitionDigest || saved.invalidatedAt) {
-      if (!confirmedKeys.has(key)) {
-        return {
-          ok: false,
-          error: fail(409, "COMPILE_REFRESH_REQUIRED", "仍有失效或未确认来源需要重新确认。", {
-            connectionId: concrete.connectionId,
-            sourceName: concrete.sourceName
-          })
-        };
-      }
+      return {
+        ok: false,
+        error: fail(409, "COMPILE_REFRESH_REQUIRED", "仍有失效或未确认来源需要重新确认。", {
+          connectionId: concrete.connectionId,
+          sourceName: concrete.sourceName
+        })
+      };
     }
-    statuses.push({
-      connectionId: concrete.connectionId,
-      sourceName: concrete.sourceName,
-      status: "valid",
-      confirmedAt: saved?.confirmedAt,
-      grantRevision: saved?.grantRevision,
-      definitionDigest: item.definitionDigest
+  }
+
+  // Only AFTER every validation check passed may confirmations acknowledge
+  // the current invalidation sequences: a failed save must never mutate the
+  // ledger or resurrect an old confirmation.
+  for (const key of confirmedKeys) {
+    const saved = next.sources[key]!;
+    acknowledgeCompileSourceConfirmation({
+      roleId,
+      connectionId: saved.connectionId,
+      sourceName: saved.sourceName,
+      projectRoot
     });
   }
+
+  // Statuses reflect all candidate sources under current definitions/evidence.
+  const statuses = await computeCompileStatusForRole({
+    projectRoot,
+    roleId,
+    role: { ...candidateRole, compileDisclosure: next },
+    config
+  });
 
   markCompilePreviewTokenConsumed(token);
   return {

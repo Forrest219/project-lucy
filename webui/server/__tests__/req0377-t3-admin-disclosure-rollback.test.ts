@@ -31,6 +31,7 @@ import {
   resetCompilePreviewStoreForTests,
   checkCompileConfirmationInvalidation,
   getCompileSourceInvalidationFact,
+  invalidateCompileDisclosuresForSources,
   compileSourceKey
 } from "../compile/index.js";
 import { recordCompileEvidenceSnapshot } from "../object-types-sidecar.js";
@@ -1130,6 +1131,101 @@ describe("REQ-0377 T3 — change propagation & invalidation", () => {
     expect(checkCompileConfirmationInvalidation({ roleId, connectionId: "warehouse", sourceName: "orders", confirmedAt: record.confirmedAt }).valid).toBe(false);
   });
 
+  it("row-policy confirmation matches PATCH candidate when role also carries server-managed compileDisclosure", async () => {
+    const app = await buildApp();
+    const roleId = "compile_rowpolicy_patch";
+    const role = compileRole({
+      allow: {
+        connections: ["warehouse"],
+        tableSelectors: [
+          {
+            connection: "warehouse",
+            schema: "fin",
+            names: ["orders"],
+            row_access: "scoped",
+            row_policy: { predicates: [{ field: "region", op: "eq", value: "East" }] }
+          }
+        ],
+        tools: ["data_query_compile"]
+      }
+    });
+    const intent = compileIntent("grant", [{ connectionId: "warehouse", sourceName: "orders" }]);
+    const previewRes = await postRole(app, { dryRun: true, roleId, role, compileIntent: intent });
+    expect(previewRes.statusCode, previewRes.body).toBe(200);
+    const preview = JSON.parse(previewRes.body).data;
+    const rpCreate = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/preview-row-policy",
+      payload: {
+        roleId,
+        role,
+        tables: [{ connection: "warehouse", schema: "fin", name: "orders" }],
+        operation: "role.create",
+        confirmationOnly: true
+      }
+    });
+    expect(rpCreate.statusCode, rpCreate.body).toBe(200);
+    const confirmRes = await postRole(app, {
+      dryRun: false,
+      roleId,
+      role,
+      rowPolicyConfirmation: JSON.parse(rpCreate.body).data.confirmation,
+      compileIntent: intent,
+      compileConfirmation: confirmationFromPreview(preview.compilePreview),
+      baseObjectVersion: preview.baseObjectVersion,
+      previewToken: preview.previewToken,
+      compileInputsDigest: preview.compileInputsDigest,
+      operationId: randomUUID()
+    });
+    expect(confirmRes.statusCode, confirmRes.body).toBe(200);
+    expect((await readAccessYaml(root)).config.roles?.[roleId]?.compileDisclosure).toBeTruthy();
+
+    // WebUI readback strips compileDisclosure; the draft it previews and saves
+    // therefore never contains it. The PATCH candidate must match on the same basis.
+    const detail = JSON.parse((await getRole(app, roleId)).body).data;
+    const savedRole = (await readAccessYaml(root)).config.roles?.[roleId]!;
+    const clientCandidate = {
+      description: "updated description",
+      permission_model_version: 2,
+      allow: detail.role.allow
+    };
+    expect("compileDisclosure" in clientCandidate).toBe(false);
+    const rpPatch = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/preview-row-policy",
+      payload: {
+        roleId,
+        role: clientCandidate,
+        tables: [{ connection: "warehouse", schema: "fin", name: "orders" }],
+        operation: "role.patch",
+        confirmationOnly: true
+      }
+    });
+    expect(rpPatch.statusCode, rpPatch.body).toBe(200);
+    const rowPolicyConfirmation = JSON.parse(rpPatch.body).data.confirmation;
+    expect(rowPolicyConfirmation).toBeTruthy();
+    const patchDry = await patchRole(app, roleId, {
+      dryRun: true,
+      baseObjectVersion: detail.baseObjectVersion,
+      patch: { description: "updated description", allow: detail.role.allow }
+    });
+    expect(patchDry.statusCode, patchDry.body).toBe(200);
+    const patchPreview = JSON.parse(patchDry.body).data;
+    const patchRes = await patchRole(app, roleId, {
+      dryRun: false,
+      baseObjectVersion: detail.baseObjectVersion,
+      previewToken: patchPreview.previewToken,
+      patch: { description: "updated description", allow: detail.role.allow },
+      rowPolicyConfirmation,
+      operationId: randomUUID()
+    });
+    expect(patchRes.statusCode, patchRes.body).toBe(200);
+    const after = (await readAccessYaml(root)).config.roles?.[roleId]!;
+    expect(after.description).toBe("updated description");
+    expect(after.compileDisclosure).toEqual(savedRole.compileDisclosure);
+    expect(savedRole.compileDisclosure).toBeTruthy();
+  });
+
   it("role patch invalidation is per-source and skips description-only edits", async () => {
     const app = await buildApp();
     const roleId = "compile_role_inv";
@@ -1201,6 +1297,222 @@ describe("REQ-0377 T3 — change propagation & invalidation", () => {
     expect(ordinaryPatch.statusCode, ordinaryPatch.body).toBe(200);
     expect(getCompileSourceInvalidationFact("warehouse", "orders")?.sequence ?? 0).toBeGreaterThan(seqBefore);
     expect(checkCompileConfirmationInvalidation({ roleId, connectionId: "warehouse", sourceName: "orders", confirmedAt: record.confirmedAt }).valid).toBe(false);
+  });
+});
+
+describe("REQ-0377 T3 — targeted refresh & acknowledgement safety", () => {
+  async function createTwoSourceRole(app: FastifyInstance, roleId: string) {
+    const role = compileRole({
+      allow: {
+        connections: ["warehouse"],
+        tableSelectors: [
+          { connection: "warehouse", schema: "fin", names: ["orders"], row_access: "all" },
+          { connection: "warehouse", schema: "fin", names: ["returns"], row_access: "all" }
+        ],
+        tools: ["data_query_compile"]
+      }
+    });
+    const intent = compileIntent("grant", [
+      { connectionId: "warehouse", sourceName: "orders" },
+      { connectionId: "warehouse", sourceName: "returns" }
+    ]);
+    const previewRes = await postRole(app, { dryRun: true, roleId, role, compileIntent: intent });
+    expect(previewRes.statusCode, previewRes.body).toBe(200);
+    const preview = JSON.parse(previewRes.body).data;
+    const confirmRes = await postRole(app, {
+      dryRun: false,
+      roleId,
+      role,
+      compileIntent: intent,
+      compileConfirmation: confirmationFromPreview(preview.compilePreview),
+      baseObjectVersion: preview.baseObjectVersion,
+      previewToken: preview.previewToken,
+      compileInputsDigest: preview.compileInputsDigest,
+      operationId: randomUUID()
+    });
+    expect(confirmRes.statusCode, confirmRes.body).toBe(200);
+    return role;
+  }
+
+  it("targeted refresh re-signs only the stale source and keeps other valid bindings untouched", async () => {
+    const app = await buildApp();
+    const roleId = "compile_subset_refresh";
+    const role = await createTwoSourceRole(app, roleId);
+    const saved = (await readAccessYaml(root)).config.roles?.[roleId]?.compileDisclosure!;
+    const returnsBefore = saved.sources[compileSourceKey("warehouse", "returns")]!;
+    const ordersBefore = saved.sources[compileSourceKey("warehouse", "orders")]!;
+
+    invalidateCompileDisclosuresForSources(
+      [{ connectionId: "warehouse", sourceName: "orders" }],
+      { reason: "semantic_publish_changed", projectRoot: root }
+    );
+    const staleDetail = JSON.parse((await getRole(app, roleId)).body).data;
+    const staleMap = Object.fromEntries(
+      (staleDetail.compileStatus as Array<{ sourceName: string; status: string }>).map((x) => [x.sourceName, x.status])
+    );
+    expect(staleMap).toEqual({ orders: "stale", returns: "valid" });
+
+    const intent = compileIntent("refresh", [{ connectionId: "warehouse", sourceName: "orders" }]);
+    const dryPatch = await patchRole(app, roleId, {
+      dryRun: true,
+      baseObjectVersion: staleDetail.baseObjectVersion,
+      patch: { description: role.description, allow: role.allow },
+      compileIntent: intent
+    });
+    expect(dryPatch.statusCode, dryPatch.body).toBe(200);
+    const preview = JSON.parse(dryPatch.body).data;
+    expect(preview.compilePreview).toHaveLength(1);
+    expect(preview.compilePreview[0]).toMatchObject({ sourceName: "orders" });
+
+    const commit = await patchRole(app, roleId, {
+      dryRun: false,
+      baseObjectVersion: staleDetail.baseObjectVersion,
+      previewToken: preview.previewToken,
+      compileInputsDigest: preview.compileInputsDigest,
+      operationId: randomUUID(),
+      patch: { description: role.description, allow: role.allow },
+      compileIntent: intent,
+      compileConfirmation: confirmationFromPreview(preview.compilePreview)
+    });
+    expect(commit.statusCode, commit.body).toBe(200);
+
+    const after = (await readAccessYaml(root)).config.roles?.[roleId]?.compileDisclosure!;
+    expect(after.sources[compileSourceKey("warehouse", "returns")]).toEqual(returnsBefore);
+    expect(after.sources[compileSourceKey("warehouse", "orders")]!.confirmedAt).not.toBe(ordersBefore.confirmedAt);
+    expect(after.sources[compileSourceKey("warehouse", "orders")]!.grantRevision).toBe(ordersBefore.grantRevision + 1);
+    const readback = JSON.parse((await getRole(app, roleId)).body).data;
+    const statusMap = Object.fromEntries(
+      (readback.compileStatus as Array<{ sourceName: string; status: string }>).map((x) => [x.sourceName, x.status])
+    );
+    expect(statusMap).toEqual({ orders: "valid", returns: "valid" });
+    expect(checkCompileConfirmationInvalidation({
+      roleId,
+      connectionId: "warehouse",
+      sourceName: "returns",
+      confirmedAt: returnsBefore.confirmedAt
+    }).valid).toBe(true);
+  });
+
+  it("failed targeted refresh does not acknowledge or resurrect any stale source", async () => {
+    const app = await buildApp();
+    const roleId = "compile_failed_refresh";
+    const role = compileRole({
+      allow: {
+        connections: ["warehouse"],
+        tableSelectors: [{ connection: "warehouse", schema: "fin", names: ["orders"], row_access: "all" }],
+        tools: ["data_query_compile"]
+      }
+    });
+    const grantIntent = compileIntent("grant", [{ connectionId: "warehouse", sourceName: "orders" }]);
+    const previewRes = await postRole(app, { dryRun: true, roleId, role, compileIntent: grantIntent });
+    const preview = JSON.parse(previewRes.body).data;
+    await postRole(app, {
+      dryRun: false,
+      roleId,
+      role,
+      compileIntent: grantIntent,
+      compileConfirmation: confirmationFromPreview(preview.compilePreview),
+      baseObjectVersion: preview.baseObjectVersion,
+      previewToken: preview.previewToken,
+      compileInputsDigest: preview.compileInputsDigest,
+      operationId: randomUUID()
+    });
+    invalidateCompileDisclosuresForSources(
+      [{ connectionId: "warehouse", sourceName: "orders" }],
+      { reason: "semantic_publish_changed", projectRoot: root }
+    );
+    const detail = JSON.parse((await getRole(app, roleId)).body).data;
+    expect((detail.compileStatus as Array<{ status: string }>)[0]!.status).toBe("stale");
+
+    // Candidate adds returns but the refresh intent only covers orders; the
+    // save must fail with COMPILE_REFRESH_REQUIRED and leave orders stale.
+    const candidateRole = compileRole({
+      allow: {
+        connections: ["warehouse"],
+        tableSelectors: [
+          { connection: "warehouse", schema: "fin", names: ["orders"], row_access: "all" },
+          { connection: "warehouse", schema: "fin", names: ["returns"], row_access: "all" }
+        ],
+        tools: ["data_query_compile"]
+      }
+    });
+    const refreshIntent = compileIntent("refresh", [{ connectionId: "warehouse", sourceName: "orders" }]);
+    const dryPatch = await patchRole(app, roleId, {
+      dryRun: true,
+      baseObjectVersion: detail.baseObjectVersion,
+      patch: { description: candidateRole.description, allow: candidateRole.allow },
+      compileIntent: refreshIntent
+    });
+    expect(dryPatch.statusCode, dryPatch.body).toBe(200);
+    const refreshPreview = JSON.parse(dryPatch.body).data;
+    const failedCommit = await patchRole(app, roleId, {
+      dryRun: false,
+      baseObjectVersion: detail.baseObjectVersion,
+      previewToken: refreshPreview.previewToken,
+      compileInputsDigest: refreshPreview.compileInputsDigest,
+      operationId: randomUUID(),
+      patch: { description: candidateRole.description, allow: candidateRole.allow },
+      compileIntent: refreshIntent,
+      compileConfirmation: confirmationFromPreview(refreshPreview.compilePreview)
+    });
+    expect(failedCommit.statusCode).toBe(409);
+    expect(JSON.parse(failedCommit.body).error.code).toBe("COMPILE_REFRESH_REQUIRED");
+
+    const afterDetail = JSON.parse((await getRole(app, roleId)).body).data;
+    expect((afterDetail.compileStatus as Array<{ status: string }>)[0]!.status).toBe("stale");
+    const afterRole = (await readAccessYaml(root)).config.roles?.[roleId]!;
+    expect(afterRole.allow?.tableSelectors).toHaveLength(1);
+  });
+
+  it("description-only edit keeps a stale compile confirmation stale (no acknowledgement resurrection)", async () => {
+    const app = await buildApp();
+    const roleId = "compile_desc_stale";
+    const role = compileRole({
+      allow: {
+        connections: ["warehouse"],
+        tableSelectors: [{ connection: "warehouse", schema: "fin", names: ["orders"], row_access: "all" }],
+        tools: ["data_query_compile"]
+      }
+    });
+    const intent = compileIntent("grant", [{ connectionId: "warehouse", sourceName: "orders" }]);
+    const previewRes = await postRole(app, { dryRun: true, roleId, role, compileIntent: intent });
+    const preview = JSON.parse(previewRes.body).data;
+    await postRole(app, {
+      dryRun: false,
+      roleId,
+      role,
+      compileIntent: intent,
+      compileConfirmation: confirmationFromPreview(preview.compilePreview),
+      baseObjectVersion: preview.baseObjectVersion,
+      previewToken: preview.previewToken,
+      compileInputsDigest: preview.compileInputsDigest,
+      operationId: randomUUID()
+    });
+    invalidateCompileDisclosuresForSources(
+      [{ connectionId: "warehouse", sourceName: "orders" }],
+      { reason: "semantic_publish_changed", projectRoot: root }
+    );
+    const staleDetail = JSON.parse((await getRole(app, roleId)).body).data;
+    expect((staleDetail.compileStatus as Array<{ status: string }>)[0]!.status).toBe("stale");
+
+    const dryPatch = await patchRole(app, roleId, {
+      dryRun: true,
+      baseObjectVersion: staleDetail.baseObjectVersion,
+      patch: { description: "only description changed", allow: role.allow }
+    });
+    expect(dryPatch.statusCode, dryPatch.body).toBe(200);
+    const pv = JSON.parse(dryPatch.body).data;
+    const commit = await patchRole(app, roleId, {
+      dryRun: false,
+      baseObjectVersion: staleDetail.baseObjectVersion,
+      previewToken: pv.previewToken,
+      operationId: randomUUID(),
+      patch: { description: "only description changed", allow: role.allow }
+    });
+    expect(commit.statusCode, commit.body).toBe(200);
+    const afterDetail = JSON.parse((await getRole(app, roleId)).body).data;
+    expect((afterDetail.compileStatus as Array<{ status: string }>)[0]!.status).toBe("stale");
+    expect((afterDetail.compileStatus as Array<{ recoverableReason: string }>)[0]!.recoverableReason).toContain("source_invalidated");
   });
 });
 

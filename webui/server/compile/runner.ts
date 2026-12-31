@@ -22,6 +22,7 @@ import type { CompileDecisionReason } from "./constants.js";
 import {
   verifyAndRenderCompiledSql,
   renderCanonicalSqlForPlan,
+  renderSqlLiteral,
   type RestrictedDialect
 } from "./dialect-ast.js";
 import {
@@ -647,18 +648,48 @@ export function createDeterministicCandidateCompiler(): CompileCandidateProvider
   });
 }
 
+/**
+ * Render the KTX daemon bridge query from the server-verified expected plan.
+ * KTX 0.16.0's `SemanticQuery.filters` is a list of SQL predicate strings (not
+ * structured objects); literals are rendered from the server-validated typed
+ * predicates only (single quotes doubled, integers decimal, no backslashes).
+ */
+export function buildBridgeQueryForPlan(plan: ExpectedCompilePlan): Record<string, unknown> {
+  const filters = plan.expectedPredicates.map((predicate) => {
+    const op = predicate.op === "eq" ? "=" : predicate.op === "gte" ? ">=" : "<";
+    const literal = renderSqlLiteral(
+      predicate.literal.sqlKind === "number"
+        ? { kind: "number", value: predicate.literal.value as number }
+        : { kind: "string", value: predicate.literal.value as string }
+    );
+    return `${predicate.ref} ${op} ${literal}`;
+  });
+  return {
+    measures: [...plan.compileQuery.measures],
+    dimensions: [...plan.compileQuery.dimensions],
+    filters,
+    ...(plan.compileQuery.order_by ? { order_by: [...plan.compileQuery.order_by] } : {}),
+    limit: plan.compileQuery.limit
+  };
+}
+
 /** Minimal definition payload for the local compile bridge (never credentials/connection ids). */
 export function buildMinimalBridgeSource(
   source: CompileSemanticSource,
   plan: ExpectedCompilePlan
 ): Record<string, unknown> {
+  const bridgeColumns = (source.columns ?? [])
+    .filter((column) => column.visible === true && !(typeof column.expression === "string" && column.expression.trim()));
+  const visibleNames = new Set(bridgeColumns.map((column) => column.name));
+  const publishedGrain = (source.grain ?? []).filter((name) => typeof name === "string" && visibleNames.has(name));
+  const grain = publishedGrain.length > 0
+    ? publishedGrain
+    : (bridgeColumns.length > 0 ? [bridgeColumns[0]!.name] : []);
   return {
     name: source.name,
     table: plan.physicalTable,
-    grain: [],
-    columns: (source.columns ?? [])
-      .filter((column) => column.visible === true && !(typeof column.expression === "string" && column.expression.trim()))
-      .map((column) => ({ name: column.name, type: column.type, visibility: "public" })),
+    grain,
+    columns: bridgeColumns.map((column) => ({ name: column.name, type: column.type, visibility: "public" })),
     measures: plan.measures.map((measure) => ({
       name: measure.alias,
       aggregation: "SUM",
@@ -909,7 +940,7 @@ export async function executeSemanticCompile(
 
     const bridgeRequest: CompileCandidateContext["bridgeRequest"] = {
       sources: [buildMinimalBridgeSource(input.source, plan)],
-      query: plan.compileQuery,
+      query: buildBridgeQueryForPlan(plan),
       policy: {
         predefinedMeasuresOnly: true,
         maxLimit: input.limitPolicy.maxLimit

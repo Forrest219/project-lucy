@@ -48,6 +48,7 @@ import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/row-policy.js";
 import { parseRowPolicySqlCondition } from "../proxy/row-policy-sql.js";
 import { DATA_QUERY_COMPILE_TOOL } from "../compile/constants.js";
+import { checkCompileConfirmationInvalidation } from "../compile/invalidation.js";
 import { compileSourceKey, type CompileDisclosure } from "../compile/disclosure.js";
 import {
   acknowledgeCompileDisclosureRecords,
@@ -771,27 +772,42 @@ function roleMutationCompileInvalidation(
  * Synchronously notify compile invalidation BEFORE a role mutation becomes
  * visible. Never waits: the T4 write barrier hooks attach here.
  */
+/**
+ * Row-policy preview/confirmation digests bind the client-editable Role draft
+ * (description / permission_model_version / allow). The server-managed
+ * `compileDisclosure` is never exposed on readback and never submitted by the
+ * WebUI draft, so it must be excluded from the candidate compared during a
+ * PATCH confirmation; otherwise any edit to a Role carrying both a row policy
+ * and a SQL-compile disclosure fails with `candidate_mismatch`.
+ */
+function stripCompileDisclosureForRowPolicyConfirmation(role: YamlRole): YamlRole {
+  if (!role || role.compileDisclosure === undefined) return role;
+  const { compileDisclosure: _ignored, ...rest } = role as YamlRole & { compileDisclosure?: unknown };
+  return rest as YamlRole;
+}
+
 function invalidateCompileForRoleMutation(
   projectRoot: string,
   before: YamlRole | undefined,
   after: YamlRole | undefined,
   kind: "role_write" | "row_policy" = "role_write"
-): void {
+): boolean {
   const affected = roleMutationCompileInvalidation(before, after);
-  if (affected.mode === "none") return;
+  if (affected.mode === "none") return false;
   if (affected.mode === "all") {
     invalidateAllCompileDisclosures({
       reason: affected.reason,
       kind,
       projectRoot
     });
-    return;
+    return true;
   }
   invalidateCompileDisclosuresForSources(affected.sources, {
     reason: kind === "row_policy" ? "role_row_policy_changed" : "role_changed",
     kind,
     projectRoot
   });
+  return true;
 }
 
 interface CompileCopyStripResult {
@@ -845,18 +861,37 @@ async function resolveCompileCommitCandidate(input: CompileCommitResolutionInput
 > {
   const { request, projectRoot, roleId, candidateRole, existingRole, config, body, intent, confirmation } = input;
   if (!intent) {
-    invalidateCompileForRoleMutation(projectRoot, existingRole, candidateRole, "role_write");
+    // Capture which existing bindings were ALREADY valid before this write;
+    // a stale confirmation must never be re-acknowledged into validity by an
+    // unrelated ordinary role edit.
+    const preValidKeys = new Set<string>();
+    if (existingRole?.compileDisclosure) {
+      for (const [key, record] of Object.entries(existingRole.compileDisclosure.sources ?? {})) {
+        const check = checkCompileConfirmationInvalidation({
+          roleId,
+          connectionId: record.connectionId,
+          sourceName: record.sourceName,
+          confirmedAt: record.confirmedAt
+        });
+        if (check.valid) preValidKeys.add(key);
+      }
+    }
+    const invalidated = invalidateCompileForRoleMutation(projectRoot, existingRole, candidateRole, "role_write");
     // Preserve any server-managed binding verbatim — a non-compile edit can
     // neither drop nor refresh it.
     if (existingRole?.compileDisclosure) {
-      // Re-acknowledge the kept bindings when the role surface itself changed
-      // (the confirmation record is preserved; only the invalidation ledger
-      // would otherwise mark it stale).
-      acknowledgeCompileDisclosureRecords({
-        roleId,
-        disclosure: existingRole.compileDisclosure,
-        projectRoot
-      });
+      // Re-acknowledge only kept bindings that were valid before this write and
+      // only when this write itself raised the invalidation sequence.
+      if (invalidated && preValidKeys.size > 0) {
+        const keptSources = Object.fromEntries(
+          Object.entries(existingRole.compileDisclosure.sources).filter(([key]) => preValidKeys.has(key))
+        );
+        acknowledgeCompileDisclosureRecords({
+          roleId,
+          disclosure: { ...existingRole.compileDisclosure, sources: keptSources },
+          projectRoot
+        });
+      }
       return {
         ok: true,
         candidateRole: { ...candidateRole, compileDisclosure: existingRole.compileDisclosure }
@@ -905,10 +940,21 @@ async function resolveCompileCommitCandidate(input: CompileCommitResolutionInput
   const { compileDisclosure: _ignored, ...base } = candidateRole;
   const commitCandidate = hasRecords ? { ...base, compileDisclosure: next } : base;
   // Synchronous write barrier AFTER a successful verification: invalidate the
-  // affected sources for other roles, then re-acknowledge this role's kept or
-  // freshly confirmed bindings so they stay valid against the new sequence.
+  // affected sources for other roles, then re-acknowledge ONLY the freshly
+  // confirmed bindings (kept bindings on an unrequested source must not be
+  // silently resurrected).
   invalidateCompileForRoleMutation(projectRoot, existingRole, commitCandidate, "role_write");
-  acknowledgeCompileDisclosureRecords({ roleId, disclosure: next, projectRoot });
+  const confirmedKeySet = new Set(verified.result.confirmedKeys ?? []);
+  if (confirmedKeySet.size > 0) {
+    const confirmedSources = Object.fromEntries(
+      Object.entries(next.sources).filter(([key]) => confirmedKeySet.has(key))
+    );
+    acknowledgeCompileDisclosureRecords({
+      roleId,
+      disclosure: { ...next, sources: confirmedSources },
+      projectRoot
+    });
+  }
   return {
     ok: true,
     candidateRole: commitCandidate,
@@ -3541,7 +3587,7 @@ async function handleWalRolePatch(
     if (freshRowPolicyConfirmationRequired) {
       const verification = await verifyRowPolicyPreviewConfirmation({
         roleId,
-        role: freshValidated.value,
+        role: stripCompileDisclosureForRowPolicyConfirmation(freshValidated.value),
         confirmation: body.rowPolicyConfirmation,
         baseConfig: fresh.config as never,
         baseAccessVersion: fresh.version,
@@ -5989,7 +6035,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       if (freshRowPolicyConfirmationRequired) {
         const verification = await verifyRowPolicyPreviewConfirmation({
           roleId: request.params.roleId,
-          role: freshValidated.value,
+          role: stripCompileDisclosureForRowPolicyConfirmation(freshValidated.value),
           confirmation: request.body?.rowPolicyConfirmation,
           baseConfig: freshConfig as never,
           baseAccessVersion: fresh.version,

@@ -472,7 +472,9 @@ export interface RestrictedPredicate {
 export interface RestrictedOrderItem {
   ref:
     | { kind: "column"; column: string; qualifier?: string }
-    | { kind: "sum"; column: string; qualifier?: string };
+    | { kind: "sum"; column: string; qualifier?: string }
+    /** 1-based output projection position (KTX 0.16.0 default grouping order). */
+    | { kind: "position"; position: number };
   direction: "asc" | "desc";
 }
 
@@ -855,7 +857,13 @@ class RestrictedSqlParser {
     const token = this.peek();
     if (!token) throw new RestrictedParseError("order_item_required", this.tokens.length);
     let ref: RestrictedOrderItem["ref"];
-    if (token.kind === "keyword" && token.value === "sum") {
+    if (token.kind === "number") {
+      if (token.integer === undefined || token.integer < 1) {
+        throw new RestrictedParseError("order_by_position_invalid", token.start);
+      }
+      this.next();
+      ref = { kind: "position", position: token.integer };
+    } else if (token.kind === "keyword" && token.value === "sum") {
       this.next();
       this.expectPunct("(");
       if (this.isKeyword("distinct")) {
@@ -880,7 +888,9 @@ class RestrictedSqlParser {
     if (this.isKeyword("offset")) {
       throw new RestrictedParseError("offset_not_allowed", this.peek()!.start);
     }
-    throw new RestrictedParseError("order_direction_required", this.peek()?.start ?? this.tokens.length);
+    // SQL default ordering direction is ASC; the KTX compiler omits explicit
+    // ASC for requested ascending order, so an omitted direction means ASC.
+    return { ref, direction: "asc" };
   }
 }
 
@@ -1076,39 +1086,63 @@ export function compareAstToExpectedPlan(
   }
 
   // ORDER BY: exact sequence and direction; no inferred default sort.
-  if (ast.orderBy.length !== expectedPlan.orderBy.length) {
-    if (expectedPlan.orderBy.length === 0) {
-      return { ok: false, reason: "compile_unsupported", detail: "unrequested_order_by" };
+  if (expectedPlan.orderBy.length === 0) {
+    if (ast.orderBy.length !== 0) {
+      // KTX 0.16.0 deterministically appends positional `ORDER BY 1, 2, ...`
+      // (ascending, matching the grouped dimension projections) when the
+      // caller did not request ordering. Accept ONLY that exact compiler
+      // artifact; canonical rendering drops it so the delivered SQL never
+      // carries an unrequested ordering. Any other default/unrequested sort
+      // is rejected.
+      const dimCount = expectedPlan.dimensions.length;
+      const exactCompilerDefault = dimCount > 0
+        && ast.orderBy.length === dimCount
+        && ast.orderBy.every((item, index) =>
+          item.ref.kind === "position"
+          && item.ref.position === index + 1
+          && item.direction === "asc"
+        );
+      if (!exactCompilerDefault) {
+        return { ok: false, reason: "compile_unsupported", detail: "unrequested_order_by" };
+      }
     }
-    if (ast.orderBy.length === 0) {
-      return { ok: false, reason: "compile_unsupported", detail: "order_by_missing" };
+  } else {
+    if (ast.orderBy.length !== expectedPlan.orderBy.length) {
+      if (ast.orderBy.length === 0) {
+        return { ok: false, reason: "compile_unsupported", detail: "order_by_missing" };
+      }
+      return { ok: false, reason: "compile_unsupported", detail: "order_by_mismatch" };
     }
-    return { ok: false, reason: "compile_unsupported", detail: "order_by_mismatch" };
   }
   for (let index = 0; index < expectedPlan.orderBy.length; index += 1) {
     const expected = expectedPlan.orderBy[index]!;
     const actual = ast.orderBy[index]!;
-    if (!resolveQualifier(actual.ref.qualifier, ast.table)) {
+    const ref = actual.ref;
+    if (ref.kind === "position") {
+      return { ok: false, reason: "compile_unsupported", detail: "order_by_unresolved" };
+    }
+    if (!resolveQualifier(ref.qualifier, ast.table)) {
       return { ok: false, reason: "compile_unsupported", detail: "table_alias_mismatch" };
     }
+    const refColumn = ref.column;
     let resolvedIndex: number | undefined;
-    if (actual.ref.kind === "sum") {
+    if (ref.kind === "sum") {
       const matches: number[] = [];
       expectedPlan.columns.forEach((column, columnIndex) => {
-        if (column.kind === "measure" && column.column === actual.ref.column) matches.push(columnIndex);
+        if (column.kind === "measure" && column.column === refColumn) matches.push(columnIndex);
       });
       if (matches.length === 1) resolvedIndex = matches[0];
     } else {
       const aliasMatches: number[] = [];
       expectedPlan.columns.forEach((column, columnIndex) => {
-        if (column.alias === actual.ref.column) aliasMatches.push(columnIndex);
+        if (column.alias === refColumn) aliasMatches.push(columnIndex);
       });
       if (aliasMatches.length === 1) {
         resolvedIndex = aliasMatches[0];
       } else {
         const dimensionMatches: number[] = [];
         expectedPlan.columns.forEach((column, columnIndex) => {
-          if (column.kind === "dimension" && column.column === actual.ref.column) {
+          if (column.kind === "dimension" && column.column === refColumn) {
             dimensionMatches.push(columnIndex);
           }
         });
