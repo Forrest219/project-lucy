@@ -1,0 +1,34 @@
+# REQ-0376 MCP 当前身份与权限自查（self_identity_get）
+
+| 元数据 | 内容 |
+|---|---|
+| 稳定 ID | REQ-0376 |
+| 类型 | 需求 |
+| 优先级 | P1，0.46-MCP 非核心跟踪，不入核心分母 |
+| 阶段 | S2｜v1.0 终稿已确权，未获开发授权 · [独立终审](../../reviews/2026-12-31-req0376-s2-independent-review.md) |
+| 目标版本 | v0.46.0 |
+| 授权边界 | 2026-12-31 委托人选定 `self_identity_get`，要求与 REQ-0179 统筹、列入本版计划并起草 Spec、Plan、UAT。同日授权独立终审并优化定稿，未授权开发、实测、开线或发布。 |
+
+## 来源与背景
+
+- 任务：2026-12-31 委托人提出，只有 MCP 入口的问数方要自行核对“我是谁、有什么角色、能查什么、何时创建、当前用哪枚 Token、何时失效”，并把可分享的依据交给运维。
+- 证据：[REQ-0179 现场反馈](REQ-0179-mcp-initialize-current-identity.md#来源与背景)记录了身份核对依赖运维。即使按[握手合同 §2](../../specs/lucy-20261203-mcp-initialize-current-identity-spec.md)交付，角色也只是连接时信息，凭据与实时复核明确不在出口。[目录与结构工具](../../../webui/server/mcp/tool-registry.ts)只能核对获准对象，不能区分同一 Agent 的两枚凭据。此为合同与源码对照，未实测客户实例，沟通次数待测。
+- 决定：继续。给定同一 Agent 的两枚不同到期凭据，问同一句“我现在用哪一枚、还能查什么”，应能分别核对签发和到期信息，并在权限调整后读到新结果。若既有普通 MCP 入口可独立完成同一对照，停止新增重复工具。
+
+## 命名裁定
+
+2026-12-31 委托人批准使用 `self`。[ADJ-033](../../governance/arch-decisions.md) 与 [MCP 总纲](../../design/design-2026-12-11-mcp-capability-architecture-spec.md#self-service)确认主体自助服务域。首期仅 `self_identity_get`，当前凭据决定查询主体。旧草案名未发布，不注册别名。按既有工具授权机制显式授予，旧配置不自动新增。核对凭据名称、签发与到期信息，消费侧不披露密钥或核对片段，缺本代创建证据明示未记录。
+
+## 任务与依据
+
+延伸 [LUS-001 步骤 01、05 与 V3](../../stories/LUS-001-query-to-daily-analysis.md)。分析师换客户端时先确认身份与当前范围，再问获准的华东收款，减少一次请管理员代查凭据的往返。示例为设计对照，未主张已节省时间。依据 [愿景](../../governance/vision.md) §1、§5、§6 和[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)。
+
+## 期望方向与边界
+
+只读本人，按本次认证匹配 Agent 和当前凭据。给出授权摘要、安全核对信息及继续发现目录的途径。无权对象不列举，未知不报零，过期不返回身份。无站点账号也能自查，正常问数不增加必经调用。不回显密钥，不管理凭据，不授予数据权限。[REQ-0279](REQ-0279-row-policy-scope-explainability-and-field-error-attribution.md)保留逐查询归因，[REQ-0311](REQ-0311-user-self-service-portal.md)的个人门户继续顺延。
+
+## 关联
+
+[需求池](../README.md#neutral-046) · [范围勘误](../README.md#非核心范围勘误) · [原范围单](../../releases/v0.46.0-scope.md) · [握手验收](../../qa/uat/suites/mcp-initialize-current-identity/suite.md)
+
+[Spec](../../specs/lucy-20261231-self-identity-spec.md) · [Plan](../../plans/lucy-20261231-self-identity-plan.md) · [UAT](../../qa/uat/suites/self-identity/suite.md) NOT RUN

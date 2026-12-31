@@ -1256,7 +1256,7 @@ test("REQ-0334 SC-05/06 正式定义、诱饵、版本及双向反查", () => {
   const valid = metadata(intro334+"| 架构对齐 | mcp §6.3、MCP Phase 1；AUTH-06;AR-04 · ADJ-004 |\n\n| 架构对齐 | AR-99 |");
   assert.deepEqual(architecture(SPEC,valid,index).errors,[]);
   const defects = [
-    ["AR", s=>s.replace("v0.10-draft","v99.99")],
+    ["AR", s=>s.replace(/^(\| [^|]*mcp-capability-architecture-spec\.md\) \| )v[^（\s|]+/m, "$1v99.99")],
     ["MCP", s=>s+"\n## 6. 重复标题"],
     ["AUTH", ()=>""]
   ];

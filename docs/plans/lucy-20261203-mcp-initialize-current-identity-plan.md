@@ -4,9 +4,13 @@
 |---|---|
 | 文档名称 | MCP initialize 注入 Current Identity Plan |
 | 文档类型 | Plan |
+| 适用域 | 架构 |
+| 对齐依据 | [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) |
+| 架构对齐 | MCP §4.4 · MCP ADR-01 · MCP ADR-04 · AUTH-06 · AUTH-11 · ADJ-033 |
+| 同版核对 | 2026-12-31 仅修正验收引用，与 [REQ-0376](lucy-20261231-self-identity-plan.md) 分账。原 S2 合同不变，本条独立验收不依赖自查工具 |
 | 版本 | v0.4 |
 | 目标版本 | v0.46.0（2026-12-28 委托人批准自 v0.45.0 推迟） |
-| 本次优化计划版本 | v0.45.0 |
+| 历史优化批次版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
 | 本轮文档授权 | 2026-12-25 v0.45.0 Batch 3 S2 终稿确权（纯文档定版；不发运行开发授权，不实施、不执行 UAT） |
 | 撰写日期 | 2026-12-03（定版 2026-12-25） |
@@ -28,7 +32,7 @@
 
 1. Spec 终稿确权（Codex CLI 终审或委托人明示确权）。
 2. 委托人另发开发授权。
-3. **integration 夹具必备**；SC-05／MII-05 必做。夹具不可得时该项 BLOCKED，整套不得 PASS。Docker lean；夹具 Agent（有角色＋`description`、无角色；integration workload）。
+3. **integration 夹具必备**；SC-05／MII-05 必做。夹具不可得时该项 BLOCKED，整套不得 PASS。Docker lean；夹具 Agent（有角色＋`description`、无角色且具合法直配；integration workload）。
 4. 可触发基础指引降级的测试钩子（既有 `instructionsDecisionTestHooks`）。
 
 ## 实施步骤（授权后；本文件不授权执行）
@@ -40,7 +44,7 @@
 | 3 | integration 静态极简指引同样插入；不改 `tools/list` | SC-05 |
 | 4 | 注入关闭与密钥不泄漏；问数主路径冒烟 | SC-06–SC-08 |
 | 5 | 回写 `webui/docs/07-mcp-auth-proxy-spec.md` §4.4；原项验收 | SC-10；本轮不执行 |
-| 6 | 按后续 I1–I3 验证三路径快照、真实Role集、代次／撤权和轻量降级；与原项分列，不用旧MII用例改变含义代填 | SC-11–SC-14；本轮不执行 |
+| 6 | 按后续 I1–I4 验证三路径快照、真实Role集、代次／撤权和轻量降级；与原项分列，不用旧MII用例改变含义代填 | SC-11–SC-15；本轮不执行 |
 
 ## 浏览器验证
 
@@ -48,7 +52,7 @@
 
 ## 验收
 
-以 Spec SC-01–SC-14 为准；UAT 用例 MII-R0／MII-01–10。纯 MCP＋单测取证；证据脱敏禁 Token 原文。开发台状态按 DEVELOPMENT 更新。**MIP：** 本套件范围不含问数暖态热路径；MCP 功能收口不依赖 UAT-MIP（见 suite-faces 豁免）。若未来主张问数暖态性能，须另挂 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 与可比基线（[baselines](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本套件仍 NOT RUN。
+以 Spec SC-01–SC-15 为准；UAT 用例 MII-R0／MII-01–15。纯 MCP＋单测取证；证据脱敏禁 Token 原文。开发台状态按 DEVELOPMENT 更新。**MIP：** 本套件范围不含问数暖态热路径；MCP 功能收口不依赖 UAT-MIP（见 suite-faces 豁免）。若未来主张问数暖态性能，须另挂 [UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) 与可比基线（[baselines](../qa/uat/suites/mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本套件仍 NOT RUN。
 
 ## 风险
 
@@ -61,12 +65,12 @@
 
 ## 完成定义
 
-- SC-01–SC-14 均有候选证据；测试台可记结果。
+- SC-01–SC-15 均有候选证据；测试台可记结果。
 - ≠ 功能合同收口自动等于可上线；≠ WebUI whoami 已交付。
 
 ## v0.45.0／P1-A：文档差集与后续实施设计
 
-以 [Spec §10](../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) 为新增合同。身份说明不属于0182四子波，不新增whoami／宿主展示／权限扩张。本轮仅文档优化，S0／NOT RUN保持，不执行initialize或UAT。
+以 [Spec §10](../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) 为新增合同。身份说明不属于0182四子波，不新增whoami／宿主展示／权限扩张。历史优化时为 S0。现值按文首 S2，UAT NOT RUN。
 
 | 核心用户／总纲映射 | Before → After／计划承接 |
 |---|---|
@@ -82,7 +86,8 @@
 | I1 | 从同一已鉴权事实共拼装三路径身份；显示名／description缺失仍按原合同回退 | SC-11／14、原SC-01–06 |
 | I2 | 实际Role集合、握手代次与当前ACL分开；改Role后新握手反映新事实，不新增推送协议 | SC-12／13 |
 | I3 | 降级、容量满、integration正控与撤权负控，原合法身份查询与无whoami工具对照 | SC-11–14、原SC-07–10 |
+| I4 | 两组品牌与三路径复核顶层标题和段锚点不变 | SC-15，MII-15 |
 
-最低充分档 **lean**，复用已有卷，小批量单／多Role、无名／无Role、integration和降级身份；水位引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续Day-0先三路径等值及合法查询、吊销／禁用拒绝，再补全部矩阵。纯MCP无WebUI浏览器要求；测试台新增用例待后续授权同步，不把既有MII编号复用为不同含义。
+最低充分档 **lean**，复用已有卷，小批量单／多Role、无名／无Role、integration和降级身份；水位引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续Day-0先三路径等值及合法查询、吊销／禁用拒绝，再补全部矩阵。纯MCP无WebUI浏览器要求；测试台已同步 MII-11～15，待授权执行，不把既有MII编号复用为不同含义。
 
-风险补充：身份卡不是实时权限证明、模板名不得生成虚拟Role、降级不能启动扫描。由SC-12–14负控并证明合法握手／查询可用。功能完成仍需SC-01–14的实际证据；本轮只做逐文件文档校验，不产生跑次。
+风险补充：身份卡不是实时权限证明、模板名不得生成虚拟Role、降级不能启动扫描。由SC-12–14负控并证明合法握手／查询可用。功能完成仍需SC-01–15的实际证据；本轮只做逐文件文档校验，不产生跑次。
