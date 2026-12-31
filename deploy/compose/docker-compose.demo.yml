@@ -13,7 +13,7 @@ x-lucy-build: &lucy-build
     KTX_VERSION: "${KTX_VERSION:-0.16.0}"
     # Product version is compared against the build-context VERSION and the
     # Vite-injected value by the image build; a different host override fails.
-    LUCY_VERSION: "${LUCY_VERSION:-0.45.1}"
+    LUCY_VERSION: "${LUCY_VERSION:-0.46.0}"
     # Ordinary demo builds are preview-only. Controlled/customer builds pass
     # LUCY_RELEASE_CHANNEL=unknown explicitly.
     LUCY_RELEASE_CHANNEL: "preview"

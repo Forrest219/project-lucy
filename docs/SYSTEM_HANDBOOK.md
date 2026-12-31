@@ -14,9 +14,9 @@
 
 | 字段 | 当前值 | 来源 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 0.45.1 | `VERSION` |
-| 产品版本标签 | 0.45.1 | `webui/src/lib/lucyVersion.ts` FALLBACK |
-| Helm `appVersion` | 0.45.1 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
+| 产品版本（`VERSION`） | 0.46.0 | `VERSION` |
+| 产品版本标签 | 0.46.0 | `webui/src/lib/lucyVersion.ts` FALLBACK |
+| Helm `appVersion` | 0.46.0 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
 | 捆绑 KTX 版本 | 0.16.0 | `Dockerfile` `LUCY_BUNDLED_KTX_VERSION` |
 | 上次更新 | 2026-12-28 | 随版本发布同步更新 |
 | 版本号规则 | `X.Y.Z` 语义化递增（纯数字，不带 `v` 前缀） | 发布基线 |
@@ -27,13 +27,13 @@ Lucy 的产品版本与部署制品版本各自独立编号、互不推导，同
 
 | 标识 | 含义与变更时机 | 当前值 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 产品线换代 | `0.45.1`（主干 `main`，开发中） |
-| Helm Chart 包版本 | Kubernetes 安装模板或探针行为变化时递增 | `0.2.10`（存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）；产品版本是 `0.45.1` |
+| 产品版本（`VERSION`） | 产品线换代 | `0.46.0`（主干 `main`，开发中） |
+| Helm Chart 包版本 | Kubernetes 安装模板或探针行为变化时递增 | `0.2.10`（存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）；产品版本是 `0.46.0` |
 | 捆绑 KTX 版本 | 随包语义引擎升级时变化 | `0.16.0` |
-| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | `0.45.1` 尚无交付包。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
-| 补丁段 | 对应维护线发补丁时递增 | 主干开发版为 `0.45.1` |
+| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | `0.46.0` 尚无交付包。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
+| 补丁段 | 对应维护线发补丁时递增 | 主干开发版为 `0.46.0` |
 
-**客户镜像 tag 形式**：`customer-amd64-0.45.1-YYYYMMDD-<gitSha>`。
+**客户镜像 tag 形式**：`customer-amd64-0.46.0-YYYYMMDD-<gitSha>`。
 
 **在界面中查看版本与构建信息**
 
