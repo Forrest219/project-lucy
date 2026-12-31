@@ -77,6 +77,7 @@
         { "id": "repeated_description", "codes": ["REPEATED_DESCRIPTION"] },
         { "id": "field_rules", "codes": ["MISSING_TEXT", "FORBIDDEN_TEXT", "MISSING_FIELD"] },
         { "id": "body_rules", "codes": ["MISSING_BODY_TEXT", "FORBIDDEN_BODY_TEXT"] },
+        { "id": "metric_consistency", "codes": ["METRIC_MISMATCH", "UNCONFIRMED", "MISSING_FIELD"] },
         { "id": "unit_mismatch", "codes": ["UNIT_MISMATCH"] },
         { "id": "denominator_definition", "codes": ["MISSING_DENOMINATOR_DEFINITION"] },
         { "id": "independence", "codes": ["NO_RULES", "UNCONFIRMED"] },

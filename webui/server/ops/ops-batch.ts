@@ -378,6 +378,7 @@ export interface OpsPreviewOptions {
   instance?: string;
   /** REQ-0375 — 当前策略代次（随直接预览审计行落库）。 */
   policyGeneration?: string;
+  auditUnavailable?: boolean;
 }
 
 function savePreviewPlan(database: Database.Database, plan: OpsPlan): void {
@@ -504,13 +505,13 @@ export async function runOpsPreview(options: OpsPreviewOptions): Promise<OpsEnve
     }
     if (options.signal?.aborted) return previewCancelled();
 
-    if (!artifactAvailable) {
+    if (!artifactAvailable || options.auditUnavailable) {
       // 运行期制品故障：直接预览显式降级为 v1，不调用作者执行池。
       plan.planDigest = computePlanDigest(plan);
       savePreviewPlan(database, plan);
       authoringResponse = buildFallbackDegradedAuthoring(
         plan,
-        "ops_authoring_unavailable",
+        options.auditUnavailable ? "ops_authoring_audit_unavailable" : "ops_authoring_unavailable",
         draft.perTarget
       );
     } else {

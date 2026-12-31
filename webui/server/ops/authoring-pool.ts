@@ -18,6 +18,11 @@ import os from "node:os";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 import type { executeAuthoring } from "./authoring-engine.js";
+import {
+  AuthoringBudget,
+  resolveAuthoringTimeouts,
+  type AuthoringBudgetPhase
+} from "./authoring-budget.js";
 
 export type AuthorInput = Parameters<typeof executeAuthoring>[0];
 export type AuthorResult = ReturnType<typeof executeAuthoring>;
@@ -26,10 +31,12 @@ export const AUTHORING_POOL_SIZE = 2;
 export const AUTHORING_POOL_QUEUE_LIMIT = 16;
 export const AUTHORING_WORKER_MAX_OLD_GENERATION_MB = 128;
 export const AUTHORING_WORKER_MAX_YOUNG_GENERATION_MB = 32;
-export const AUTHORING_PREPARE_QUEUE_TIMEOUT_MS = 2_000;
-export const AUTHORING_PREPARE_EXEC_TIMEOUT_MS = 5_000;
-import { AUTHORING_PREPARE_TOTAL_BUDGET_MS, AUTHORING_PREVIEW_TIMEOUT_MS } from "./authoring-routing.js";
-export { AUTHORING_PREPARE_TOTAL_BUDGET_MS, AUTHORING_PREVIEW_TIMEOUT_MS };
+export {
+  AUTHORING_PREPARE_QUEUE_TIMEOUT_MS,
+  AUTHORING_PREPARE_EXEC_TIMEOUT_MS,
+  AUTHORING_PREPARE_TOTAL_BUDGET_MS,
+  AUTHORING_PREVIEW_TIMEOUT_MS
+} from "./authoring-budget.js";
 export const AUTHORING_WORKER_TERMINATE_GRACE_MS = 1_000;
 export const AUTHORING_WORKER_IDLE_TTL_MS = 30_000;
 
@@ -77,17 +84,7 @@ interface TimeoutConfig {
 }
 
 function resolveTimeouts(preview: boolean): TimeoutConfig {
-  const queueMs = positiveIntEnv("LUCY_AUTHORING_QUEUE_TIMEOUT_MS", AUTHORING_PREPARE_QUEUE_TIMEOUT_MS);
-  const execMs = preview
-    ? positiveIntEnv(
-        "LUCY_AUTHORING_PREVIEW_TIMEOUT_MS",
-        positiveIntEnv("LUCY_AUTHORING_EXEC_TIMEOUT_MS", AUTHORING_PREVIEW_TIMEOUT_MS)
-      )
-    : positiveIntEnv("LUCY_AUTHORING_EXEC_TIMEOUT_MS", AUTHORING_PREPARE_EXEC_TIMEOUT_MS);
-  const totalMs = positiveIntEnv(
-    "LUCY_AUTHORING_TOTAL_TIMEOUT_MS",
-    preview ? AUTHORING_PREVIEW_TIMEOUT_MS : AUTHORING_PREPARE_TOTAL_BUDGET_MS
-  );
+  const { queueMs, execMs, totalMs } = resolveAuthoringTimeouts(preview);
   const terminateGraceMs = positiveIntEnv(
     "LUCY_AUTHORING_TERMINATE_GRACE_MS",
     AUTHORING_WORKER_TERMINATE_GRACE_MS
@@ -133,8 +130,8 @@ type PendingJob = {
   id: number;
   input: AuthorInput;
   signal?: AbortSignal;
-  timeouts: TimeoutConfig;
-  totalDeadlineAt: number;
+  budget: AuthoringBudget;
+  phase?: AuthoringBudgetPhase;
   state: JobState;
   slot?: Slot;
   tmpDir?: string;
@@ -213,6 +210,14 @@ function clearJobTimers(job: PendingJob): void {
   if (job.totalTimer) {
     clearTimeout(job.totalTimer);
     job.totalTimer = undefined;
+  }
+}
+
+/** 结算作业当前计时阶段（排队或执行），累计进所属请求预算。 */
+function settleJobPhase(job: PendingJob): void {
+  if (job.phase) {
+    job.budget.endPhase(job.phase);
+    job.phase = undefined;
   }
 }
 
@@ -378,7 +383,13 @@ function onWorkerExit(slot: Slot, worker: Worker, _code: number): void {
 
 function succeedJob(job: PendingJob, result: AuthorResult): void {
   if (job.state === "settled") return;
+  if (job.budget.exceeded() || job.budget.isHalted()) {
+    job.budget.halt();
+    failJob(job, authoringError(AUTHORING_ERROR_CODES.timeout), { retireWorker: true });
+    return;
+  }
   job.state = "settled";
+  settleJobPhase(job);
   clearJobTimers(job);
   detachAbort(job);
   const slot = job.slot;
@@ -406,6 +417,7 @@ function failJob(
 ): void {
   if (job.state === "settled") return;
   job.state = "settled";
+  settleJobPhase(job);
   clearJobTimers(job);
   detachAbort(job);
   const queuedIndex = queue.indexOf(job);
@@ -429,18 +441,34 @@ function failJob(
 }
 
 function startJob(slot: Slot, job: PendingJob): void {
+  if (job.state !== "queued") return;
+  if (job.queueTimer) {
+    clearTimeout(job.queueTimer);
+    job.queueTimer = undefined;
+  }
+  const wasQueued = job.phase?.stage === "queue";
+  if (job.phase) {
+    job.budget.endPhase(job.phase);
+    job.phase = undefined;
+  }
+  // 派发前检查：排队/执行阶段或总预算耗尽后不得派发；每次派发取剩余阶段与总预算的较小者。
+  const execBudget = job.budget.dispatchBudgetMs();
+  const gateOpen = wasQueued
+    ? job.budget.exceeded() === null && !job.budget.isHalted()
+    : job.budget.canDispatch();
+  if (!gateOpen || execBudget <= 0) {
+    job.budget.halt();
+    failJob(job, authoringError(AUTHORING_ERROR_CODES.timeout), { retireWorker: false });
+    return;
+  }
   job.state = "running";
   job.slot = slot;
   slot.busy = true;
   slot.job = job;
   clearSlotIdleTimer(slot);
-  if (job.queueTimer) {
-    clearTimeout(job.queueTimer);
-    job.queueTimer = undefined;
-  }
-  const remainingTotal = Math.max(0, job.totalDeadlineAt - Date.now());
-  const execBudget = Math.min(job.timeouts.execMs, remainingTotal);
+  job.phase = job.budget.beginExec();
   job.execTimer = setTimeout(() => {
+    job.budget.halt();
     failJob(job, authoringError(AUTHORING_ERROR_CODES.timeout), { retireWorker: true });
   }, execBudget);
   job.execTimer.unref?.();
@@ -495,7 +523,8 @@ function dispatchNext(): void {
  */
 export async function runAuthor(
   input: AuthorInput,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  sharedBudget?: AuthoringBudget
 ): Promise<AuthorResult> {
   if (signal?.aborted) {
     throw authoringError(AUTHORING_ERROR_CODES.timeout);
@@ -505,6 +534,11 @@ export async function runAuthor(
   }
   const preview = input.preview === true;
   const timeouts = resolveTimeouts(preview);
+  // 直接预览始终使用独立预算（≤3,000 ms），不复用也不挤占准备请求的累计预算。
+  const budget = sharedBudget && !preview ? sharedBudget : new AuthoringBudget(timeouts);
+  if (budget.exceeded() !== null || !budget.canDispatch()) {
+    throw authoringError(AUTHORING_ERROR_CODES.timeout);
+  }
 
   const hasFreeSlot = (): boolean =>
     getSlots().some((slot) => !slot.busy && !slot.retiring);
@@ -518,25 +552,26 @@ export async function runAuthor(
     resolveJob = resolve;
     rejectJob = reject;
   });
-  const startedAt = Date.now();
   const job: PendingJob = {
     id: nextJobId++,
     input,
     signal,
-    timeouts,
-    totalDeadlineAt: startedAt + timeouts.totalMs,
+    budget,
     state: "queued",
     resolve: resolveJob,
     reject: rejectJob
   };
 
+  // 总预算按请求单调时钟计算；共用预算时同一截止时刻随实际耗时自然收紧。
   job.totalTimer = setTimeout(() => {
+    budget.halt();
     failJob(job, authoringError(AUTHORING_ERROR_CODES.timeout), { retireWorker: true });
-  }, timeouts.totalMs);
+  }, budget.remainingTotalMs());
   job.totalTimer.unref?.();
 
   if (signal) {
     const onAbort = (): void => {
+      budget.halt();
       failJob(job, authoringError(AUTHORING_ERROR_CODES.timeout), { retireWorker: true });
     };
     job.abortListener = onAbort;
@@ -552,14 +587,18 @@ export async function runAuthor(
     failJob(job, authoringError(AUTHORING_ERROR_CODES.busy), { retireWorker: false });
   } else {
     queue.push(job);
-    const queueBudget = Math.min(
-      timeouts.queueMs,
-      Math.max(0, job.totalDeadlineAt - Date.now())
-    );
-    job.queueTimer = setTimeout(() => {
+    job.phase = budget.beginQueue();
+    const queueBudget = budget.queueBudgetMs();
+    if (queueBudget <= 0) {
+      budget.halt();
       failJob(job, authoringError(AUTHORING_ERROR_CODES.timeout), { retireWorker: false });
-    }, queueBudget);
-    job.queueTimer.unref?.();
+    } else {
+      job.queueTimer = setTimeout(() => {
+        budget.halt();
+        failJob(job, authoringError(AUTHORING_ERROR_CODES.timeout), { retireWorker: false });
+      }, queueBudget);
+      job.queueTimer.unref?.();
+    }
   }
   return promise;
 }
@@ -590,6 +629,7 @@ export async function resetAuthoringPoolForTests(): Promise<void> {
   for (const job of pendingJobs) {
     if (job.state === "settled") continue;
     job.state = "settled";
+    settleJobPhase(job);
     clearJobTimers(job);
     detachAbort(job);
     const dir = job.tmpDir;

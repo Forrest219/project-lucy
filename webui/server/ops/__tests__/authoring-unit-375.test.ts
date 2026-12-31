@@ -95,24 +95,26 @@ describe("SC-03 单位核对（候选自述 + 直接预览）", () => {
     expect(review(score).findings.map((f) => f.code)).not.toContain("UNIT_MISMATCH");
   });
 
-  it("同一表达式按 / 100 换算 → 通过", () => {
+  it("同一表达式按 / 100 换算 → 单位一致，口径待核", () => {
     const candidate = ordersCandidate(
       "sum(orders.paid_cents) / 100",
       DIMENSIONLESS_REFUND
     );
     const result = review(candidate);
-    expect(result.status).toBe("ready");
-    expect(result.findings).toEqual([]);
+    expect(result.status).toBe("needs_review");
+    expect(result.authoring.verification?.evidence).toBe("missing");
+    expect([...new Set(result.findings.map(f => f.code))]).toEqual(["NO_RULES"]);
   });
 
-  it("同一表达式按 / 100.0 换算 → 通过", () => {
+  it("同一表达式按 / 100.0 换算 → 单位一致，口径待核", () => {
     const candidate = ordersCandidate(
       "sum(orders.paid_cents) / 100.0",
       DIMENSIONLESS_REFUND
     );
     const result = review(candidate);
-    expect(result.status).toBe("ready");
-    expect(result.findings).toEqual([]);
+    expect(result.status).toBe("needs_review");
+    expect(result.authoring.verification?.evidence).toBe("missing");
+    expect([...new Set(result.findings.map(f => f.code))]).toEqual(["NO_RULES"]);
   });
 
   it("退款率分除以分无量纲 → 不报单位错误", () => {
@@ -121,7 +123,8 @@ describe("SC-03 单位核对（候选自述 + 直接预览）", () => {
       DIMENSIONLESS_REFUND
     );
     const result = review(candidate);
-    expect(result.status).toBe("ready");
+    expect(result.status).toBe("needs_review");
+    expect(result.authoring.verification?.evidence).toBe("missing");
     expect(result.findings.some((finding) => finding.code === "UNIT_MISMATCH")).toBe(false);
   });
 
@@ -181,7 +184,8 @@ describe("SC-03 单位核对（候选自述 + 直接预览）", () => {
       target,
       materials
     );
-    expect(converted.status).toBe("ready");
-    expect(converted.findings).toEqual([]);
+    expect(converted.status).toBe("needs_review");
+    expect(converted.authoring.verification?.evidence).toBe("missing");
+    expect([...new Set(converted.findings.map(f => f.code))]).toEqual(["NO_RULES"]);
   });
 });

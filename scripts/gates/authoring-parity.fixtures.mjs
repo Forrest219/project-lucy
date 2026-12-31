@@ -38,6 +38,12 @@ export const ORDER_MATERIALS = {
   source: "Owner 口径 v1"
 };
 
+// The uploaded file uses a string id. Supply independent measures for business checks.
+const REVIEW_MATERIALS = {
+  ...ORDER_MATERIALS,
+  columns: TS_ORDER_COLUMNS.map(col => col.name === "order_id" ? { ...col, type: "string" } : col)
+};
+
 export const SEMANTIC_TARGET = {
   kind: "semantic",
   connection_id: "shop",
@@ -147,7 +153,7 @@ const MANIFEST_OVERLAY_FIELD = `tables:
 
 const ORDER_SOURCE_DUPLICATE_COLUMN = ORDER_SOURCE.replace(
   '  - name: refund_cents',
-  '  - name: ORDER_ID\n    type: number\n    descriptions: {db: "重复订单编号"}\n  - name: refund_cents'
+  '  - name: ORDER_ID\n    type: string\n    descriptions: {db: "重复订单编号"}\n  - name: refund_cents'
 );
 
 const ORDER_SOURCE_PHYSICAL = `name: orders
@@ -485,7 +491,7 @@ export function buildParityCases() {
         input: {
           intent: "review",
           target: SEMANTIC_TARGET,
-          materials: { source: "Owner 口径 v1" }
+          materials: { ...REVIEW_MATERIALS, source: "Owner 口径 v1" }
         },
         expect: {
           status: "ready",
@@ -547,7 +553,7 @@ export function buildParityCases() {
         input: {
           intent: "review",
           target: SEMANTIC_TARGET,
-          materials: { source: "Owner 口径 v1" }
+          materials: { ...REVIEW_MATERIALS, source: "Owner 口径 v1" }
         },
         expect: { status: "needs_review", codes: ["ROW_COUNT_MEASURE_REQUIRED"] }
       }
@@ -568,7 +574,7 @@ export function buildParityCases() {
         input: {
           intent: "review",
           target: SEMANTIC_TARGET,
-          materials: { source: "Owner 口径 v1" }
+          materials: { ...REVIEW_MATERIALS, source: "Owner 口径 v1" }
         },
         expect: { status: "needs_review", codes: ["INVALID_JOIN_RELATIONSHIP"] }
       }
@@ -631,7 +637,7 @@ export function buildParityCases() {
         input: {
           intent: "review",
           target: SEMANTIC_TARGET,
-          materials: { source: "Owner 口径 v1" }
+          materials: { ...REVIEW_MATERIALS, source: "Owner 口径 v1" }
         },
         expect: { status: "needs_review", codes: ["DUPLICATE_COLUMN"] }
       }
@@ -697,7 +703,7 @@ export function buildParityCases() {
         input: {
           intent: "review",
           target: SEMANTIC_TARGET,
-          materials: { rules: RULES_OBJECT, source: "Owner 口径 v1" }
+          materials: { ...REVIEW_MATERIALS, rules: RULES_OBJECT, source: "Owner 口径 v1" }
         },
         expect: {
           status: "ready",
@@ -728,7 +734,7 @@ export function buildParityCases() {
         input: {
           intent: "review",
           target: SEMANTIC_TARGET,
-          materials: { rules: RULES_OBJECT, source: "Owner 口径 v1" }
+          materials: { ...REVIEW_MATERIALS, rules: RULES_OBJECT, source: "Owner 口径 v1" }
         },
         expect: { status: "needs_review", codes: ["WEAK_DESCRIPTION"] }
       }
@@ -752,7 +758,7 @@ export function buildParityCases() {
         input: {
           intent: "review",
           target: SEMANTIC_TARGET,
-          materials: {
+          materials: { ...REVIEW_MATERIALS,
             rules: {
               orders: {
                 order_id: {
@@ -791,7 +797,7 @@ export function buildParityCases() {
         input: {
           intent: "review",
           target: SEMANTIC_TARGET,
-          materials: { rules: RULES_OBJECT, source: "Owner 口径 v1" }
+          materials: { ...REVIEW_MATERIALS, rules: RULES_OBJECT, source: "Owner 口径 v1" }
         },
         expect: {
           status: "needs_review",
@@ -818,7 +824,7 @@ export function buildParityCases() {
         input: {
           intent: "review",
           target: SEMANTIC_TARGET,
-          materials: {
+          materials: { ...REVIEW_MATERIALS,
             rules: {
               orders: {
                 paid_cents: {
@@ -845,6 +851,27 @@ export function buildParityCases() {
         tool: "review",
         args: ["semantic/orders.yaml", "--mode", "project"],
         expect: { exit: 1, status: "REVIEW", codes: ["GRAIN_UNVERIFIED", "NO_RULES"] }
+      },
+      builtin: {
+        input: {
+          intent: "review",
+          target: SEMANTIC_TARGET,
+          materials: {}
+        },
+        expect: { status: "needs_review", codes: ["NO_RULES"] }
+      }
+    },
+    {
+      id: "semantic-review-complete-no-rules",
+      surface: "semantic_review",
+      polarity: "negative",
+      summary: "完整度量候选没有独立依据时两侧均报 NO_RULES 待核",
+      files: { "semantic/orders.yaml": ORDER_SOURCE },
+      candidate_path: "semantic/orders.yaml",
+      offline: {
+        tool: "review",
+        args: ["semantic/orders.yaml", "--mode", "project"],
+        expect: { exit: 1, status: "REVIEW", codes: ["NO_RULES"] }
       },
       builtin: {
         input: {

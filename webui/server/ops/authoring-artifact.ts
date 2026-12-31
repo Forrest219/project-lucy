@@ -13,7 +13,7 @@ export const AUTHOR_SOURCE_TARGET_VERSION = "0.46.1";
 const location = inImage
   ? imageRoot + directory
   : fileURLToPath(new URL("../../../deploy/" + directory, import.meta.url));
-const expected = "ee8d19b06aeda5e457a8d0c135ae6e43b30aecc12dc9f6b51f294a65fe91b2d4";
+const expected = "8af62bc7844a836706ce069b0b94c47098496144df9681e5118720747a12b895";
 
 interface ProductVersion {
   major: number;

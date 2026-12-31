@@ -1,3 +1,4 @@
+import { resolveSemanticInstanceId } from "../../semantic-instance.js";
 /**
  * REQ-0375 SC-05 — ready Wiki 维护预览返回真实 expected_version 与机器可用参数指引。
  *
@@ -140,6 +141,7 @@ function invokeConfigPrepare(
     {
       ...invocation,
       authority: {
+        authoringGeneration: () => "policy-1+digest-1",
         authenticateToken: async () => null,
         governanceSnapshot: async () => mocks.getAccessConfig(),
         resolveActor: async () => ({
@@ -160,6 +162,7 @@ let fixtureRoot = "";
 
 beforeAll(async () => {
   fixtureRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-authoring-wiki-375-"));
+  await resolveSemanticInstanceId(fixtureRoot);
 });
 
 afterAll(async () => {
@@ -173,7 +176,7 @@ beforeEach(() => {
   mocks.hasAuthorAudit.mockReset();
   mocks.hasAuthorAudit.mockReturnValue(true);
   mocks.getOpsDatabase.mockReset();
-  mocks.getOpsDatabase.mockResolvedValue({});
+  mocks.getOpsDatabase.mockResolvedValue({transaction: (fn: () => void) => fn});
   mocks.invokeSemanticReadTool.mockReset();
   mocks.readWikiBytes.mockReset();
   mocks.readWikiBytes.mockResolvedValue(ORIGINAL);

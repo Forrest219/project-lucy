@@ -87,7 +87,9 @@ describe("零分母保护：生成阶段", () => {
       }
     });
 
-    expect(result.status).toBe("ready");
+    // The qualifier f has no approved mapping to fees. Keep the guard, but do not assert provenance.
+    expect(result.status).toBe("needs_review");
+    expect(result.authoring.verification?.business_logic).toBe("unverified");
     const ratio = measures(result).find((item) => item.name === "fee_ratio");
     expect(ratio?.expr).toBe(
       "sum(f.charge_cents) / nullif(sum(f.invoice_cents), 0)"
@@ -187,7 +189,7 @@ describe("零分母保护：直接预览", () => {
     expect(result.status).toBe("needs_review");
   });
 
-  it("已有 nullif 保护的候选通过复核", () => {
+  it("已有 nullif 保护时仅缺独立依据", () => {
     const text = candidate(
       "sum(shipments.picked) / nullif(sum(shipments.requested), 0)",
       CLAIM
@@ -201,7 +203,7 @@ describe("零分母保护：直接预览", () => {
     });
 
     expect(result.candidate).toBe(text);
-    expect(result.findings).toEqual([]);
-    expect(result.status).toBe("ready");
+    expect(result.findings.map(f => f.code)).toEqual(["NO_RULES"]);
+    expect(result.status).toBe("needs_review");
   });
 });

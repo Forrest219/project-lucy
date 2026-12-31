@@ -1,3 +1,4 @@
+import { resolveSemanticInstanceId } from "../../semantic-instance.js";
 /**
  * REQ-0375 v0.5 — `ops-tools` 服务端传递层回归：
  * - 准备结果 `next_step.tool` 按调用 profile 投影（canonical → gov_*，legacy → 旧名）；
@@ -5,7 +6,6 @@
  * - 准备调用原样接收服务端 signal / profile。
  */
 
-import { createHash } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -87,6 +87,7 @@ let projectRoot: string;
 
 beforeAll(async () => {
   projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-ops-tools-authoring-channel-"));
+  await resolveSemanticInstanceId(projectRoot);
   await writeFile(path.join(projectRoot, "ktx.yaml"), KTX_YAML, "utf8");
 });
 
@@ -101,7 +102,7 @@ beforeEach(() => {
 });
 
 function authority() {
-  return createSnapshotOpsAuthority({ raw: SNAPSHOT, revokedTokenHashes: [] });
+  return { ...createSnapshotOpsAuthority({ raw: SNAPSHOT, revokedTokenHashes: [] }), authoringGeneration: () => "pv-1+digest-1" };
 }
 
 function prepareInvocation(profile?: "canonical" | "legacy", signal?: AbortSignal) {
@@ -177,7 +178,7 @@ describe("REQ-0375 v0.5 ops-tools 作者通道", () => {
     const options = mocks.runOpsPreview.mock.calls[0]![0] as Record<string, unknown>;
     expect(options.signal).toBe(controller.signal);
     expect(options.instance).toBe(
-      `inst_${createHash("sha256").update(projectRoot, "utf8").digest("hex").slice(0, 24)}`
+      await resolveSemanticInstanceId(projectRoot)
     );
     expect(options.policyGeneration).toBe("pv-1+digest-1");
   });

@@ -251,6 +251,14 @@
           ]
         },
         {
+          "id": "metric_consistency",
+          "codes": [
+            "METRIC_MISMATCH",
+            "UNCONFIRMED",
+            "MISSING_FIELD"
+          ]
+        },
+        {
           "id": "unit_mismatch",
           "codes": [
             "UNIT_MISMATCH"
@@ -604,5 +612,5 @@
       "source_sha256": "df95954f14b91659983cdc8afa3803a6be7f14fe3cdeccef9f562f0913b61290"
     }
   ],
-  "artifact_digest": "ee8d19b06aeda5e457a8d0c135ae6e43b30aecc12dc9f6b51f294a65fe91b2d4"
+  "artifact_digest": "8af62bc7844a836706ce069b0b94c47098496144df9681e5118720747a12b895"
 }

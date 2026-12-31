@@ -1,3 +1,4 @@
+import { resolveSemanticInstanceId } from "../../semantic-instance.js";
 /**
  * REQ-0375 B3 — `authoring-prepare` 正反例单元测试。
  *
@@ -9,6 +10,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import Database from "better-sqlite3";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpsGrant } from "../ops-grants";
 import type { OpsToolInvocation } from "../ops-tools";
@@ -81,7 +83,8 @@ function invokeConfigPrepare(invocation: TestInvocation, grants: readonly OpsGra
   return prepare({
     ...invocation,
     authority: invocation.authority ?? {
-      authenticateToken: async () => null,
+      authoringGeneration: () => "policy-1+digest-1",
+        authenticateToken: async () => null,
       governanceSnapshot: async () => mocks.getAccessConfig(),
       resolveActor: async () => ({
         ok: true as const,
@@ -182,6 +185,7 @@ function manifestPath(root: string, connectionId = "shop", schema = "sales"): st
 
 beforeAll(async () => {
   fixtureRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-authoring-prepare-"));
+  await resolveSemanticInstanceId(fixtureRoot);
   await writeFile(path.join(fixtureRoot, "ktx.yaml"), KTX_FIXTURE, "utf8");
   await mkdir(path.dirname(manifestPath(fixtureRoot)), { recursive: true });
   await writeFile(manifestPath(fixtureRoot), "tables: {}\n", "utf8");
@@ -273,6 +277,13 @@ function auditRows(): Array<Record<string, unknown>> {
   return mocks.writeAuthorAudit.mock.calls.map((call) => call[1] as Record<string, unknown>);
 }
 
+/** 现有单测不落真实库：模拟 better-sqlite3 的 transaction 包装（不可在生产代码降级）。 */
+function fakeTransactionalDatabase() {
+  return {
+    transaction: (fn: () => unknown) => () => fn()
+  };
+}
+
 beforeEach(() => {
   mocks.runAuthor.mockReset();
   mocks.runAuthor.mockResolvedValue(readyEngineResult());
@@ -280,7 +291,7 @@ beforeEach(() => {
   mocks.hasAuthorAudit.mockReset();
   mocks.hasAuthorAudit.mockReturnValue(true);
   mocks.getOpsDatabase.mockReset();
-  mocks.getOpsDatabase.mockResolvedValue({});
+  mocks.getOpsDatabase.mockResolvedValue(fakeTransactionalDatabase());
   mocks.invokeSemanticReadTool.mockReset();
   mocks.readWikiBytes.mockReset();
   mocks.readWikiBytes.mockResolvedValue(null);
@@ -608,7 +619,7 @@ describe("目标级完整授权", () => {
       status: "ready"
     });
     const auditRow = auditRows()[0]!;
-    expect(auditRow.instance).toMatch(/^inst_[0-9a-f]{24}$/);
+    expect(auditRow.instance).toBe(await resolveSemanticInstanceId(fixtureRoot));
     expect(auditRow.policy_generation).toBe("policy-1+digest-1");
     expect(auditRow.failure_category).toBeUndefined();
     expect(mocks.writeAuthorAudit.mock.calls[0][1].plan_id).toBeUndefined();
@@ -1244,6 +1255,7 @@ describe("边界、依赖与返回前复核", () => {
 
   it("表范围准备复用原工具授权、读入当前 ktx 状态并在就绪后给出原预览工具", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "lucy-prepare-table-"));
+  await resolveSemanticInstanceId(root);
     try {
       await writeFile(
         path.join(root, "ktx.yaml"),
@@ -1296,6 +1308,7 @@ describe("边界、依赖与返回前复核", () => {
     const invocation: OpsToolInvocation = {
       ...makeInvocation({ intent: "create", targets: [SEMANTIC_TARGET], materials: ORDER_MATERIALS }),
       authority: {
+        authoringGeneration: () => "policy-1+digest-1",
         authenticateToken: async () => null,
         resolveActor: async () => ({
           ok: true,
@@ -1315,7 +1328,8 @@ describe("边界、依赖与返回前复核", () => {
       {
         ...invocation,
         authority: {
-          authenticateToken: async () => null,
+          authoringGeneration: () => "policy-1+digest-1",
+        authenticateToken: async () => null,
           resolveActor: async () => ({
             ok: false,
             code: "ACCESS_CONTROL_WRITER_UNAVAILABLE",
@@ -1445,6 +1459,7 @@ describe("同名检查、预探查连接、双 profile 投影与取消", () => {
   });
 
   it("外部取消信号阻止探查与执行，并透传/联动进行中的作者信号且不产出候选", async () => {
+
     const preAborted = new AbortController();
     preAborted.abort();
     const skipped = await invokeConfigPrepare(
@@ -1482,5 +1497,421 @@ describe("同名检查、预探查连接、双 profile 投影与取消", () => {
     if (!midRun.ok) expect(midRun.error.code).toBe("ops_authoring_unavailable");
     expect(JSON.stringify(midRun)).not.toContain("candidate");
     expect(auditRows()[0]).toMatchObject({ failure_category: "ops_authoring_unavailable" });
+  });
+});
+
+// ─── v0.7：准备审计依赖连通组事务与失败回滚 ───────────────────────────────────
+
+describe("v0.7 准备审计：依赖连通组事务回滚", () => {
+  async function loadActualAudit() {
+    const actual = await vi.importActual<typeof import("../authoring-audit.js")>("../authoring-audit.js");
+    mocks.writeAuthorAudit.mockImplementation((db: unknown, row: unknown) => {
+      actual.writeAuthorAudit(
+        db as Database.Database,
+        row as Parameters<typeof actual.writeAuthorAudit>[1]
+      );
+    });
+    return actual;
+  }
+
+  function prepareAuditTable(
+    db: Database.Database,
+    actual: typeof import("../authoring-audit.js")
+  ): void {
+    actual.writeAuthorAudit(db, {
+      run_id: "seed:0",
+      actor: "seed",
+      tool: "seed",
+      target_digest: "seed",
+      candidate_digest: "",
+      revision: "seed",
+      rules_digest: "seed",
+      status: "seed",
+      elapsed_ms: 0,
+      steps: []
+    });
+    db.prepare("DELETE FROM authoring_runs").run();
+  }
+
+  function storedAuditRows(db: Database.Database) {
+    return db
+      .prepare(
+        "SELECT request_id, target_index, status, candidate_digest FROM authoring_runs ORDER BY request_id, target_index"
+      )
+      .all() as Array<{
+      request_id: string;
+      target_index: number;
+      status: string;
+      candidate_digest: string;
+    }>;
+  }
+
+  const procedureSubject = {
+    kind: "semantic",
+    connection_id: "shop",
+    schema: "sales",
+    table: "orders"
+  };
+  const independentTarget = {
+    kind: "semantic",
+    connection_id: "shop",
+    schema: "sales",
+    table: "customers"
+  };
+
+  it("单行审计失败按依赖连通组整组回滚，正反序均无孤立行且独立项成功", async () => {
+    const actual = await loadActualAudit();
+    const procedureTarget = { kind: "procedure", subject: procedureSubject };
+    const orderings: Array<{ name: string; targets: Array<Record<string, unknown>> }> = [
+      { name: "正序", targets: [SEMANTIC_TARGET, procedureTarget, independentTarget] },
+      { name: "反序", targets: [procedureTarget, SEMANTIC_TARGET, independentTarget] }
+    ];
+    for (const ordering of orderings) {
+      const db = new Database(":memory:");
+      try {
+        prepareAuditTable(db, actual);
+        db.exec(
+          "CREATE TRIGGER fail_second_group_row BEFORE INSERT ON authoring_runs " +
+            "WHEN NEW.target_index = 1 BEGIN SELECT RAISE(ABORT, 'audit_row_failed'); END;"
+        );
+        mocks.writeAuthorAudit.mockClear();
+        mocks.runAuthor.mockClear();
+        mocks.runAuthor.mockResolvedValue(readyEngineResult());
+        mocks.getOpsDatabase.mockResolvedValue(db);
+        const envelope = await invokeConfigPrepare(
+          makeInvocation({
+            intent: "create",
+            targets: ordering.targets,
+            materials: { description: "订单指标草稿" }
+          }),
+          [semanticWriteGrant()]
+        );
+        expect(envelope.ok, ordering.name).toBe(true);
+        if (!envelope.ok) continue;
+        const data = envelope.data as {
+          request_id: string;
+          status: string;
+          partial: boolean;
+          targets: Array<Record<string, unknown>>;
+        };
+        expect(data.status, ordering.name).toBe("partial");
+        expect(data.partial, ordering.name).toBe(true);
+
+        const procedureResult = data.targets.find((item) => item.kind === "procedure")!;
+        const semanticResults = data.targets.filter((item) => item.kind === "semantic");
+        const dependencyResult = semanticResults.find(
+          (item) => (item.target as Record<string, unknown>).table === "orders"
+        )!;
+        const independentResult = semanticResults.find(
+          (item) => (item.target as Record<string, unknown>).table === "customers"
+        )!;
+
+        for (const rolled of [procedureResult, dependencyResult]) {
+          expect(rolled.status, ordering.name).toBe("unavailable");
+          expect(rolled.candidate, ordering.name).toBeUndefined();
+          expect(rolled.changes, ordering.name).toEqual([]);
+          expect(rolled.preview_args, ordering.name).toBeUndefined();
+          expect(rolled.next_step, ordering.name).toEqual({ action: "retry" });
+          expect(rolled.error, ordering.name).toEqual({
+            code: "ops_authoring_audit_unavailable",
+            retryable: true
+          });
+          const authoring = rolled.authoring as Record<string, unknown>;
+          expect(authoring.status, ordering.name).toBe("unavailable");
+          expect(authoring.candidate_digest, ordering.name).toBe("");
+        }
+        const procedureFindings = procedureResult.findings as Array<Record<string, unknown>>;
+        expect(procedureFindings, ordering.name).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ code: "DEPENDENCY_BLOCKED", severity: "blocking" })
+          ])
+        );
+        expect(
+          (procedureResult.authoring as Record<string, unknown>).findings_total,
+          ordering.name
+        ).toBe(procedureFindings.length);
+        expect(dependencyResult.findings, ordering.name).toEqual([]);
+        expect(
+          (dependencyResult.authoring as Record<string, unknown>).findings_total,
+          ordering.name
+        ).toBe(0);
+
+        expect(independentResult.status, ordering.name).toBe("ready");
+        expect(independentResult.candidate, ordering.name).toBeDefined();
+        expect(independentResult.error, ordering.name).toBeUndefined();
+        expect(independentResult.next_step, ordering.name).toEqual({
+          action: "preview",
+          tool: "gov_source_semantic_apply"
+        });
+        expect((independentResult.authoring as Record<string, unknown>).candidate_digest).toBe(
+          "engine-digest-1"
+        );
+
+        // 仅独立项落库；失败组无任何孤立行（先写入的行也已随事务回滚）。
+        expect(storedAuditRows(db), ordering.name).toEqual([
+          {
+            request_id: data.request_id,
+            target_index: 2,
+            status: "ready",
+            candidate_digest: "engine-digest-1"
+          }
+        ]);
+        expect(
+          auditRows().map((row) => row.run_id),
+          ordering.name
+        ).toEqual([
+          `${data.request_id}:0`,
+          `${data.request_id}:1`,
+          `${data.request_id}:2`
+        ]);
+      } finally {
+        db.close();
+      }
+    }
+  });
+
+  it("审计恢复后以新请求号重做，逐项候选摘要与审计行一致", async () => {
+    const actual = await loadActualAudit();
+    const procedureTarget = { kind: "procedure", subject: procedureSubject };
+    const targets = [SEMANTIC_TARGET, procedureTarget, independentTarget];
+    const db = new Database(":memory:");
+    try {
+      prepareAuditTable(db, actual);
+      db.exec(
+        "CREATE TRIGGER fail_second_group_row BEFORE INSERT ON authoring_runs " +
+          "WHEN NEW.target_index = 1 BEGIN SELECT RAISE(ABORT, 'audit_row_failed'); END;"
+      );
+      mocks.runAuthor.mockResolvedValue(readyEngineResult());
+      mocks.getOpsDatabase.mockResolvedValue(db);
+      const failed = await invokeConfigPrepare(
+        makeInvocation({ intent: "create", targets, materials: { description: "草稿" } }),
+        [semanticWriteGrant()]
+      );
+      expect(failed.ok).toBe(true);
+      if (!failed.ok) return;
+      const failedRequestId = (failed.data as { request_id: string }).request_id;
+      expect(storedAuditRows(db)).toHaveLength(1);
+
+      db.exec("DROP TRIGGER fail_second_group_row");
+      mocks.writeAuthorAudit.mockClear();
+      const recovered = await invokeConfigPrepare(
+        makeInvocation({ intent: "create", targets, materials: { description: "草稿" } }),
+        [semanticWriteGrant()]
+      );
+      expect(recovered.ok).toBe(true);
+      if (!recovered.ok) return;
+      const data = recovered.data as {
+        request_id: string;
+        status: string;
+        targets: Array<Record<string, unknown>>;
+      };
+      expect(data.request_id).not.toBe(failedRequestId);
+      expect(data.status).toBe("ready");
+      for (const target of data.targets) {
+        expect(target.status).toBe("ready");
+      }
+      const rows = storedAuditRows(db).filter((row) => row.request_id === data.request_id);
+      expect(rows).toHaveLength(3);
+      for (const item of data.targets) {
+        const index = item.index as number;
+        const authoring = item.authoring as Record<string, unknown>;
+        expect(rows[index]).toMatchObject({
+          request_id: data.request_id,
+          target_index: index,
+          status: "ready",
+          candidate_digest: authoring.candidate_digest
+        });
+      }
+    } finally {
+      db.close();
+    }
+  });
+
+  it("审计失败撤回 preview_args/候选/差异，相依项补 DEPENDENCY_BLOCKED 且后续依赖处理不覆盖 retry", async () => {
+    const actual = await loadActualAudit();
+    mocks.readWikiBytes.mockResolvedValue("---\nallowed_roles: [*]\n---\n# 退款率\n旧正文\n");
+    mocks.readAclDeclaration.mockReturnValue({ declared: true, value: ["*"] });
+    mocks.getAccessConfig.mockResolvedValue({
+      users: [{ id: "user-a", enabled: true, role: "reader" }],
+      roles: { reader: { allow: { tools: ["wiki_read"] } } }
+    });
+    mocks.resolveRoleIds.mockReturnValue({ ok: true, roleIds: ["reader"] });
+    mocks.runAuthor.mockImplementation(async (input: Record<string, unknown>) => {
+      const target = input.target as { kind: string };
+      if (target.kind === "wiki") {
+        return readyEngineResult({
+          candidate: { markdown: "---\nallowed_roles: [*]\n---\n# 退款率\n新正文\n" },
+          next_step: { action: "preview", tool: "gov_wiki_content_apply" },
+          authoring: {
+            steps: [passedStep({ step_id: "wiki_author" })],
+            candidate_digest: "wiki-digest"
+          }
+        });
+      }
+      return readyEngineResult({
+        candidate: "# 规程草稿",
+        next_step: { action: "none" },
+        authoring: {
+          steps: [passedStep({ step_id: "procedure_author" })],
+          candidate_digest: "proc-digest"
+        }
+      });
+    });
+    const wikiKey = "sales/refund.md";
+    const args = {
+      intent: "update",
+      targets: [
+        { kind: "wiki", wiki_key: wikiKey },
+        { kind: "procedure", subject: { kind: "wiki", wiki_key: wikiKey } }
+      ],
+      materials: { content: "更新退款率说明" }
+    };
+    const db = new Database(":memory:");
+    try {
+      prepareAuditTable(db, actual);
+      db.exec(
+        "CREATE TRIGGER fail_procedure_row BEFORE INSERT ON authoring_runs " +
+          "WHEN NEW.target_kind = 'procedure' BEGIN SELECT RAISE(ABORT, 'audit_row_failed'); END;"
+      );
+      mocks.getOpsDatabase.mockResolvedValue(db);
+      const envelope = await invokeConfigPrepare(makeInvocation(args), [wikiGrant()]);
+      expect(envelope.ok).toBe(true);
+      if (!envelope.ok) return;
+      const data = envelope.data as {
+        status: string;
+        targets: Array<Record<string, unknown>>;
+      };
+      expect(data.status).toBe("unavailable");
+      const wiki = data.targets[0]!;
+      const procedure = data.targets[1]!;
+      expect(wiki.status).toBe("unavailable");
+      expect(wiki.candidate).toBeUndefined();
+      expect(wiki.preview_args).toBeUndefined();
+      expect(wiki.changes).toEqual([]);
+      expect(wiki.error).toEqual({ code: "ops_authoring_audit_unavailable", retryable: true });
+      expect(wiki.next_step).toEqual({ action: "retry" });
+      expect((wiki.authoring as Record<string, unknown>).candidate_digest).toBe("");
+      expect(procedure.status).toBe("unavailable");
+      expect(procedure.candidate).toBeUndefined();
+      expect(procedure.changes).toEqual([]);
+      expect(procedure.findings).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ code: "DEPENDENCY_BLOCKED", severity: "blocking" })
+        ])
+      );
+      expect(procedure.error).toEqual({
+        code: "ops_authoring_audit_unavailable",
+        retryable: true
+      });
+      expect(procedure.next_step).toEqual({ action: "retry" });
+      expect(storedAuditRows(db)).toEqual([]);
+
+      // 对照：移除故障后同场景确实产出 preview_args 并成功写入两行审计。
+      db.exec("DROP TRIGGER fail_procedure_row");
+      mocks.writeAuthorAudit.mockClear();
+      const recovered = await invokeConfigPrepare(makeInvocation(args), [wikiGrant()]);
+      expect(recovered.ok).toBe(true);
+      if (!recovered.ok) return;
+      const recoveredData = recovered.data as {
+        status: string;
+        targets: Array<Record<string, unknown>>;
+      };
+      expect(recoveredData.status).toBe("ready");
+      expect(recoveredData.targets[0]!.preview_args).toBeTruthy();
+      expect(storedAuditRows(db)).toHaveLength(2);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("已拒绝项按原生授权结果保留，不因同请求其他组审计失败被改写", async () => {
+    const actual = await loadActualAudit();
+    const deniedOther = {
+      kind: "semantic",
+      connection_id: "other",
+      schema: "sales",
+      table: "orders"
+    };
+    const procedureTarget = { kind: "procedure", subject: procedureSubject };
+    const targets = [deniedOther, SEMANTIC_TARGET, procedureTarget, independentTarget];
+    const db = new Database(":memory:");
+    try {
+      prepareAuditTable(db, actual);
+      db.exec(
+        "CREATE TRIGGER fail_procedure_row BEFORE INSERT ON authoring_runs " +
+          "WHEN NEW.target_index = 2 BEGIN SELECT RAISE(ABORT, 'audit_row_failed'); END;"
+      );
+      mocks.runAuthor.mockResolvedValue(readyEngineResult());
+      mocks.getOpsDatabase.mockResolvedValue(db);
+      const envelope = await invokeConfigPrepare(
+        makeInvocation({ intent: "create", targets, materials: { description: "草稿" } }),
+        [semanticWriteGrant()]
+      );
+      expect(envelope.ok).toBe(true);
+      if (!envelope.ok) return;
+      const data = envelope.data as {
+        request_id: string;
+        status: string;
+        targets: Array<Record<string, unknown>>;
+      };
+      expect(data.status).toBe("partial");
+      expect(data.targets[0]!.status).toBe("denied");
+      expect(data.targets[0]!.error).toMatchObject({
+        code: "ops_grant_unmatched",
+        retryable: false
+      });
+      expect(data.targets[0]!.reasons).toContain("connection_out_of_scope");
+      expect(data.targets[0]!.candidate).toBeUndefined();
+      expect(data.targets[1]!.status).toBe("unavailable");
+      expect(data.targets[2]!.status).toBe("unavailable");
+      expect(data.targets[3]!.status).toBe("ready");
+      expect(storedAuditRows(db)).toEqual([
+        {
+          request_id: data.request_id,
+          target_index: 3,
+          status: "ready",
+          candidate_digest: "engine-digest-1"
+        }
+      ]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("审计库整体不可用撤回全部已执行组，不补写且相依项标 DEPENDENCY_BLOCKED", async () => {
+    mocks.getOpsDatabase.mockRejectedValue(new Error("audit store down"));
+    const procedureTarget = { kind: "procedure", subject: procedureSubject };
+    const envelope = await invokeConfigPrepare(
+      makeInvocation({
+        intent: "create",
+        targets: [SEMANTIC_TARGET, procedureTarget, independentTarget],
+        materials: { description: "草稿" }
+      }),
+      [semanticWriteGrant()]
+    );
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as {
+      status: string;
+      targets: Array<Record<string, unknown>>;
+    };
+    expect(data.status).toBe("unavailable");
+    for (const target of data.targets) {
+      expect(target.status).toBe("unavailable");
+      expect(target.candidate).toBeUndefined();
+      expect(target.changes).toEqual([]);
+      expect(target.preview_args).toBeUndefined();
+      expect(target.next_step).toEqual({ action: "retry" });
+      expect(target.error).toEqual({ code: "ops_authoring_audit_unavailable", retryable: true });
+      expect((target.authoring as Record<string, unknown>).candidate_digest).toBe("");
+    }
+    const procedure = data.targets.find((item) => item.kind === "procedure")!;
+    expect(procedure.findings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: "DEPENDENCY_BLOCKED", severity: "blocking" })
+      ])
+    );
+    expect(procedure.next_step).toEqual({ action: "retry" });
+    expect(mocks.writeAuthorAudit).not.toHaveBeenCalled();
   });
 });

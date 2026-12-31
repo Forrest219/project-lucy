@@ -10,7 +10,7 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../releases/v0.46.1-scope.md) · [需求台裁定](../backlog/README.md#ops-authoring-0461) |
-| 状态 | S3｜v0.7 合同已确权，已授权开发，候选 UAT 未执行 |
+| 状态 | S4.1｜v0.7 候选验收中 |
 | 授权边界 | 2027-01-01 委托人先授权 B0 文档与独立交叉审阅，随后追加开发、UAT、推进至 S5、提交及推送原分支授权，可用 Claude Code 协助。B0 通过后才开工，按实际证据收口。禁止合入 main，不开线、不发布、不交付。 |
 | v0.7 独立终审 | [B0 退回、修订及复审通过](../reviews/2027-01-01-req0375-ops-authoring-v07-b0-review.md) · S2 已确权 |
 | 复核依据 | [v0.6 交叉评审](../reviews/2027-01-01-req0375-ops-authoring-v06-cross-review.md) · [原收口记录](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-close/report.md)仅作历史证据 |

@@ -19,6 +19,8 @@
  * 本模块不写入任何配置内容、不创建 `ops_plans`、不调用原写工具提交路径。
  */
 
+import { verificationFields } from "./authoring-receipt.js";
+import type { AuthorVerification } from "./authoring-engine.js";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -41,6 +43,7 @@ import {
 import { authoringContext } from "./authoring-context.js";
 import { assertAuthorManifest } from "./authoring-artifact.js";
 import { runAuthor } from "./authoring-pool.js";
+import { AuthoringBudget, resolveAuthoringTimeouts } from "./authoring-budget.js";
 import { writeAuthorAudit } from "./authoring-audit.js";
 import { wikiContentHash } from "../wiki-hash.js";
 import type { OpsToolInvocation } from "./ops-tools.js";
@@ -61,8 +64,6 @@ const MAX_FINDINGS_PER_TARGET = 50;
 const MAX_FINDINGS_TOTAL = 200;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 const MAX_IDENTIFIER_LENGTH = 128;
-const MAX_AUTHOR_EXEC_MS = 5000;
-const MAX_PREPARE_TOTAL_MS = 8000;
 
 const SPLIT_HINT =
   "请拆分请求后重试：每次最多 20 个目标（manifest 最多 1 个），每目标材料/候选 ≤64 KiB，合计 ≤256 KiB，响应 ≤256 KiB。";
@@ -204,6 +205,7 @@ interface NormalizedStep {
 }
 
 interface AuthoringReceipt {
+  verification?: AuthorVerification;
   request_id: string;
   revision: string;
   rules_digest: string;
@@ -1675,6 +1677,7 @@ function computeCandidateDigest(candidate: unknown): string {
 }
 
 interface EngineOutcome {
+  verification?: AuthorVerification;
   status: TargetStatus;
   candidate?: unknown;
   changes: NormalizedChange[];
@@ -1761,6 +1764,7 @@ function normalizeEngineOutcome(
   }
   return {
     status,
+    ...verificationFields(authoringRaw.verification, steps, status),
     ...(candidate === undefined ? {} : { candidate }),
     changes,
     findings,
@@ -1817,6 +1821,7 @@ function markDependencyBlocked(runtime: TargetRuntime): void {
     runtime.result.status = "needs_review";
   }
   delete runtime.result.candidate;
+  delete runtime.result.preview_args;
   runtime.result.changes = [];
   runtime.result.authoring = {
     ...runtime.result.authoring,
@@ -1850,6 +1855,7 @@ function applyDependencyBlocks(
         reasons: ["dependency_denied"]
       };
       delete runtime.result.candidate;
+      delete runtime.result.preview_args;
       runtime.result.changes = [];
       runtime.result.findings = [];
       runtime.result.next_step = { action: "none" };
@@ -1889,8 +1895,10 @@ function applyDependencyBlocks(
 function forceAuditUnavailable(runtime: TargetRuntime): void {
   runtime.result.status = "unavailable";
   delete runtime.result.candidate;
+  delete runtime.result.preview_args;
   runtime.result.changes = [];
   runtime.result.findings = [];
+  delete runtime.result.authoring.verification;
   runtime.result.error = { code: PREPARE_CODES.authoringAuditUnavailable, retryable: true };
   runtime.result.next_step = { action: "retry" };
   runtime.result.authoring = {
@@ -1943,55 +1951,138 @@ function auditStepsFor(status: string, steps: NormalizedStep[]): unknown {
   return steps;
 }
 
+/**
+ * 准备审计的依赖连通分组：请求内 procedure/eval 与其 subject 指向的
+ * semantic/manifest/wiki 目标构成同一事务边界。已拒绝项按原规则先排除。
+ */
+function buildAuditGroups(runtimes: readonly TargetRuntime[]): TargetRuntime[][] {
+  const targets = runtimes.map((runtime) => runtime.target);
+  const active = runtimes.filter((runtime) => runtime.result.status !== "denied");
+  const activeByIndex = new Map<number, TargetRuntime>();
+  for (const runtime of active) activeByIndex.set(runtime.index, runtime);
+  const neighbors = new Map<number, Set<number>>();
+  const link = (a: number, b: number): void => {
+    if (!neighbors.has(a)) neighbors.set(a, new Set());
+    if (!neighbors.has(b)) neighbors.set(b, new Set());
+    neighbors.get(a)!.add(b);
+    neighbors.get(b)!.add(a);
+  };
+  for (const runtime of active) {
+    if (runtime.kind !== "procedure" && runtime.kind !== "eval") continue;
+    for (const depIndex of findDependencyTargetIndices(runtime.target, targets)) {
+      if (activeByIndex.has(depIndex)) link(runtime.index, depIndex);
+    }
+  }
+  const visited = new Set<number>();
+  const groups: TargetRuntime[][] = [];
+  const ordered = [...active].sort((a, b) => a.index - b.index);
+  for (const start of ordered) {
+    if (visited.has(start.index)) continue;
+    const members: TargetRuntime[] = [];
+    const stack = [start.index];
+    visited.add(start.index);
+    while (stack.length > 0) {
+      const current = stack.pop()!;
+      const runtime = activeByIndex.get(current);
+      if (runtime) members.push(runtime);
+      for (const next of neighbors.get(current) ?? []) {
+        if (visited.has(next)) continue;
+        visited.add(next);
+        stack.push(next);
+      }
+    }
+    members.sort((a, b) => a.index - b.index);
+    groups.push(members);
+  }
+  return groups;
+}
+
+/** 回滚整组：撤回候选、摘要、差异与预览参数，返回审计不可用；相依项补依赖阻断。 */
+function withdrawAuditGroup(
+  group: readonly TargetRuntime[],
+  runtimes: readonly TargetRuntime[]
+): void {
+  const targets = runtimes.map((runtime) => runtime.target);
+  for (const runtime of group) {
+    if (runtime.result.status === "denied") continue;
+    forceAuditUnavailable(runtime);
+  }
+  for (const runtime of group) {
+    if (runtime.result.status === "denied") continue;
+    if (runtime.kind !== "procedure" && runtime.kind !== "eval") continue;
+    if (findDependencyTargetIndices(runtime.target, targets).length === 0) continue;
+    markDependencyBlocked(runtime);
+  }
+}
+
+function buildAuditRow(
+  invocation: OpsToolInvocation,
+  runtime: TargetRuntime,
+  context: { requestId: string; revision: string; rulesDigest: string; intent: PrepareIntent },
+  meta: { policyGeneration: string | undefined; instance: string }
+): AuditRowInput {
+  const runId = `${context.requestId}:${runtime.index}`;
+  const candidateDigest = runtime.result.candidate === undefined ? "" : runtime.result.authoring.candidate_digest;
+  const failureCategory = auditFailureCategory(runtime.result);
+  return {
+    run_id: runId,
+    actor: invocation.userId,
+    tool: CONFIG_PREPARE_TOOL_NAME,
+    intent: context.intent,
+    target_kind: runtime.kind,
+    target_digest: sha256Hex(stableStringify(runtime.target)),
+    candidate_digest: candidateDigest,
+    revision: context.revision,
+    rules_digest: context.rulesDigest,
+    status: runtime.result.status,
+    elapsed_ms: runtime.elapsedMs,
+    steps: auditStepsFor(runtime.result.status, runtime.result.authoring.steps),
+    instance: meta.instance,
+    ...(failureCategory === undefined ? {} : { failure_category: failureCategory }),
+    ...(meta.policyGeneration === undefined ? {} : { policy_generation: meta.policyGeneration })
+  };
+}
+
 async function writeAudits(
   invocation: OpsToolInvocation,
   runtimes: readonly TargetRuntime[],
-  context: { requestId: string; revision: string; rulesDigest: string; intent: PrepareIntent }
+  context: { requestId: string; revision: string; rulesDigest: string; intent: PrepareIntent; auditContext: Awaited<ReturnType<typeof authoringContext>>; budget: AuthoringBudget }
 ): Promise<void> {
-  const processed = runtimes.filter((runtime) => runtime.processed && runtime.result.status !== "denied");
-  if (processed.length === 0) return;
+  const groups = buildAuditGroups(runtimes);
+  const auditedGroups = groups.filter((group) => group.some((runtime) => runtime.processed));
+  if (auditedGroups.length === 0) return;
   let database: OpsDatabase | undefined;
   try {
     database = await getOpsDatabase();
   } catch {
     database = undefined;
   }
-  if (!database) {
-    for (const runtime of processed) forceAuditUnavailable(runtime);
+  if (!database || context.auditContext.auditUnavailable) {
+    for (const group of auditedGroups) withdrawAuditGroup(group, runtimes);
     return;
   }
-  const { policyGeneration, instance } = await authoringContext(invocation);
-  for (const runtime of processed) {
-    const runId = `${context.requestId}:${runtime.index}`;
-    const candidateDigest = runtime.result.candidate === undefined ? "" : runtime.result.authoring.candidate_digest;
-    const failureCategory = auditFailureCategory(runtime.result);
-    const row: AuditRowInput = {
-      run_id: runId,
-      actor: invocation.userId,
-      tool: CONFIG_PREPARE_TOOL_NAME,
-      intent: context.intent,
-      target_kind: runtime.kind,
-      target_digest: sha256Hex(stableStringify(runtime.target)),
-      candidate_digest: candidateDigest,
-      revision: context.revision,
-      rules_digest: context.rulesDigest,
-      status: runtime.result.status,
-      elapsed_ms: runtime.elapsedMs,
-      steps: auditStepsFor(runtime.result.status, runtime.result.authoring.steps),
-      instance,
-      ...(failureCategory === undefined ? {} : { failure_category: failureCategory }),
-      ...(policyGeneration === undefined ? {} : { policy_generation: policyGeneration })
-    };
-    let ok = false;
+  const db = database;
+  const { policyGeneration, instance } = context.auditContext;
+  const meta = { policyGeneration, instance };
+  for (const group of auditedGroups) {
+    const rows = group
+      .filter((runtime) => runtime.processed && runtime.result.status !== "denied")
+      .sort((a, b) => a.index - b.index);
+    if (rows.length === 0) continue;
     try {
-      // 准备路径没有提交计划（plan_id 缺省为 null）：以同步 INSERT 成功为准，
-      // 不回查仅服务于带 plan 预览/提交的 hasAuthorAudit。
-      writeAuthorAudit(database, row);
-      ok = true;
+      const write = db.transaction(() => {
+        for (const runtime of rows) {
+          // 准备路径没有提交计划（plan_id 缺省为 null）：以同步 INSERT 成功为准，
+          // 不回查仅服务于带 plan 预览/提交的 hasAuthorAudit。
+          if ((invocation.signal?.aborted && runtime.result.status === "ready") || context.budget.exceeded() === "total") throw new Error("deadline");
+          writeAuthorAudit(db, buildAuditRow(invocation, runtime, context, meta));
+          if (context.budget.exceeded() === "total") throw new Error("deadline");
+        }
+      });
+      write();
     } catch {
-      ok = false;
+      withdrawAuditGroup(group, runtimes);
     }
-    if (!ok) forceAuditUnavailable(runtime);
   }
 }
 
@@ -2073,10 +2164,12 @@ async function readConfiguredConnectionIds(projectRoot: string): Promise<Set<str
 }
 
 async function invokeInner(
+  budget: AuthoringBudget,
   invocation: OpsToolInvocation,
   grants: readonly OpsGrant[]
 ): Promise<OpsEnvelope> {
-  const deadline = Date.now() + MAX_PREPARE_TOTAL_MS;
+  // 请求预算：从进入准备处理器起按单调时钟计时，含校验、取原件、排队、执行与审计。
+  // 多目标共用同一预算实例，排队/执行分段累计、逐目标扣减，不重置。
   const profile = invocationProfile(invocation);
   const parsed = validateRequest(invocation.args);
   const variants = buildToolVariants();
@@ -2105,6 +2198,7 @@ async function invokeInner(
     );
   }
 
+  const auditContext = await authoringContext(invocation);
   let revision = "";
   let rules = "";
   let rulesOk = true;
@@ -2121,7 +2215,7 @@ async function invokeInner(
   } catch {
     rulesOk = false;
   }
-  const context = { requestId, revision, rulesDigest: rules };
+  const context = { requestId, revision, rulesDigest: rules, auditContext };
 
   const runtimes: TargetRuntime[] = parsed.targets.map((target, index) => {
     const auth = auths[index]!;
@@ -2300,11 +2394,13 @@ async function invokeInner(
       runtime.auth.writeAuthorized &&
       targetExists !== false;
 
-    const targetStarted = Date.now();
+    const targetStarted = budget.now();
+    let dispatched = false;
     let rawResult: unknown;
     let caughtCode: string | undefined;
-    const remainingBudget = Math.min(MAX_AUTHOR_EXEC_MS, deadline - Date.now());
-    if (remainingBudget <= 0) {
+    // 耗尽的阶段（排队/执行/总预算）不得再派发，也不产出新候选。
+    if (budget.exceeded() !== null || !budget.canDispatch()) {
+      budget.halt();
       caughtCode = PREPARE_CODES.authoringTimeout;
     } else {
       const controller = new AbortController();
@@ -2314,8 +2410,13 @@ async function invokeInner(
         if (parentSignal.aborted) controller.abort();
         else parentSignal.addEventListener("abort", onParentAbort, { once: true });
       }
-      const timer = setTimeout(() => controller.abort(), remainingBudget);
-      (timer as { unref?: () => void }).unref?.();
+      let timedOut = false;
+      let rejectTimeout!: (error: Error) => void;
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        rejectTimeout = reject;
+      });
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const before = budget.snapshot();
       try {
         const input: AuthoringInput = {
           intent: effectiveIntent,
@@ -2326,13 +2427,20 @@ async function invokeInner(
           ...(original.facts === undefined ? {} : { original: original.facts }),
           preview: false
         };
-        rawResult = await runAuthor(input, controller.signal);
-        if (parentSignal?.aborted) {
-          rawResult = undefined;
-          caughtCode = PREPARE_CODES.authoringUnavailable;
-        } else if (Date.now() > deadline) {
-          caughtCode = PREPARE_CODES.authoringTimeout;
+        // 超时同时取消并退出等待：不依赖执行者是否响应 AbortSignal（含测试替身）。
+        dispatched = true;
+        const pending = runAuthor(input, controller.signal, budget);
+        // Pool dispatch owns the two phase timers. A synchronous adapter without
+        // phase accounting spends its entire wall time in execution.
+        if (!budget.trackingPhase()) {
+          timer = setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+            rejectTimeout(Object.assign(new Error("timeout"), { code: PREPARE_CODES.authoringTimeout }));
+          }, Math.ceil(budget.dispatchBudgetMs()));
+          timer.unref?.();
         }
+        rawResult = await Promise.race([pending, timeoutPromise]);
       } catch (error) {
         caughtCode = parentSignal?.aborted
           ? PREPARE_CODES.authoringUnavailable
@@ -2341,9 +2449,23 @@ async function invokeInner(
         clearTimeout(timer);
         if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
       }
+      // 共用预算的池会自行回报排队/执行计量；未回报的执行者（含测试替身）按墙钟
+      // 耗时扣减执行累计，使多目标累计超限同样触发超时。
+      const after = budget.snapshot();
+      if (after.execMs <= before.execMs && after.queueMs <= before.queueMs) {
+        budget.chargeExternal("exec", Math.max(0, budget.elapsedMs() - before.elapsedMs));
+      }
+      if (parentSignal?.aborted) {
+        rawResult = undefined;
+        caughtCode = PREPARE_CODES.authoringUnavailable;
+      } else if (timedOut || budget.exceeded() !== null) {
+        rawResult = undefined;
+        caughtCode = PREPARE_CODES.authoringTimeout;
+      }
+      if (caughtCode === PREPARE_CODES.authoringTimeout) budget.halt();
     }
-    runtime.elapsedMs = Date.now() - targetStarted;
-    runtime.processed = true;
+    runtime.elapsedMs = Math.ceil(budget.now() - targetStarted);
+    runtime.processed = dispatched;
 
     if (caughtCode !== undefined) {
       const retryable = isRetryableAuthoringCode(caughtCode);
@@ -2412,6 +2534,7 @@ async function invokeInner(
         context
       )
     };
+    if (outcome.verification) result.authoring.verification = outcome.verification;
     if (outcome.error) result.error = outcome.error;
     // 仅对已授权、服务端读回并核验同原件的 ready Wiki 更新预览提供真实版本与参数指引；
     // 无读权、版本冲突、非 ready 或 denied 一律不附加，避免泄露对象存在与版本。
@@ -2438,15 +2561,28 @@ async function invokeInner(
     runtime.result = result;
   }
 
+  if (budget.isHalted() || budget.exceeded()) {
+    for (const runtime of runtimes) {
+      if (runtime.result.status === "denied") continue;
+      const steps = runtime.result.authoring.steps;
+      runtime.result = {
+        index: runtime.index, kind: runtime.kind, target: runtime.target, status: "unavailable",
+        changes: [], findings: [], next_step: { action: "retry" },
+        authoring: receiptFor("unavailable", steps, "", 0, context),
+        error: { code: PREPARE_CODES.authoringTimeout, retryable: true }
+      };
+    }
+  }
   applyDependencyBlocks(runtimes, profile);
   enforceCandidateSizeLimits(runtimes);
   enforceFindingLimits(runtimes);
 
-  await writeAudits(invocation, runtimes, { ...context, intent: parsed.intent });
+  await writeAudits(invocation, runtimes, { ...context, budget, intent: parsed.intent });
   if (invocation.signal?.aborted) {
     return opsDeny(PREPARE_CODES.authoringUnavailable, { retryable: false }, "请求已取消，未产出候选。");
   }
   applyDependencyBlocks(runtimes, profile);
+  enforceCandidateSizeLimits(runtimes);
   enforceFindingLimits(runtimes);
 
   // 返回前按当前权威/授权复核：显式权威保持原优先级（不回退 YAML）；
@@ -2593,7 +2729,27 @@ export async function invokeConfigPrepare(
   grants: readonly OpsGrant[]
 ): Promise<OpsEnvelope> {
   try {
-    return await invokeInner(invocation, grants);
+    const budget = new AuthoringBudget(resolveAuthoringTimeouts(false));
+    const stop = new AbortController();
+    const signal = invocation.signal ? AbortSignal.any([invocation.signal, stop.signal]) : stop.signal;
+    const timeout = () => invocation.signal?.aborted
+      ? opsDeny(PREPARE_CODES.authoringUnavailable, { retryable: false }, "请求已取消。")
+      : opsDeny(PREPARE_CODES.authoringTimeout, { retryable: true }, "请求累计超时，请重试。");
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<OpsEnvelope>(resolve => {
+      timer = setTimeout(() => {
+        budget.halt();
+        stop.abort();
+        resolve(timeout());
+      }, budget.totalLimitMs + 1);
+      timer.unref?.();
+    });
+    try {
+      const reply = await Promise.race([invokeInner(budget, { ...invocation, signal }, grants), deadline]);
+      return reply.ok && budget.exceeded() === "total" ? timeout() : reply;
+    } finally {
+      clearTimeout(timer);
+    }
   } catch (error) {
     if (error instanceof PrepareError) {
       return opsDeny(error.code, error.detail, error.message);

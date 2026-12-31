@@ -16,6 +16,8 @@
  * - 审计只落摘要与步骤（候选正文/材料/令牌不进入审计行）。
  */
 
+import { verificationFields } from "./authoring-receipt.js";
+import type { AuthorVerification } from "./authoring-engine.js";
 import { createHash, randomUUID } from "node:crypto";
 import { stableStringify } from "./ops-idempotency.js";
 import { runAuthor } from "./authoring-pool.js";
@@ -271,6 +273,7 @@ export function findingsDigestOf(findings: unknown): string {
 }
 
 interface NormalizedAuthorResult {
+  verification?: AuthorVerification;
   status: "ready" | "needs_input" | "needs_review" | "denied" | "unavailable";
   findings: NormalizedFinding[];
   findingsTotal: number;
@@ -373,6 +376,7 @@ function normalizeAuthorResult(raw: unknown, topRulesDigest: string): Normalized
 
   return {
     status,
+    ...verificationFields(authoring.verification, steps, status),
     findings: sortedFindings,
     findingsTotal,
     steps,
@@ -762,6 +766,7 @@ function summarizeSteps(steps: ReadonlyArray<NormalizedStep>): string[] {
 }
 
 interface TargetSummary {
+  verification?: AuthorVerification;
   target_id: string;
   status: string;
   candidate_digest: string;
@@ -809,9 +814,12 @@ export function buildDegradedAuthoringResponse(
 ): Record<string, unknown> {
   const steps = Array.isArray(base.steps) ? base.steps : [];
   const targetsRaw = Array.isArray(base.targets) ? base.targets : [];
-  const targets = targetsRaw.map((item) =>
-    isRecord(item) ? { ...item, status: "unavailable" } : item
-  );
+  const targets = targetsRaw.map((item) => {
+    if (!isRecord(item)) return item;
+    const copy = { ...item };
+    delete copy.verification;
+    return { ...copy, status: "unavailable" };
+  });
   const findings = Array.isArray(base.findings) ? base.findings : [];
   return buildDegradedResult({
     requestId: typeof base.request_id === "string" ? base.request_id : `auth_${randomUUID()}`,
@@ -1096,6 +1104,7 @@ function buildOutcomeFromNormalized(
     allFindings.push(...result.findings);
     findingsTotal += result.findingsTotal;
     targetSummaries.push({
+      ...(result.verification ? { verification: result.verification } : {}),
       target_id: entry.target.id,
       status: result.status,
       candidate_digest: candidateDigest,

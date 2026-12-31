@@ -15,6 +15,7 @@
  * 规则、模板与检查码来自同目录 `authoring-rules.json`（源修订 20261229.8）。
  * 源摘要等价由 `scripts/gates/authoring-rules.mjs` 对 `.cursor/skills` 核对。
  */
+import { metricFormula } from "./authoring-formula.js";
 import { createHash } from "node:crypto";
 import { isAlias, parseDocument, stringify as yamlStringify } from "yaml";
 import { loadAuthorManifest } from "./authoring-artifact.js";
@@ -84,7 +85,121 @@ export interface AuthorNextStep {
   tool?: string;
 }
 
+type VerificationState = "passed" | "failed" | "unverified";
+export interface AuthorVerification {
+  structure: VerificationState;
+  completeness: VerificationState | "not_applicable";
+  business_logic: VerificationState | "not_applicable";
+  evidence: "passed" | "missing" | "unconfirmed" | "not_applicable";
+}
+
+function checkBusinessMetrics(
+  api: StepApi, ctx: ExecContext, target: NormalizedTarget,
+  materials: MaterialView, view: SemanticView, original?: SemanticView
+): AuthorVerification {
+  api.note("metric_consistency");
+  // Manifest authoring writes physical structure only. Overlay measures have a separate owner.
+  if (target.kind === "manifest" && !view.measures.length) {
+    return { structure: ctx.findings.some(f => f.severity === "blocking") ? "failed" : "passed",
+      completeness: "not_applicable", business_logic: "not_applicable", evidence: "not_applicable" };
+  }
+  const expected = compileMetrics(materials, target.table?.split(".").pop());
+  const selected = new Map(expected.metrics.map(metric => [metric.name, metric]));
+  const business = view.measures.filter(item => item.name !== "row_count");
+  const existing = new Map(original?.measures.map(item => [item.name, item]));
+  const applicable = business.length || materials.metrics.length;
+  const has = (code: string) => ctx.findings.some(f => f.code === code);
+  const result: AuthorVerification = {
+    structure: ctx.findings.some(f => f.severity === "blocking" &&
+      /(?:yaml|structure|column|physical|grain|overlay|relationship|row_count|metric_expression)/.test(f.rule_id))
+      ? "failed" : "passed",
+    completeness: !applicable ? "not_applicable" : selected.size ? "passed" : "unverified",
+    business_logic: !applicable ? "not_applicable" : selected.size ? "passed" : "unverified",
+    evidence: !applicable ? "not_applicable" : selected.size ? "passed" : "missing"
+  };
+  const mismatch = (name: string, field: string, message: string, scope = false) => {
+    if (scope) result.completeness = "failed";
+    else result.business_logic = "failed";
+    api.finding("METRIC_MISMATCH", "blocking", message, {
+      item: name, field: "measures." + name + field, checkId: "metric_consistency"
+    });
+  };
+  const unknown = (name: string, message: string) => {
+    if (result.business_logic !== "failed") result.business_logic = "unverified";
+    api.finding("UNCONFIRMED", "warning", message, {
+      field: "measures." + name, item: name, checkId: "metric_consistency"
+    });
+  };
+  if (expected.unresolved.length || expected.missingName ||
+      expected.metrics.length !== selected.size || /^(C|D)$/i.test(materials.grade ?? "") ||
+      ctx.findings.some(f => f.rule_id === "semantic_review.independence" && f.code === "UNCONFIRMED")) {
+    result.evidence = "unconfirmed";
+    unknown(expected.unresolved[0]?.name ?? "metrics", "独立口径冲突、等级不足或无法编译。");
+  }
+  if (has("UNIT_MISMATCH") || has("MISSING_DENOMINATOR_DEFINITION")) result.business_logic = "failed";
+  if (has("UNCONFIRMED") && result.business_logic === "passed") result.business_logic = "unverified";
+  const scope = { ...target, columns: materials.columns };
+  const seen = new Set<string>();
+  for (const item of business) {
+    const name = str(item.name) ?? "";
+    if (seen.has(name)) mismatch(name, "", "同一度量重复出现。", true);
+    seen.add(name);
+    const rule = selected.get(name);
+    if (!rule) {
+      if (selected.size && !ctx.restore && canonicalJson(existing.get(name) ?? null) === canonicalJson(item)) continue;
+      if (selected.size && !ctx.restore) mismatch(name, "", "超出本次变更范围。", true);
+      if (result.evidence !== "unconfirmed") result.evidence = "missing";
+      if (result.business_logic !== "failed") result.business_logic = "unverified";
+      if (!expected.missingDenominator.length && !expected.unresolved.length) {
+        api.finding("NO_RULES", "warning", "缺少该度量的独立业务定义。", {
+          item: name, field: "measures." + name, checkId: "independence"
+        });
+      }
+      continue;
+    }
+    const lhs = metricFormula(rule.expr, scope);
+    const rhs = metricFormula(str(item.expr) ?? "", scope);
+    if (!lhs || !rhs) unknown(name, "无法证明来源、精度或公式等价。");
+    else if (lhs !== rhs && !api.has("UNIT_MISMATCH", "measures." + name + ".expr", name)) {
+      mismatch(name, ".expr", "候选表达式与独立业务定义不一致。");
+    }
+    const ratio = lhs && /^\(sum\((\w+)\)\/nullif\(sum\((\w+)\),0\)\)$/.exec(lhs);
+    if (!ratio) continue;
+    const direction = /([\p{L}_]+?)(?:分|元)?(?:汇总|总额)\s*(?:除以|\/)\s*([\p{L}_]+?)(?:分|元)?(?:汇总|总额)/u;
+    const assertion = direction.exec(str(item.description) ?? "");
+    if (!assertion) continue;
+    const refs = assertion.slice(1).map(label => {
+      const term = label.split("为").pop()!.replace(/^(.{2,}?)(?:项|款|金额)$/u, "$1");
+      const matches = materials.columns.filter(col => col.name === label ||
+        (term.length >= 2 && col.description?.includes(term)));
+      return matches.length === 1 ? matches[0].name.toLowerCase() : undefined;
+    });
+    if (refs[0] === ratio[2] && refs[1] === ratio[1] && ratio[1] !== ratio[2]) {
+      mismatch(name, ".description", "说明中分子、分母与独立定义相反。");
+    } else if (refs[0] !== ratio[1] || refs[1] !== ratio[2]) {
+      unknown(name, "说明中的比率方向无法唯一匹配。");
+    }
+  }
+  for (const name of selected.keys()) {
+    if (seen.has(name)) continue;
+    result.completeness = "failed";
+    if (result.business_logic !== "failed") result.business_logic = "unverified";
+    api.finding("MISSING_FIELD", "blocking", "缺少明确要求的度量。", {
+      item: name, field: "measures." + name, checkId: "metric_consistency"
+    });
+  }
+  if (selected.size && !ctx.restore) {
+    for (const name of existing.keys()) {
+      if (typeof name === "string" && name !== "row_count" && !seen.has(name) && !selected.has(name)) {
+        mismatch(name, "", "未选存量度量被删除。", true);
+      }
+    }
+  }
+  return result;
+}
+
 export interface AuthoringReceipt {
+  verification?: AuthorVerification;
   request_id?: string;
   revision: string;
   rules_digest: string;
@@ -1207,6 +1322,7 @@ function metricColumnUnitFromExprColumns(
 
 /** 表达式是否包含列分母（排除纯数字常量如 / 100）。 */
 function hasColumnDenominator(expr: string): boolean {
+  expr = normalizeUnitCast(expr);
   const parts = expr.split("/");
   if (parts.length < 2) return false;
   const den = parts[parts.length - 1].trim();
@@ -1687,7 +1803,12 @@ function inferTextUnit(text: string | undefined): "元" | "分" | undefined {
     ? matches[0][1] as "元" | "分" : undefined;
 }
 
+function normalizeUnitCast(expr: string): string {
+  return expr.replace(/\bcast\s*\(\s*100\s+as\s+(?:int|integer|bigint)\s*\)/giu, "100");
+}
+
 function expressionHasDivide100(expr: string): boolean {
+  expr = normalizeUnitCast(expr);
   return /(?:\/\s*100(?:\.0+)?|\*\s*0\.010*)(?![\w.])/u.test(expr);
 }
 
@@ -1899,6 +2020,7 @@ interface StepApi {
 }
 
 interface ExecContext {
+  verification?: AuthorVerification;
   findings: AuthorFinding[];
   changes: AuthorChange[];
   inputGaps: string[];
@@ -3518,12 +3640,14 @@ function handleSemanticTarget(
   const kind = target.kind === "manifest" ? "manifest" : "semantic";
   const cand = candidateAsText(input.candidate, kind);
   const originalBase = buildSemanticOriginalBase(kind, target, ctx.original);
+  let originalView: SemanticView | undefined;
   // 可信原件中的 manifest 结构与已确认列定义进入材料视图：零搬运时也能定位列与做物理列核对。
   if (originalBase.text) {
     const parsedBase = safeParseYaml(originalBase.text);
     if (parsedBase.ok) {
       const baseViewResult = extractSemanticView(parsedBase.value, kind, target.table);
       if (baseViewResult.ok) {
+        originalView = baseViewResult.view;
         const baseColumns = normalizedColumnsFromView(baseViewResult.view);
         materials = {
           ...materials,
@@ -3759,6 +3883,10 @@ function handleSemanticTarget(
       typeof ctx.extra.semanticCandidate === "string"
         ? ctx.extra.semanticCandidate
         : cand.text;
+    ctx.verification = {
+      structure: candidateText === undefined ? "unverified" : "failed",
+      completeness: "unverified", business_logic: "unverified", evidence: "missing"
+    };
     if (candidateText === undefined) {
       // 无候选（如材料不足导致无法生成）：记录结构检查不适用。
       for (const checkId of [
@@ -4184,6 +4312,7 @@ function handleSemanticTarget(
       }
     }
 
+    ctx.verification = checkBusinessMetrics(api, ctx, target, materials, view, originalView);
     // 只复核/预览不得改写候选
     if (cand.provided && cand.text !== undefined && candidateText !== cand.text) {
       api.finding("CANDIDATE_REWRITE_FORBIDDEN", "blocking", "复核/预览不得改写原候选字节", {
@@ -5957,6 +6086,8 @@ function finalizeResult(
             .map((finding) => finding.field!)
         );
         nextStep = { action: "clarify", missing: missing.length > 0 ? missing : ["base_version"] };
+      } else if (findings.some(f => f.code === "NO_RULES") && !findings.some(f => f.severity === "blocking")) {
+        nextStep = { action: "clarify", missing: ["materials"] };
       } else {
         nextStep = { action: "fix_candidate" };
       }
@@ -5984,6 +6115,8 @@ function finalizeResult(
       steps,
       status,
       checks_applied: checksApplied,
+      ...(ctx.verification && status !== "denied" && status !== "unavailable"
+        ? { verification: ctx.verification } : {}),
       candidate_digest: candidateDigestOf(candidate),
       findings_total: findings.length
     }

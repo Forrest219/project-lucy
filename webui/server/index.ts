@@ -5394,6 +5394,12 @@ async function startColdControlPlane(options: {
   // the two non-terminal states would only ever refuse a new attempt and never
   // converge (Spec §6.2 / G33).
   await recoverOpsControlPlane();
+  // The control plane owns initialization before either deployment accepts Ops requests.
+  try {
+    await resolveSemanticInstanceId(await resolveProjectRoot());
+  } catch {
+    console.warn("[lucy-ops] persistent identity unavailable, authoring audit disabled");
+  }
 
   // P0-01 / F-02: 账本序号解析器必须在审计库预热前装配，否则 `openProxyAuditDb()`
   // 首次打开审计库时拿不到账本上界，导致 `attribution_journal_baseline_seq` 缺失、

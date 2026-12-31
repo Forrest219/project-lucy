@@ -500,12 +500,28 @@ interface OpsAccessUserLike {
  *
  * ⚠️ 角色解析失败（`role` 与 `roles` 同时声明）直接拒绝，**不猜默认**。
  */
-export async function resolveOpsActorContext(userId: string): Promise<
+export async function resolveOpsActorContext(
+  userId: string,
+  captureGeneration?: (generation: string) => void
+): Promise<
   { ok: true; context: OpsActorContext } | { ok: false; code: string; message?: string }
 > {
   const { getAccessConfig } = await import("../proxy/identity.js");
   const { resolveRoleIds } = await import("../proxy/acl.js");
   const config = await getAccessConfig();
+  if (captureGeneration) {
+    // Bind the decision to the exact configuration used for the grants below.
+    // A reload between reads must never attribute this operation to the new policy.
+    try {
+      const { computeAccessConfigDigest, getPolicyRuntimeStatus } = await import("../proxy/acl.js");
+      const { policyVersion, accessConfigDigest } = getPolicyRuntimeStatus();
+      if (policyVersion && accessConfigDigest && computeAccessConfigDigest(config) === accessConfigDigest) {
+        captureGeneration(`${policyVersion}+${accessConfigDigest}`);
+      }
+    } catch {
+      // Absence is handled by the authoring audit fallback, not a fabricated generation.
+    }
+  }
   const user = (config.users ?? []).find((item: OpsAccessUserLike) => item.id === userId);
   if (!user) return { ok: false, code: OPS_TOOL_CODES.agentDisabled };
   if (user.enabled === false) return { ok: false, code: OPS_TOOL_CODES.agentDisabled };
@@ -800,6 +816,8 @@ export function createOpsAuthorityGroupRecheck(
 // ─── 调用入口 ─────────────────────────────────────────────────────────────────
 
 export interface OpsToolInvocation {
+  /** Bound by local actor resolution only, never read from RPC arguments. */
+  authoringPolicyGeneration?: string;
   /** Internal, control process only. Never constructed from RPC arguments. */
   credentialWal?: import("../runtime/wal-credential-port.js").CredentialWalPort;
   /** Trusted transport metadata. Never accepted from tool arguments or persisted. */
@@ -943,7 +961,14 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     | { ok: true; context: OpsActorContext }
     | { ok: false; code: string; message?: string; detail?: Record<string, unknown> };
   if (invocation.authority === undefined) {
-    actorContext = await resolveOpsActorContext(invocation.userId);
+    if (invocation.toolName === OPS_TOOL_CONFIG_PREPARE ||
+        shouldRunDirectPreviewAuthoring(invocation.toolName, invocation.args)) {
+      let generation = "";
+      actorContext = await resolveOpsActorContext(invocation.userId, value => { generation = value; });
+      invocation = { ...invocation, authoringPolicyGeneration: generation };
+    } else {
+      actorContext = await resolveOpsActorContext(invocation.userId);
+    }
   } else {
     try {
       actorContext = await invocation.authority.resolveActor(invocation.userId);

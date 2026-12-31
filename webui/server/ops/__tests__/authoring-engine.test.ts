@@ -959,7 +959,9 @@ describe("v0.5 原件、零搬运只审与历史恢复", () => {
       base_version: "v2",
       original
     });
-    expect(matched.status).toBe("ready");
+    expect(matched.status).toBe("needs_review");
+    expect(matched.authoring.verification?.evidence).toBe("missing");
+    expect(matched.findings.some(f => f.code === "NO_RULES")).toBe(true);
     expect(codes(matched)).not.toContain("ORIGINAL_UNVERIFIED");
   });
 
@@ -970,7 +972,9 @@ describe("v0.5 原件、零搬运只审与历史恢复", () => {
       original: { origin: "read", manifest_yaml: ORIGINAL_MANIFEST, overlay_yaml: ORIGINAL_OVERLAY }
     });
     expect(codes(review)).not.toContain("ORIGINAL_UNVERIFIED");
-    expect(review.status).toBe("ready");
+    expect(review.status).toBe("needs_review");
+    expect(review.authoring.verification?.evidence).toBe("missing");
+    expect(review.findings.some(f => f.code === "NO_RULES")).toBe(true);
     const reviewed = parseYaml(review.candidate!) as Record<string, any>;
     expect(reviewed.columns.map((c: any) => c.name)).toEqual([
       "order_id",
@@ -1056,7 +1060,9 @@ describe("v0.5 原件、零搬运只审与历史恢复", () => {
       restore: true
     });
     expect(codes(restored)).not.toContain("ORIGINAL_UNVERIFIED");
-    expect(restored.status).toBe("ready");
+    expect(restored.status).toBe("needs_review");
+    expect(restored.authoring.verification?.evidence).toBe("missing");
+    expect(restored.findings.some(f => f.code === "NO_RULES")).toBe(true);
     expect(restored.candidate).toBe(historical);
     expect(
       restored.changes.some(
