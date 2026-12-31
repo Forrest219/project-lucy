@@ -22,7 +22,9 @@ import { runAuthor } from "./authoring-pool.js";
 import { authorRevision, rulesDigest } from "./authoring-engine.js";
 
 /** 直接预览作者步骤预算（Spec 冻结：≤3,000 ms，且不延长原 120 s 硬截止）。 */
-export const AUTHORING_PREVIEW_TIMEOUT_MS = 3_000;
+import { directPreviewKindOf, AUTHORING_PREVIEW_TIMEOUT_MS } from "./authoring-routing.js";
+export { directPreviewKindOf, isDirectPreviewAuthoringTool, shouldRunDirectPreviewAuthoring,
+  AUTHORING_PREVIEW_TIMEOUT_MS, type DirectPreviewKind } from "./authoring-routing.js";
 /** 直接预览 `data.authoring.findings` 最多展示的发现数（阻断优先）。 */
 export const AUTHORING_PREVIEW_FINDINGS_LIMIT = 20;
 /** v2 计划绑定格式版本。 */
@@ -67,6 +69,10 @@ export interface AuthoringAuditRowInput {
   steps: unknown;
   policy_generation?: string;
   instance?: string;
+  intent: string;
+  target_kind: string;
+  /** 适用时的失败分类；成功时为空（缺省不落库）。 */
+  failure_category?: string;
 }
 
 export interface DirectPreviewPlanTarget {
@@ -377,42 +383,33 @@ function normalizeAuthorResult(raw: unknown, topRulesDigest: string): Normalized
   };
 }
 
-// ─── 工具 → 作者目标映射 ─────────────────────────────────────────────────────
-
-export type DirectPreviewKind = "table_scope" | "semantic" | "manifest" | "wiki";
-
-const TOOL_KIND: Record<string, DirectPreviewKind> = {
-  lucy_ops_connection_tables: "table_scope",
-  gov_connection_tables_apply: "table_scope",
-  lucy_ops_source_import: "semantic",
-  gov_source_semantic_apply: "semantic",
-  gov_schema_manifest_apply: "manifest",
-  gov_wiki_content_apply: "wiki"
-};
-
-export function directPreviewKindOf(toolName: string): DirectPreviewKind | undefined {
-  return TOOL_KIND[toolName];
-}
-
-export function isDirectPreviewAuthoringTool(toolName: string): boolean {
-  return directPreviewKindOf(toolName) !== undefined;
-}
-
 /**
- * 仅四个原写工具的**预览分支**运行作者；提交、状态查询、重放一律不运行。
- *
- * `ops-tools.ts` 在 dry_run 分支调用 `runOpsPreview`：
- * - `gov_schema_manifest_apply` 省略 `dry_run` 默认预演（`dry_run !== false`）；
- * - 其余写工具保持 `dry_run === true` 才预演。
+ * 直接预览内部载体（P0-1 / P0-5）：适配器在授权下读回的当前原文与 restore
+ * 目标历史字节，仅通过 WeakMap 依附于 perTarget 对象，绝不进入公共响应、
+ * 计划持久化或候选摘要。键为 perTarget 对象本身。
  */
-export function shouldRunDirectPreviewAuthoring(
-  toolName: string,
-  request: Record<string, unknown>
-): boolean {
-  const kind = directPreviewKindOf(toolName);
-  if (!kind) return false;
-  if (kind === "manifest") return request.dry_run !== false;
-  return request.dry_run === true;
+export interface DirectPreviewInternalFacts {
+  /** 服务端原授权下取得的当前原文（顶层 `original`，`origin:"read"`）。 */
+  original?: Record<string, unknown>;
+  /** restore：适配器解析出的目标历史字节（作为 `candidate` 传给执行器）。 */
+  restoreCandidate?: string;
+}
+
+const DIRECT_PREVIEW_FACTS = new WeakMap<object, DirectPreviewInternalFacts>();
+
+export function setDirectPreviewInternalFacts(
+  target: object,
+  facts: DirectPreviewInternalFacts
+): void {
+  if (!target || typeof target !== "object") return;
+  DIRECT_PREVIEW_FACTS.set(target, facts);
+}
+
+export function getDirectPreviewInternalFacts(
+  target: object
+): DirectPreviewInternalFacts | undefined {
+  if (!target || typeof target !== "object") return undefined;
+  return DIRECT_PREVIEW_FACTS.get(target);
 }
 
 interface BuiltAuthorRequest {
@@ -422,6 +419,8 @@ interface BuiltAuthorRequest {
     materials?: unknown;
     candidate?: unknown;
     base_version?: unknown;
+    original?: Record<string, unknown>;
+    restore?: boolean;
     preview?: boolean;
   };
   targetLocator: Record<string, unknown>;
@@ -541,17 +540,25 @@ function buildSemanticRequest(
     schema,
     table
   };
-  const candidate = action === "import" && typeof payload.yaml === "string" ? payload.yaml : undefined;
+  const facts = getDirectPreviewInternalFacts(target);
+  const candidate =
+    action === "restore"
+      ? facts?.restoreCandidate
+      : typeof payload.yaml === "string"
+        ? payload.yaml
+        : undefined;
   const overlay = semanticOverlayFromBefore(target.before, connectionId, table);
   const overlayHash =
     overlay !== undefined && overlay.contentHash !== EMPTY_CONTENT_SHA256
       ? overlay.contentHash
       : undefined;
   const intent = action === "restore" ? "review" : overlayHash !== undefined ? "update" : "create";
+  // base_version 仅是不透明版本标识/摘要，不得承载原文正文。
   const baseVersion =
     action === "restore"
       ? asString(payload.versionId) ?? asString(payload.version_id)
       : overlayHash;
+  const original = facts?.original;
 
   return {
     targetLocator: locator,
@@ -566,6 +573,8 @@ function buildSemanticRequest(
       },
       ...(candidate === undefined ? {} : { candidate }),
       ...(baseVersion === undefined ? {} : { base_version: baseVersion }),
+      ...(original === undefined ? {} : { original }),
+      ...(action === "restore" ? { restore: true } : {}),
       preview: true
     }
   };
@@ -597,6 +606,7 @@ function buildManifestRequest(
     asString(before.before_image_digest) ??
     asString(before.beforeImageDigest) ??
     asString(target.before);
+  const original = getDirectPreviewInternalFacts(target)?.original;
   return {
     targetLocator: locator,
     authorInput: {
@@ -610,6 +620,7 @@ function buildManifestRequest(
       },
       candidate: payload.yaml,
       ...(baseVersion === undefined ? {} : { base_version: baseVersion }),
+      ...(original === undefined ? {} : { original }),
       preview: true
     }
   };
@@ -631,8 +642,12 @@ function buildWikiRequest(
   if (operationRaw === "restore") intent = "review";
   else if (operationRaw === "create" || (operationRaw === "upload" && mode === "create")) intent = "create";
 
+  const facts = getDirectPreviewInternalFacts(target);
   let candidate: string | undefined;
-  if (operationRaw === "upload") {
+  if (operationRaw === "restore") {
+    // restore 的候选是适配器解析出的目标历史字节；缺快照时留空交引擎待核。
+    candidate = facts?.restoreCandidate;
+  } else if (operationRaw === "upload") {
     candidate = typeof payload.markdown === "string" ? payload.markdown : undefined;
   } else if (operationRaw === "create" || operationRaw === "update") {
     candidate =
@@ -643,12 +658,21 @@ function buildWikiRequest(
           : undefined;
   }
   const expected = payload.expected;
+  const beforeVersion =
+    isRecord(target.before) && typeof target.before.current_file_version === "string"
+      ? (target.before.current_file_version as string)
+      : undefined;
+  // restore 正确绑定版本引用（version_id），其余沿用 expected/current_file_version；
+  // base_version 仅是不透明版本标识/摘要。
   const baseVersion =
-    typeof expected === "string"
-      ? expected
-      : isRecord(target.before) && typeof target.before.current_file_version === "string"
-        ? (target.before.current_file_version as string)
-        : undefined;
+    operationRaw === "restore"
+      ? asString(payload.version_id) ??
+        asString(payload.versionId) ??
+        (typeof expected === "string" ? expected : beforeVersion)
+      : typeof expected === "string"
+        ? expected
+        : beforeVersion;
+  const original = facts?.original;
 
   return {
     targetLocator: locator,
@@ -662,6 +686,8 @@ function buildWikiRequest(
       },
       ...(candidate === undefined ? {} : { candidate }),
       ...(baseVersion === undefined ? {} : { base_version: baseVersion }),
+      ...(original === undefined ? {} : { original }),
+      ...(operationRaw === "restore" ? { restore: true } : {}),
       preview: true
     }
   };
@@ -707,6 +733,22 @@ function failureReasonFromResult(result: NormalizedAuthorResult): string {
   }
   if (result.hardFailure) return "ops_authoring_unavailable";
   return "ops_authoring_unavailable";
+}
+
+/** 审计行“适用的失败分类”：成功（ready）为空；否则取硬失败/首个未通过步骤分类。 */
+function failureCategoryOfResult(result: NormalizedAuthorResult): string | undefined {
+  if (result.status === "ready") return undefined;
+  if (result.hardFailure) return result.hardFailure;
+  for (const step of result.steps) {
+    if (step.result !== "passed" && step.failure_category) return step.failure_category;
+  }
+  return undefined;
+}
+
+function fallbackIntentForKind(kind: string): string {
+  if (kind === "table_scope") return "update";
+  if (kind === "wiki") return "update";
+  return "create";
 }
 
 // ─── 响应构造 ────────────────────────────────────────────────────────────────
@@ -985,9 +1027,15 @@ function degradedWithoutRun(
     elapsedMs: duration
   });
   const auditRows: AuthoringAuditRowInput[] = input.perTarget.map((target, index) => {
-    let locator: Record<string, unknown> = { kind: directPreviewKindOf(input.toolName) ?? "unknown", id: target.id };
+    const fallbackKind = directPreviewKindOf(input.toolName) ?? "unknown";
+    let locator: Record<string, unknown> = { kind: fallbackKind, id: target.id };
+    let intent = fallbackIntentForKind(fallbackKind);
+    let targetKind = fallbackKind;
     try {
-      locator = buildAuthorRequest(input, target).targetLocator;
+      const built = buildAuthorRequest(input, target);
+      locator = built.targetLocator;
+      intent = built.authorInput.intent;
+      targetKind = String(built.targetLocator.kind ?? fallbackKind);
     } catch {
       // 结构不可解析时仍以最小定位符留痕（不含原值）。
     }
@@ -996,6 +1044,8 @@ function degradedWithoutRun(
       plan_id: input.planId,
       actor: input.actor,
       tool: input.toolName,
+      intent,
+      target_kind: targetKind,
       target_digest: targetDigestOf(locator),
       candidate_digest: candidateDigestOf(target.payload),
       revision: options.revision,
@@ -1003,6 +1053,7 @@ function degradedWithoutRun(
       status: "unavailable",
       elapsed_ms: duration,
       steps,
+      failure_category: options.reason,
       ...(options.policyGeneration ? { policy_generation: options.policyGeneration } : {}),
       ...(options.instance ? { instance: options.instance } : {})
     };
@@ -1087,11 +1138,14 @@ function buildOutcomeFromNormalized(
   const auditRows: AuthoringAuditRowInput[] = ctx.prepared.map((entry, index) => {
     const result = ctx.normalized[index]!;
     const candidateDigest = candidateDigestOf(entry.target.payload);
+    const failureCategory = ctx.degradedReason ?? failureCategoryOfResult(result);
     return {
       run_id: `${ctx.requestId}:${index}`,
       plan_id: input.planId,
       actor: input.actor,
       tool: input.toolName,
+      intent: entry.built.authorInput.intent,
+      target_kind: String(entry.built.targetLocator.kind ?? "unknown"),
       target_digest: targetDigestOf(entry.built.targetLocator),
       candidate_digest: candidateDigest,
       revision: ctx.revision,
@@ -1099,6 +1153,7 @@ function buildOutcomeFromNormalized(
       status: result.status,
       elapsed_ms: Math.max(0, Math.round(elapsedByIndex.get(index) ?? 0)),
       steps: result.steps,
+      ...(failureCategory === undefined ? {} : { failure_category: failureCategory }),
       ...(input.policyGeneration ? { policy_generation: input.policyGeneration } : {}),
       ...(input.instance ? { instance: input.instance } : {})
     };

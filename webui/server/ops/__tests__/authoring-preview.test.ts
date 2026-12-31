@@ -52,16 +52,20 @@ vi.mock("../authoring-audit.js", () => ({
     if (hoisted.failAuditWrite) throw new Error("injected authoring audit failure");
     db.prepare(
       `INSERT OR REPLACE INTO authoring_runs
-         (run_id, plan_id, actor, tool, target_digest, candidate_digest, revision, rules_digest,
-          status, elapsed_ms, steps_json, policy_generation, instance, deleted_at)
+         (run_id, plan_id, actor, tool, intent, target_kind, target_digest, candidate_digest, revision,
+          rules_digest, status, elapsed_ms, steps_json, failure_category, policy_generation, instance,
+          deleted_at)
        VALUES
-         (@run_id, @plan_id, @actor, @tool, @target_digest, @candidate_digest, @revision, @rules_digest,
-          @status, @elapsed_ms, @steps_json, @policy_generation, @instance, NULL)`
+         (@run_id, @plan_id, @actor, @tool, @intent, @target_kind, @target_digest, @candidate_digest,
+          @revision, @rules_digest, @status, @elapsed_ms, @steps_json, @failure_category,
+          @policy_generation, @instance, NULL)`
     ).run({
       run_id: row.run_id,
       plan_id: row.plan_id ?? null,
       actor: row.actor,
       tool: row.tool,
+      intent: row.intent ?? null,
+      target_kind: row.target_kind ?? null,
       target_digest: row.target_digest,
       candidate_digest: row.candidate_digest,
       revision: row.revision,
@@ -69,6 +73,7 @@ vi.mock("../authoring-audit.js", () => ({
       status: row.status,
       elapsed_ms: row.elapsed_ms,
       steps_json: JSON.stringify(row.steps ?? []),
+      failure_category: row.failure_category ?? null,
       policy_generation: row.policy_generation ?? null,
       instance: row.instance ?? null
     });
@@ -103,6 +108,7 @@ import {
   computeAuthoringDigest,
   requestFingerprintOf,
   runDirectAuthoringPreview,
+  setDirectPreviewInternalFacts,
   verifyAuthoringPlanBinding
 } from "../authoring-preview";
 import { getOpsDatabase, loadPlanRow, savePlanRow } from "../ops-idempotency";
@@ -267,6 +273,8 @@ beforeEach(async () => {
       plan_id TEXT,
       actor TEXT NOT NULL,
       tool TEXT NOT NULL,
+      intent TEXT,
+      target_kind TEXT,
       target_digest TEXT NOT NULL,
       candidate_digest TEXT NOT NULL,
       revision TEXT NOT NULL,
@@ -274,6 +282,7 @@ beforeEach(async () => {
       status TEXT NOT NULL,
       elapsed_ms INTEGER NOT NULL,
       steps_json TEXT NOT NULL,
+      failure_category TEXT,
       policy_generation TEXT,
       instance TEXT,
       deleted_at TEXT
@@ -851,6 +860,219 @@ describe("REQ-0375 B4 直接预览作者复核", () => {
     expect(degraded.authoring.plan_schema_version).toBe(1);
     expect(await auditCount()).toBe(0);
     expect((loadPlanRow(await getOpsDatabase(), degraded.plan_id)!.plan as any).authoring).toBeUndefined();
+  });
+});
+
+// ─── REQ-0375 v0.5 P0-1 / P0-5 内部原文、restore 与审计冻结列 ─────────────────
+
+describe("REQ-0375 v0.5 直接预览：内部原文/restore 传递与审计冻结列", () => {
+  const direct = async (
+    toolName: string,
+    perTarget: Array<Record<string, any>>,
+    overrides?: { signal?: AbortSignal; instance?: string; policyGeneration?: string }
+  ) =>
+    runDirectAuthoringPreview({
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      toolName,
+      planId: "plan_v05",
+      request: {},
+      perTarget: perTarget as any,
+      ...(overrides ?? {})
+    });
+
+  it("语义 restore：历史字节作 candidate、当前原文作顶层 original，base_version 仅版本标识且不泄露", async () => {
+    const original = {
+      origin: "read",
+      manifest_yaml: "tables:\n  orders:\n    table: orders\n",
+      overlay_yaml: "grain:\n  - order_id\n"
+    };
+    const restoreCandidate = "grain:\n  - order_id\nmeasures:\n  - name: sales\n    expr: sum(paid) / 100\n";
+    const target = {
+      id: "conn_a:s1:orders",
+      connectionId: "conn_a",
+      payload: {
+        connectionId: "conn_a",
+        schema: "s1",
+        table: "orders",
+        action: "restore",
+        versionId: "ver-7"
+      },
+      before: { files: [] }
+    };
+    setDirectPreviewInternalFacts(target, { original, restoreCandidate });
+    const result = await direct("lucy_ops_source_import", [target]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const input = hoisted.calls[hoisted.calls.length - 1]!.input;
+    expect(input.intent).toBe("review");
+    expect(input.restore).toBe(true);
+    expect(input.base_version).toBe("ver-7");
+    expect(input.candidate).toBe(restoreCandidate);
+    expect(input.original).toEqual(original);
+    // 原文与历史字节绝不进入公共响应、审计行或计划绑定。
+    const publicSurfaces = JSON.stringify({
+      responseAuthoring: result.responseAuthoring,
+      auditRows: result.auditRows,
+      binding: result.binding
+    });
+    expect(publicSurfaces).not.toContain("order_id");
+    expect(publicSurfaces).not.toContain("sum(paid)");
+  });
+
+  it("语义 import：当前原文经顶层 original 传递，base_version 仍为摘要标识", async () => {
+    const original = { origin: "read", manifest_yaml: "tables:\n  orders:\n    table: orders\n" };
+    const target = {
+      id: "conn_a:s1:orders",
+      connectionId: "conn_a",
+      payload: {
+        connectionId: "conn_a",
+        schema: "s1",
+        table: "orders",
+        action: "import",
+        yaml: "grain:\n  - order_id\n"
+      },
+      before: { files: [{ filePath: "semantic-layer/conn_a/orders.yaml", contentHash: "overlay-hash" }] }
+    };
+    setDirectPreviewInternalFacts(target, { original });
+    const result = await direct("gov_source_semantic_apply", [target]);
+    expect(result.ok).toBe(true);
+    const input = hoisted.calls[hoisted.calls.length - 1]!.input;
+    expect(input.intent).toBe("update");
+    expect(input.base_version).toBe("overlay-hash");
+    expect(input.candidate).toBe("grain:\n  - order_id\n");
+    expect(input.original).toEqual(original);
+    expect(input.restore).toBeUndefined();
+  });
+
+  it("Wiki restore：version_id 绑定 base_version，历史正文作 candidate、当前正文作 original", async () => {
+    const original = { origin: "read", markdown: "---\nallowed_roles: []\n---\n当前正文\n" };
+    const restoreCandidate = "---\nallowed_roles: []\n---\n历史正文\n";
+    const target = {
+      id: "finance/refund.md",
+      connectionId: "",
+      payload: {
+        key: "finance/refund.md",
+        operation: "restore",
+        version_id: "ver-42",
+        expected: "current-hash"
+      },
+      before: { current_file_version: "current-hash" }
+    };
+    setDirectPreviewInternalFacts(target, { original, restoreCandidate });
+    const result = await direct("gov_wiki_content_apply", [target]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const input = hoisted.calls[hoisted.calls.length - 1]!.input;
+    expect(input.intent).toBe("review");
+    expect(input.restore).toBe(true);
+    expect(input.base_version).toBe("ver-42");
+    expect(input.candidate).toBe(restoreCandidate);
+    expect(input.original).toEqual(original);
+    const publicSurfaces = JSON.stringify({
+      responseAuthoring: result.responseAuthoring,
+      auditRows: result.auditRows,
+      binding: result.binding
+    });
+    expect(publicSurfaces).not.toContain("历史正文");
+    expect(publicSurfaces).not.toContain("当前正文");
+  });
+
+  it("Wiki update：当前正文作顶层 original，候选保持原字节", async () => {
+    const original = { origin: "read", markdown: "旧正文\n" };
+    const target = {
+      id: "sales/refund.md",
+      connectionId: "",
+      payload: {
+        key: "sales/refund.md",
+        operation: "update",
+        content: "退款率口径说明",
+        expected: "ver-current"
+      },
+      before: { current_file_version: "ver-current" }
+    };
+    setDirectPreviewInternalFacts(target, { original });
+    const result = await direct("gov_wiki_content_apply", [target]);
+    expect(result.ok).toBe(true);
+    const input = hoisted.calls[hoisted.calls.length - 1]!.input;
+    expect(input.intent).toBe("update");
+    expect(input.base_version).toBe("ver-current");
+    expect(input.candidate).toBe("退款率口径说明");
+    expect(input.original).toEqual(original);
+    expect(input.restore).toBeUndefined();
+  });
+
+  it("预览审计行补齐 intent / target_kind / failure_category（成功为空）及实例与策略代次", async () => {
+    const okTarget = {
+      id: "conn_a:s1:orders",
+      connectionId: "conn_a",
+      payload: {
+        connectionId: "conn_a",
+        schema: "s1",
+        table: "orders",
+        action: "restore",
+        versionId: "ver-7"
+      },
+      before: { files: [] }
+    };
+    const okResult = await direct("lucy_ops_source_import", [okTarget], {
+      instance: "inst_1",
+      policyGeneration: "policy_1"
+    });
+    expect(okResult.ok).toBe(true);
+    const okRow = okResult.auditRows[0]!;
+    expect(okRow.intent).toBe("review");
+    expect(okRow.target_kind).toBe("semantic");
+    expect(okRow.instance).toBe("inst_1");
+    expect(okRow.policy_generation).toBe("policy_1");
+    expect(okRow.failure_category).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(okRow, "failure_category")).toBe(false);
+
+    hoisted.runAuthorImpl = async () => {
+      throw Object.assign(new Error("ops_authoring_busy"), { code: "ops_authoring_busy" });
+    };
+    const busyResult = await direct("lucy_ops_source_import", [okTarget], {
+      instance: "inst_2",
+      policyGeneration: "policy_2"
+    });
+    expect(busyResult.ok).toBe(false);
+    if (busyResult.ok) return;
+    const busyRow = busyResult.auditRows[0]!;
+    expect(busyRow.intent).toBe("review");
+    expect(busyRow.target_kind).toBe("semantic");
+    expect(busyRow.failure_category).toBe("ops_authoring_busy");
+    expect(busyRow.instance).toBe("inst_2");
+    expect(busyRow.policy_generation).toBe("policy_2");
+  });
+
+  it("AbortSignal：外部取消透传至执行池，取消后不产出成功结果且审计标失败分类", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    hoisted.runAuthorImpl = async (input: any, signal?: AbortSignal) => {
+      if (signal?.aborted) {
+        throw Object.assign(new Error("ops_authoring_timeout"), { code: "ops_authoring_timeout" });
+      }
+      return readyResult(input);
+    };
+    const target = {
+      id: "conn_a:s1:orders",
+      connectionId: "conn_a",
+      payload: { connectionId: "conn_a", schema: "s1", table: "orders", action: "import", yaml: "a: 1\n" },
+      before: { files: [] }
+    };
+    const result = await direct("gov_source_semantic_apply", [target], {
+      signal: controller.signal,
+      instance: "inst_abort",
+      policyGeneration: "policy_abort"
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toBe("ops_authoring_timeout");
+    expect(result.auditRows[0]!.failure_category).toBe("ops_authoring_timeout");
+    expect(result.auditRows[0]!.instance).toBe("inst_abort");
+    expect(result.auditRows[0]!.policy_generation).toBe("policy_abort");
+    expect(hoisted.calls[hoisted.calls.length - 1]!.signal?.aborted).toBe(true);
   });
 });
 

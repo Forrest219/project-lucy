@@ -569,7 +569,7 @@ describe("wiki_author", () => {
       target: wikiTarget,
       materials: { body_rules: { wiki: { require: [] } } },
       candidate,
-      base_version: base
+      original: { origin: "read", markdown: base }
     });
     expect(codes(aclChange)).toContain("ACL_CHANGE_FORBIDDEN");
 
@@ -803,5 +803,379 @@ describe("eval_author", () => {
     const doc = parseYaml(result.candidate!) as Record<string, any>;
     expect(doc.kind).toBe("eval_suite");
     expect(doc.eval_schema_version).toBe(1);
+  });
+});
+
+const ORIGINAL_MANIFEST = [
+  "table: sales.orders",
+  "columns:",
+  "  - name: order_id",
+  "    type: number",
+  "    descriptions: { db: 订单号, ai: 订单号 }",
+  "  - name: paid_cents",
+  "    type: number",
+  "    descriptions: { db: 实收金额（整数分）, ai: 实收金额（整数分） }",
+  "  - name: refund_cents",
+  "    type: number",
+  "    descriptions: { db: 退款金额（整数分）, ai: 退款金额（整数分） }",
+  "joins:",
+  "  - to: customers",
+  "    on: orders.customer_id = customers.id",
+  "    relationship: many_to_one"
+].join("\n") + "\n";
+
+const ORIGINAL_OVERLAY = [
+  "name: orders",
+  "table: sales.orders",
+  "grain: [order_id]",
+  "measures:",
+  "  - name: existing_sales",
+  "    expr: sum(orders.paid_cents) / 100",
+  "    description: 已确认销售额（元）",
+  "  - name: row_count",
+  "    expr: count(1)",
+  '    description: "行数：表记录数（count(1)），不是业务对象去重数。"'
+].join("\n") + "\n";
+
+const VALID_WIKI_DOC = [
+  "---",
+  "title: 退款说明",
+  "summary: 退款率口径说明",
+  "visibility: private",
+  "allowed_roles: [analyst]",
+  "sl_refs: []",
+  "---",
+  "# 退款说明",
+  "## 何时使用",
+  "## 表角色与粒度",
+  "## 同义词与过滤规则",
+  "## 单位与量纲",
+  "## 核心口径与公式",
+  "当前正文",
+  "## 推荐 measure",
+  "## 常见错误",
+  "## 回答策略"
+].join("\n");
+
+describe("v0.5 原件、零搬运只审与历史恢复", () => {
+  it("base_version 仅作不透明版本标识，不作为原件正文解析", () => {
+    const generated = executeAuthoring({
+      intent: "create",
+      target: SEMANTIC_TARGET,
+      materials: ORDER_MATERIALS
+    }).candidate!;
+    const asVersion = executeAuthoring({
+      intent: "review",
+      target: SEMANTIC_TARGET,
+      materials: ORDER_MATERIALS,
+      candidate: generated,
+      base_version: generated
+    });
+    expect(asVersion.status).toBe("needs_review");
+    expect(codes(asVersion)).toContain("ORIGINAL_UNVERIFIED");
+    expect(asVersion.changes).toEqual([]);
+    expect(asVersion.candidate).toBe(generated);
+  });
+
+  it("材料不得自证可信：materials.original 与客户端 origin 标记一律不采信", () => {
+    const generated = executeAuthoring({
+      intent: "create",
+      target: SEMANTIC_TARGET,
+      materials: ORDER_MATERIALS
+    }).candidate!;
+    const selfCertified = executeAuthoring({
+      intent: "update",
+      target: SEMANTIC_TARGET,
+      materials: {
+        ...ORDER_MATERIALS,
+        origin: "read",
+        verified: true,
+        original: { origin: "read", overlay_yaml: generated, latest_version_id: "v1" }
+      },
+      base_version: "v1"
+    });
+    expect(codes(selfCertified)).toContain("ORIGINAL_UNVERIFIED");
+    expect(selfCertified.status).toBe("needs_review");
+    expect(selfCertified.next_step.action).toBe("clarify");
+
+    const untrustedTopLevel = executeAuthoring({
+      intent: "update",
+      target: SEMANTIC_TARGET,
+      materials: ORDER_MATERIALS,
+      original: { origin: "client", overlay_yaml: generated, markdown: "user-claimed" }
+    });
+    expect(codes(untrustedTopLevel)).toContain("ORIGINAL_UNVERIFIED");
+  });
+
+  it("版本冲突返回 ORIGINAL_UNVERIFIED，版本一致时可复核可信原件", () => {
+    const generated = executeAuthoring({
+      intent: "create",
+      target: SEMANTIC_TARGET,
+      materials: ORDER_MATERIALS
+    }).candidate!;
+    const original = {
+      origin: "read",
+      manifest_yaml: ORIGINAL_MANIFEST,
+      overlay_yaml: generated,
+      latest_version_id: "v2"
+    };
+    const conflict = executeAuthoring({
+      intent: "review",
+      target: SEMANTIC_TARGET,
+      candidate: generated,
+      base_version: "v1",
+      original
+    });
+    expect(codes(conflict)).toContain("ORIGINAL_UNVERIFIED");
+    expect(conflict.status).toBe("needs_review");
+
+    const matched = executeAuthoring({
+      intent: "review",
+      target: SEMANTIC_TARGET,
+      candidate: generated,
+      base_version: "v2",
+      original
+    });
+    expect(matched.status).toBe("ready");
+    expect(codes(matched)).not.toContain("ORIGINAL_UNVERIFIED");
+  });
+
+  it("消费可信原件的 manifest 结构与已确认定义，零搬运复核不改写", () => {
+    const review = executeAuthoring({
+      intent: "review",
+      target: SEMANTIC_TARGET,
+      original: { origin: "read", manifest_yaml: ORIGINAL_MANIFEST, overlay_yaml: ORIGINAL_OVERLAY }
+    });
+    expect(codes(review)).not.toContain("ORIGINAL_UNVERIFIED");
+    expect(review.status).toBe("ready");
+    const reviewed = parseYaml(review.candidate!) as Record<string, any>;
+    expect(reviewed.columns.map((c: any) => c.name)).toEqual([
+      "order_id",
+      "paid_cents",
+      "refund_cents"
+    ]);
+    expect(reviewed.columns.find((c: any) => c.name === "paid_cents").descriptions.db).toContain(
+      "实收"
+    );
+    expect(reviewed.measures.find((m: any) => m.name === "existing_sales").expr).toBe(
+      "sum(orders.paid_cents) / 100"
+    );
+    expect(reviewed.grain).toEqual(["order_id"]);
+
+    // 零搬运更新：只给新增指标定义，材料不含 columns，仍保留 manifest 列与已确认定义
+    const update = executeAuthoring({
+      intent: "update",
+      target: SEMANTIC_TARGET,
+      materials: {
+        measures: [
+          { name: "new_metric", definition: "实收金额扣除退款金额后的净额（元）" }
+        ],
+        source: "Owner 口径 v2"
+      },
+      original: { origin: "read", manifest_yaml: ORIGINAL_MANIFEST, overlay_yaml: ORIGINAL_OVERLAY }
+    });
+    expect(update.status).toBe("ready");
+    expect(codes(update)).toEqual([]);
+    const doc = parseYaml(update.candidate!) as Record<string, any>;
+    expect(doc.columns.map((c: any) => c.name)).toEqual([
+      "order_id",
+      "paid_cents",
+      "refund_cents"
+    ]);
+    expect(doc.columns.find((c: any) => c.name === "paid_cents").descriptions.db).toContain(
+      "实收"
+    );
+    expect(doc.measures.find((m: any) => m.name === "existing_sales").expr).toBe(
+      "sum(orders.paid_cents) / 100"
+    );
+    expect(doc.measures.find((m: any) => m.name === "new_metric").expr).toBe(
+      "(sum(orders.paid_cents) - sum(orders.refund_cents)) / 100"
+    );
+  });
+
+  it("Manifest 目标更新保留 manifest 结构且不混入 overlay 定义", () => {
+    const result = executeAuthoring({
+      intent: "update",
+      target: { kind: "manifest", connection_id: "shop", schema: "sales", table: "orders" },
+      materials: ORDER_MATERIALS,
+      original: { origin: "read", manifest_yaml: ORIGINAL_MANIFEST, overlay_yaml: ORIGINAL_OVERLAY }
+    });
+    expect(result.status).toBe("ready");
+    expect(codes(result)).toEqual([]);
+    const doc = parseYaml(result.candidate!) as Record<string, any>;
+    expect(doc.columns.map((c: any) => c.name)).toEqual([
+      "order_id",
+      "paid_cents",
+      "refund_cents"
+    ]);
+    expect(doc.grain).toBeUndefined();
+    expect(doc.measures).toBeUndefined();
+    expect(doc.joins).toHaveLength(1);
+  });
+
+  it("语义历史恢复只校验与差异复核：不生成、不改写候选、移除项如实标注", () => {
+    const historical = executeAuthoring({
+      intent: "create",
+      target: SEMANTIC_TARGET,
+      materials: ORDER_MATERIALS
+    }).candidate!;
+    const current = historical.replace(
+      "  - name: row_count",
+      "  - name: current_extra\n    expr: count(1)\n    description: 当前新增指标\n  - name: row_count"
+    );
+    const restored = executeAuthoring({
+      intent: "review",
+      target: SEMANTIC_TARGET,
+      materials: { ...ORDER_MATERIALS, metrics: [] },
+      candidate: historical,
+      original: { origin: "read", overlay_yaml: current, latest_version_id: "v1" },
+      base_version: "v1",
+      restore: true
+    });
+    expect(codes(restored)).not.toContain("ORIGINAL_UNVERIFIED");
+    expect(restored.status).toBe("ready");
+    expect(restored.candidate).toBe(historical);
+    expect(
+      restored.changes.some(
+        (change) => change.item === "measures.current_extra" && change.action === "remove"
+      )
+    ).toBe(true);
+
+    // 缺目标历史快照：待核，不进入生成分支、不回填骨架
+    const missingSnapshot = executeAuthoring({
+      intent: "review",
+      target: SEMANTIC_TARGET,
+      materials: ORDER_MATERIALS,
+      original: { origin: "read", overlay_yaml: current },
+      restore: true
+    });
+    expect(missingSnapshot.status).toBe("needs_review");
+    expect(codes(missingSnapshot)).toContain("ORIGINAL_UNVERIFIED");
+    expect(codes(missingSnapshot)).not.toContain("MISSING_FIELD");
+    expect(missingSnapshot.candidate).toBeUndefined();
+    expect(missingSnapshot.next_step.missing).toContain("candidate");
+
+    // 缺当前原件：保留历史候选字节并待核，不自动生成
+    const missingOriginal = executeAuthoring({
+      intent: "review",
+      target: SEMANTIC_TARGET,
+      candidate: historical,
+      restore: true
+    });
+    expect(missingOriginal.status).toBe("needs_review");
+    expect(codes(missingOriginal)).toContain("ORIGINAL_UNVERIFIED");
+    expect(missingOriginal.candidate).toBe(historical);
+  });
+
+  it("Wiki 零搬运只审与历史恢复零生成零改写", () => {
+    const wikiTarget = { kind: "wiki", wiki_key: "sales/refund.md" };
+    const historical = VALID_WIKI_DOC.replace("当前正文", "历史正文");
+    const review = executeAuthoring({
+      intent: "review",
+      target: wikiTarget,
+      original: { origin: "read", markdown: VALID_WIKI_DOC + "\n\n" }
+    });
+    expect(review.status).toBe("ready");
+    expect(codes(review)).not.toContain("ORIGINAL_UNVERIFIED");
+    expect(review.candidate).toBe(VALID_WIKI_DOC + "\n\n");
+    expect(review.changes).toEqual(
+      expect.arrayContaining([expect.objectContaining({ item: "body", action: "keep" })])
+    );
+
+    const restored = executeAuthoring({
+      intent: "review",
+      target: wikiTarget,
+      materials: { content: "不得用于恢复生成的正文" },
+      candidate: historical,
+      base_version: "historical",
+      original: { origin: "read", markdown: VALID_WIKI_DOC, latest_version_id: "current" },
+      restore: true
+    });
+    expect(restored.status).toBe("ready");
+    expect(codes(restored)).not.toContain("ORIGINAL_UNVERIFIED");
+    expect(restored.candidate).toBe(historical);
+    expect(restored.changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ item: "body", action: "update", after: expect.stringContaining("历史正文") })
+      ])
+    );
+
+    const missingSnapshot = executeAuthoring({
+      intent: "review",
+      target: wikiTarget,
+      materials: {},
+      original: { origin: "read", markdown: VALID_WIKI_DOC },
+      restore: true
+    });
+    expect(missingSnapshot.status).toBe("needs_review");
+    expect(codes(missingSnapshot)).toContain("ORIGINAL_UNVERIFIED");
+    expect(codes(missingSnapshot)).not.toContain("DRAFT_REQUIRED");
+    expect(missingSnapshot.candidate).toBeUndefined();
+  });
+
+  it("非样例公式与盲测：receipts 使用 measures 结构与净额公式", () => {
+    const receiptColumns = [
+      { name: "receipt_id", type: "integer", description: "票号" },
+      { name: "gross_fen", type: "integer", description: "实收金额（整数分）" },
+      { name: "returned_fen", type: "integer", description: "退款金额（整数分）" }
+    ];
+    const result = executeAuthoring({
+      intent: "create",
+      target: {
+        kind: "semantic",
+        connection_id: "shop",
+        schema: "sales",
+        table: "receipts"
+      },
+      materials: {
+        columns: receiptColumns,
+        grain: "一行一票",
+        measures: [
+          { name: "net_sales", definition: "实收金额扣除退款金额后的净额（元）" },
+          { name: "refund_rate", definition: "退款金额除以实收金额，分母为零返回空值" }
+        ],
+        definition: "销售额为扣除退款后的净额（元）；退款率为退款总额除以实收总额",
+        source: "财务口径 v2"
+      }
+    });
+    expect(result.status).toBe("ready");
+    expect(codes(result)).toEqual([]);
+    const doc = parseYaml(result.candidate!) as Record<string, any>;
+    expect(doc.name).toBe("receipts");
+    expect(doc.table).toBe("sales.receipts");
+    expect(doc.grain).toEqual(["receipt_id"]);
+    expect(doc.measures.find((m: any) => m.name === "net_sales").expr).toBe(
+      "(sum(receipts.gross_fen) - sum(receipts.returned_fen)) / 100"
+    );
+    expect(doc.measures.find((m: any) => m.name === "refund_rate").expr).toBe(
+      "sum(receipts.returned_fen) / nullif(sum(receipts.gross_fen), 0)"
+    );
+    expect(doc.measures.find((m: any) => m.name === "row_count").expr).toBe("count(1)");
+
+    // definition 文本子句（无 measures 数组）同样支持净额与比率公式
+    const clauseOnly = executeAuthoring({
+      intent: "create",
+      target: {
+        kind: "semantic",
+        connection_id: "shop",
+        schema: "sales",
+        table: "receipts"
+      },
+      materials: {
+        columns: receiptColumns,
+        grain: "一行一票",
+        definition:
+          "销售额为实收金额扣除退款金额后的净额（元）；退款率为退款金额除以实收金额",
+        source: "财务口径 v2"
+      }
+    });
+    expect(clauseOnly.status).toBe("ready");
+    const clauseDoc = parseYaml(clauseOnly.candidate!) as Record<string, any>;
+    expect(clauseDoc.measures.find((m: any) => m.name === "销售额").expr).toBe(
+      "(sum(receipts.gross_fen) - sum(receipts.returned_fen)) / 100"
+    );
+    expect(clauseDoc.measures.find((m: any) => m.name === "退款率").expr).toBe(
+      "sum(receipts.returned_fen) / nullif(sum(receipts.gross_fen), 0)"
+    );
   });
 });

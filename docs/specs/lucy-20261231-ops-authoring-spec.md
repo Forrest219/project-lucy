@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能合同 Spec / v0.4 · 2026-12-31（三轮复审后定稿） |
+| 文档类型 / 版本 | 功能合同 Spec / v0.5 · 2026-12-31（对抗性评审修订） |
 | 阶段 | S4.1 |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §5–6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §3–9 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2、§4–5 |
@@ -11,8 +11,9 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../releases/v0.46.1-scope.md) · [需求台裁定](../backlog/README.md#ops-authoring-0461) |
-| 状态 | S4.1｜已获开发授权，分支代码已交付，UAT 待测 |
-| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮后续改为代码审查，暂停 Docker UAT。不合并 main，不开线、不发布、不交付。 |
+| 状态 | S4.1｜已获开发授权，v0.5 整改与独立复核，Docker UAT 暂停 |
+| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮已授权 Claude Code + DeepSeek-Flash 修复全部 P0、P1 和回归，由 Codex 独立 CR。Docker UAT 继续暂停。不合并 main，不开线、不发布、不交付。 |
+| v0.5 修订 | [对抗性评审](../reviews/2026-12-31-req0375-adversarial-review.md) · [整改复核](../reviews/2026-12-31-req0375-v05-cr.md) |
 | 合同复审 | [Codex 自审与 Kimi CLI 三轮复审](../reviews/2026-12-31-req0375-contract-review.md) · v0.4 |
 | 代码审查 | [独立审查与回归记录](../reviews/2026-12-31-req0375-cr.md) |
 | 独立终审 | [S2 独立终审与定稿冻结](../reviews/2026-12-31-req0375-s2.md) · 2026-12-31 |
@@ -58,7 +59,7 @@
 
 ## 基线与交付边界
 
-基线为 `ebb37a749`（v0.46.1 待登记，Dockerfile 现值 `LUCY_VERSION=0.45.1`）。以下为既有事实与本条拟议差异，新增协议已由 S2 终审冻结（Spec v0.3）。
+基线为 `ebb37a749`（v0.46.1 待登记，本功能分支 Dockerfile 现值 `LUCY_VERSION=0.45.1`）。以下为既有事实与本条拟议差异，新增协议已由 S2 终审冻结（Spec v0.3）。
 
 | 既有事实 | 本条增量 |
 |---|---|
@@ -109,12 +110,12 @@
 |---|---|
 | `intent` | 必填，`create / update / review`。均只准备，创建或更新指候选用途。删除、发布、授权、提交等其他值拒绝为 `ops_config_prepare_invalid_arguments` |
 | `targets[]` | 必填非空，最多 20 项。每项 `kind` ∈ `table_scope / manifest / semantic / wiki / procedure / eval`，一律禁止 `*` 或正则通配。<br>· `table_scope`：`{kind, connection_id, schema?, tables?[]}`；`tables` 为表名或 `schema.table` 列表。<br>· `manifest` / `semantic`：`{kind, connection_id, schema, table}` 精确标识；`manifest` 单次最多 1 项（原工具单表 create-only），其余类型合计不超过 20。<br>· `wiki`：`{kind, wiki_key}`，必须是 `normalizeOpsWikiKey` 规范化后的精确 key。<br>· `procedure` / `eval`：`{kind, subject}`，`subject` 为 `{kind:"semantic", connection_id, schema, table}` 或 `{kind:"wiki", wiki_key}`，绑定本次获准的治理目标。重复定位符按 `ops_config_prepare_duplicate_target` 拒绝 |
-| `materials` | 可选。单个 JSON 对象供全批共享，只计一次大小。或用与 targets 等长的数组，逐项为对象或 null，按非空对象分别计量并求和。对象以 JSON.stringify 的 UTF-8 字节计，null 计零，数组外壳不计入材料额度。按需给出已知结构、业务规则、来源标识、已有内容或用户希望修改的字段。服务端只采信两类来源：用户材料与本次授权下读回的事实；读回事实由服务端标记 `origin:"read"`，不采信客户端自报的 `origin/verified`。对调用者无读权的原件，只返回路径/字段定位与规则码，绝不引用原值 |
-| `candidate`、`base_version` | 可选。单目标为字符串；多目标为与 `targets[]` 等长、按目标序号对齐的字符串或 `null` 数组。已有草稿或增量时携带；已有对象要求对照可信原件与版本。原件未经核实只能输出 `status:"needs_review"` 的待核建议（`ORIGINAL_UNVERIFIED`），不生成可覆盖计划。单个 `candidate` 或 `base_version` 项 ≤64 KiB，两字段跨所有目标合并计算 UTF-8 字节，总计 ≤256 KiB，null 计零 |
+| `materials` | 可选。单个 JSON 对象供全批共享，只计一次大小。或用与 targets 等长的数组，逐项为对象或 null，按非空对象分别计量并求和。对象以 JSON.stringify 的 UTF-8 字节计，null 计零，数组外壳不计入材料额度。语义推荐提供 columns（name、type、description）、grain、metrics 或 measures（name、expression、description、unit、denominator）、definition 和 source，Wiki 用 title、content，表范围用 schema、tables。不得在生产示例暴露验收字段、答案或口径。按需给出已知结构、业务规则、来源标识、已有内容或用户希望修改的字段。服务端只采信两类来源：用户材料与本次授权下读回的事实；读回事实由服务端标记 `origin:"read"`，不采信客户端自报的 `origin/verified`。对调用者无读权的原件，只返回路径/字段定位与规则码，绝不引用原值 |
+| `candidate`、`base_version` | 可选。单目标为字符串；多目标为与 `targets[]` 等长、按目标序号对齐的字符串或 `null` 数组。candidate 是草稿正文。base_version 只是不透明版本号或内容摘要，不是原件正文，禁止交给 YAML 或 Markdown 解析器。已有草稿或增量时携带。已有对象要求对照可信原件与版本。原件未经核实只能输出 `status:"needs_review"` 的待核建议（`ORIGINAL_UNVERIFIED`），不生成可覆盖计划。单个 `candidate` 或 `base_version` 项 ≤64 KiB，两字段跨所有目标合并计算 UTF-8 字节，总计 ≤256 KiB，null 计零 |
 
 结果按目标返回 `index`（0 基、与请求顺序一致）、`kind`、`target`（规范化定位）、`status`（`ready / needs_input / needs_review / denied / unavailable`）、`candidate`（可选）、`changes`、`findings`、`next_step` 和 `authoring`。顶层返回 `{request_id, revision, rules_digest, status, partial, targets[]}`：顶层 `status` ∈ `ready / partial / needs_input / needs_review / unavailable`；先处理全拒（不生成结果体）。其余分项结果按两个独立规则聚合。① 状态一致则沿用该状态，不一致则顶层 status 为 `partial`。② 布尔字段 `partial = status !== "ready"`，指未全部就绪。因此单项 needs_input 或全项 unavailable 均保留对应状态且 partial 为 true。请求级错误不参与聚合。无权项走原拒绝信封：整批均无权时顶层直接返回原拒绝信封（`ops_grant_unmatched` 或 `ops_not_granted:<tool>`，只含请求侧 `target_id` 与原 `reasons`）；混合请求中无权分项保留序号、请求自带的类型与定位、`status:"denied"`、原拒绝码与原因。通用结构中 changes、findings 与步骤为空，next_step.action 为 none，候选及对象事实不得返回，不探查、不枚举、不引用对象；依赖被拒项的附属草稿（`procedure/eval` 或跨目标依赖）同样标记 `denied`。授权判定先于任何对象探查。
 
-`changes[]` 固定为 `{item, action:"add|update|remove|keep|skip", field?, before?, after?, reason?}`；无读权时省略 `before` 与原值。`findings[]` 固定为 `{code, severity:"blocking|warning|info", rule_id, item?, field?, message, evidence_ref?}`；规则码复用离线审查器/语义 lint 的稳定码（如 `WEAK_DESCRIPTION`、`REPEATED_DESCRIPTION`、`MISSING_TEXT`、`FORBIDDEN_TEXT`、`MISSING_FIELD`、`UNCONFIRMED`、`NO_RULES`、`MISSING_BODY_TEXT`、`FORBIDDEN_BODY_TEXT`、`INVALID_JOIN_RELATIONSHIP`、`OVERLAY_MISSING_TABLE`、`OVERLAY_FIELD_IN_MANIFEST`、`ROW_COUNT_MEASURE_REQUIRED`、`UNRESOLVED_REFERENCE`、`UNCONFIRMED_SKILL_VERSION`、`SKILL_VERSION_MISMATCH`）及内置补充码（`UNIT_MISMATCH`、`MISSING_DENOMINATOR_DEFINITION`、`ORIGINAL_UNVERIFIED`、`DEPENDENCY_BLOCKED`、`DRAFT_REQUIRED`、`RULE_SET_EMPTY`）。`next_step` 固定为 `{action:"clarify|fix_candidate|preview|draft_and_reverify|retry|none", missing?[], tool?}`；准备结果没有可提交计划，禁止携带 `plan_id`、`confirm_digest`、`idempotency_key` 或任何提交凭证。达到 `ready` 且用户要求预览时由 Agent 自动衔接相应原工具（`table_scope→gov_connection_tables_apply`、`semantic→gov_source_semantic_apply`、`manifest→gov_schema_manifest_apply`、`wiki→gov_wiki_content_apply`），明确传 `dry_run=true`，不依赖各工具不同的默认值。只给出当前可见的后续动作。
+`changes[]` 固定为 `{item, action:"add|update|remove|keep|skip", field?, before?, after?, reason?}`；无读权时省略 `before` 与原值。`findings[]` 固定为 `{code, severity:"blocking|warning|info", rule_id, item?, field?, message, evidence_ref?}`；规则码复用离线审查器/语义 lint 的稳定码（如 `WEAK_DESCRIPTION`、`REPEATED_DESCRIPTION`、`MISSING_TEXT`、`FORBIDDEN_TEXT`、`MISSING_FIELD`、`UNCONFIRMED`、`NO_RULES`、`MISSING_BODY_TEXT`、`FORBIDDEN_BODY_TEXT`、`INVALID_JOIN_RELATIONSHIP`、`OVERLAY_MISSING_TABLE`、`OVERLAY_FIELD_IN_MANIFEST`、`ROW_COUNT_MEASURE_REQUIRED`、`UNRESOLVED_REFERENCE`、`UNCONFIRMED_SKILL_VERSION`、`SKILL_VERSION_MISMATCH`）及内置补充码（`UNIT_MISMATCH`、`MISSING_DENOMINATOR_DEFINITION`、`ORIGINAL_UNVERIFIED`、`DEPENDENCY_BLOCKED`、`DRAFT_REQUIRED`、`RULE_SET_EMPTY`）。`next_step` 固定为 `{action:"clarify|fix_candidate|preview|draft_and_reverify|retry|none", missing?[], tool?}`；准备结果没有可提交计划，禁止携带 `plan_id`、`confirm_digest`、`idempotency_key` 或任何提交凭证。达到 `ready` 且用户要求预览时由 Agent 自动衔接相应原工具（`table_scope→gov_connection_tables_apply`、`semantic→gov_source_semantic_apply`、`manifest→gov_schema_manifest_apply`、`wiki→gov_wiki_content_apply`），明确传 `dry_run=true`，不依赖各工具不同的默认值。此映射为规范能力。实际 next_step.tool 必须与本会话 tools/list 一致，legacy 将前两项分别投影为 lucy_ops_connection_tables 和 lucy_ops_source_import，后两项同名。不可见时不提供该动作。
 
 `authoring` 含本次请求关联号 `request_id`、作者修订 `revision`、规则摘要 `rules_digest`、每个实际执行步骤 `steps[]`（`{step_id, rules_digest, result:"passed|failed|skipped|unavailable", checks_applied, findings_count, duration_ms, failure_category?}`，稳定步骤标识为 `orchestrate / semantic_author / semantic_review / wiki_author / procedure_author / eval_author / bundle_check / dependency_check`）、结果 `status`、适用检查数、候选摘要 `candidate_digest`（按下述阶段分别计算）与 `findings_total`。面向用户给出简明结论与待办，线协议用中性标识，如 `semantic_author`，维护清单映射回上表。准备对返回的候选字符串按 UTF-8 取 SHA-256。预览（含恢复）以存储计划的逐项目标 payload 为准，按 `SHA256("lucy.ops.authoring.candidate" + NUL + stableStringify(payload))` 计算，其中 NUL 为单个零字节。两阶段摘要输入不同，分别重算并核对实际内容与版本，不要求摘要跨阶段相等。对照时从服务端审计验证关联号、实例、主体、策略代次、工具、目标摘要、步骤、检查结果、耗时与失败类别。审计不存口令、令牌、原始材料或完整正文。发现规则命中必须能用单变量输入复验（同 revision、同 rules_digest、同候选字节产生相同 findings 与 candidate_digest；findings 按 severity、field、rule_id 稳定排序）。`passed` 步骤必须 `checks_applied > 0`；空规则集、只返回提示或将模型自述记为已审查一律判 `unavailable`/失败，不得记成功。
 
@@ -154,7 +155,7 @@
 | 复核存量、读源或引用知识 | 已授权配置对象上的复核。确需取现有原件时，语义走 `gov_source_semantic_get` 等原授权读入口，Wiki／业务规程走原通道与对象 ACL；`intent:"review"` 仅有 `gov_source_semantic_get` 连接授权也可进入准备，但不因此获得任何写权限 | 配置写权不推导读权。无读权可用已提供材料做静态候选，禁止额外披露现值。既有预览仅按原合同返回允许披露的差异。不得直连业务库或使用服务身份代读 |
 | 业务规程与 Eval 草稿 | 绑定已获准的语义或 Wiki 配置目标（`subject.kind=semantic` 要求该连接的有效 `gov_source_semantic_apply` 或 `gov_source_semantic_get`；`subject.kind=wiki` 要求该 key 的有效 `gov_wiki_content_apply`），仅处理该目标获准材料与用户提供的定义 | 不要求开通业务 Skill 检索来调用作者。若真实引用业务知识，仍查发布状态和同角色的通道、对象授权；未授权引用只报 `UNCONFIRMED`/`ORIGINAL_UNVERIFIED`，不透露存在性。禁止线上保存、跑评测、授权或发布；新规程草稿固定 `status: draft`、`roles_allowed: []`，新 Wiki 草稿固定 `visibility: private`、`allowed_roles: []` |
 
-新增语义样例允许配置角色仅持语义导入授权和用户提供的结构与口径，得到新增候选与授权范围内的原预览。已存在同名对象时转入存量核对，未经确认不得以新增覆盖。标准模板没有单表读取权时可用授权提供的原件比对，原写工具必须在服务侧核实版本与内容一致且不得向调用方泄露未授权内容。不能核实时保留独立草稿并指出缺少的具体依据。无权、失效或越界请求遵循既有拒绝和恢复语义。表范围准备在原授权内以只读方式计算目标状态与增删项，只编排并列增删，禁止顺带生成语义，且不落 `ops_plans`/`config_change_log`。
+新增语义样例允许配置角色仅持语义导入授权和用户提供的结构与口径，得到新增候选与授权范围内的原预览。已存在同名对象时转入存量核对，未经确认不得以新增覆盖。无写权且无读权时不得探查。仅写身份准备新增时由服务端在已授权目标内检查同名冲突，存在或无法确定时仅给待核提示，不披露旧值或自动衔接覆盖。准备不签发写许可，语义原工具只校验预览至提交间的 beforeFiles，不接受调用方自报基线作为覆盖条件。预览显示替换时必须停止新增流程，转入存量核对。不能核实时保留独立草稿并指出缺少的具体依据。无权、失效或越界请求遵循既有拒绝和恢复语义。表范围准备在原授权内以只读方式计算目标状态与增删项，只编排并列增删，禁止顺带生成语义，且不落 `ops_plans`/`config_change_log`。
 
 <a id="core-algorithm"></a>
 ## 核心流程（伪代码）
@@ -170,7 +171,7 @@
   若为原提交、已受理操作恢复、状态查询或重放，进入原事务分支
   若非 gov_config_prepare 或匹配的四个配置预览分支，原样走既有处理器
   对 prepare：校验顶层/目标白名单、结构、计数与字节限额（先于任何探查）
-  派生谓词闸（调用级）→ 逐目标原策略完整匹配（先于任何对象探查）
+  派生谓词闸（调用级）→ 核对当前配置连接集合及逐目标原策略完整匹配（先于任何对象探查）
     全拒 → 原拒绝信封；部分获准 → 获准项继续，无权项仅原拒绝码，不探查
   对预览：原授权先于作者与计划，任一目标拒绝则整批拒绝，不运行作者
     历史恢复预览只核范围与差异，不重写历史内容。由原适配器生成最终 perTarget，以下只对实际候选执行一次作者复核
@@ -189,7 +190,8 @@
   输出前统一复查主体、目标、当前策略代次与发送屏障；失效则丢弃受限结果
 
 原事务分支                                                     SC-08, 11, 12
-  先执行原授权与幂等判定，已有终态仅按原合同回放，未知先查原操作
+  核对主体、授权、幂等键和计划。成功回放、已认领的中断恢复、待激活和需恢复状态优先按原合同处理
+  无认领记录或失败后重试走新提交，不能只因存在操作记录而豁免
   新提交只消费经确认且与当前目标、候选和版本一致的有效原计划
   v2 依次核绑定结构与摘要、当前 revision 与 rules_digest、请求指纹、逐项目标与候选摘要、引用审计行
   缺失或失配拒绝并要求重预览，当前修订或规则摘要不可取或不等返回 ops_plan_authoring_mismatch
@@ -201,18 +203,19 @@
 <a id="preview-failure-recovery"></a>
 ### 预览、失败与恢复（S2 冻结）
 
-- **历史恢复预览**。在原工具已授权且历史版本可用时，`gov_source_semantic_apply` 的目标指定 `action=restore` 和历史版本，`gov_wiki_content_apply` 的目标指定 `operation=restore` 和历史版本。两者显式传 `dry_run=true`，canonical 与 legacy 下语义分别使用 `gov_source_semantic_apply` 与 `lucy_ops_source_import`，均传 `targets[].versionId`。Wiki 两种 profile 同名，均传 `targets[].version_id`。单项语义只运行 orchestrate、semantic_author 的校验分支与 semantic_review，单篇 Wiki 只运行 orchestrate 与 wiki_author 的校验分支。不得起草、回填模板或改写正文，不适用步骤标 skipped。仅有版本号不能证明已对照原文，无法核实历史差异不得记 ready。只做范围和差异复核，不重新起草。规则执行完整但缺独立依据（NO_RULES 或 UNCONFIRMED）时标 needs_review，走下述 v2 明示确认路径。制品空规则或执行失败按不可用走 v1 降级，原授权、版本、事务校验失败仍拒绝。
+- **历史恢复预览**。在原工具已授权且历史版本可用时，`gov_source_semantic_apply` 的目标指定 `action=restore` 和历史版本，`gov_wiki_content_apply` 的目标指定 `operation=restore` 和历史版本。两者显式传 `dry_run=true`，canonical 与 legacy 下语义分别使用 `gov_source_semantic_apply` 与 `lucy_ops_source_import`，均传 `targets[].versionId`。Wiki 两种 profile 同名，均传 `targets[].version_id`。单项语义只运行 orchestrate、semantic_author 的校验分支与 semantic_review，单篇 Wiki 只运行 orchestrate 与 wiki_author 的校验分支。不得起草、回填模板或改写正文，不适用步骤标 skipped。适配器将历史内容作为内部 candidate，当前内容作为独立原件，显式标记恢复。快照仅在内存中传递，计划只保留原恢复参数，禁止把受限原文附加到响应或审计。仅有版本号不能证明已对照原文，无法核实历史差异不得记 ready。只做范围和差异复核，不重新起草。规则执行完整但缺独立依据（NO_RULES 或 UNCONFIRMED）时标 needs_review，走下述 v2 明示确认路径。制品空规则或执行失败按不可用走 v1 降级，原授权、版本、事务校验失败仍拒绝。
 - **确认点**。准备阶段不执行写入，不创建提交计划，不写 `ops_plans` 与 `config_change_log`，只写 `authoring_runs` 审计行（候选正文只在响应与内存中，不落库）。预览只允许原预览所需计划与审计记录。Agent 展示实际目标、影响、审查发现和差异，在用户明确确认前不得发出提交。取消、沉默、初始“帮我配置”和规则通过均不算确认。协议层沿用原工具的 `plan_id`、`confirm_digest`、`idempotency_key` 等校验；这些字段本身无法证明有人读过差异，宿主确认行为另验。独立发布仍需原发布授权和确认。
-- **计划一致性与 v2 绑定**。新预览在原构建流程得到最终 `perTarget`（真实目标与候选载荷）后、运行作者复核；作者执行成功且审计行落盘时，把可选的 `authoring` 绑定写入计划并同事务保存：`{plan_schema_version: 2, request_id, revision, rules_digest, request_fingerprint, per_target: [{id, candidate_digest, status, findings_digest}], authoring_digest}`，其中 `authoring_digest = sha256(stableStringify(除该字段外的绑定))`。`canonicalPlanPayload` 仅在字段存在时纳入该绑定，保证 v1 旧计划摘要逐字节不变。提交 v2 计划时在幂等重放判定之后、再授权与认领之前核验：`plan_schema_version`、重算 `authoring_digest`、当前制品有效且 `revision` 与 `rules_digest` 均可取且分别等于绑定值（否则 `ops_plan_authoring_mismatch`）、重算请求指纹、依序核对目标 ID 和 `candidate_digest` 与存储计划载荷一致、`authoring_runs` 中存在对应 `(request_id, target_index)`、`plan_id`、`candidate_digest` 且未删除；缺失或失配返回 `ops_plan_authoring_missing`／`ops_plan_authoring_mismatch`（`next_action:"re_preview"`），不重新生成作者结果。旧版服务遇 v2 计划因摘要不匹配 fail-closed 拒绝，禁止旧写者消费新版未决计划。旧版在途 v1 计划按原合同自然到期或完成（不补造作者痕迹、不新增门禁）；新版服务同时接受 v1 与 v2。准备不持有锁。变更载荷、过期、并发改原件、撤权或规则不兼容（当前 revision、rules_digest 任一不可取或与绑定不等）须拒绝过期的新提交，重新预览并确认。同一已成交操作优先按原幂等记录处理，不因换版重放写入。
+- **计划一致性与 v2 绑定**。新预览在原构建流程得到最终 `perTarget`（真实目标与候选载荷）后、运行作者复核；作者执行成功且审计行落盘时，把可选的 `authoring` 绑定写入计划并同事务保存：`{plan_schema_version: 2, request_id, revision, rules_digest, request_fingerprint, per_target: [{id, candidate_digest, status, findings_digest}], authoring_digest}`，其中 `authoring_digest = sha256(stableStringify(除该字段外的绑定))`。`canonicalPlanPayload` 仅在字段存在时纳入该绑定，保证 v1 旧计划摘要逐字节不变。v2 新认领时（含失败重试）在判别幂等与中断恢复之后、认领之前核验：`plan_schema_version`、重算 `authoring_digest`、当前制品有效且 `revision` 与 `rules_digest` 均可取且分别等于绑定值（否则 `ops_plan_authoring_mismatch`）、重算请求指纹、依序核对目标 ID 和 `candidate_digest` 与存储计划载荷一致、`authoring_runs` 中存在对应 `(request_id, target_index)`、`plan_id`、`candidate_digest` 且未删除；缺失或失配返回 `ops_plan_authoring_missing`／`ops_plan_authoring_mismatch`（`next_action:"re_preview"`），不重新生成作者结果。旧版服务遇 v2 计划因摘要不匹配 fail-closed 拒绝，禁止旧写者消费新版未决计划。旧版在途 v1 计划按原合同自然到期或完成（不补造作者痕迹、不新增门禁）；新版服务同时接受 v1 与 v2。准备不持有锁。变更载荷、过期、并发改原件、撤权或规则不兼容（当前 revision、rules_digest 任一不可取或与绑定不等）须拒绝过期的新提交，重新预览并确认。同一已成交操作优先按原幂等记录处理，不因换版重放写入。
 - **兼容性**。原适配器负责硬拒绝与事务结果。作者新增的业务待核与建议不得暗改原生校验、扩大权限或让所有存量合法请求失效。对纯准备流程，未完成必需检查或存在阻断项时不得自动衔接写工具。对直接预览，原合同允许的合法请求在作者判定 `needs_review` 时仍得到原预览并明确标注未核事项（v2 计划仍可经原确认提交，不新增提交期硬门禁；若后续要加门禁须单独裁决），Agent 不得把它当作自动审查通过或自行提交。原安全校验失败始终拒绝。直接预览响应仅在 `data` 顶层增加 `authoring` 字段：`{request_id, revision, rules_digest, plan_id, plan_schema_version, status, steps[], targets:[{target_id, status, candidate_digest, checks_applied, findings_count, step_ids[]}], findings[], findings_total, degraded?}`；原 `plan_id`、`confirm_digest`、`expires_at`、`per_target`、`groups`、`blockers` 等字段与顺序不变。作者步骤不可用或超时则保留原预览（v1 计划）并令 `authoring.status="unavailable"`、`degraded:{reason}`，旧客户端无感。
 - **不可用时**。失败只影响相应任务，明确步骤、未检查内容、可重试条件和同一 MCP 续办方式。稳定码：`ops_authoring_unavailable`（规则制品缺失/摘要错误/不兼容/空规则，retryable:false）、`ops_authoring_timeout`（retryable:true）、`ops_authoring_busy`（retryable:true）、`ops_authoring_audit_unavailable`（retryable:true）、`ops_config_prepare_limit_exceeded`（retryable:false，附拆分提示）、`ops_config_prepare_invalid_arguments`。禁止回退为要求客户安装、手工点名、反复重连或切管理员。prepare 遇不可用返回 `status:"unavailable"` 与可重试条件，不出候选、不伪造检查；直接预览按上条保留原能力并明确降级，自动作者用例仍判失败。恢复后用相同材料重做准备或预览。审计缺失不能记为作者成功：prepare 审计写失败丢弃候选返回不可用；直接预览回落 v1 原预览并标 `ops_authoring_audit_unavailable`；原写入继续服从既有审计门禁。
 - **成本和隔离（S2 核定）**。预加载只读规则清单，不建跨主体候选缓存，不共享临时产物。限额：继承代理请求体上限 `LUCY_PROXY_MAX_BODY_BYTES=1,048,576` 字节；prepare 目标总数 ≤20（`manifest` ≤1）；`materials` 每目标 ≤64 KiB、合计 ≤256 KiB；`candidate`/`base_version` 每项 ≤64 KiB、两字段全批合计 ≤256 KiB；prepare 响应 ≤256 KiB（对齐 `SEMANTIC_READ_MAX_RESPONSE_BYTES`），单目标候选 ≤64 KiB；`findings` 每目标 ≤50 条、全请求 ≤200 条；以上限额同时生效。prepare 响应按完整 opsOk 信封 JSON.stringify 后的 UTF-8 字节计。即使分项均合法，只要合计、响应或发现条数任一超限，整批返回 ops_config_prepare_limit_exceeded 和拆分提示，不截断候选或发现，不返回部分成功；直接预览原响应契约不变，`data.authoring` 仅摘要（阻断发现优先最多 20 条 + `findings_total`；有未展示发现时 `status` 不得为 `ready`）。执行池：每进程独立 worker 线程池 2 个（适配 2C 目标），队列上限 16，队列满返回 `ops_authoring_busy`；worker 资源上限 `maxOldGenerationSizeMb=128`、`maxYoungGenerationSizeMb=32`，不阻塞主事件循环。时限：prepare 排队 ≤2,000 ms、单请求作者执行 ≤5,000 ms、总预算 ≤8,000 ms；直接预览作者步骤 ≤3,000 ms 且不延长原 120,000 ms 上游硬截止。超时/取消：`AbortSignal` 在每个步骤边界与入队前检查，取消即释放队列位与临时内存；worker 1,000 ms 内未收敛则终止并替换。临时文件只可落系统临时目录下每请求独占目录，结束即清理，禁写内容根；worker 不访问网络、不执行外部命令、不读宿主家目录/客户 Skill 目录。输入 YAML/Markdown 作为数据解析：拒绝自定义标签与别名（maxAliasCount=0）、重复键、深度 >64、YAML 节点 >20,000。发送前再裁决，取消与撤权不产出受限结果。
+- **控制通道**。一体与拆分部署均由服务端传递当前 profile、主体和授权上下文。准备入口 IPC 失败返回 control_plane_unavailable 及可重试提示，不索取写幂等键。外部断连或发送屏障取消须终止等待与执行，不得在取消后新增计划。准备和预览逐目标核对实例、策略代次、意图和目标类型，失败分类仅在失败时填写。
 - **回退**。旧版服务不宣称新能力（`tools/list` 不出现准备入口，旧预览无 `authoring`）。配套版本按制品回退，不替换客户内容、业务 Skill 或授权。回退前先处置新版在途 v2 计划（等待完成、到期或明确重预览），v1 在途按原合同；旧写者不得消费 v2 计划。不得逆转已完成操作；需要恢复业务配置时使用原工具另行确认。
 
 <a id="authoring-artifact"></a>
 ### S2 冻结：作者制品、规则样例、执行与审计
 
-**制品与构建隔离**　初始比对修订冻结为 REQ-0360 修订 `20261229.8`（六项 `SKILL.md` 的 `authoring_revision` 均为 `20261229.8`）。构建期由仓内导出器从 `.cursor/skills` 生成**仅含规则清单、固定模板与实现映射**的只读制品（不携带 `assets/demo`、示例答案、客户内容或 Python 脚本），落仓于 `deploy/authoring/20261229.8/`，镜像内固定到 `/usr/share/lucy/authoring/20261229.8/`（root 所有，目录 `0555`、文件 `0444`）。`.cursor` 继续由 `.dockerignore` 排除，构建只 `COPY` 已生成制品到镜像固定目录并保持 root 只读；运行时只读该固定目录，不读出仓路径或 `/app` 副本；CI 重跑导出器比对摘要，漂移即失败。`manifest.json` 固定字段：`format_version: 1`、`source_revision: "20261229.8"`、`compatible_range: ">=0.46.1 <0.47.0"`、`rules[]`（`id`、`author`、`source_file`、`source_sha256`、`checks`）、`templates[]`（`id`、`source_file`、`source_sha256`）、`artifact_digest`。回执 revision 等于清单 source_revision。每个服务镜像只接受自身冻结的单一制品摘要，不提供切换开关。运行时启动与每次请求校验制品摘要、修订与兼容区间；缺失、摘要错误、不兼容或空规则集一律 `ops_authoring_unavailable`（retryable:false），不得记成功。运行时执行器为随服务编译的确定性 TypeScript 实现（进程内或固定 worker，不装 Python、不调用外部命令、不读宿主家目录/客户 Skill 目录/网络、不依赖模型密钥）；离线 Python 仅作正反例等价基准。B1 出口须对固定正反例集逐项比对离线与内置产物/诊断/退出等级；差异须有版本解释并列入兼容矩阵，否则不得标记可交付。
+**制品与构建隔离**　初始比对修订冻结为 REQ-0360 修订 `20261229.8`（六项 `SKILL.md` 的 `authoring_revision` 均为 `20261229.8`）。构建期由仓内导出器从 `.cursor/skills` 生成**仅含规则清单、固定模板与实现映射**的只读制品（不携带 `assets/demo`、示例答案、客户内容或 Python 脚本），落仓于 `deploy/authoring/20261229.8/`，镜像内固定到 `/usr/share/lucy/authoring/20261229.8/`（root 所有，目录 `0555`、文件 `0444`）。`.cursor` 继续由 `.dockerignore` 排除，构建只 `COPY` 已生成制品到镜像固定目录并保持 root 只读；运行时只读该固定目录，不读出仓路径或 `/app` 副本；CI 重跑导出器比对摘要，漂移即失败。`manifest.json` 固定字段：`format_version: 1`、`source_revision: "20261229.8"`、`compatible_range: ">=0.46.1 <0.47.0"`、`rules[]`（`id`、`author`、`source_file`、`source_sha256`、`checks`）、`templates[]`（`id`、`source_file`、`source_sha256`）、`artifact_digest`。回执 revision 等于清单 source_revision。每个服务镜像只接受自身冻结的单一制品摘要，不提供切换开关。正式镜像以受信构建标识 /usr/share/lucy/build/VERSION 作版本区间判定，缺失或不兼容则关闭作者能力。源码开发预览按冻结目标 0.46.1 校验，不能用环境参数绕过正式判定，未开线的旧版本镜像不作为验收候选。启动、每次准备、直接预览以及 v2 新认领均须复读制品并校验摘要、修订与兼容区间；缺失、摘要错误、不兼容或空规则集一律 `ops_authoring_unavailable`（retryable:false），不得记成功。运行时执行器为随服务编译的确定性 TypeScript 实现（进程内或固定 worker，不装 Python、不调用外部命令、不读宿主家目录/客户 Skill 目录/网络、不依赖模型密钥）；离线 Python 仅作正反例等价基准。B1 出口须对固定正反例集逐项比对离线与内置产物/诊断/退出等级；差异须有版本解释并列入兼容矩阵，否则不得标记可交付。
 
 **规则样例与负控（冻结基线）**　共同输入均为合成数据 `shop.sales.orders`（一行一单，`order_id`、`paid_cents`、`refund_cents`），独立口径：销售额＝实收分汇总÷100；退款率＝退款分汇总÷实收分汇总，分母为零返回空值；两单 10000/1000、30000/0 → 销售额 400 元、退款率 2.5%。每个步骤 `passed` 必须 `checks_applied > 0`；不适用步骤记 `skipped` 并附原因；`NO_RULES`/`RULE_SET_EMPTY` 不得记通过。
 
@@ -226,9 +229,9 @@
 | `eval_author` | 按 canonical v1 模板与独立期望成题（单轮/多轮、正反例），区分已生成与已运行；不执行评测 | 多轮少轮次/非连续轮号/空输入 → `INVALID_SINGLE_TURN`/`INVALID_TURNS`/`INVALID_TURN`；类型非法 → `INVALID_CASE_TYPE`；引用未解析 → `UNRESOLVED_REFERENCE`；规程版本不符 → `UNCONFIRMED_SKILL_VERSION`/`SKILL_VERSION_MISMATCH`；不得从候选反推期望 |
 | `bundle_check` / `dependency_check` | 组合候选引用、权限保持与目标序号对齐通过；新规程无读者、新 Wiki 私有；未请求项零执行 | 依赖受阻或跨目标错配 → `DEPENDENCY_BLOCKED`；宿主需拟文但未回送候选 → `DRAFT_REQUIRED`（`next_step.action:"draft_and_reverify"`）；规则集为空 → `RULE_SET_EMPTY`；无 `passed` 步骤不得 `ready` |
 
-**协议补充冻结**　`DRAFT_REQUIRED` 路径：Wiki/业务规程/Eval 需宿主按固定模板起草正文时，首次 prepare 可返回模板骨架与 `status:"needs_review"`；宿主在 `candidate` 回填后再次调用同一入口复核（同一 request 材料无需用户搬运）。`intent:"review"` 且无 `candidate`、已存在对象无 `base_version` 或原件不可核实 → `ORIGINAL_UNVERIFIED` / `status:"needs_review"`，绝不生成覆盖计划。审计表固定为 `audit.sqlite` 的 `authoring_runs`（追加写，不存口令、令牌、原始材料、完整正文或候选正文）：`request_id`、`target_index`、`ts`、`instance_id`、`actor`、`policy_generation`（策略版本+配置摘要）、`tool`、`intent`、`revision`、`rules_digest`、`target_kind`、`target_digest`、`candidate_digest`、`status`、`steps_json`、`duration_ms`、`failure_category`、`plan_id`、`plan_schema_version`，唯一键 `(request_id, target_index)`；直接预览的 `authoring_runs` 与新计划行在同一 SQLite 事务提交（失败回落 v1 原预览并标不可用），prepare 仅写该表并失败即不返回候选。
+**协议补充冻结**　`DRAFT_REQUIRED` 路径：Wiki/业务规程/Eval 需宿主按固定模板起草正文时，首次 prepare 可返回模板骨架与 `status:"needs_review"`；宿主在 `candidate` 回填后再次调用同一入口复核（同一 request 材料无需用户搬运）。内部 original 只接受服务端按原读权回填的 manifest_yaml、overlay_yaml 或 markdown 及对应版本，拒绝采信材料自报的同名字段。三类 review 分开处理。① 仅审查可读原件时自动取回并复核，不要求用户搬运 candidate 或 base_version。② 独立新稿可静态复核，不推导存量写权。③ 存量差异缺可信原件、指定版本不符或无法验证时给 ORIGINAL_UNVERIFIED 与 needs_review，绝不生成覆盖计划。审计表固定为 `audit.sqlite` 的 `authoring_runs`（追加写，不存口令、令牌、原始材料、完整正文或候选正文）：`request_id`、`target_index`、`ts`、`instance_id`、`actor`、`policy_generation`（策略版本+配置摘要）、`tool`、`intent`、`revision`、`rules_digest`、`target_kind`、`target_digest`、`candidate_digest`、`status`、`steps_json`、`duration_ms`、`failure_category`、`plan_id`、`plan_schema_version`，唯一键 `(request_id, target_index)`；直接预览的 `authoring_runs` 与新计划行在同一 SQLite 事务提交（失败回落 v1 原预览并标不可用），prepare 仅写该表并失败即不返回候选。
 
-**宿主与基线冻结**　验收基线 `ebb37a749`；真实宿主固定为 Claude Code `2.1.346`（模型 `DeepSeek-Flash`）与 Codex CLI `0.180.0`，另备仅支持标准握手与 Tools 的最小纯 MCP 客户端。无预装作者包、无项目规则/指令、无额外服务与第二条连接；记录宿主版本、模型、profile 与工具轨迹。v0.46.1 的机器版本登记仍由版本负责人在主干可登记时办理（Dockerfile 现值 `LUCY_VERSION=0.45.1`），不因此改变本 Spec 的设计冻结。
+**宿主与基线冻结**　验收基线 `ebb37a749`；宿主版本及模型按[夹具](../qa/uat/suites/req0375-ops-authoring/fixtures.md)登记，真实宿主为 Claude Code 与 Codex CLI，另备仅支持标准握手与 Tools 的最小纯 MCP 客户端。无预装作者包、无项目规则/指令、无额外服务与第二条连接；记录宿主版本、模型、profile 与工具轨迹。v0.46.1 的机器版本登记仍由版本负责人在主干可登记时办理（本功能分支 Dockerfile 现值 `LUCY_VERSION=0.45.1`），不因此改变本 Spec 的设计冻结。
 
 ## 受影响画像
 
@@ -268,6 +271,8 @@
 - 不改变：WebUI 路由、导航、页面、按钮、角色编辑器及可见文案。若实施需要增加可见面，先补合同和浏览器计时验收。
 
 ## 修订记录
+
+- v0.5 · 2026-12-31 · 修复原件、历史预览、恢复优先级、制品、双 profile、取消与审计合同，增加离线对拍及拆分运行时验收。
 
 - v0.4 · 2026-12-31 · 澄清首轮与盲测、恢复预览、批次限额、换版与审计验收。沿用 S2 范围，阶段保持 S4.1。
 

@@ -213,6 +213,7 @@ describe("初始快照权威与活复读（真实 legacy 载体）", () => {
         context: { actor: ACTOR }
       });
       expect(typeof first.authority.confirmWrite).toBe("function");
+      expect(first.authority.authoringGeneration?.()).toMatch(/^.+[+][0-9a-f]{64}$/);
     }
     expect(await resolve(UNKNOWN_HASH)).toEqual({ ok: false, reason: "unconfirmed" });
 
@@ -664,6 +665,7 @@ describe("授权读经私有通道（窄接线参数：excludeWrites 保持 true
       userId: ACTOR,
       projectRoot,
       args: {},
+      signal: expect.any(AbortSignal),
       authority: expect.objectContaining({ confirmWrite: expect.any(Function) })
     });
     // 写工具在只读实验运行时保持阻断（保留原幂等键）。

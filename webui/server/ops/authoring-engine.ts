@@ -18,7 +18,7 @@
 import { createHash } from "node:crypto";
 import { isAlias, parseDocument, stringify as yamlStringify } from "yaml";
 import { loadAuthorManifest } from "./authoring-artifact.js";
-const rulesManifestRaw = loadAuthorManifest();
+const rulesManifestRaw = await loadAuthorManifest();
 
 // ─── 公共类型（B3/B4/authoring-pool 共用） ────────────────────────────────────
 
@@ -104,12 +104,26 @@ export interface AuthorResult {
   authoring: AuthoringReceipt;
 }
 
+export interface AuthorOriginal {
+  origin: "read";
+  manifest_yaml?: string;
+  overlay_yaml?: string | null;
+  markdown?: string;
+  latest_version_id?: string | null;
+  [key: string]: unknown;
+}
+
 export interface AuthorInput {
   intent: string;
   target: Record<string, unknown>;
   materials?: unknown;
   candidate?: unknown;
+  /** 不透明版本标识或内容摘要，不得按原文正文解析。 */
   base_version?: unknown;
+  /** 服务端在原授权下只读取回的当前原件（执行器内部入参，仅采信 origin:"read"）。 */
+  original?: unknown;
+  /** 历史恢复：candidate 为目标历史字节，original 为当前内容，仅校验不生成。 */
+  restore?: unknown;
   preview?: boolean;
 }
 
@@ -582,55 +596,80 @@ function normalizeColumn(raw: Record<string, unknown>): NormalizedColumn | undef
   };
 }
 
+function metricSpecFromRecord(name: string | undefined, item: Record<string, unknown>): MetricSpec {
+  const formula = str(item.formula) ?? str(item.calculation);
+  const formulaLooksLikeExpr = Boolean(formula && /(sum|avg|count|max|min)\s*\(/iu.test(formula));
+  return {
+    name,
+    raw: item,
+    text: str(item.definition) ?? str(item.description) ?? str(item.text) ?? (formula && !formulaLooksLikeExpr ? formula : undefined),
+    description: str(item.description) ?? str(item.definition),
+    expression: str(item.expression) ?? str(item.expr) ?? (formulaLooksLikeExpr ? formula : undefined),
+    unit: str(item.unit),
+    explicitDenominator:
+      Object.prototype.hasOwnProperty.call(item, "denominator") ||
+      Object.prototype.hasOwnProperty.call(item, "denominator_column") ||
+      Object.prototype.hasOwnProperty.call(item, "denominator_col"),
+    denominatorValue: item.denominator ?? item.denominator_column ?? item.denominator_col,
+    numeratorValue: item.numerator ?? item.numerator_column ?? item.numerator_col
+  };
+}
+
+function addMetricMapSpecs(specs: MetricSpec[], source: unknown): void {
+  if (!isRecord(source)) return;
+  for (const [name, value] of Object.entries(source)) {
+    if (typeof value === "string") {
+      if (!value.trim()) continue;
+      specs.push({
+        name: name || undefined,
+        raw: {},
+        text: value,
+        description: value,
+        explicitDenominator: false,
+        denominatorValue: undefined,
+        numeratorValue: undefined
+      });
+    } else if (isRecord(value)) {
+      specs.push(metricSpecFromRecord(name || str(value.name), value));
+    }
+  }
+}
+
 function extractMetricSpecs(m: MaterialView): MetricSpec[] {
   const specs: MetricSpec[] = [];
-  // 1) materials.metrics 数组
-  for (const item of recordList(m.raw?.metrics ?? asRecord(m.raw?.structure).metrics)) {
-    specs.push({
-      name: str(item.name) ?? str(item.metric),
-      raw: item,
-      text: str(item.definition) ?? str(item.description) ?? str(item.text),
-      description: str(item.description) ?? str(item.definition),
-      expression: str(item.expression) ?? str(item.expr),
-      unit: str(item.unit),
-      explicitDenominator:
-        Object.prototype.hasOwnProperty.call(item, "denominator") ||
-        Object.prototype.hasOwnProperty.call(item, "denominator_column") ||
-        Object.prototype.hasOwnProperty.call(item, "denominator_col"),
-      denominatorValue: item.denominator ?? item.denominator_column ?? item.denominator_col,
-      numeratorValue: item.numerator ?? item.numerator_column ?? item.numerator_col
-    });
-  }
-  // 2) materials.definitions 映射
-  const defs = m.raw?.definitions ?? asRecord(m.raw?.structure).definitions;
-  if (isRecord(defs)) {
-    for (const [name, value] of Object.entries(defs)) {
-      if (typeof value === "string") {
-        specs.push({
-          name,
-          raw: {},
-          text: value,
-          description: value,
-          explicitDenominator: false,
-          denominatorValue: undefined,
-          numeratorValue: undefined
-        });
-      } else if (isRecord(value)) {
-        specs.push({
-          name: name || str(value.name),
-          raw: value,
-          text: str(value.definition) ?? str(value.description),
-          description: str(value.description) ?? str(value.definition),
-          expression: str(value.expression) ?? str(value.expr),
-          unit: str(value.unit),
-          explicitDenominator:
-            Object.prototype.hasOwnProperty.call(value, "denominator") ||
-            Object.prototype.hasOwnProperty.call(value, "denominator_column"),
-          denominatorValue: value.denominator ?? value.denominator_column,
-          numeratorValue: value.numerator ?? value.numerator_column
-        });
+  const structure = asRecord(m.raw?.structure);
+  // 1) materials.metrics / materials.measures 数组（推荐结构为 measures）
+  for (const collection of [m.raw?.metrics, structure.metrics, m.raw?.measures, structure.measures]) {
+    if (Array.isArray(collection)) {
+      for (const item of collection) {
+        if (isRecord(item)) {
+          specs.push(metricSpecFromRecord(str(item.name) ?? str(item.metric), item));
+        } else if (typeof item === "string" && item.trim()) {
+          const text = item.trim();
+          const named = /^([^：:=为]{1,30}?)\s*(?:：|:=|=|为)\s*(.+)$/u.exec(text);
+          specs.push({
+            name: named ? named[1].trim() : undefined,
+            raw: {},
+            text: named ? named[2].trim() : text,
+            description: named ? named[2].trim() : text,
+            explicitDenominator: false,
+            denominatorValue: undefined,
+            numeratorValue: undefined
+          });
+        }
       }
     }
+  }
+  // 2) materials.definitions / materials.definition / materials.measures 映射
+  for (const source of [
+    m.raw?.definitions,
+    structure.definitions,
+    m.raw?.definition,
+    structure.definition,
+    m.raw?.measures,
+    structure.measures
+  ]) {
+    addMetricMapSpecs(specs, source);
   }
   // 3) materials.definition 文本子句（“名称为定义；名称为定义”）
   const definitionText = str(m.raw?.definition) ?? str(m.raw?.definition_text) ?? str(m.raw?.rule);
@@ -710,6 +749,7 @@ function readMaterials(input: unknown): MaterialView {
     Boolean(view.definitionsTexts.length) ||
     Boolean(raw?.definitions) ||
     Boolean(raw?.metrics) ||
+    Boolean(raw?.measures) ||
     Boolean(raw?.definition);
   return view;
 }
@@ -742,8 +782,12 @@ function resolveColumn(
   if (!phrase || columns.length === 0) return undefined;
   const lowerPhrase = phrase.trim();
   const clean = lowerPhrase
+    .replace(/[（(][^）)]*[）)]/gu, "")
     .replace(/[\s，,。；;：:、]+/gu, "")
-    .replace(/(汇总|合计|总计|之和|求和|总值|总共|的|总|金额|数量|数值|字段|列)/gu, "");
+    .replace(
+      /(汇总|合计|总计|之和|求和|总值|总共|比例|占比|比率|百分比|差额|净额|总额|的|总|金额|数量|数值|字段|列|率)/gu,
+      ""
+    );
   const metricTokens = metricName
     ? metricName
         .toLowerCase()
@@ -809,13 +853,172 @@ type CompileExprResult =
   | { ok: true; expr: string }
   | { ok: false; kind: "denominator" | "unresolved" | "missing_name"; message: string };
 
+function stripUnitAnnotations(text: string): string {
+  return text
+    .replace(/[（(]\s*(?:元|分|人民币|RMB)\s*[）)]/giu, "")
+    .replace(/单位\s*[：:=]?\s*(?:元|分|人民币|RMB)/giu, "")
+    .trim();
+}
+
+function cleanOperandPhrase(phrase: string): string {
+  return phrase
+    .replace(/[。；;，,]+$/u, "")
+    .replace(/(?:后的|之后|以后|后|的)+$/u, "")
+    .replace(/(?:净额|净值|余额|实得|小计|合计)$/u, "")
+    .trim();
+}
+
+function resolveOperandColumn(
+  phrase: string,
+  columns: NormalizedColumn[],
+  metricName: string | undefined
+): NormalizedColumn | undefined {
+  const cleaned = cleanOperandPhrase(phrase);
+  if (!cleaned) return undefined;
+  const exact = columns.find((c) => c.name.toLowerCase() === cleaned.toLowerCase());
+  return exact ?? resolveColumn(cleaned, columns, metricName);
+}
+
+function resolveCounterpartColumn(
+  excluded: NormalizedColumn,
+  columns: NormalizedColumn[]
+): NormalizedColumn | undefined {
+  const isMoneyLike = (c: NormalizedColumn): boolean =>
+    c.unit === "分" ||
+    c.unit === "元" ||
+    /(金额|额|收入|实收|退款)/u.test(c.description ?? "");
+  let candidates = columns.filter((c) => c !== excluded && isMoneyLike(c));
+  if (candidates.length === 0) {
+    candidates = columns.filter(
+      (c) =>
+        c !== excluded &&
+        !/(^|_)id$/iu.test(c.name) &&
+        /(amount|cents|fen|gross|revenue|sales|paid|price|fee)/iu.test(c.name)
+    );
+  }
+  const nonRefund = candidates.filter(
+    (c) => !/(退款|refund|returned|return)/iu.test(`${c.name} ${c.description ?? ""}`)
+  );
+  const pool = nonRefund.length > 0 ? nonRefund : candidates;
+  return pool.length === 1 ? pool[0] : undefined;
+}
+
+function combineBinaryColumns(
+  op: "+" | "-",
+  left: NormalizedColumn,
+  right: NormalizedColumn,
+  leftText: string,
+  rightText: string,
+  qualifier: string | undefined
+): { ok: true; expr: string } {
+  const lexpr = aggregateExpr(left.name, detectAggregation(leftText), qualifier);
+  const rexpr = aggregateExpr(right.name, detectAggregation(rightText), qualifier);
+  return { ok: true, expr: `${lexpr} ${op} ${rexpr}` };
+}
+
+function compileSubtraction(
+  main: string,
+  columns: NormalizedColumn[],
+  qualifier: string | undefined,
+  metricName: string | undefined
+): CompileExprResult | undefined {
+  const ops = "扣除|减去|减掉|扣减|去掉|剔除|减去|减";
+  // 1) “A 扣除 B 后的净额/余额”
+  let match = new RegExp(`^(.+?)(?:${ops})(.+?)(?:后的|之后|以后|后)(?:的)?(?:净额|净值|余额|实得)?$`, "u").exec(main);
+  if (match) {
+    const left = resolveOperandColumn(match[1], columns, metricName);
+    const right = resolveOperandColumn(match[2], columns, undefined);
+    if (left && right) return combineBinaryColumns("-", left, right, match[1], match[2], qualifier);
+    return {
+      ok: false,
+      kind: "unresolved",
+      message: `无法从材料定位差额字段：${main}`
+    };
+  }
+  // 2) “A 扣除 B”
+  match = new RegExp(`^(.+?)(?:${ops})(.+)$`, "u").exec(main);
+  if (match) {
+    const leftText = cleanOperandPhrase(match[1]);
+    const rightText = cleanOperandPhrase(match[2]);
+    // “扣除 B 后的 A”
+    if (/^(?:扣除|减去|减掉|扣减|去掉|剔除)$/u.test(match[1].trim())) {
+      const right = resolveOperandColumn(rightText, columns, undefined);
+      if (!right) {
+        return { ok: false, kind: "unresolved", message: `无法从材料定位扣减字段：${rightText}` };
+      }
+      const left = resolveOperandColumn(leftText, columns, metricName);
+      if (left) return combineBinaryColumns("-", left, right, leftText, rightText, qualifier);
+      const counterpart = resolveCounterpartColumn(right, columns);
+      if (counterpart) {
+        return combineBinaryColumns("-", counterpart, right, counterpart.name, rightText, qualifier);
+      }
+      return { ok: false, kind: "unresolved", message: `无法从材料定位差额基准字段：${main}` };
+    }
+    const left = resolveOperandColumn(leftText, columns, metricName);
+    if (!left) {
+      return { ok: false, kind: "unresolved", message: `无法从材料定位差额字段：${leftText}` };
+    }
+    const right = resolveOperandColumn(rightText, columns, undefined);
+    if (!right) {
+      return { ok: false, kind: "unresolved", message: `无法从材料定位扣减字段：${rightText}` };
+    }
+    return combineBinaryColumns("-", left, right, leftText, rightText, qualifier);
+  }
+  // 3) “扣除 B 后的净额”（基准列由金额列唯一推断）
+  match = new RegExp(`^(?:${ops})(.+?)(?:后的|之后|以后|后)(?:的)?(.+)$`, "u").exec(main);
+  if (match) {
+    const right = resolveOperandColumn(match[1], columns, undefined);
+    if (!right) {
+      return { ok: false, kind: "unresolved", message: `无法从材料定位扣减字段：${match[1]}` };
+    }
+    const left = resolveOperandColumn(match[2], columns, metricName) ?? resolveCounterpartColumn(right, columns);
+    if (left) return combineBinaryColumns("-", left, right, match[2], match[1], qualifier);
+    return { ok: false, kind: "unresolved", message: `无法从材料定位差额基准字段：${main}` };
+  }
+  // 4) 符号形式：“A - B”
+  match = /^(.+?)\s*[-−]\s*(.+)$/u.exec(main);
+  if (match) {
+    const left = resolveOperandColumn(match[1], columns, metricName);
+    const right = resolveOperandColumn(match[2], columns, undefined);
+    if (left && right) return combineBinaryColumns("-", left, right, match[1], match[2], qualifier);
+  }
+  return undefined;
+}
+
+function compileAddition(
+  main: string,
+  columns: NormalizedColumn[],
+  qualifier: string | undefined,
+  metricName: string | undefined
+): CompileExprResult | undefined {
+  const match = /^(.+?)\s*(?:加上|\+)\s*(.+)$/u.exec(main);
+  if (!match) return undefined;
+  const left = resolveOperandColumn(match[1], columns, metricName);
+  const right = resolveOperandColumn(match[2], columns, undefined);
+  if (left && right) return combineBinaryColumns("+", left, right, match[1], match[2], qualifier);
+  return undefined;
+}
+
 function compileTextToExpr(
   textRaw: string,
   columns: NormalizedColumn[],
   qualifier: string | undefined,
   metricName: string | undefined
 ): CompileExprResult {
-  const text = textRaw.trim();
+  let text = stripUnitAnnotations(textRaw.trim());
+  const eq = /^([^为是=:：]{1,60}?)(?:为|是|=|：|:)([\s\S]+)$/u.exec(text);
+  if (eq) {
+    const lhs = eq[1].trim();
+    const rhs = eq[2].trim();
+    const lhsLooksLikeExpr = /(除以|÷|\/|比上|占|扣除|减去|减掉|扣减|去掉|剔除|加上|[，,。；;])/u.test(lhs);
+    if (
+      rhs &&
+      !lhsLooksLikeExpr &&
+      (lhs === metricName || !resolveColumn(lhs, columns, metricName))
+    ) {
+      text = rhs;
+    }
+  }
   const main = text.split(/[，,。；;]/u)[0]?.trim() ?? text;
   const mul = /^(.*?)(?:乘以|×|\*)\s*([0-9]+(?:\.[0-9]+)?)$/u.exec(main);
   if (mul) {
@@ -854,6 +1057,10 @@ function compileTextToExpr(
     const expr = `${numeratorExpr} / nullif(${denominatorExpr}, 0)`;
     return { ok: true, expr };
   }
+  const subtraction = compileSubtraction(main, columns, qualifier, metricName);
+  if (subtraction) return subtraction;
+  const addition = compileAddition(main, columns, qualifier, metricName);
+  if (addition) return addition;
   if (/行数|记录数/u.test(main) && !resolveColumn(main, columns, metricName)) {
     return { ok: true, expr: "count(1)" };
   }
@@ -1016,6 +1223,20 @@ function compileMetrics(
     if (!expr) {
       result.unresolved.push({ name, message: `指标 ${name} 表达式为空`, text });
       continue;
+    }
+    // 来源列为“分”、声明/文本单位为“元”，且表达式未显式换算时补 /100。
+    const preRefColumns = m.columns.filter((c) =>
+      new RegExp(`(^|[^A-Za-z0-9_])${escapeRegExp(c.name)}([^A-Za-z0-9_]|$)`, "u").test(expr!)
+    );
+    const declaresYuan = spec.unit === "元" || /(元|RMB)/iu.test(text);
+    if (
+      declaresYuan &&
+      preRefColumns.length > 0 &&
+      preRefColumns.every((c) => c.unit === "分") &&
+      !/(\/\s*100\b|\*\s*0\.01\b|\/\s*100\.0\b)/u.test(expr)
+    ) {
+      const topLevelAddSub = /[+\-−]/u.test(expr.replace(/\([^()]*\)/gu, ""));
+      expr = topLevelAddSub ? `(${expr}) / 100` : `${expr} / 100`;
     }
     const exprColumns = m.columns
       .filter((c) => new RegExp(`(^|[^A-Za-z0-9_])${escapeRegExp(c.name)}([^A-Za-z0-9_]|$)`, "u").test(expr!))
@@ -1277,6 +1498,9 @@ interface ExecContext {
   draftRequired: boolean;
   originalUnverified: boolean;
   preview: boolean;
+  restore: boolean;
+  original: OriginalView;
+  version: { provided: boolean; token?: string; error?: string };
   canRead: boolean;
   evidenceRef?: string;
   metricColumns: NormalizedColumn[];
@@ -1302,6 +1526,9 @@ function createContext(input: AuthorInput, target: NormalizedTarget, materials: 
     draftRequired: false,
     originalUnverified: false,
     preview: input.preview === true,
+    restore: input.restore === true,
+    original: readOriginal(input),
+    version: baseVersionInfo(input.base_version),
     canRead,
     evidenceRef: materials.source,
     metricColumns: materials.columns,
@@ -1556,7 +1783,17 @@ function extractSemanticView(
       };
     }
     node = parsed;
-  } else if (!("name" in parsed) && !("table" in parsed) && !("grain" in parsed) && !("measures" in parsed) && !("columns" in parsed) && !("descriptions" in parsed)) {
+  } else if (
+    !("name" in parsed) &&
+    !("table" in parsed) &&
+    !("grain" in parsed) &&
+    !("measures" in parsed) &&
+    !("columns" in parsed) &&
+    !("descriptions" in parsed) &&
+    !("segments" in parsed) &&
+    !("joins" in parsed) &&
+    !("sql" in parsed)
+  ) {
     return {
       ok: false,
       code: "MISSING_FIELD",
@@ -2064,18 +2301,114 @@ function normalizeGrain(
   return { warning: `grain「${text}」未映射到唯一物理列，已省略待确认` };
 }
 
-function baseIsUsable(baseVersion: unknown): { provided: boolean; text?: string; error?: string } {
+interface OriginalView {
+  trusted: boolean;
+  manifestYaml?: string;
+  overlayYaml?: string;
+  markdown?: string;
+  latestVersionId?: string;
+  raw?: Record<string, unknown>;
+}
+
+/** 仅采信执行器内部顶层 original 且 origin:"read"；materials 内的原件/可信标记一律不采信。 */
+function readOriginal(input: AuthorInput): OriginalView {
+  const value = input.original;
+  if (!isRecord(value) || value.origin !== "read") return { trusted: false };
+  const rawText = (item: unknown) => typeof item === "string" && item.trim() ? item : undefined;
+  const manifestYaml = rawText(value.manifest_yaml);
+  const overlayYaml = rawText(value.overlay_yaml);
+  const markdown = rawText(value.markdown);
+  const latestVersionId = str(value.latest_version_id);
+  return {
+    trusted: true,
+    ...(manifestYaml ? { manifestYaml } : {}),
+    ...(overlayYaml ? { overlayYaml } : {}),
+    ...(markdown ? { markdown } : {}),
+    ...(latestVersionId ? { latestVersionId } : {}),
+    raw: value
+  };
+}
+
+/** base_version 仅为不透明版本标识或内容摘要，不再解析为原文。 */
+function baseVersionInfo(baseVersion: unknown): {
+  provided: boolean;
+  token?: string;
+  error?: string;
+} {
   if (baseVersion === undefined || baseVersion === null) return { provided: false };
   if (typeof baseVersion === "string") {
-    if (!baseVersion.trim()) return { provided: true, error: "base_version 为空" };
-    return { provided: true, text: baseVersion };
+    const token = baseVersion.trim();
+    if (!token) return { provided: true, error: "base_version 为空" };
+    return { provided: true, token };
   }
-  if (isRecord(baseVersion)) {
-    const text = firstStr(baseVersion, ["yaml", "content", "markdown", "text", "value"]);
-    if (text) return { provided: true, text };
-    return { provided: true, error: "base_version 缺少文本内容" };
+  return {
+    provided: true,
+    error: "base_version 必须是不透明版本标识或内容摘要字符串，不得承载原文"
+  };
+}
+
+function originalVersionConflict(version: { provided: boolean; token?: string }, original: OriginalView, kind?: string): boolean {
+  if (!version.token || !original.trusted) return false;
+  const raw = original.raw ?? {};
+  const base = version.token;
+  const hashIds = ["overlay_hash", "content_hash", "manifest_hash", "hash"]
+    .map((key) => str(raw[key]))
+    .filter((value): value is string => Boolean(value));
+  const versionIds = [
+    "latest_version_id",
+    "version_id",
+    "current_version_id",
+    "expected_version_id"
+  ]
+    .map((key) => str(raw[key]))
+    .filter((value): value is string => Boolean(value));
+  const looksDigest = /^[0-9a-f]{32,128}$/iu.test(base);
+  const currentText = kind === "wiki" ? original.markdown
+    : kind === "manifest" ? original.manifestYaml : original.overlayYaml;
+  if (currentText && sha256(currentText) === base) return false;
+  const pool = looksDigest ? [...hashIds, ...versionIds] : versionIds;
+  if (pool.length === 0) return false;
+  return !pool.includes(base);
+}
+
+function originalDocumentText(original: OriginalView): string | undefined {
+  if (!original.trusted) return undefined;
+  return (
+    original.markdown ??
+    firstStr(original.raw ?? {}, ["yaml", "content", "text"]) ??
+    undefined
+  );
+}
+
+function hasTrustedOriginalForTarget(kind: TargetKind, original: OriginalView): boolean {
+  if (!original.trusted) return false;
+  switch (kind) {
+    case "semantic":
+      return Boolean(original.manifestYaml || original.overlayYaml);
+    case "manifest":
+      return Boolean(original.manifestYaml);
+    case "wiki":
+      return Boolean(original.markdown);
+    case "procedure":
+    case "eval":
+      return Boolean(originalDocumentText(original));
+    case "table_scope": {
+      const raw = original.raw ?? {};
+      return (
+        Array.isArray(raw.enabled_tables) ||
+        Array.isArray(raw.enabledTables) ||
+        Array.isArray(raw.tables)
+      );
+    }
   }
-  return { provided: true, error: "base_version 类型不受支持" };
+}
+
+function originalTableScopeTables(original: OriginalView): string[] | undefined {
+  if (!original.trusted) return undefined;
+  const raw = original.raw ?? {};
+  const value = raw.enabled_tables ?? raw.enabledTables ?? raw.tables;
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((item): item is string => typeof item === "string").map((s) => s.trim()).filter(Boolean);
 }
 
 function candidateAsText(
@@ -2305,8 +2638,7 @@ function mergeSemanticWithBase(
   }
   const mergedColumns: Record<string, unknown>[] = [];
   const seenCols = new Set<string>();
-  const mergeColumns = kind === "manifest" || baseColumns.length > 0;
-  if (mergeColumns) {
+  {
   for (const column of baseColumns) {
     const name = str(column.name);
     if (!name) {
@@ -2316,10 +2648,25 @@ function mergeSemanticWithBase(
     seenCols.add(name.toLowerCase());
     const incoming = genColumnsByName.get(name.toLowerCase());
     if (incoming) {
-      const beforeDesc = asRecord(column.descriptions).db;
-      const afterDesc = asRecord(incoming.descriptions).db;
-      if (!deepEqual(column.descriptions, incoming.descriptions)) {
-        const updated: Record<string, unknown> = { ...column, descriptions: incoming.descriptions };
+      const baseDescriptions = asRecord(column.descriptions);
+      const beforeDesc = baseDescriptions.db;
+      const incomingDesc = asRecord(incoming.descriptions);
+      const afterDesc = incomingDesc.db;
+      const incomingMeaningful =
+        typeof afterDesc === "string" && !isWeakDescription(name, afterDesc);
+      const baseMeaningful =
+        typeof beforeDesc === "string" && !isWeakDescription(name, beforeDesc);
+      const keepConfirmed = baseMeaningful && !incomingMeaningful;
+      const nextDescriptions: Record<string, unknown> = { ...incomingDesc };
+      if (
+        str(nextDescriptions.ai) === str(nextDescriptions.db) &&
+        str(baseDescriptions.ai) &&
+        str(baseDescriptions.ai) !== str(nextDescriptions.ai)
+      ) {
+        nextDescriptions.ai = baseDescriptions.ai;
+      }
+      if (!deepEqual(column.descriptions, nextDescriptions) && !keepConfirmed) {
+        const updated: Record<string, unknown> = { ...column, descriptions: nextDescriptions };
         if (incoming.type && incoming.type !== column.type) updated.type = incoming.type;
         mergedColumns.push(updated);
         changes.push({
@@ -2332,7 +2679,11 @@ function mergeSemanticWithBase(
         });
       } else {
         mergedColumns.push(column);
-        changes.push({ item: `columns.${name}`, action: "keep", reason: "未选列保持不变" });
+        changes.push({
+          item: `columns.${name}`,
+          action: "keep",
+          reason: keepConfirmed ? "保留原件已确认列释义" : "未选列保持不变"
+        });
       }
     } else {
       mergedColumns.push(column);
@@ -2393,21 +2744,34 @@ function mergeSemanticWithBase(
       }
       if (name === "row_count") {
         mergedMeasures.push(measure);
+        seenMeasures.add(name);
         changes.push({ item: "measures.row_count", action: "keep", reason: "保留原件行数度量" });
         continue;
       }
       seenMeasures.add(name);
       const incoming = genMeasureByName.get(name);
       if (incoming) {
-        const changed = !deepEqual(measure, incoming);
+        let candidateMeasure = incoming;
+        const incomingDescription = str(incoming.description);
+        const baseDescription = str(measure.description);
+        if (
+          baseDescription &&
+          !isWeakDescription(name, baseDescription) &&
+          (!incomingDescription ||
+            incomingDescription === "由材料口径生成" ||
+            isWeakDescription(name, incomingDescription))
+        ) {
+          candidateMeasure = { ...incoming, description: baseDescription };
+        }
+        const changed = !deepEqual(measure, candidateMeasure);
         if (changed) {
-          mergedMeasures.push(incoming);
+          mergedMeasures.push(candidateMeasure);
           changes.push({
             item: `measures.${name}`,
             action: "update",
             field: "expr",
             ...(canRead ? { before: measure.expr } : {}),
-            after: incoming.expr,
+            after: candidateMeasure.expr,
             reason: "按材料更新指标定义"
           });
         } else {
@@ -2421,15 +2785,16 @@ function mergeSemanticWithBase(
     }
     for (const measure of genMeasures) {
       const name = str(measure.name);
-      if (!name || name === "row_count") continue;
+      if (!name) continue;
       if (!seenMeasures.has(name)) {
         mergedMeasures.push(measure);
+        seenMeasures.add(name);
         changes.push({
           item: `measures.${name}`,
           action: "add",
           field: "expr",
           after: measure.expr,
-          reason: "增量新增指标"
+          reason: name === "row_count" ? "补齐默认行数度量" : "增量新增指标"
         });
       }
     }
@@ -2461,6 +2826,265 @@ function mergeSemanticWithBase(
   return { text: toYaml(merged), changes };
 }
 
+interface SemanticOriginalBase {
+  hasManifest: boolean;
+  hasOverlay: boolean;
+  text?: string;
+  reviewText?: string;
+  error?: string;
+}
+
+/**
+ * 把可信原件（manifest 表节点 + per-table overlay）组合为语义基准：
+ * manifest 提供物理列/joins/表释义，overlay 提供 grain/measures/segments/派生列。
+ */
+function buildSemanticOriginalBase(
+  kind: "semantic" | "manifest",
+  target: NormalizedTarget,
+  original: OriginalView
+): SemanticOriginalBase {
+  if (!original.trusted) return { hasManifest: false, hasOverlay: false };
+  const hasManifest = Boolean(original.manifestYaml);
+  const hasOverlay = Boolean(original.overlayYaml);
+  if (kind === "manifest") {
+    if (!original.manifestYaml) return { hasManifest, hasOverlay };
+    const parsed = safeParseYaml(original.manifestYaml);
+    if (!parsed.ok) return { hasManifest, hasOverlay, error: parsed.message };
+    const extracted = extractSemanticView(parsed.value, "manifest", target.table);
+    if (!extracted.ok) return { hasManifest, hasOverlay, error: extracted.message };
+    return {
+      hasManifest,
+      hasOverlay,
+      text: original.manifestYaml,
+      reviewText: original.manifestYaml
+    };
+  }
+  let manifestNode: Record<string, unknown> | undefined;
+  let manifestColumns: Record<string, unknown>[] = [];
+  if (original.manifestYaml) {
+    const parsed = safeParseYaml(original.manifestYaml);
+    if (!parsed.ok) return { hasManifest, hasOverlay, error: parsed.message };
+    const extracted = extractSemanticView(parsed.value, "manifest", target.table);
+    if (!extracted.ok) return { hasManifest, hasOverlay, error: extracted.message };
+    manifestNode = extracted.view.node;
+    manifestColumns = extracted.view.columns.map((column) => ({ ...column }));
+  }
+  let overlayNode: Record<string, unknown> | undefined;
+  if (original.overlayYaml) {
+    const parsed = safeParseYaml(original.overlayYaml);
+    if (!parsed.ok) return { hasManifest, hasOverlay, error: parsed.message };
+    const extracted = extractSemanticView(parsed.value, "semantic", target.table);
+    if (!extracted.ok) return { hasManifest, hasOverlay, error: extracted.message };
+    overlayNode = extracted.view.node;
+  }
+  if (!manifestNode && !overlayNode) return { hasManifest: false, hasOverlay: false };
+  const combined: Record<string, unknown> = {};
+  if (manifestNode) Object.assign(combined, manifestNode);
+  if (overlayNode) Object.assign(combined, overlayNode);
+  const combinedColumns: Record<string, unknown>[] = [];
+  const byName = new Map<string, { column: Record<string, unknown>; index: number }>();
+  for (const column of manifestColumns) {
+    const name = str(column.name);
+    if (!name) {
+      combinedColumns.push(column);
+      continue;
+    }
+    byName.set(name.toLowerCase(), { column, index: combinedColumns.length });
+    combinedColumns.push(column);
+  }
+  if (overlayNode) {
+    const overlayColumns = recordList(overlayNode.columns);
+    for (const column of overlayColumns) {
+      const name = str(column.name);
+      if (!name) {
+        combinedColumns.push({ ...column });
+        continue;
+      }
+      const existing = byName.get(name.toLowerCase());
+      if (!existing) {
+        const copy = { ...column };
+        byName.set(name.toLowerCase(), { column: copy, index: combinedColumns.length });
+        combinedColumns.push(copy);
+        continue;
+      }
+      const mergedColumn: Record<string, unknown> = { ...existing.column, ...column };
+      if (column.descriptions === undefined && existing.column.descriptions !== undefined) {
+        mergedColumn.descriptions = existing.column.descriptions;
+      }
+      if (column.type === undefined && existing.column.type !== undefined) {
+        mergedColumn.type = existing.column.type;
+      }
+      combinedColumns[existing.index] = mergedColumn;
+      byName.set(name.toLowerCase(), { column: mergedColumn, index: existing.index });
+    }
+  }
+  if (combinedColumns.length > 0) combined.columns = combinedColumns;
+  const combinedText = toYaml(combined);
+  const reviewText =
+    original.overlayYaml && !original.manifestYaml ? original.overlayYaml : combinedText;
+  return {
+    hasManifest,
+    hasOverlay,
+    text: combinedText,
+    reviewText
+  };
+}
+
+function normalizedColumnsFromView(view: SemanticView): NormalizedColumn[] {
+  const out: NormalizedColumn[] = [];
+  for (const column of view.columns) {
+    const rec: Record<string, unknown> = { ...column };
+    if (!str(rec.description)) {
+      const descriptions = asRecord(column.descriptions);
+      const description = str(descriptions.db) ?? str(descriptions.ai);
+      if (description) rec.description = description;
+    }
+    const normalized = normalizeColumn(rec);
+    if (normalized) out.push(normalized);
+  }
+  return out;
+}
+
+function mergeNormalizedColumns(
+  originalColumns: NormalizedColumn[],
+  materialColumns: NormalizedColumn[]
+): NormalizedColumn[] {
+  const merged = originalColumns.map((column) => ({ ...column }));
+  const indexByName = new Map(merged.map((column, index) => [column.name.toLowerCase(), index]));
+  for (const column of materialColumns) {
+    const existingIndex = indexByName.get(column.name.toLowerCase());
+    if (existingIndex === undefined) {
+      indexByName.set(column.name.toLowerCase(), merged.length);
+      merged.push({ ...column });
+      continue;
+    }
+    const existing = merged[existingIndex];
+    merged[existingIndex] = {
+      ...existing,
+      ...column,
+      type: column.type ?? existing.type,
+      rawType: column.rawType ?? existing.rawType,
+      unit: column.unit ?? existing.unit,
+      description: column.description ?? existing.description,
+      aliases: column.aliases.length > 0 ? column.aliases : existing.aliases
+    };
+  }
+  return merged;
+}
+
+/** 历史恢复只读差异：current 为当前内容，target 为目标历史候选，绝不改写候选。 */
+function diffSemanticRestore(
+  currentText: string,
+  targetText: string,
+  kind: "semantic" | "manifest",
+  target: NormalizedTarget,
+  ctx: ExecContext
+): AuthorChange[] {
+  const currentParsed = safeParseYaml(currentText);
+  const targetParsed = safeParseYaml(targetText);
+  if (!currentParsed.ok || !targetParsed.ok) return [];
+  const currentResult = extractSemanticView(currentParsed.value, kind, target.table);
+  const targetResult = extractSemanticView(targetParsed.value, kind, target.table);
+  if (!currentResult.ok || !targetResult.ok) return [];
+  const current = currentResult.view;
+  const next = targetResult.view;
+  const canRead = ctx.canRead;
+  const changes: AuthorChange[] = [];
+
+  const currentColumns = new Map<string, Record<string, unknown>>();
+  for (const column of current.columns) {
+    const name = str(column.name);
+    if (name) currentColumns.set(name.toLowerCase(), column);
+  }
+  const targetColumns = new Map<string, Record<string, unknown>>();
+  for (const column of next.columns) {
+    const name = str(column.name);
+    if (!name) continue;
+    targetColumns.set(name.toLowerCase(), column);
+    const before = currentColumns.get(name.toLowerCase());
+    if (!before) {
+      changes.push({ item: `columns.${name}`, action: "add", after: column, reason: "恢复历史版本新增列" });
+    } else if (!deepEqual(before, column)) {
+      changes.push({
+        item: `columns.${name}`,
+        action: "update",
+        field: "columns",
+        ...(canRead ? { before } : {}),
+        after: column,
+        reason: "恢复历史版本列定义"
+      });
+    }
+  }
+  for (const [lower, column] of currentColumns) {
+    if (!targetColumns.has(lower)) {
+      changes.push({
+        item: `columns.${str(column.name) ?? lower}`,
+        action: "remove",
+        ...(canRead ? { before: column } : {}),
+        reason: "恢复历史版本移除当前新增列"
+      });
+    }
+  }
+  if (!deepEqual(current.grain, next.grain)) {
+    changes.push({
+      item: "grain",
+      action: next.grain === undefined ? "remove" : current.grain === undefined ? "add" : "update",
+      ...(canRead && current.grain !== undefined ? { before: current.grain } : {}),
+      ...(next.grain !== undefined ? { after: next.grain } : {}),
+      reason: "恢复历史版本粒度"
+    });
+  }
+  if (kind === "semantic") {
+    const currentMeasures = new Map<string, Record<string, unknown>>();
+    for (const measure of current.measures) {
+      const name = str(measure.name);
+      if (name) currentMeasures.set(name, measure);
+    }
+    const targetMeasures = new Map<string, Record<string, unknown>>();
+    for (const measure of next.measures) {
+      const name = str(measure.name);
+      if (!name) continue;
+      targetMeasures.set(name, measure);
+      const before = currentMeasures.get(name);
+      if (!before) {
+        changes.push({ item: `measures.${name}`, action: "add", field: "expr", after: measure.expr, reason: "恢复历史版本指标" });
+      } else if (!deepEqual(before, measure)) {
+        changes.push({
+          item: `measures.${name}`,
+          action: "update",
+          field: "expr",
+          ...(canRead ? { before: before.expr } : {}),
+          after: measure.expr,
+          reason: "恢复历史版本指标定义"
+        });
+      }
+    }
+    for (const [name, measure] of currentMeasures) {
+      if (!targetMeasures.has(name)) {
+        changes.push({
+          item: `measures.${name}`,
+          action: "remove",
+          ...(canRead ? { before: measure.expr } : {}),
+          reason: "恢复历史版本移除当前指标"
+        });
+      }
+    }
+  }
+  if (!deepEqual(current.root.descriptions, next.root.descriptions) || !deepEqual(current.node.descriptions, next.node.descriptions)) {
+    const beforeDesc = asRecord(current.node.descriptions).db;
+    const afterDesc = asRecord(next.node.descriptions).db;
+    changes.push({
+      item: "descriptions",
+      action: "update",
+      field: "descriptions.db",
+      ...(canRead ? { before: beforeDesc } : {}),
+      after: afterDesc,
+      reason: "恢复历史版本表释义"
+    });
+  }
+  return changes;
+}
+
 function handleSemanticTarget(
   ctx: ExecContext,
   input: AuthorInput,
@@ -2469,7 +3093,24 @@ function handleSemanticTarget(
 ): void {
   const kind = target.kind === "manifest" ? "manifest" : "semantic";
   const cand = candidateAsText(input.candidate, kind);
-  const base = baseIsUsable(input.base_version);
+  const originalBase = buildSemanticOriginalBase(kind, target, ctx.original);
+  // 可信原件中的 manifest 结构与已确认列定义进入材料视图：零搬运时也能定位列与做物理列核对。
+  if (originalBase.text) {
+    const parsedBase = safeParseYaml(originalBase.text);
+    if (parsedBase.ok) {
+      const baseViewResult = extractSemanticView(parsedBase.value, kind, target.table);
+      if (baseViewResult.ok) {
+        const baseColumns = normalizedColumnsFromView(baseViewResult.view);
+        materials = {
+          ...materials,
+          columns: mergeNormalizedColumns(baseColumns, materials.columns),
+          rawGrain: materials.rawGrain ?? baseViewResult.view.grain,
+          hasStructuredDefinition:
+            materials.hasStructuredDefinition || baseViewResult.view.measures.length > 0
+        };
+      }
+    }
+  }
 
   runStep(ctx, "semantic_author", (api) => {
     // yaml_safety
@@ -2478,6 +3119,13 @@ function handleSemanticTarget(
     api.note("original_preservation");
     let candidateText: string | undefined;
     let parseError: string | undefined;
+    if (originalBase.error) {
+      api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${originalBase.error}`, {
+        field: "original",
+        checkId: "original_preservation"
+      });
+      ctx.originalUnverified = true;
+    }
 
     if (cand.provided) {
       if (cand.error || cand.text === undefined) {
@@ -2545,10 +3193,30 @@ function handleSemanticTarget(
             }
           }
         }
+        // 历史恢复：只做范围与差异校验，绝不改写历史候选字节。
+        const restoreCurrentText =
+          kind === "manifest"
+            ? originalBase.text
+            : ctx.original.overlayYaml ?? originalBase.text;
+        if (ctx.restore && candidateText && restoreCurrentText) {
+          ctx.changes.push(
+            ...diffSemanticRestore(restoreCurrentText, candidateText, kind, target, ctx)
+          );
+        }
       }
-    } else if (input.intent === "review" && !(base.provided && base.text)) {
-      // 复核无候选且无可信原件：不自行生成覆盖候选
+    } else if (ctx.restore) {
+      // 恢复缺目标历史快照：待核，不生成、不回填模板。
       candidateText = undefined;
+      if (!hasFinding(ctx, "ORIGINAL_UNVERIFIED")) {
+        api.finding("ORIGINAL_UNVERIFIED", "blocking", "历史恢复缺少目标历史快照，待核", {
+          field: "candidate",
+          checkId: "original_preservation"
+        });
+      }
+      ctx.originalUnverified = true;
+    } else if (input.intent === "review") {
+      // 零搬运只审：可读原件由服务端提供，直接复核，不自行生成覆盖候选。
+      candidateText = originalBase.reviewText;
     } else {
       // 生成分支
       if (materials.columns.length === 0) {
@@ -2632,12 +3300,12 @@ function handleSemanticTarget(
         });
       }
       if (compiled.payload) {
-        // 增量维护：有可信 base 时对原件做最小差异
-        if (base.provided && base.text && (input.intent === "update" || input.intent === "review")) {
-          const merged = mergeSemanticWithBase(kind, target, materials, ctx, compiled.payload, base.text);
+        // 增量维护：有可信原件（manifest 结构 + overlay 定义）时对原件做最小差异
+        if (originalBase.text) {
+          const merged = mergeSemanticWithBase(kind, target, materials, ctx, compiled.payload, originalBase.text);
           if (merged.error) {
             api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${merged.error}`, {
-              field: "base_version",
+              field: "original",
               checkId: "original_preservation"
             });
             ctx.originalUnverified = true;
@@ -2653,25 +3321,6 @@ function handleSemanticTarget(
         }
       } else {
         candidateText = undefined;
-      }
-    }
-    if (base.provided && base.text && (input.intent === "update" || input.intent === "review")) {
-      const parsedBase = safeParseYaml(base.text);
-      if (!parsedBase.ok) {
-        api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${parsedBase.message}`, {
-          field: "base_version",
-          checkId: "original_preservation"
-        });
-        ctx.originalUnverified = true;
-      } else {
-        const v = extractSemanticView(parsedBase.value, kind, target.table);
-        if (!v.ok) {
-          api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${v.message}`, {
-            field: "base_version",
-            checkId: "original_preservation"
-          });
-          ctx.originalUnverified = true;
-        }
       }
     }
     ctx.extra.semanticCandidate = candidateText;
@@ -3255,7 +3904,7 @@ function handleWikiTarget(
   materials: MaterialView
 ): void {
   const cand = candidateAsText(input.candidate, "wiki");
-  const base = baseIsUsable(input.base_version);
+  const originalMarkdown = ctx.original.trusted ? ctx.original.markdown : undefined;
   const key = target.wikiKey ?? "";
 
   runStep(ctx, "wiki_author", (api) => {
@@ -3298,26 +3947,18 @@ function handleWikiTarget(
     let finalBody = "";
     let finalFrontmatter: Record<string, unknown> = {};
 
-    // 既有原件（update / review）
+    // 既有原件（update / review / restore），仅来自服务端可信 original
     let baseParts: MarkdownParts | undefined;
-    if (base.provided) {
-      if (base.error || base.text === undefined) {
-        api.finding("ORIGINAL_UNVERIFIED", "blocking", base.error ?? "base_version 无效", {
-          field: "base_version",
+    if (originalMarkdown !== undefined) {
+      const split = splitMarkdown(originalMarkdown);
+      if (!split.ok) {
+        api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${split.message}`, {
+          field: "original",
           checkId: "acl_preservation"
         });
         ctx.originalUnverified = true;
       } else {
-        const split = splitMarkdown(base.text);
-        if (!split.ok) {
-          api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${split.message}`, {
-            field: "base_version",
-            checkId: "acl_preservation"
-          });
-          ctx.originalUnverified = true;
-        } else {
-          baseParts = split;
-        }
+        baseParts = split;
       }
     }
 
@@ -3330,12 +3971,15 @@ function handleWikiTarget(
         return;
       }
       candidateText = cand.text;
+    } else if (ctx.restore) {
+      // 历史恢复缺目标历史快照：待核，不生成、不回填模板。
+      candidateText = undefined;
     } else if (input.intent === "review" && baseParts && !str(content)) {
-      // 只复核原件，不改写
-      candidateText = base.text;
+      // 零搬运只审：只复核可信原件，不改写、不生成
+      candidateText = originalMarkdown;
     } else if (input.intent !== "create" && baseParts && !hasSubstance) {
       // 更新缺内容材料：保留原件为待核候选
-      candidateText = base.text;
+      candidateText = originalMarkdown;
     } else if (input.intent === "review" && !baseParts) {
       // 复核无候选且无可信原件：不自行生成候选
       candidateText = undefined;
@@ -3411,8 +4055,8 @@ function handleWikiTarget(
         }
       }
       candidateText = buildMarkdown(fm, body);
-    } else {
-      // 模板骨架 + DRAFT_REQUIRED
+    } else if (input.intent === "create") {
+      // 模板骨架 + DRAFT_REQUIRED（仅新建；更新/恢复缺可信原件不模板回填）
       const tpl = templateById("wiki-playbook");
       const title = str(raw.title) ?? `${key.replace(/\.md$/u, "")} 口径说明`;
       const summary = str(raw.summary) ?? `${title} 的口径边界与常见错误（待宿主起草正文）`;
@@ -3481,7 +4125,7 @@ function handleWikiTarget(
       if (keyNameChanged(baseParts.frontmatter, finalFrontmatter, "sl_refs")) {
         // 引用变化按实际引用校验（下方 sl_refs）。
       }
-    } else if (input.intent === "create" || !base.provided) {
+    } else if (input.intent === "create" || !baseParts) {
       // 新候选固定 private 且空 allowed_roles
       if (finalFrontmatter.visibility !== "private") {
         api.finding("ACL_CHANGE_FORBIDDEN", "blocking", "新建 Wiki 必须为 visibility: private", {
@@ -3591,8 +4235,8 @@ function handleWikiTarget(
     }
 
     // changes（原件差异或新增项）
-    if (baseParts && base.text !== undefined) {
-      if (cand.text !== undefined && cand.text === base.text) {
+    if (baseParts && originalMarkdown !== undefined) {
+      if (cand.text !== undefined && cand.text === originalMarkdown) {
         ctx.changes.push({ item: "body", action: "keep", reason: "只复核，未改写候选" });
       } else {
         if (baseParts.body !== finalBody) {
@@ -3684,7 +4328,7 @@ function handleProcedureTarget(
   materials: MaterialView
 ): void {
   const cand = candidateAsText(input.candidate, "procedure" as TargetKind);
-  const base = baseIsUsable(input.base_version);
+  const originalText = originalDocumentText(ctx.original);
   const raw = materials.raw ?? {};
   const subjectName =
     target.subjectKind === "wiki"
@@ -3706,23 +4350,15 @@ function handleProcedureTarget(
       api.note(checkId);
     }
     let baseParts: MarkdownParts | undefined;
-    if (base.provided) {
-      if (base.error || base.text === undefined) {
-        api.finding("ORIGINAL_UNVERIFIED", "blocking", base.error ?? "base_version 无效", {
-          field: "base_version",
+    if (originalText !== undefined) {
+      const split = splitMarkdown(originalText);
+      if (split.ok) baseParts = split;
+      else {
+        api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${split.message}`, {
+          field: "original",
           checkId: "draft_required"
         });
         ctx.originalUnverified = true;
-      } else {
-        const split = splitMarkdown(base.text);
-        if (split.ok) baseParts = split;
-        else {
-          api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${split.message}`, {
-            field: "base_version",
-            checkId: "draft_required"
-          });
-          ctx.originalUnverified = true;
-        }
       }
     }
 
@@ -3740,10 +4376,12 @@ function handleProcedureTarget(
         return;
       }
       candidateText = cand.text;
+    } else if (ctx.restore) {
+      candidateText = undefined;
     } else if (input.intent === "review" && baseParts && !hasContent) {
-      candidateText = base.text;
+      candidateText = originalText;
     } else if (input.intent !== "create" && baseParts && !hasContent) {
-      candidateText = base.text;
+      candidateText = originalText;
     } else if (hasContent) {
       const version = str(raw.version) ?? str(baseParts?.frontmatter.version) ?? "v0.1";
       const header: Record<string, unknown> = baseParts ? { ...baseParts.frontmatter } : {};
@@ -3817,8 +4455,8 @@ function handleProcedureTarget(
         if (baseParts.frontmatter.roles_allowed !== undefined) header.roles_allowed = baseParts.frontmatter.roles_allowed;
       }
       candidateText = buildMarkdown(header, body);
-    } else {
-      // 模板骨架
+    } else if (input.intent === "create") {
+      // 模板骨架（仅新建；更新/恢复缺可信原件不模板回填）
       ctx.draftRequired = true;
       const header = {
         name: str(raw.name) ?? subjectName,
@@ -4088,8 +4726,8 @@ function handleProcedureTarget(
       });
     }
     // changes
-    if (baseParts && base.text !== undefined) {
-      if (cand.text === base.text) {
+    if (baseParts && originalText !== undefined) {
+      if (cand.text === originalText) {
         ctx.changes.push({ item: "body", action: "keep", reason: "只复核，未改写候选" });
       } else {
         if (baseParts.body !== body) {
@@ -4144,7 +4782,7 @@ function handleEvalTarget(
   materials: MaterialView
 ): void {
   const cand = candidateAsText(input.candidate, "eval" as TargetKind);
-  const base = baseIsUsable(input.base_version);
+  const originalText = originalDocumentText(ctx.original);
   const raw = materials.raw ?? {};
   const template = templateById("eval-case");
   const subjectName =
@@ -4186,24 +4824,16 @@ function handleEvalTarget(
     }
 
     let baseParsed: Record<string, unknown> | undefined;
-    if (base.provided) {
-      if (base.error || base.text === undefined) {
-        api.finding("ORIGINAL_UNVERIFIED", "blocking", base.error ?? "base_version 无效", {
-          field: "base_version",
+    if (originalText !== undefined) {
+      const parsed = safeParseYaml(originalText);
+      if (!parsed.ok || !isRecord(parsed.value)) {
+        api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${parsed.ok ? "顶层不是映射" : parsed.message}`, {
+          field: "original",
           checkId: "draft_required"
         });
         ctx.originalUnverified = true;
       } else {
-        const parsed = safeParseYaml(base.text);
-        if (!parsed.ok || !isRecord(parsed.value)) {
-          api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${parsed.ok ? "顶层不是映射" : parsed.message}`, {
-            field: "base_version",
-            checkId: "draft_required"
-          });
-          ctx.originalUnverified = true;
-        } else {
-          baseParsed = parsed.value;
-        }
+        baseParsed = parsed.value;
       }
     }
 
@@ -4219,10 +4849,12 @@ function handleEvalTarget(
         return;
       }
       candidateText = cand.text;
+    } else if (ctx.restore) {
+      candidateText = undefined;
     } else if (materials.content && (input.intent === "review" || input.intent === "update" || input.intent === "create")) {
       candidateText = materials.content;
-    } else if (input.intent === "review" && base.text) {
-      candidateText = base.text;
+    } else if (input.intent === "review" && originalText) {
+      candidateText = originalText;
     } else if (Array.isArray(casesInput) && casesInput.length > 0) {
       const domain = str(raw.domain) ?? subjectName ?? targetLabel(target);
       const suiteId = str(raw.suite_id) ?? str(raw.suiteId) ?? `${domain.replace(/[^A-Za-z0-9_]+/gu, "_")}_eval_v1`;
@@ -4291,9 +4923,9 @@ function handleEvalTarget(
         reason: "按材料独立口径成题（已生成，未运行）"
       });
     } else if (input.intent !== "create" && baseParsed) {
-      candidateText = base.text;
-    } else {
-      // 模板骨架
+      candidateText = originalText;
+    } else if (input.intent === "create") {
+      // 模板骨架（仅新建；更新/恢复缺可信原件不模板回填）
       ctx.draftRequired = true;
       const domain = str(raw.domain) ?? subjectName ?? targetLabel(target);
       const suiteId = str(raw.suite_id) ?? `${domain.replace(/[^A-Za-z0-9_]+/gu, "_")}_eval_v1`;
@@ -4525,7 +5157,7 @@ function handleEvalTarget(
     // changes baseline diff
     if (baseParsed) {
       const baseCases = recordList(baseParsed.cases);
-      if (base.text === candidateText) {
+      if (originalText === candidateText) {
         ctx.changes.push({ item: "cases", action: "keep", reason: "只复核，未改写候选" });
       } else {
         ctx.changes.push({
@@ -4612,16 +5244,9 @@ function handleTableScope(
     ) ??
     parseTableList(target.raw.current_enabled_tables);
   let current: string[] | undefined = currentRaw ? unique(currentRaw.map(normalizeTable)) : undefined;
-  if (!current && typeof input.base_version === "string" && input.base_version.trim()) {
-    const parsed = safeParseYaml(input.base_version);
-    if (parsed.ok) {
-      const list = parseTableList(parsed.value);
-      if (list) current = unique(list.map(normalizeTable));
-      else if (isRecord(parsed.value)) {
-        const list2 = parseTableList(parsed.value.enabledTables ?? parsed.value.enabled_tables);
-        if (list2) current = unique(list2.map(normalizeTable));
-      }
-    }
+  if (!current) {
+    const originalTables = originalTableScopeTables(ctx.original);
+    if (originalTables) current = unique(originalTables.map(normalizeTable));
   }
   const removeSchema = target.removeSchema ?? firstStr(raw, ["remove_schema", "removeSchema"]);
   if (!desired && !removeSchema) {
@@ -4765,7 +5390,8 @@ function evaluateDependencies(
 function inspectTableScopeMaterial(
   target: NormalizedTarget,
   materials: MaterialView,
-  input: AuthorInput
+  input: AuthorInput,
+  original: OriginalView
 ): { wildcard?: string; missing?: boolean } {
   const raw = materials.raw ?? {};
   const collect = (value: unknown): string[] => {
@@ -4789,12 +5415,13 @@ function inspectTableScopeMaterial(
   const current = [
     ...collect(raw.current_enabled_tables),
     ...collect(raw.current_tables),
-    ...collect(isRecord(raw.current) ? raw.current.enabledTables ?? raw.current.enabled_tables : raw.current)
+    ...collect(isRecord(raw.current) ? raw.current.enabledTables ?? raw.current.enabled_tables : raw.current),
+    ...collect(originalTableScopeTables(original))
   ];
   const hasDesired = target.tables !== undefined || desired.length > 0 || Boolean(removeSchema);
   const candText = candidateAsText(input.candidate, "table_scope").text;
   const hasCand = Boolean(candText && candText.trim());
-  if (!hasDesired && current.length === 0 && !hasCand && !(typeof input.base_version === "string" && input.base_version.trim())) {
+  if (!hasDesired && current.length === 0 && !hasCand) {
     return { missing: true };
   }
   return {};
@@ -4884,7 +5511,12 @@ function finalizeResult(
       if (ctx.draftRequired) {
         nextStep = { action: "draft_and_reverify", missing: ["candidate"] };
       } else if (ctx.originalUnverified) {
-        nextStep = { action: "clarify", missing: ["base_version"] };
+        const missing = unique(
+          findings
+            .filter((finding) => finding.code === "ORIGINAL_UNVERIFIED" && finding.field)
+            .map((finding) => finding.field!)
+        );
+        nextStep = { action: "clarify", missing: missing.length > 0 ? missing : ["base_version"] };
       } else {
         nextStep = { action: "fix_candidate" };
       }
@@ -4985,6 +5617,8 @@ export function executeAuthoring(input: AuthorInput): AuthorResult {
     ...(input?.materials !== undefined ? { materials: input.materials } : {}),
     ...(input?.candidate !== undefined ? { candidate: input.candidate } : {}),
     ...(input?.base_version !== undefined ? { base_version: input.base_version } : {}),
+    ...(input?.original !== undefined ? { original: input.original } : {}),
+    ...(input?.restore !== undefined ? { restore: input.restore } : {}),
     ...(input?.preview !== undefined ? { preview: input.preview } : {})
   };
   const intentValid = ["create", "update", "review"].includes(safeInput.intent);
@@ -5000,7 +5634,6 @@ export function executeAuthoring(input: AuthorInput): AuthorResult {
   };
   const ctx = createContext(safeInput, placeholder, materials);
   const candInfo = candidateAsText(safeInput.candidate, norm?.kind ?? "semantic");
-  const baseInfo = baseIsUsable(safeInput.base_version);
 
   runStep(ctx, "orchestrate", (api) => {
     api.note("intent");
@@ -5038,7 +5671,7 @@ export function executeAuthoring(input: AuthorInput): AuthorResult {
       void selectionNote;
     }
     if (norm?.kind === "table_scope") {
-      const inspect = inspectTableScopeMaterial(norm, materials, safeInput);
+      const inspect = inspectTableScopeMaterial(norm, materials, safeInput, ctx.original);
       if (inspect.wildcard) {
         api.finding("INVALID_TARGET", "blocking", `表范围禁止 * 或正则通配：${inspect.wildcard}`, {
           field: "tables",
@@ -5066,45 +5699,86 @@ export function executeAuthoring(input: AuthorInput): AuthorResult {
     }
     api.note("original_verification");
     const candProvided = safeInput.candidate !== undefined && safeInput.candidate !== null;
-    const baseProvided = safeInput.base_version !== undefined && safeInput.base_version !== null;
-    if (norm?.kind !== "table_scope") {
-      if (safeInput.intent === "review" && !candProvided && !baseProvided) {
-        ctx.originalUnverified = true;
-        api.finding(
-          "ORIGINAL_UNVERIFIED",
-          "blocking",
-          "复核缺少候选或可信原件与版本，只能给出待核建议",
-          { field: "base_version", checkId: "original_verification" }
-        );
-      } else if (safeInput.intent === "update" && !baseProvided) {
-        ctx.originalUnverified = true;
-        api.finding(
-          "ORIGINAL_UNVERIFIED",
-          "blocking",
-          "更新既有对象需要可信原件与版本；未经核实只能输出待核建议，不生成覆盖计划",
-          { field: "base_version", checkId: "original_verification" }
-        );
-      } else if (
-        safeInput.intent === "create" &&
-        candProvided &&
-        (rawTarget.existing === true || rawTarget.exists === true || materials.raw?.existing === true)
-      ) {
-        ctx.originalUnverified = true;
-        api.finding(
-          "ORIGINAL_UNVERIFIED",
-          "blocking",
-          "同名对象已存在，应转入存量核对，不得以新增覆盖",
-          { field: "target.existing", checkId: "original_verification" }
-        );
-      }
-    }
-    if (baseInfo.error && baseProvided) {
-      // 原件存在但无法作为可信文本读取
+    const version = ctx.version;
+    const originalForTarget = norm
+      ? hasTrustedOriginalForTarget(norm.kind, ctx.original)
+      : ctx.original.trusted;
+    if (version.provided && version.error) {
       ctx.originalUnverified = true;
-      api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${baseInfo.error}`, {
+      api.finding("ORIGINAL_UNVERIFIED", "blocking", `原件无法核实：${version.error}`, {
         field: "base_version",
         checkId: "original_verification"
       });
+    }
+    // 恢复引用的是目标历史版本，当前版本由写工具另行校验。
+    if (!ctx.restore && originalVersionConflict(version, ctx.original, norm?.kind)) {
+      ctx.originalUnverified = true;
+      api.finding(
+        "ORIGINAL_UNVERIFIED",
+        "blocking",
+        "版本冲突：可信原件版本与 base_version 不一致，无法核实存量差异",
+        { field: "base_version", checkId: "original_verification" }
+      );
+    }
+    if (norm && norm.kind !== "table_scope") {
+      if (ctx.restore) {
+        if (!candProvided) {
+          ctx.originalUnverified = true;
+          api.finding(
+            "ORIGINAL_UNVERIFIED",
+            "blocking",
+            "历史恢复缺少目标历史快照，待核",
+            { field: "candidate", checkId: "original_verification" }
+          );
+        }
+        if (!originalForTarget) {
+          ctx.originalUnverified = true;
+          api.finding(
+            "ORIGINAL_UNVERIFIED",
+            "blocking",
+            "历史恢复缺少当前可信原件，待核",
+            { field: "original", checkId: "original_verification" }
+          );
+        }
+      } else {
+        if (version.provided && !version.error && !originalForTarget) {
+          ctx.originalUnverified = true;
+          api.finding(
+            "ORIGINAL_UNVERIFIED",
+            "blocking",
+            "存量差异缺少由服务端取回的可信原件，无法核实；不生成覆盖计划",
+            { field: "original", checkId: "original_verification" }
+          );
+        } else if (safeInput.intent === "review" && !candProvided && !originalForTarget && !version.provided) {
+          ctx.originalUnverified = true;
+          api.finding(
+            "ORIGINAL_UNVERIFIED",
+            "blocking",
+            "复核缺少候选或服务端可信原件，只能给出待核建议",
+            { field: "original", checkId: "original_verification" }
+          );
+        } else if (safeInput.intent === "update" && !originalForTarget && !version.provided) {
+          ctx.originalUnverified = true;
+          api.finding(
+            "ORIGINAL_UNVERIFIED",
+            "blocking",
+            "更新既有对象需要服务端可信原件；无法确认存量时不生成覆盖计划",
+            { field: "original", checkId: "original_verification" }
+          );
+        } else if (safeInput.intent === "create") {
+          const markedExisting =
+            rawTarget.existing === true || rawTarget.exists === true || materials.raw?.existing === true;
+          if (originalForTarget || markedExisting) {
+            ctx.originalUnverified = true;
+            api.finding(
+              "ORIGINAL_UNVERIFIED",
+              "blocking",
+              "同名对象已存在，应转入存量核对，不得以新增覆盖",
+              { field: "target.existing", checkId: "original_verification" }
+            );
+          }
+        }
+      }
     }
     if (candInfo.error && candProvided && norm?.kind !== "table_scope") {
       // 非法 candidate 交由对应作者归一处理，避免与作者检查重复。
@@ -5151,7 +5825,7 @@ export function executeAuthoring(input: AuthorInput): AuthorResult {
   const reviewWithoutSource =
     safeInput.intent === "review" &&
     (safeInput.candidate === undefined || safeInput.candidate === null) &&
-    (safeInput.base_version === undefined || safeInput.base_version === null) &&
+    !hasTrustedOriginalForTarget(target.kind, ctx.original) &&
     target.kind !== "table_scope";
   if (reviewWithoutSource) {
     stepsSkippedCount(ctx, [
@@ -5300,7 +5974,7 @@ export function executeAuthoring(input: AuthorInput): AuthorResult {
         // 新规程无读者 / 新 Wiki 私有（组合权限默认值）
         if (target.kind === "procedure") {
           const split = splitMarkdown(primaryCandidate);
-          if (split.ok && !baseInfo.provided) {
+          if (split.ok && !hasTrustedOriginalForTarget("procedure", ctx.original)) {
             if (split.frontmatter.status !== "draft") {
               api.finding("DRAFT_STATUS_REQUIRED", "blocking", "新规程草稿必须 status: draft", {
                 field: "frontmatter.status",

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 /**
  * REQ-0171 T08 — 控制面 ops 权威**集成缝**（integration seam），生产权威终审版。
  *
@@ -204,6 +205,7 @@ export function createChannelAuthorityResolver(
     const userId = await preview.authenticateToken(tokenHash).catch(() => null);
     if (userId === null) return { ok: false, reason: "unconfirmed" };
     const authority: OpsToolAuthority = {
+      authoringGeneration: () => read.version + "+" + createHash("sha256").update(read.snapshot.raw).digest("hex"),
       authenticateToken: (hash) => preview.authenticateToken(hash),
       resolveActor: (id) => preview.resolveActor(id),
       async governanceSnapshot(actor) {

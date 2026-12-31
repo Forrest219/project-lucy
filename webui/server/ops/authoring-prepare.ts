@@ -20,11 +20,13 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
+import { parse as parseYaml } from "yaml";
 import type { OpsEnvelope } from "./ops-envelope.js";
 import { opsDeny, opsOk } from "./ops-envelope.js";
 import { getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
+import { canonicalizeToolName, formatToolNameForSession } from "../mcp/tool-registry.js";
 import {
   matchOpsGrantForTarget,
   normalizeOpsWikiKey,
@@ -36,6 +38,8 @@ import {
   executeAuthoring,
   rulesDigest
 } from "./authoring-engine.js";
+import { authoringContext } from "./authoring-context.js";
+import { assertAuthorManifest } from "./authoring-artifact.js";
 import { runAuthor } from "./authoring-pool.js";
 import { writeAuthorAudit } from "./authoring-audit.js";
 import type { OpsToolInvocation } from "./ops-tools.js";
@@ -71,8 +75,13 @@ const PREPARE_CODES = {
   authoringTimeout: "ops_authoring_timeout",
   authoringBusy: "ops_authoring_busy",
   authoringAuditUnavailable: "ops_authoring_audit_unavailable",
-  authorityUnavailable: "ACCESS_CONTROL_WRITER_UNAVAILABLE"
+  authorityUnavailable: "ACCESS_CONTROL_WRITER_UNAVAILABLE",
+  controlPlaneUnavailable: "control_plane_unavailable"
 } as const;
+
+const CONTROL_PLANE_UNAVAILABLE_CODE = PREPARE_CODES.controlPlaneUnavailable;
+type PrepareToolProfile = "canonical" | "legacy";
+
 
 const AUTHORING_ERROR_CODES = new Set<string>([
   PREPARE_CODES.authoringUnavailable,
@@ -288,6 +297,17 @@ function isOutputAction(value: unknown): value is NormalizedNextStep["action"] {
   );
 }
 
+function invocationProfile(invocation: OpsToolInvocation): PrepareToolProfile {
+  return invocation.profile === "legacy" ? "legacy" : "canonical";
+}
+
+/** 按会话 profile 与可见工具投影后续预览工具名（legacy 下使用对应旧名）。 */
+function projectPreviewTool(name: string, profile: PrepareToolProfile): string | undefined {
+  const canonical = canonicalizeToolName(name);
+  if (!ALLOWED_PREVIEW_TOOLS.has(canonical)) return undefined;
+  return formatToolNameForSession(canonical, profile);
+}
+
 // ─── 工具描述符（工具列表与准备入口共用的单一声明样例）────────────────────────
 
 const IDENTIFIER_PATTERN = "^[^\\s*?\\[\\]{}()|^$+/\\\\]+$";
@@ -310,7 +330,7 @@ const WIKI_KEY_SCHEMA = {
   minLength: 4,
   maxLength: 512,
   pattern: "^[^\\s\\\\*?\\[\\]{}()|^$+]+$",
-  description: "normalizeOpsWikiKey 规范化后的精确 Wiki key（如 sales/refund.md），禁止通配与越界路径。"
+  description: "normalizeOpsWikiKey 规范化后的精确 Wiki key（如 docs/guide.md），禁止通配与越界路径。"
 } as const;
 
 const TARGET_SCHEMAS = [
@@ -429,36 +449,35 @@ const TARGET_SCHEMAS = [
 const MATERIAL_EXAMPLES = [
   {
     columns: [
-      { name: "order_id", type: "integer", description: "订单号" },
-      { name: "paid_cents", type: "integer", description: "实收金额（整数分）" },
-      { name: "refund_cents", type: "integer", description: "退款金额（整数分）" }
+      { name: "record_id", type: "integer", description: "记录编号" },
+      { name: "amount_value", type: "integer", description: "金额（最小货币单位）" },
+      { name: "count_value", type: "integer", description: "数量" }
     ],
-    grain: "一行一单",
-    metrics: [
+    grain: "一行一条业务记录",
+    measures: [
       {
-        name: "sales_amount",
-        expression: "sum(paid_cents) / 100",
-        description: "销售额（实收分汇总除以 100）",
-        unit: "元"
+        name: "total_amount",
+        expression: "sum(amount_value)",
+        description: "金额汇总",
+        unit: "最小货币单位"
       },
       {
-        name: "refund_rate",
-        expression: "sum(refund_cents) / sum(paid_cents)",
-        description: "退款率（退款分汇总除以实收分汇总，分母为零返回空值）",
-        unit: "ratio",
-        denominator: "sum(paid_cents)"
+        name: "average_count",
+        expression: "avg(count_value)",
+        description: "数量均值",
+        unit: "个"
       }
     ],
-    definition: "销售额＝实收分汇总÷100；退款率＝退款分汇总÷实收分汇总，分母为零返回空值。",
+    definition: "按业务口径由所列字段汇总得到指标定义。",
     source: "用户提供的业务口径"
   },
   {
-    content: "退款率口径说明：退款金额占实收金额，分母为零返回空值。",
-    title: "退款率口径"
+    title: "示例说明",
+    content: "在此填写 Wiki 正文内容。"
   },
   {
-    tables: ["sales.orders"],
-    schema: "sales",
+    tables: ["app.items"],
+    schema: "app",
     source: "用户提供的期望启用表范围"
   }
 ];
@@ -498,10 +517,10 @@ export const configPrepareDescriptor = {
       materials: {
         description:
           "可选。用户提供的已知结构、业务规则、来源标识、已有内容或希望修改的字段；原样保留字段名、值与大小写。" +
-          "主结构：{ columns:[{name,type,description}], grain, metrics:[{name,expression,description,unit,denominator?}], definition, source }，" +
-          "也兼容 Wiki(如 {content,title?})、规程/Eval 草稿与表范围等意图。" +
+          "推荐结构：{ columns:[{name,type,description}], grain, measures:[{name,expression,description,unit,denominator?}], definition, source }" +
+          "（兼容 metrics 键）；Wiki 用 { title, content }；表范围用 { tables, schema, source }；规程/Eval 用 { description, ... }。" +
           "单目标可传对象；多目标可传与 targets 等长的数组（每项对象或 null）。" +
-          "每目标 ≤64 KiB、合计 ≤256 KiB；服务端只采信用户材料与本次授权下读回的事实，读回事实标记 origin:'read'。",
+          "每目标 ≤64 KiB、合计 ≤256 KiB；服务端只采信用户材料与本次授权下读回的事实，读回事实由服务端另行传入并标记 origin:'read'，不接受客户端自报原件或可信标记。",
         oneOf: [
           {
             type: "object",
@@ -519,7 +538,22 @@ export const configPrepareDescriptor = {
                   }
                 }
               },
-              grain: { type: "string", description: "表粒度说明，如“一行一单”。" },
+              grain: { type: "string", description: "表粒度说明，如“一行一条业务记录”。" },
+              measures: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: true,
+                  properties: {
+                    name: { type: "string" },
+                    expression: { type: "string" },
+                    description: { type: "string" },
+                    unit: { type: "string" },
+                    denominator: { type: "string" }
+                  }
+                },
+                description: "指标列表（推荐键）。"
+              },
               metrics: {
                 type: "array",
                 items: {
@@ -532,10 +566,16 @@ export const configPrepareDescriptor = {
                     unit: { type: "string" },
                     denominator: { type: "string" }
                   }
-                }
+                },
+                description: "指标列表（兼容别名，推荐使用 measures）。"
               },
               definition: { type: "string", description: "口径／定义说明。" },
-              source: { type: "string", description: "材料来源标识。" }
+              source: { type: "string", description: "材料来源标识。" },
+              title: { type: "string", description: "Wiki 标题。" },
+              content: { type: "string", description: "Wiki 正文内容。" },
+              tables: { type: "array", items: { type: "string" }, description: "期望启用的表范围。" },
+              schema: { type: "string", description: "表范围所属 Schema。" },
+              description: { type: "string", description: "规程／Eval 草稿说明。" }
             }
           },
           {
@@ -585,18 +625,18 @@ export const configPrepareDescriptor = {
     examples: [
       {
         intent: "create",
-        targets: [{ kind: "semantic", connection_id: "shop", schema: "sales", table: "orders" }],
+        targets: [{ kind: "semantic", connection_id: "demo", schema: "app", table: "items" }],
         materials: MATERIAL_EXAMPLES[0]
       },
       {
         intent: "update",
-        targets: [{ kind: "wiki", wiki_key: "sales/refund.md" }],
-        materials: { content: "退款率口径说明：退款金额占实收金额，分母为零返回空值。" }
+        targets: [{ kind: "wiki", wiki_key: "docs/guide.md" }],
+        materials: { content: "在此填写 Wiki 正文内容。" }
       },
       {
         intent: "create",
-        targets: [{ kind: "procedure", subject: { kind: "semantic", connection_id: "shop", schema: "sales", table: "orders" } }],
-        materials: { description: "按订单分析销售额与退款率" }
+        targets: [{ kind: "procedure", subject: { kind: "semantic", connection_id: "demo", schema: "app", table: "items" } }],
+        materials: { description: "按业务记录汇总关键指标" }
       }
     ]
   }
@@ -1098,19 +1138,46 @@ function sanitizeUserMaterial(raw: JsonRecord | undefined): JsonRecord | undefin
   if (!raw) return undefined;
   const out: JsonRecord = {};
   for (const [key, value] of Object.entries(raw)) {
-    if (key === "origin" || key === "verified") continue;
-    if (key === "original" && isPlainObject(value)) {
-      const copy: JsonRecord = {};
-      for (const [innerKey, innerValue] of Object.entries(value)) {
-        if (innerKey === "origin" || innerKey === "verified") continue;
-        copy[innerKey] = innerValue;
-      }
-      out[key] = copy;
-      continue;
-    }
+    // 原件只由服务端在授权下取得并另行传入；绝不采信客户端声明的原件或可信标记。
+    if (key === "origin" || key === "verified" || key === "original") continue;
     out[key] = value;
   }
   return out;
+}
+
+/**
+ * 服务端按授权定位检查同名语义表是否存在（仅返回存在性/未知，不返回旧值）。
+ * 返回 undefined 表示无法确认存量（调用方按 fail-closed 处理）。
+ */
+async function semanticTargetExists(
+  projectRoot: string,
+  target: NormalizedTarget
+): Promise<boolean | undefined> {
+  const { connection_id: conn, schema, table } = target;
+  if (!conn || !schema || !table) return undefined;
+  try {
+    const { assertSafeSegment } = await import("../semantic-layer.js");
+    const { resolveContentPaths } = await import("../paths.js");
+    const { assertReadable } = await import("../fs-safe.js");
+    for (const part of [conn, schema, table]) assertSafeSegment(part, "authoring target");
+    const paths = await resolveContentPaths(projectRoot);
+    // A physical Manifest entry is a prerequisite for a new overlay, not
+    // evidence that an overlay already exists. Only probe metadata here.
+    if (target.kind === "semantic") {
+      const file = await assertReadable(paths, projectRoot, path.posix.join("semantic-layer", conn, table + ".yaml"));
+      await stat(file);
+      return true;
+    }
+    const dir = await assertReadable(paths, projectRoot, path.posix.join("semantic-layer", conn, "_schema"));
+    const match = (await readdir(dir)).find(name => name.toLowerCase() === schema.toLowerCase() + ".yaml");
+    if (!match) return false;
+    const file = await assertReadable(paths, projectRoot, path.posix.join("semantic-layer", conn, "_schema", match));
+    const parsed: unknown = parseYaml(await readFile(file, "utf8"));
+    if (!isPlainObject(parsed) || !isPlainObject(parsed.tables)) return undefined;
+    return Object.hasOwn(parsed.tables, table);
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ENOENT" ? false : undefined;
+  }
 }
 
 async function readSemanticOriginal(
@@ -1349,13 +1416,19 @@ function normalizeMissing(raw: unknown): string[] | undefined {
   return out.length > 0 ? out : undefined;
 }
 
-function normalizeEngineNextStep(raw: unknown): NormalizedNextStep | undefined {
+function normalizeEngineNextStep(
+  raw: unknown,
+  profile: PrepareToolProfile
+): NormalizedNextStep | undefined {
   if (!isPlainObject(raw)) return undefined;
   if (!isOutputAction(raw.action)) return undefined;
   const step: NormalizedNextStep = { action: raw.action };
   const missing = normalizeMissing(raw.missing);
   if (missing) step.missing = missing;
-  if (typeof raw.tool === "string" && ALLOWED_PREVIEW_TOOLS.has(raw.tool)) step.tool = raw.tool;
+  if (typeof raw.tool === "string") {
+    const projected = projectPreviewTool(raw.tool, profile);
+    if (projected) step.tool = projected;
+  }
   return step;
 }
 
@@ -1364,7 +1437,7 @@ function deriveNextStep(
   kind: PrepareTargetKind,
   writeAuthorized: boolean,
   engineNext: NormalizedNextStep | undefined,
-  options?: { retryable?: boolean; missing?: string[] }
+  options?: { retryable?: boolean; missing?: string[]; profile?: PrepareToolProfile }
 ): NormalizedNextStep {
   if (status === "denied") return { action: "none" };
   if (status === "unavailable") {
@@ -1372,7 +1445,12 @@ function deriveNextStep(
   }
   if (status === "ready") {
     const previewTool = PREVIEW_TOOL_BY_KIND[kind];
-    if (previewTool && writeAuthorized) return { action: "preview", tool: previewTool };
+    if (previewTool && writeAuthorized) {
+      return {
+        action: "preview",
+        tool: projectPreviewTool(previewTool, options?.profile ?? "canonical") ?? previewTool
+      };
+    }
     if (engineNext && engineNext.action !== "preview") {
       const step: NormalizedNextStep = { action: engineNext.action };
       if (engineNext.missing) step.missing = engineNext.missing;
@@ -1451,23 +1529,41 @@ function applyOriginalVerification(
     originalVerified: boolean;
     candidate: unknown;
     baseVersion: string | undefined;
+    targetExists: boolean | undefined;
+    versionConflict: boolean;
+    createConflict: boolean;
   }
 ): { status: TargetStatus; findings: NormalizedFinding[]; enforced: boolean; missing: string[] } {
   if (context.kind !== "semantic" && context.kind !== "manifest" && context.kind !== "wiki") {
     return { status, findings, enforced: false, missing: [] };
   }
-  if (context.intent === "create" || status === "unavailable" || status === "denied") {
+  if (status === "unavailable" || status === "denied") {
     return { status, findings, enforced: false, missing: [] };
   }
   const missing: string[] = [];
-  if (context.intent === "review") {
-    if (context.candidate === undefined) missing.push("candidate");
-    if (context.baseVersion === undefined) missing.push("base_version");
-    if (!context.originalVerified) missing.push("original");
-    if (missing.length === 0) return { status, findings, enforced: false, missing: [] };
-  } else if (context.intent === "update") {
-    if (context.originalVerified) return { status, findings, enforced: false, missing: [] };
+  if (context.intent === "create") {
+    // 仅写角色新增语义：服务端按授权定位检查同名冲突，只给待核提示，不泄露旧值。
+    if (!context.createConflict) return { status, findings, enforced: false, missing: [] };
     missing.push("original");
+  } else if (context.intent === "review") {
+    // review 三分：① 可读原件已由服务端取回并校验；② 确认无既有对象的新候选可静态审查；
+    // ③ 存量差异缺少可信原件或版本冲突 → ORIGINAL_UNVERIFIED。
+    if (context.versionConflict) {
+      missing.push("base_version");
+    } else if (context.originalVerified) {
+      return { status, findings, enforced: false, missing: [] };
+    } else if (context.candidate !== undefined && context.targetExists === false) {
+      return { status, findings, enforced: false, missing: [] };
+    } else {
+      if (context.candidate === undefined) missing.push("candidate");
+      if (context.baseVersion === undefined) missing.push("base_version");
+      missing.push("original");
+    }
+  } else if (context.intent === "update") {
+    if (context.originalVerified && !context.versionConflict) {
+      return { status, findings, enforced: false, missing: [] };
+    }
+    missing.push(context.versionConflict ? "base_version" : "original");
   } else {
     return { status, findings, enforced: false, missing: [] };
   }
@@ -1477,7 +1573,9 @@ function applyOriginalVerification(
       code: "ORIGINAL_UNVERIFIED",
       severity: "blocking",
       rule_id: "ORIGINAL_CHECK",
-      message: "原件未经核实，仅输出待核建议；请补充授权读取原件、base_version 或候选后复核。"
+      message: context.createConflict
+        ? "目标可能已存在同名对象，未经核对不得以新增覆盖；请先核对可信原件与版本。"
+        : "原件未经核实或版本不一致，仅输出待核提示；请补充授权读取原件、可选版本或候选后复核。"
     });
   }
   return {
@@ -1527,7 +1625,8 @@ interface EngineOutcome {
 
 function normalizeEngineOutcome(
   raw: unknown,
-  readRight: boolean
+  readRight: boolean,
+  profile: PrepareToolProfile
 ): EngineOutcome {
   if (!isPlainObject(raw)) {
     return {
@@ -1550,7 +1649,7 @@ function normalizeEngineOutcome(
   let findings = normalizeFindings(raw.findings);
   const authoringRaw = isPlainObject(raw.authoring) ? raw.authoring : {};
   const steps = normalizeSteps(authoringRaw.steps);
-  const engineNext = normalizeEngineNextStep(raw.next_step);
+  const engineNext = normalizeEngineNextStep(raw.next_step, profile);
   const engineDigest =
     typeof authoringRaw.candidate_digest === "string" && authoringRaw.candidate_digest.trim()
       ? authoringRaw.candidate_digest.trim()
@@ -1665,7 +1764,10 @@ function markDependencyBlocked(runtime: TargetRuntime): void {
   };
 }
 
-function applyDependencyBlocks(runtimes: readonly TargetRuntime[]): void {
+function applyDependencyBlocks(
+  runtimes: readonly TargetRuntime[],
+  profile: PrepareToolProfile
+): void {
   const targets = runtimes.map((runtime) => runtime.target);
   for (const runtime of runtimes) {
     if (runtime.kind !== "procedure" && runtime.kind !== "eval") continue;
@@ -1710,7 +1812,7 @@ function applyDependencyBlocks(runtimes: readonly TargetRuntime[]): void {
       runtime.kind,
       false,
       runtime.result.next_step,
-      { retryable }
+      { retryable, profile }
     );
     runtime.result.authoring = {
       ...runtime.result.authoring,
@@ -1721,22 +1823,6 @@ function applyDependencyBlocks(runtimes: readonly TargetRuntime[]): void {
 }
 
 // ─── 审计与回执复核 ───────────────────────────────────────────────────────────
-
-async function readPolicyGeneration(): Promise<string | undefined> {
-  try {
-    const acl = (await import("../proxy/acl.js")) as {
-      getPolicyRuntimeStatus?: () => { policyVersion?: unknown; accessConfigDigest?: unknown };
-    };
-    if (typeof acl.getPolicyRuntimeStatus !== "function") return undefined;
-    const status = acl.getPolicyRuntimeStatus();
-    const version = typeof status?.policyVersion === "string" ? status.policyVersion : "";
-    const digest = typeof status?.accessConfigDigest === "string" ? status.accessConfigDigest : "";
-    if (!version && !digest) return undefined;
-    return `${version}+${digest}`;
-  } catch {
-    return undefined;
-  }
-}
 
 function forceAuditUnavailable(runtime: TargetRuntime): void {
   runtime.result.status = "unavailable";
@@ -1764,14 +1850,41 @@ interface AuditRowInput {
   status: string;
   elapsed_ms: number;
   steps: unknown;
+  intent?: string;
+  target_kind?: string;
+  failure_category?: string;
   policy_generation?: string;
   instance?: string;
+}
+
+function auditFailureCategory(result: TargetResult): string | undefined {
+  if (result.status === "ready") return undefined;
+  const failedStep = result.authoring.steps.find(
+    (step) => step.result !== "passed" && step.failure_category
+  );
+  if (failedStep?.failure_category) return failedStep.failure_category;
+  if (result.error?.code) return result.error.code;
+  if (result.status === "unavailable") return PREPARE_CODES.authoringUnavailable;
+  return undefined;
+}
+
+/** 成功行失败分类必须为空：审计步骤副本移除任何 failure_category。 */
+function auditStepsFor(status: string, steps: NormalizedStep[]): unknown {
+  if (status === "ready") {
+    return steps.map((step) => {
+      if (step.failure_category === undefined) return step;
+      const copy: NormalizedStep = { ...step };
+      delete copy.failure_category;
+      return copy;
+    });
+  }
+  return steps;
 }
 
 async function writeAudits(
   invocation: OpsToolInvocation,
   runtimes: readonly TargetRuntime[],
-  context: { requestId: string; revision: string; rulesDigest: string }
+  context: { requestId: string; revision: string; rulesDigest: string; intent: PrepareIntent }
 ): Promise<void> {
   const processed = runtimes.filter((runtime) => runtime.processed && runtime.result.status !== "denied");
   if (processed.length === 0) return;
@@ -1785,23 +1898,26 @@ async function writeAudits(
     for (const runtime of processed) forceAuditUnavailable(runtime);
     return;
   }
-  const policyGeneration = await readPolicyGeneration();
-  const instance = `inst_${sha256Hex(invocation.projectRoot).slice(0, 24)}`;
+  const { policyGeneration, instance } = await authoringContext(invocation);
   for (const runtime of processed) {
     const runId = `${context.requestId}:${runtime.index}`;
     const candidateDigest = runtime.result.candidate === undefined ? "" : runtime.result.authoring.candidate_digest;
+    const failureCategory = auditFailureCategory(runtime.result);
     const row: AuditRowInput = {
       run_id: runId,
       actor: invocation.userId,
       tool: CONFIG_PREPARE_TOOL_NAME,
+      intent: context.intent,
+      target_kind: runtime.kind,
       target_digest: sha256Hex(stableStringify(runtime.target)),
       candidate_digest: candidateDigest,
       revision: context.revision,
       rules_digest: context.rulesDigest,
       status: runtime.result.status,
       elapsed_ms: runtime.elapsedMs,
-      steps: runtime.result.authoring.steps,
+      steps: auditStepsFor(runtime.result.status, runtime.result.authoring.steps),
       instance,
+      ...(failureCategory === undefined ? {} : { failure_category: failureCategory }),
       ...(policyGeneration === undefined ? {} : { policy_generation: policyGeneration })
     };
     let ok = false;
@@ -1858,8 +1974,13 @@ function enforceCandidateSizeLimits(runtimes: readonly TargetRuntime[]): void {
   }
 }
 
-function plainAiErrorEnvelope(code: string, retryable: boolean, message: string): OpsEnvelope {
-  return opsDeny(code, { retryable }, message);
+function isAuthorityUnavailableCode(code: string): boolean {
+  return code === PREPARE_CODES.authorityUnavailable || code === CONTROL_PLANE_UNAVAILABLE_CODE;
+}
+
+/** 只读准备在控制面权威/IPC 不可用时返回独立稳定码，不提示写幂等键。 */
+function controlPlaneUnavailableEnvelope(): OpsEnvelope {
+  return opsDeny(CONTROL_PLANE_UNAVAILABLE_CODE, { retryable: true }, "控制面暂不可用，请稍后重试。");
 }
 
 /** 目标的连接域标识（Wiki 目标无连接域）。 */
@@ -1894,6 +2015,7 @@ async function invokeInner(
   grants: readonly OpsGrant[]
 ): Promise<OpsEnvelope> {
   const deadline = Date.now() + MAX_PREPARE_TOTAL_MS;
+  const profile = invocationProfile(invocation);
   const parsed = validateRequest(invocation.args);
   const variants = buildToolVariants();
   const requestId = randomUUID();
@@ -1925,6 +2047,7 @@ async function invokeInner(
   let rules = "";
   let rulesOk = true;
   try {
+    await assertAuthorManifest();
     const r = authorRevision();
     const d = rulesDigest();
     if (typeof r !== "string" || !r.trim() || typeof d !== "string" || !d.trim() || d === "unavailable" || r === "unavailable") {
@@ -2006,10 +2129,43 @@ async function invokeInner(
     }
   }
 
+  // 原连接集合先于任何对象探查、worker 与审计：未配置连接的获准目标直接 denied，
+  // 不读取原件、不启动作者、不写审计行。
+  const initialConfiguredConnectionIds = await readConfiguredConnectionIds(invocation.projectRoot);
+  for (const runtime of runtimes) {
+    if (runtime.result.status === "denied") continue;
+    const connectionId = targetConnectionId(runtime.target);
+    if (connectionId !== undefined && !initialConfiguredConnectionIds.has(connectionId)) {
+      runtime.result = disabledResult(
+        runtime.index,
+        runtime.kind,
+        runtime.target,
+        "denied",
+        {
+          code: PREPARE_CODES.grantUnmatched,
+          retryable: false,
+          reasons: ["connection_not_configured"]
+        },
+        context
+      );
+    }
+  }
+
   for (const runtime of runtimes) {
     if (runtime.result.status === "denied") continue;
     if (!rulesOk) continue;
     if (!runtime.auth.allowed) continue;
+    if (invocation.signal?.aborted) {
+      runtime.result = disabledResult(
+        runtime.index,
+        runtime.kind,
+        runtime.target,
+        "unavailable",
+        { code: PREPARE_CODES.authoringUnavailable, retryable: false },
+        context
+      );
+      continue;
+    }
     const index = runtime.index;
     const target = runtime.target;
 
@@ -2049,10 +2205,29 @@ async function invokeInner(
           : runtime.auth.readAuthorized;
 
     const effectiveMaterials: JsonRecord = { ...(sanitized ?? {}) };
-    if (original.facts) effectiveMaterials.original = original.facts;
     const material = Object.keys(effectiveMaterials).length > 0 ? effectiveMaterials : undefined;
     const candidate = parsed.candidates[index];
     const baseVersion = parsed.baseVersions[index];
+
+    // 存量核对：可读原件由服务端取回并校验；否则按授权定位检查同名冲突（只返回存在性）。
+    let targetExists: boolean | undefined;
+    if (original.verified) {
+      targetExists = runtime.kind === "semantic" ? original.facts?.has_overlay !== false : true;
+    } else if (runtime.kind === "semantic" || runtime.kind === "manifest") {
+      targetExists = await semanticTargetExists(invocation.projectRoot, target);
+    } else if (runtime.kind === "wiki" && original.facts?.exists === false) {
+      targetExists = false;
+    }
+    const currentText = runtime.kind === "wiki" ? original.facts?.markdown
+      : runtime.kind === "manifest" ? original.facts?.manifest_yaml : original.facts?.overlay_yaml;
+    const versionConflict = baseVersion !== undefined &&
+      baseVersion !== original.facts?.latest_version_id &&
+      !(typeof currentText === "string" && baseVersion === sha256Hex(currentText));
+    const createConflict =
+      parsed.intent === "create" &&
+      (runtime.kind === "semantic" || runtime.kind === "manifest") &&
+      runtime.auth.writeAuthorized &&
+      targetExists !== false;
 
     const targetStarted = Date.now();
     let rawResult: unknown;
@@ -2062,6 +2237,12 @@ async function invokeInner(
       caughtCode = PREPARE_CODES.authoringTimeout;
     } else {
       const controller = new AbortController();
+      const parentSignal = invocation.signal;
+      const onParentAbort = (): void => controller.abort();
+      if (parentSignal) {
+        if (parentSignal.aborted) controller.abort();
+        else parentSignal.addEventListener("abort", onParentAbort, { once: true });
+      }
       const timer = setTimeout(() => controller.abort(), remainingBudget);
       (timer as { unref?: () => void }).unref?.();
       try {
@@ -2071,14 +2252,23 @@ async function invokeInner(
           ...(material === undefined ? {} : { materials: material }),
           ...(candidate === undefined ? {} : { candidate }),
           ...(baseVersion === undefined ? {} : { base_version: baseVersion }),
+          ...(original.facts === undefined ? {} : { original: original.facts }),
           preview: false
         };
         rawResult = await runAuthor(input, controller.signal);
-        if (Date.now() > deadline) caughtCode = PREPARE_CODES.authoringTimeout;
+        if (parentSignal?.aborted) {
+          rawResult = undefined;
+          caughtCode = PREPARE_CODES.authoringUnavailable;
+        } else if (Date.now() > deadline) {
+          caughtCode = PREPARE_CODES.authoringTimeout;
+        }
       } catch (error) {
-        caughtCode = extractAuthoringErrorCode(error);
+        caughtCode = parentSignal?.aborted
+          ? PREPARE_CODES.authoringUnavailable
+          : extractAuthoringErrorCode(error);
       } finally {
         clearTimeout(timer);
+        if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
       }
     }
     runtime.elapsedMs = Date.now() - targetStarted;
@@ -2100,20 +2290,24 @@ async function invokeInner(
       continue;
     }
 
-    const outcome = normalizeEngineOutcome(rawResult, readRight);
+    const outcome = normalizeEngineOutcome(rawResult, readRight, profile);
     const verification = applyOriginalVerification(outcome.status, outcome.findings, {
       intent: parsed.intent,
       kind: runtime.kind,
       originalVerified: original.verified,
       candidate,
-      baseVersion
+      baseVersion,
+      targetExists,
+      versionConflict,
+      createConflict
     });
     const status = verification.status;
     const findings = verification.findings;
     let nextStep: NormalizedNextStep;
     if (outcome.error) {
       nextStep = deriveNextStep(status, runtime.kind, runtime.auth.writeAuthorized, outcome.engineNext, {
-        retryable: outcome.error.retryable
+        retryable: outcome.error.retryable,
+        profile
       });
     } else if (verification.enforced) {
       const mergedMissing = uniqueStrings([
@@ -2125,7 +2319,9 @@ async function invokeInner(
         ...(mergedMissing.length > 0 ? { missing: mergedMissing } : {})
       };
     } else {
-      nextStep = deriveNextStep(status, runtime.kind, runtime.auth.writeAuthorized, outcome.engineNext);
+      nextStep = deriveNextStep(status, runtime.kind, runtime.auth.writeAuthorized, outcome.engineNext, {
+        profile
+      });
     }
 
     const result: TargetResult = {
@@ -2149,12 +2345,15 @@ async function invokeInner(
     runtime.result = result;
   }
 
-  applyDependencyBlocks(runtimes);
+  applyDependencyBlocks(runtimes, profile);
   enforceCandidateSizeLimits(runtimes);
   enforceFindingLimits(runtimes);
 
-  await writeAudits(invocation, runtimes, context);
-  applyDependencyBlocks(runtimes);
+  await writeAudits(invocation, runtimes, { ...context, intent: parsed.intent });
+  if (invocation.signal?.aborted) {
+    return opsDeny(PREPARE_CODES.authoringUnavailable, { retryable: false }, "请求已取消，未产出候选。");
+  }
+  applyDependencyBlocks(runtimes, profile);
   enforceFindingLimits(runtimes);
 
   // 返回前按当前权威/授权复核：显式权威保持原优先级（不回退 YAML）；
@@ -2164,26 +2363,25 @@ async function invokeInner(
     try {
       const fresh = await invocation.authority.resolveActor(invocation.userId);
       if (!fresh.ok) {
-        return opsDeny(
-          fresh.code ?? PREPARE_CODES.authorityUnavailable,
-          fresh.detail ?? { retryable: true },
-          fresh.message
-        );
+        const code = fresh.code ?? PREPARE_CODES.authorityUnavailable;
+        if (isAuthorityUnavailableCode(code)) return controlPlaneUnavailableEnvelope();
+        return opsDeny(code, fresh.detail ?? { retryable: true }, fresh.message);
       }
       finalGrants = fresh.context.grants;
     } catch {
-      return plainAiErrorEnvelope(PREPARE_CODES.authorityUnavailable, true, "授权不可用");
+      return controlPlaneUnavailableEnvelope();
     }
   } else {
     try {
       const { resolveOpsActorContext } = await import("./ops-tools.js");
       const fresh = await resolveOpsActorContext(invocation.userId);
       if (!fresh.ok) {
+        if (isAuthorityUnavailableCode(fresh.code)) return controlPlaneUnavailableEnvelope();
         return opsDeny(fresh.code, { retryable: true }, fresh.message);
       }
       finalGrants = fresh.context.grants;
     } catch {
-      return plainAiErrorEnvelope(PREPARE_CODES.authorityUnavailable, true, "授权不可用");
+      return controlPlaneUnavailableEnvelope();
     }
   }
   const configuredConnectionIds = await readConfiguredConnectionIds(invocation.projectRoot);
@@ -2219,7 +2417,9 @@ async function invokeInner(
         context
       );
     } else if (runtime.result.status === "ready" && !freshAuth.writeAuthorized) {
-      runtime.result.next_step = deriveNextStep("ready", runtime.kind, false, runtime.result.next_step);
+      runtime.result.next_step = deriveNextStep("ready", runtime.kind, false, runtime.result.next_step, {
+        profile
+      });
     }
   }
 

@@ -23,6 +23,8 @@ import { getOpsDatabase } from "../ops/ops-idempotency.js";
 import { invokeOpsTool } from "../ops/ops-tools.js";
 import { readWiki, listWikiVersions } from "../wiki.js";
 import { readWikiBytes } from "../wiki-access-operation.js";
+import { OpsWikiContentAdapter } from "../ops/wiki-adapter.js";
+import { getDirectPreviewInternalFacts } from "../ops/authoring-preview.js";
 import { wikiContentHash } from "../wiki-hash.js";
 import {
   enforceFirstGrantRevocationInvariant,
@@ -505,6 +507,93 @@ describe("REQ-0175 content apply — upload / create / update / restore (SC-02/0
     const page = await readWiki(projectRoot, key);
     expect(page.content).toContain("v2-body");
     expect(page.acl).toEqual({ state: "roles", roles: ["demo_readonly"] });
+  });
+
+  it("REQ-0375 P0-1: 直接预览计划经内部 WeakMap 携带当前正文与 restore 历史正文，公共载荷不泄露", async () => {
+    const key = "finance/authoring-original.md";
+    expectOk(
+      (
+        await previewThenCommit(
+          "content_agent",
+          CONTENT,
+          {
+            operation: "create",
+            targets: [
+              {
+                key,
+                content: "authoring-v1",
+                frontmatter: { allowed_roles: ["demo_readonly"] },
+                expected: null
+              }
+            ]
+          },
+          nextKey("authoring-original-v1")
+        )
+      ).commitEnv
+    );
+    expectOk(
+      (
+        await previewThenCommit(
+          "content_agent",
+          CONTENT,
+          {
+            operation: "update",
+            targets: [{ key, content: "authoring-v2", expected: await currentVersion(key) }]
+          },
+          nextKey("authoring-original-v2")
+        )
+      ).commitEnv
+    );
+    const versions = await listWikiVersions(projectRoot, key);
+    const oldest = versions.versions[versions.versions.length - 1]!;
+    const adapter = new OpsWikiContentAdapter();
+
+    const updateDraft = await adapter.buildPlan({
+      projectRoot,
+      actor: "content_agent",
+      delegatedFrom: null,
+      request: {
+        operation: "update",
+        targets: [{ key, content: "authoring-v3", expected: await currentVersion(key) }]
+      }
+    });
+    const updateTarget = updateDraft.perTarget[0]!;
+    const updateFacts = getDirectPreviewInternalFacts(updateTarget);
+    expect(updateFacts?.restoreCandidate).toBeUndefined();
+    expect(updateFacts?.original).toMatchObject({ origin: "read" });
+    expect(String((updateFacts?.original as Record<string, unknown>).markdown)).toContain(
+      "authoring-v2"
+    );
+    expect(
+      JSON.stringify({
+        payload: updateTarget.payload,
+        before: updateTarget.before,
+        after: updateTarget.after
+      })
+    ).not.toContain("authoring-v2");
+
+    const restoreDraft = await adapter.buildPlan({
+      projectRoot,
+      actor: "content_agent",
+      delegatedFrom: null,
+      request: {
+        operation: "restore",
+        targets: [{ key, version_id: oldest.versionId, expected: await currentVersion(key) }]
+      }
+    });
+    const restoreTarget = restoreDraft.perTarget[0]!;
+    const restoreFacts = getDirectPreviewInternalFacts(restoreTarget);
+    expect(String((restoreFacts?.original as Record<string, unknown>).markdown)).toContain(
+      "authoring-v2"
+    );
+    expect(restoreFacts?.restoreCandidate).toContain("authoring-v1");
+    const restorePublic = JSON.stringify({
+      payload: restoreTarget.payload,
+      before: restoreTarget.before,
+      after: restoreTarget.after
+    });
+    expect(restorePublic).not.toContain("authoring-v1");
+    expect(restorePublic).not.toContain("authoring-v2");
   });
 
   it("restore: succeeds to a chosen version; rejects missing expected and historical key escape", async () => {

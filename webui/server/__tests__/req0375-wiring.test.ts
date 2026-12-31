@@ -1664,6 +1664,46 @@ describe("REQ-0375 B0 隔离真实 HTTP MCP proxy 纯 MCP 验证", () => {
     AUTO_TEST_TIMEOUT
   );
 
+  it("v0.5 真实代理：只写同名不覆盖，可读审查不搬运原文，客户自报原件不能替代受信原件", async () => {
+    const existing = path.join(projectRoot, "semantic-layer", SHOP_CONNECTION, SHOP_TABLE + ".yaml");
+    const original = SEMANTIC_IMPORT_YAML.replace("实收分汇总除以 100", "原件独有描述9281");
+    await writeFile(existing, original);
+    const harness = await startHarness();
+    const a = createMcpClient(harness, "a");
+    const b = createMcpClient(harness, "b");
+    await a.initialize();
+    await b.initialize();
+    const create = await a.callTool("gov_config_prepare", PREPARE_ORDER_REQUEST);
+    if (BASELINE) {
+      expect(looksDenied(create)).toBe(true);
+      return;
+    }
+    const item = create.json.result.data.targets[0];
+    expect(item.status).toBe("needs_review");
+    expect(item.next_step.action).not.toBe("preview");
+    expect(create.text).not.toContain("原件独有描述9281");
+    const review = await b.callTool("gov_config_prepare", {
+      intent: "review", targets: PREPARE_ORDER_REQUEST.targets,
+      materials: { original: { origin: "read", overlay_yaml: "伪造内容7631" } }
+    });
+    const checked = review.json.result.data.targets[0];
+    expect(checked.findings.map((f: {code:string}) => f.code)).not.toContain("ORIGINAL_UNVERIFIED");
+    expect(checked.authoring.steps).toEqual(expect.arrayContaining([
+      expect.objectContaining({ step_id: "semantic_review", checks_applied: expect.any(Number) })
+    ]));
+    expect(checked.authoring.steps.find((step: {step_id:string}) => step.step_id === "semantic_review").checks_applied).toBeGreaterThan(0);
+    // The reviewed source combines the physical Manifest with the overlay.
+    // Check every original field plus the Manifest columns and on-disk bytes.
+    const { parse } = await import("yaml");
+    expect(parse(checked.candidate)).toEqual({
+      ...parse(original), ...parse(MANIFEST_YAML).tables[SHOP_TABLE]
+    });
+    expect(review.text).not.toContain("伪造内容7631");
+    expect(checked.next_step.action).not.toBe("preview");
+    expect(await readFile(existing, "utf8")).toBe(original);
+    await harness.close();
+  }, 30000);
+
   it(
     "gov_config_prepare：基线未提供 / 候选可用且带 authoring 执行证据、无提交计划、越界与非法控制字段拒绝",
     async () => {
@@ -1737,6 +1777,31 @@ describe("REQ-0375 B0 隔离真实 HTTP MCP proxy 纯 MCP 验证", () => {
         });
         expectPreviewOk(preview, "generated semantic candidate");
         expect(preview.json.result.data.authoring).toMatchObject({ plan_schema_version: 2 });
+        // Use the server's next step verbatim. A canonical name absent from a
+        // legacy tools/list cannot be executed by a strict MCP client.
+        for (const [profile, tool] of [["canonical", "gov_source_semantic_apply"], ["legacy", "lucy_ops_source_import"]] as const) {
+          const listed = await clientA.listTools(profile);
+          const prepared = await clientA.callTool("gov_config_prepare", PREPARE_ORDER_REQUEST, profile);
+          const target = assertPrepared(profile, prepared).data.targets[0];
+          expect(target.next_step).toMatchObject({ action: "preview", tool });
+          expect(toolNamesFromList(listed)).toContain(target.next_step.tool);
+          const next = await clientA.callTool(target.next_step.tool, {
+            ...SOURCE_PREVIEW_ARGS, targets: [{ ...SOURCE_PREVIEW_ARGS.targets[0], yaml: target.candidate }]
+          }, profile);
+          expectPreviewOk(next, profile);
+          expect(next.json.result.data.authoring).toMatchObject({ plan_schema_version: 2 });
+          const { getOpsDatabase } = await import("../ops/ops-idempotency");
+          const db = await getOpsDatabase();
+          for (const receipt of [target.authoring, next.json.result.data.authoring]) {
+            const row = db.prepare("SELECT instance_id, policy_generation, intent, target_kind FROM authoring_runs WHERE request_id=? AND target_index=0").get(receipt.request_id);
+            expect(row).toMatchObject({
+              instance_id: expect.stringMatching(/\S/), policy_generation: expect.stringMatching(/\S/),
+              intent: "create", target_kind: "semantic"
+            });
+          }
+          const descriptor = listed.json.result.tools.find((item: { name: string }) => item.name === "gov_config_prepare");
+          expect(JSON.stringify(descriptor.inputSchema)).not.toMatch(/paid_cents|refund_cents|gross_fen|returned_fen/);
+        }
         section.valid.a = {
           baselineDenied: false,
           durationMs: aPrep.durationMs,

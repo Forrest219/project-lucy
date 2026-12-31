@@ -6,10 +6,10 @@
  * 依赖阻断、Wiki/表范围、返回前权威复核。全部为合成数据，不触达外部服务。
  */
 
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpsGrant } from "../ops-grants";
 import type { OpsToolInvocation } from "../ops-tools";
 
@@ -23,8 +23,7 @@ const mocks = vi.hoisted(() => ({
   readAclDeclaration: vi.fn(),
   getAccessConfig: vi.fn(),
   resolveRoleIds: vi.fn(),
-  getPolicyRuntimeStatus: vi.fn(),
-  parseKtxConnectionStates: vi.fn()
+  getPolicyRuntimeStatus: vi.fn()
 }));
 
 function stableStringifyForMock(value: unknown): string {
@@ -73,17 +72,12 @@ vi.mock("../../proxy/acl.js", () => ({
   getPolicyRuntimeStatus: (...args: unknown[]) => mocks.getPolicyRuntimeStatus(...args)
 }));
 
-vi.mock("../ops-ktx-shared-inputs.js", () => ({
-  parseKtxConnectionStates: (...args: unknown[]) => mocks.parseKtxConnectionStates(...args)
-}));
-
 import { configPrepareDescriptor, invokeConfigPrepare as prepare } from "../authoring-prepare";
-vi.mock("../../project.js", () => ({
-  readUnifiedConnections: async () => [{ id: "shop" }, { id: "other" }]
-}));
+
+type TestInvocation = OpsToolInvocation & { signal?: AbortSignal; profile?: "canonical" | "legacy" };
 
 // Simulate a fresh, unchanged actor snapshot, except in explicit revocation cases.
-function invokeConfigPrepare(invocation: OpsToolInvocation, grants: readonly OpsGrant[]) {
+function invokeConfigPrepare(invocation: TestInvocation, grants: readonly OpsGrant[]) {
   return prepare({
     ...invocation,
     authority: invocation.authority ?? {
@@ -169,10 +163,38 @@ function wikiGrant(wikiKeys: string[] = ["sales/refund.md"]): OpsGrant {
   };
 }
 
+const KTX_FIXTURE = `connections:
+  shop:
+    driver: duckdb
+    schemas: [sales]
+    enabled_tables: [sales.orders]
+  other:
+    driver: duckdb
+    schemas: [sales]
+    enabled_tables: []
+`;
+
+let fixtureRoot = "";
+
+function manifestPath(root: string, connectionId = "shop", schema = "sales"): string {
+  return path.join(root, "config", "semantic-layer", connectionId, "_schema", `${schema}.yaml`);
+}
+
+beforeAll(async () => {
+  fixtureRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-authoring-prepare-"));
+  await writeFile(path.join(fixtureRoot, "ktx.yaml"), KTX_FIXTURE, "utf8");
+  await mkdir(path.dirname(manifestPath(fixtureRoot)), { recursive: true });
+  await writeFile(manifestPath(fixtureRoot), "tables: {}\n", "utf8");
+});
+
+afterAll(async () => {
+  await rm(fixtureRoot, { recursive: true, force: true });
+});
+
 function makeInvocation(
   args: Record<string, unknown>,
-  projectRoot = "/tmp/lucy-authoring-prepare-test"
-): OpsToolInvocation {
+  projectRoot = fixtureRoot
+): TestInvocation {
   return {
     toolName: "gov_config_prepare",
     args,
@@ -273,8 +295,6 @@ beforeEach(() => {
     policyVersion: "policy-1",
     accessConfigDigest: "digest-1"
   });
-  mocks.parseKtxConnectionStates.mockReset();
-  mocks.parseKtxConnectionStates.mockReturnValue(new Map());
 });
 
 // ─── 描述符 ───────────────────────────────────────────────────────────────────
@@ -307,10 +327,33 @@ describe("configPrepareDescriptor", () => {
     expect(materialsExamples[0]).toMatchObject({
       columns: expect.any(Array),
       grain: expect.any(String),
-      metrics: expect.any(Array),
+      measures: expect.any(Array),
       definition: expect.any(String),
       source: expect.any(String)
     });
+    expect(materialsExamples[1]).toMatchObject({
+      title: expect.any(String),
+      content: expect.any(String)
+    });
+    const materialObjectSchema = schema.properties.materials.oneOf[0] as Record<string, any>;
+    expect(materialObjectSchema.properties.measures).toBeTruthy();
+    expect(materialObjectSchema.properties.metrics).toBeTruthy();
+    expect(materialObjectSchema.properties.title).toBeTruthy();
+    expect(materialObjectSchema.properties.content).toBeTruthy();
+    // 生产描述符中性示例不得泄露考题字段与答案。
+    const serialized = JSON.stringify(configPrepareDescriptor);
+    for (const leak of [
+      "order_id",
+      "paid_cents",
+      "refund_cents",
+      "一行一单",
+      "销售额",
+      "退款率",
+      "sales/refund.md",
+      "shop.sales.orders"
+    ]) {
+      expect(serialized).not.toContain(leak);
+    }
     for (const targetSchema of schema.properties.targets.items.oneOf as Array<Record<string, any>>) {
       expect(targetSchema.additionalProperties).toBe(false);
     }
@@ -484,7 +527,12 @@ describe("目标级完整授权", () => {
       makeInvocation({
         intent: "create",
         targets: [SEMANTIC_TARGET],
-        materials: { ...ORDER_MATERIALS, origin: "read", verified: true }
+        materials: {
+          ...ORDER_MATERIALS,
+          origin: "read",
+          verified: true,
+          original: { origin: "read", manifest_yaml: "forged" }
+        }
       }),
       grants
     );
@@ -496,6 +544,7 @@ describe("目标级完整授权", () => {
     expect(materials.origin).toBeUndefined();
     expect(materials.verified).toBeUndefined();
     expect(materials.original).toBeUndefined();
+    expect(input.original).toBeUndefined();
 
     const target = (envelope.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
     expect(target.status).toBe("ready");
@@ -516,11 +565,17 @@ describe("目标级完整授权", () => {
     expect(auditRows()[0]).toMatchObject({
       actor: "user-a",
       tool: "gov_config_prepare",
+      intent: "create",
+      target_kind: "semantic",
       candidate_digest: "engine-digest-1",
       revision: "20261229.8",
       rules_digest: "rules-digest-1",
       status: "ready"
     });
+    const auditRow = auditRows()[0]!;
+    expect(auditRow.instance).toMatch(/^inst_[0-9a-f]{24}$/);
+    expect(auditRow.policy_generation).toBe("policy-1+digest-1");
+    expect(auditRow.failure_category).toBeUndefined();
     expect(mocks.writeAuthorAudit.mock.calls[0][1].plan_id).toBeUndefined();
     expect(mocks.hasAuthorAudit).not.toHaveBeenCalled();
   });
@@ -537,6 +592,7 @@ describe("目标级完整授权", () => {
           manifest_path: "sales.yaml",
           manifest_yaml: "tables:\n  orders:\n    columns: []\n",
           overlay_yaml: null,
+          latest_version_id: "v1",
           has_overlay: false
         }
       }
@@ -558,8 +614,9 @@ describe("目标级完整授权", () => {
     expect(envelope.ok).toBe(true);
     if (!envelope.ok) return;
     expect(mocks.invokeSemanticReadTool).toHaveBeenCalledTimes(1);
-    const materials = engineCalls()[0]!.materials as Record<string, unknown>;
-    expect(materials.original).toMatchObject({
+    const firstInput = engineCalls()[0]!;
+    expect((firstInput.materials as Record<string, unknown>).original).toBeUndefined();
+    expect(firstInput.original).toMatchObject({
       origin: "read",
       source: "gov_source_semantic_get",
       manifest_yaml: "tables:\n  orders:\n    columns: []\n"
@@ -611,10 +668,10 @@ describe("原件核实与复核边界", () => {
     expect((envelope.data as Record<string, unknown>).status).toBe("needs_review");
   });
 
-  it("review 缺少 candidate/base_version 时即使引擎返回 ready 也标 ORIGINAL_UNVERIFIED", async () => {
+  it("review 可读原件由服务端取回校验，不强制客户交 candidate/base_version", async () => {
     mocks.invokeSemanticReadTool.mockResolvedValue({
       ok: true,
-      data: { view: "detail", connection_id: "shop", data: { manifest_yaml: "tables: {}" } }
+      data: { view: "detail", connection_id: "shop", data: { manifest_yaml: "tables: {}", latest_version_id: "v2" } }
     });
     const envelope = await invokeConfigPrepare(
       makeInvocation({ intent: "review", targets: [SEMANTIC_TARGET] }),
@@ -623,13 +680,81 @@ describe("原件核实与复核边界", () => {
     expect(envelope.ok).toBe(true);
     if (!envelope.ok) return;
     const target = (envelope.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
-    expect(target.status).toBe("needs_review");
-    expect(target.findings).toEqual(
+    expect(target.status).toBe("ready");
+    expect(JSON.stringify(target.findings)).not.toContain("ORIGINAL_UNVERIFIED");
+    expect((target.next_step as Record<string, unknown>).action).toBe("none");
+    const input = engineCalls()[0]!;
+    expect(input.candidate).toBeUndefined();
+    expect(input.base_version).toBeUndefined();
+    expect(input.original).toMatchObject({ origin: "read", manifest_yaml: "tables: {}", latest_version_id: "v2" });
+  });
+
+  it("review 新候选可静态审查；存量差异缺可信原件或版本冲突时标 ORIGINAL_UNVERIFIED", async () => {
+    // ② 独立新稿：无可读原件、目标不存在且携带 candidate → 允许静态审查，不推导写权。
+    const fresh = await invokeConfigPrepare(
+      makeInvocation({
+        intent: "review",
+        targets: [SEMANTIC_TARGET],
+        candidate: "yaml-new-draft"
+      }),
+      [semanticReadGrant()]
+    );
+    expect(fresh.ok).toBe(true);
+    if (!fresh.ok) return;
+    const freshTarget = (fresh.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
+    expect(freshTarget.status).toBe("ready");
+    expect(JSON.stringify(freshTarget.findings)).not.toContain("ORIGINAL_UNVERIFIED");
+    expect(freshTarget.next_step).toEqual({ action: "none" });
+
+    // ③ 存量差异无可信原件：即使带 candidate 仍须 ORIGINAL_UNVERIFIED。
+    await writeFile(
+      path.join(fixtureRoot,"config","semantic-layer","shop","orders.yaml"),
+      "tables:\n  orders:\n    table: orders\n    columns: []\n",
+      "utf8"
+    );
+    try {
+      const existing = await invokeConfigPrepare(
+        makeInvocation({
+          intent: "review",
+          targets: [SEMANTIC_TARGET],
+          candidate: "yaml-candidate"
+        }),
+        [semanticWriteGrant()]
+      );
+      expect(existing.ok).toBe(true);
+      if (!existing.ok) return;
+      const existingTarget = (existing.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
+      expect(existingTarget.status).toBe("needs_review");
+      expect(existingTarget.findings).toEqual(
+        expect.arrayContaining([expect.objectContaining({ code: "ORIGINAL_UNVERIFIED" })])
+      );
+      expect((existingTarget.next_step as { action: string }).action).toBe("clarify");
+    } finally {
+      await rm(path.join(fixtureRoot,"config","semantic-layer","shop","orders.yaml"));
+    }
+
+    // 版本冲突：可读原件 latest_version_id 与 base_version 不一致 → ORIGINAL_UNVERIFIED。
+    mocks.invokeSemanticReadTool.mockResolvedValue({
+      ok: true,
+      data: { view: "detail", connection_id: "shop", data: { manifest_yaml: "tables: {}", latest_version_id: "v2" } }
+    });
+    const conflict = await invokeConfigPrepare(
+      makeInvocation({
+        intent: "review",
+        targets: [SEMANTIC_TARGET],
+        candidate: "yaml-candidate",
+        base_version: "v1"
+      }),
+      [semanticReadGrant()]
+    );
+    expect(conflict.ok).toBe(true);
+    if (!conflict.ok) return;
+    const conflictTarget = (conflict.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
+    expect(conflictTarget.status).toBe("needs_review");
+    expect(conflictTarget.findings).toEqual(
       expect.arrayContaining([expect.objectContaining({ code: "ORIGINAL_UNVERIFIED" })])
     );
-    const next = target.next_step as { action: string; missing?: string[] };
-    expect(next.action).toBe("clarify");
-    expect(next.missing).toEqual(expect.arrayContaining(["candidate", "base_version"]));
+    expect((conflictTarget.next_step as { missing?: string[] }).missing).toContain("base_version");
   });
 
   it("更新意图且原件核实通过时不强制 ORIGINAL_UNVERIFIED", async () => {
@@ -670,6 +795,11 @@ describe("作者不可用、空规则与审计失败", () => {
     expect(target.next_step).toEqual({ action: "retry" });
     expect(target.error).toEqual({ code: "ops_authoring_timeout", retryable: true });
     expect((target.authoring as Record<string, unknown>).steps).toEqual([]);
+    expect(auditRows()[0]).toMatchObject({
+      intent: "create",
+      target_kind: "semantic",
+      failure_category: "ops_authoring_timeout"
+    });
   });
 
   it("passed 步骤 checks_applied=0 时不得 ready，降级 unavailable + RULE_SET_EMPTY", async () => {
@@ -906,8 +1036,9 @@ describe("边界、依赖与返回前复核", () => {
     const target = (envelope.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
     expect(target.status).toBe("ready");
     expect(target.next_step).toEqual({ action: "preview", tool: "gov_wiki_content_apply" });
-    const materials = engineCalls()[0]!.materials as Record<string, unknown>;
-    expect(materials.original).toMatchObject({
+    const wikiInput = engineCalls()[0]!;
+    expect((wikiInput.materials as Record<string, unknown>).original).toBeUndefined();
+    expect(wikiInput.original).toMatchObject({
       origin: "read",
       source: "wiki",
       exists: true,
@@ -950,11 +1081,6 @@ describe("边界、依赖与返回前复核", () => {
         "connections:\n  shop:\n    driver: duckdb\n    schemas: [sales]\n    enabled_tables: [sales.orders]\n",
         "utf8"
       );
-      mocks.parseKtxConnectionStates.mockReturnValue(
-        new Map([
-          ["shop", { enabledTables: ["sales.orders"], schemas: ["sales"], driver: "duckdb" }]
-        ])
-      );
       mocks.runAuthor.mockResolvedValue(
         readyEngineResult({
           candidate: { tables: ["sales.orders", "sales.refunds"] },
@@ -985,8 +1111,9 @@ describe("边界、依赖与返回前复核", () => {
       const target = (envelope.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
       expect(target.status).toBe("ready");
       expect(target.next_step).toEqual({ action: "preview", tool: "gov_connection_tables_apply" });
-      const materials = engineCalls()[0]!.materials as Record<string, unknown>;
-      expect(materials.original).toMatchObject({
+      const tableInput = engineCalls()[0]!;
+      expect((tableInput.materials as Record<string, unknown>).original).toBeUndefined();
+      expect(tableInput.original).toMatchObject({
         origin: "read",
         source: "ktx.yaml",
         enabled_tables: ["sales.orders"]
@@ -1031,8 +1158,160 @@ describe("边界、依赖与返回前复核", () => {
     );
     expect(unavailable.ok).toBe(false);
     if (!unavailable.ok) {
-      expect(unavailable.error.code).toBe("ACCESS_CONTROL_WRITER_UNAVAILABLE");
+      expect(unavailable.error.code).toBe("control_plane_unavailable");
       expect((unavailable.error.detail as Record<string, unknown>).retryable).toBe(true);
+      expect((unavailable.error.detail as Record<string, unknown>).idempotency_key).toBeUndefined();
+      expect(unavailable.error.message).not.toContain("幂等键");
     }
+  });
+});
+
+// ─── v0.5：同名检查、预探查连接、双 profile、取消 ─────────────────────────────
+
+describe("同名检查、预探查连接、双 profile 投影与取消", () => {
+  it("仅写角色新增语义同名冲突时服务端定位检查并只给待核提示，不泄露旧值", async () => {
+    await writeFile(
+      path.join(fixtureRoot,"config","semantic-layer","shop","orders.yaml"),
+      "tables:\n  orders:\n    table: orders\n    description: SECRET_OLD_VALUE\n    columns: []\n",
+      "utf8"
+    );
+    try {
+      const envelope = await invokeConfigPrepare(
+        makeInvocation({ intent: "create", targets: [SEMANTIC_TARGET], materials: ORDER_MATERIALS }),
+        [semanticWriteGrant()]
+      );
+      expect(envelope.ok).toBe(true);
+      if (!envelope.ok) return;
+      const target = (envelope.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
+      expect(target.status).toBe("needs_review");
+      expect(target.findings).toEqual(
+        expect.arrayContaining([expect.objectContaining({ code: "ORIGINAL_UNVERIFIED" })])
+      );
+      expect(target.next_step).toMatchObject({ action: "clarify" });
+      expect((target.next_step as { action: string }).action).not.toBe("preview");
+      expect((target.next_step as { missing?: string[] }).missing).toContain("original");
+      expect(mocks.invokeSemanticReadTool).not.toHaveBeenCalled();
+      expect(JSON.stringify(envelope.data)).not.toContain("SECRET_OLD_VALUE");
+    } finally {
+      await rm(path.join(fixtureRoot,"config","semantic-layer","shop","orders.yaml"));
+    }
+  });
+
+  it("未配置连接在探查、worker 与审计之前被拒，且不调用读取或作者", async () => {
+    const missingTarget = {
+      kind: "semantic",
+      connection_id: "missing",
+      schema: "sales",
+      table: "orders"
+    } as const;
+    const envelope = await invokeConfigPrepare(
+      makeInvocation({ intent: "create", targets: [missingTarget] }),
+      [
+        semanticWriteGrant({ connections: ["missing"] }),
+        semanticReadGrant({ connections: ["missing"] })
+      ]
+    );
+    expect(envelope.ok).toBe(false);
+    if (!envelope.ok) {
+      expect(envelope.error.code).toBe("ops_grant_unmatched");
+      expect((envelope.error.detail as Record<string, unknown>).reasons).toContain(
+        "connection_not_configured"
+      );
+    }
+    expect(mocks.invokeSemanticReadTool).not.toHaveBeenCalled();
+    expect(mocks.runAuthor).not.toHaveBeenCalled();
+    expect(mocks.writeAuthorAudit).not.toHaveBeenCalled();
+  });
+
+  it("next_step.tool 按当前会话 profile 投影（canonical 与 legacy）", async () => {
+    // semantic：canonical → gov_source_semantic_apply；legacy → lucy_ops_source_import
+    const canonical = await invokeConfigPrepare(
+      { ...makeInvocation({ intent: "create", targets: [SEMANTIC_TARGET], materials: ORDER_MATERIALS }), profile: "canonical" },
+      [semanticWriteGrant()]
+    );
+    expect(canonical).toMatchObject({ ok: true });
+    if (canonical.ok) {
+      const target = (canonical.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
+      expect(target.next_step).toEqual({ action: "preview", tool: "gov_source_semantic_apply" });
+    }
+    mocks.runAuthor.mockClear();
+    const legacy = await invokeConfigPrepare(
+      { ...makeInvocation({ intent: "create", targets: [SEMANTIC_TARGET], materials: ORDER_MATERIALS }), profile: "legacy" },
+      [semanticWriteGrant()]
+    );
+    expect(legacy.ok).toBe(true);
+    if (!legacy.ok) return;
+    const legacyTarget = (legacy.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
+    expect(legacyTarget.next_step).toEqual({ action: "preview", tool: "lucy_ops_source_import" });
+
+    // table_scope：legacy → lucy_ops_connection_tables
+    mocks.runAuthor.mockResolvedValue(
+      readyEngineResult({
+        candidate: { tables: ["sales.orders", "sales.refunds"] },
+        next_step: { action: "preview", tool: "gov_connection_tables_apply" },
+        authoring: {
+          steps: [passedStep({ step_id: "orchestrate", checks_applied: 1 })],
+          candidate_digest: "table-digest"
+        }
+      })
+    );
+    const legacyTable = await invokeConfigPrepare(
+      {
+        ...makeInvocation({
+          intent: "create",
+          targets: [{ kind: "table_scope", connection_id: "shop", tables: ["sales.orders", "sales.refunds"] }],
+          materials: { tables: ["sales.orders", "sales.refunds"] }
+        }),
+        profile: "legacy"
+      },
+      [tableScopeGrant()]
+    );
+    expect(legacyTable.ok).toBe(true);
+    if (!legacyTable.ok) return;
+    const legacyTableTarget = (legacyTable.data as { targets: Array<Record<string, unknown>> }).targets[0]!;
+    expect(legacyTableTarget.next_step).toEqual({
+      action: "preview",
+      tool: "lucy_ops_connection_tables"
+    });
+  });
+
+  it("外部取消信号阻止探查与执行，并透传/联动进行中的作者信号且不产出候选", async () => {
+    const preAborted = new AbortController();
+    preAborted.abort();
+    const skipped = await invokeConfigPrepare(
+      {
+        ...makeInvocation({ intent: "create", targets: [SEMANTIC_TARGET], materials: ORDER_MATERIALS }),
+        signal: preAborted.signal
+      },
+      [semanticWriteGrant(), semanticReadGrant()]
+    );
+    expect(skipped.ok).toBe(false);
+    if (!skipped.ok) expect(skipped.error.code).toBe("ops_authoring_unavailable");
+    expect(mocks.runAuthor).not.toHaveBeenCalled();
+    expect(mocks.invokeSemanticReadTool).not.toHaveBeenCalled();
+    expect(mocks.writeAuthorAudit).not.toHaveBeenCalled();
+
+    const controller = new AbortController();
+    mocks.invokeSemanticReadTool.mockResolvedValue({
+      ok: true,
+      data: { view: "detail", connection_id: "shop", data: { manifest_yaml: "tables: {}" } }
+    });
+    mocks.runAuthor.mockImplementation(async (_input: unknown, signal?: AbortSignal) => {
+      controller.abort();
+      expect(signal?.aborted).toBe(true);
+      throw Object.assign(new Error("ops_authoring_timeout"), { code: "ops_authoring_timeout" });
+    });
+    const midRun = await invokeConfigPrepare(
+      {
+        ...makeInvocation({ intent: "create", targets: [SEMANTIC_TARGET], materials: ORDER_MATERIALS }),
+        signal: controller.signal
+      },
+      [semanticWriteGrant(), semanticReadGrant()]
+    );
+    expect(mocks.runAuthor).toHaveBeenCalledTimes(1);
+    expect(midRun.ok).toBe(false);
+    if (!midRun.ok) expect(midRun.error.code).toBe("ops_authoring_unavailable");
+    expect(JSON.stringify(midRun)).not.toContain("candidate");
+    expect(auditRows()[0]).toMatchObject({ failure_category: "ops_authoring_unavailable" });
   });
 });

@@ -20,6 +20,8 @@
  * 显式提供即禁止 `getAccessConfig()` YAML 回落，不可用即 fail closed。
  */
 
+import { authoringContext } from "./authoring-context.js";
+import { shouldRunDirectPreviewAuthoring } from "./authoring-routing.js";
 import { semanticPublishDescriptor } from "./ops-semantic-plan-adapter.js";
 import { roleRecoveryAdapters, roleDescriptors, roleToolNames, invokeDelegatedRole } from "./delegated-role.js";
 import { tokenApplyName, tokenRecoveryAdapter, invokeTokenChange } from "./delegated-token.js";
@@ -31,6 +33,7 @@ import {
   type OpsAuthorityRecheckDecision,
   type OpsDataPlaneRuntimeHook,
   type OpsGroupAuthorityRecheck,
+  type OpsPreviewOptions,
   type OpsToolAdapter
 } from "./ops-batch.js";
 import {
@@ -43,7 +46,7 @@ import {
   type OpsGrant
 } from "./ops-grants.js";
 import { configPrepareDescriptor, invokeConfigPrepare } from "./authoring-prepare.js";
-import { resolveToolOrAlias } from "../mcp/tool-registry.js";
+import { resolveToolOrAlias, type ToolProfile } from "../mcp/tool-registry.js";
 import { enforceOwnerOnly } from "./ops-delegation.js";
 import { opsDeny, opsOk, type OpsEnvelope } from "./ops-envelope.js";
 import { OpsConnectionTablesAdapter } from "./ops-ktx-batch.js";
@@ -552,6 +555,8 @@ export type OpsAuthorityActorContextResult =
  * （{@link OPS_AUTHORITY_UNAVAILABLE}，可重试），绝不放行。
  */
 export interface OpsToolAuthority {
+  /** Internal immutable generation of the authenticated split-channel snapshot. */
+  authoringGeneration?(): string;
   /** 快照内复核 token 身份（含吊销）；吊销／未知／快照不可解析 → `null`。 */
   authenticateToken(tokenHash: string): Promise<string | null>;
   /** Read a verified in-process snapshot. Never serialize this or fall back to disk. */
@@ -799,6 +804,10 @@ export interface OpsToolInvocation {
   credentialWal?: import("../runtime/wal-credential-port.js").CredentialWalPort;
   /** Trusted transport metadata. Never accepted from tool arguments or persisted. */
   tokenHash?: string;
+  /** 外部取消信号（HTTP 断连／发送屏障撤权）；仅服务端内部传递，绝不从工具参数构造。 */
+  signal?: AbortSignal;
+  /** 会话工具 profile；仅服务端内部传递，绝不从工具参数构造。 */
+  profile?: ToolProfile;
   toolName: string;
   args: Record<string, unknown>;
   userId: string;
@@ -943,6 +952,10 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     }
   }
   if (!actorContext.ok) {
+    if (invocation.toolName === OPS_TOOL_CONFIG_PREPARE && actorContext.code === OPS_AUTHORITY_UNAVAILABLE) {
+      // 只读准备入口的不可用不复用写者码，避免提示写幂等键重试。
+      return opsDeny("control_plane_unavailable", { retryable: true }, "控制面暂不可用，请稍后重试。");
+    }
     return opsDeny(actorContext.code, actorContext.detail, actorContext.message);
   }
   const { actor, delegatedFrom, grants } = actorContext.context;
@@ -957,7 +970,10 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     if (!hasConfigPrepareSurface(grants, configuredConnectionIds)) {
       return opsDeny(`ops_not_granted:${invocation.toolName}`);
     }
-    return invokeConfigPrepare(invocation, grants);
+    const prepared = await invokeConfigPrepare(invocation, grants);
+    return !prepared.ok && prepared.error.code === OPS_AUTHORITY_UNAVAILABLE
+      ? opsDeny("control_plane_unavailable", { retryable: true }, "控制面暂不可用，请稍后重试。")
+      : prepared;
   }
 
   // REQ-0228 A1.0：只读探针按工具名路由到各自 handler；先过完整 grant（工具＋域），
@@ -1207,15 +1223,18 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
   }
 
   if (dryRun) {
-    const preview = await runOpsPreview({
+    const previewOptions: OpsPreviewOptions = {
       adapter,
       grants,
       projectRoot: invocation.projectRoot,
       actor,
       delegatedFrom,
       request: args,
-      ...(invocation.dataPlane === undefined ? {} : { dataPlane: invocation.dataPlane })
-    });
+      ...(invocation.dataPlane === undefined ? {} : { dataPlane: invocation.dataPlane }),
+      ...(invocation.signal === undefined ? {} : { signal: invocation.signal }),
+      ...(shouldRunDirectPreviewAuthoring(adapter.toolName, args) ? await authoringContext(invocation) : {})
+    };
+    const preview = await runOpsPreview(previewOptions);
     if (invocation.toolName === OPS_TOOL_SCHEMA_MANIFEST_APPLY) {
       return shapeSchemaManifestPreview(preview);
     }

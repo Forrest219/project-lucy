@@ -230,7 +230,7 @@ import { CONTROL_PLANE_TOOLS, isControlPlaneTool } from "../ops/control-plane.js
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
 import { isProbeToolName } from "../ops/probes/registry.js";
 import { WAVE_A_OPS_WRITE_TOOL_NAMES } from "../ops/ops-grants.js";
-import type { ControlToolInvocation } from "../runtime/control-tool-channel.js";
+import { controlToolUnavailableEnvelope, type ControlToolInvocation } from "../runtime/control-tool-channel.js";
 import type { OpsEnvelope } from "../ops/ops-envelope.js";
 import { opsDeny } from "../ops/ops-envelope.js";
 import { listSources } from "../semantic-layer.js";
@@ -12220,13 +12220,23 @@ async function buildDenialRepairPayload(
       ) {
         receiptBarrier.markControlPlaneReceipt();
       }
-      const envelope = await invokeControlPlaneTool({
-        toolName,
-        args: opsArgs,
-        userId: identity.userId,
-        tokenHash: hashRequestBearer(normalizeHeader(req.headers.authorization)),
-        projectRoot
-      });
+      // REQ-0375 v0.5：外部取消信号（HTTP 断连 / 发送屏障撤权）与真实会话 profile
+      // 贯穿控制通道；已取消/已撤权时不得再启动执行或建立新计划。
+      const controlBarrier = currentBarrierHandle();
+      const controlSignal = readWait.signal;
+      const controlCancelled = controlSignal.aborted ||
+        (controlBarrier !== undefined && !controlBarrier.isCurrent());
+      const envelope = controlCancelled
+        ? controlToolUnavailableEnvelope(opsArgs, toolName)
+        : await invokeControlPlaneTool({
+            toolName,
+            args: opsArgs,
+            userId: identity.userId,
+            tokenHash: hashRequestBearer(normalizeHeader(req.headers.authorization)),
+            projectRoot,
+            profile: requestToolProfile,
+            signal: controlSignal
+          });
       const isError = envelope.ok === false;
       const payload = envelope.ok ? envelope.data : envelope.error;
       const responseBody = renderFailureBody({
@@ -16844,11 +16854,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   }
   const identifyBearer = dataPlane ? dataPlane.identifyBearer : identifyRequestDetailed;
   const invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope> = dataPlane
-    ? dataPlane.invokeControlPlaneTool ?? (async ({ toolName }: ControlToolInvocation) => isProbeToolName(toolName)
-      ? opsDeny("control_plane_unavailable", { retryable: true }, "控制面暂不可用，请稍后重试。")
-      : opsDeny(
-        "ACCESS_CONTROL_WRITER_UNAVAILABLE", { retryable: true }, "配置写入暂不可用，请在服务恢复后重试。"
-      ))
+    ? dataPlane.invokeControlPlaneTool ?? (async ({ toolName, args }: ControlToolInvocation) =>
+      controlToolUnavailableEnvelope(args, toolName))
     : invokeOpsTool;
   // P1-82／REQ-0122 D2：重查询主池＋轻元数据独立池按本次启动环境装配。
   // REQ-0119：borrowMax 与 SC-06 字节顶一并装配。

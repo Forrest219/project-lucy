@@ -1,10 +1,10 @@
 # UAT-SUITE-REQ0375-OPS-AUTHORING
 
-REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · **NOT RUN** · 委托人将本轮范围调整为代码审查，暂停 Docker UAT。详见[审查记录](../../../../reviews/2026-12-31-req0375-cr.md)。
+REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · **NOT RUN** · 本轮仅开发、自动化回归与独立代码审查，暂停 Docker UAT。详见[审查记录](../../../../reviews/2026-12-31-req0375-cr.md)。
 
 [原始任务](../../../../backlog/entries/REQ-0375-ops-authoring.md#来源与背景) · [Spec](../../../../specs/lucy-20261231-ops-authoring-spec.md) · [Plan](../../../../plans/lucy-20261231-ops-authoring-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
-[合同复审与逐轮裁决](../../../../reviews/2026-12-31-req0375-contract-review.md) · v0.4
+[合同复审与逐轮裁决](../../../../reviews/2026-12-31-req0375-contract-review.md) · v0.4 → [对抗性评审整改](../../../../reviews/2026-12-31-req0375-v05-cr.md) · v0.5
 
 ## 前置与来源
 
