@@ -62,6 +62,9 @@ describe("REQ-0375 B 读工具实例描述发现提示", () => {
     expect(decorated[0]!.description).toContain("view=list");
     expect(decorated[0]!.description).toContain("view=detail");
     expect(decorated[0]!.description).toContain("准备并预览差异");
+    expect(decorated[0]!.description).toContain("还需调用 gov_config_prepare");
+    expect(decorateToolsListWithReadDiscovery([originalRead], "shop")[0]!.description)
+      .not.toContain("gov_config_prepare");
     expect(decorated[1]!.description).toBe(originalPrepare.description);
 
     // 另一会话无连接提示时，同一基础工具对象保持原样（无缓存污染）。

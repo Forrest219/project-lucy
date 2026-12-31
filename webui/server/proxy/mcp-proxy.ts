@@ -5111,7 +5111,7 @@ const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|data_[a-z0-9_]+|gov_[a-z0
  * 基础／截止降级可不含该提示，工具列表独立可用。
  */
 const CONFIG_PREPARE_INSTRUCTIONS_HINT =
-  "配置准备：需要配置表范围、Manifest、语义或 Wiki 时，可调用 `gov_config_prepare` 只准备候选与审查结果，不提交。";
+  "配置准备：配置表范围、Manifest、语义或 Wiki、复核现有口径、起草规程或评测时，调用 `gov_config_prepare` 只准备候选与审查结果，不提交。";
 
 function withConfigPrepareHint(
   text: string | undefined,
@@ -9063,6 +9063,7 @@ export function decorateToolsListWithReadDiscovery(
   connectionId: string | null
 ): WireToolDef[] {
   if (!connectionId) return [...tools];
+  const canPrepare = tools.some((tool) => tool.name === "gov_config_prepare");
   return tools.map((tool) => {
     if (!tool || tool.name !== READ_DISCOVERY_TOOL_NAME || typeof tool.description !== "string") {
       return tool;
@@ -9071,7 +9072,8 @@ export function decorateToolsListWithReadDiscovery(
       ...tool,
       description:
         `${tool.description} 当前唯一可读连接 connection_id="${connectionId}"；` +
-        "需要查找原件时用 view=list 查看表，再用 view=detail 读取定义。仅用户要求查看修改差异时才准备并预览差异。"
+        "需要查找原件时用 view=list 查看表，再用 view=detail 读取定义。" +
+        (canPrepare ? "用户要求复核、起草规程或评测时，读取后还需调用 gov_config_prepare。仅用户要求查看修改差异时才准备并预览差异。" : "")
     };
   });
 }

@@ -1303,6 +1303,20 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
+// 只认明确的货币单位。评分、分钟、分母和元素等词不能作为换算依据。
+function inferTextUnit(text: string | undefined): "元" | "分" | undefined {
+  if (!text) return undefined;
+  const matches = [...text.matchAll(/(?:^|单位(?:为|是)?[：:]?|人民币|整数|金额[（(]?|以|[（(，,；;])\s*(元|分)(?=$|[）)，,。；;、\s]|计价|计量|为单位)/gu)];
+  return matches.length && matches.every((m) => m[1] === matches[0][1])
+    ? matches[0][1] as "元" | "分" : undefined;
+}
+
+function expressionHasDivide100(expr: string): boolean {
+  return /(?:\/\s*100(?:\.0+)?|\*\s*0\.010*)(?![\w.])/u.test(expr);
+}
+
+const UNIT_CONVERSION_TEXT = /分转元|(?:除以|\/)\s*100(?:\.0+)?(?![\w.])/u;
+
 // ─── 目标归一化 ───────────────────────────────────────────────────────────────
 
 type TargetKind = "table_scope" | "manifest" | "semantic" | "wiki" | "procedure" | "eval";
@@ -3618,6 +3632,20 @@ function handleSemanticTarget(
     api.note("original_unverified");
     const metricSpecsByName = new Map<string, MetricSpec>();
     for (const spec of materials.metrics) if (spec.name) metricSpecsByName.set(spec.name, spec);
+    const fenColumns = new Set<string>();
+    for (const column of materials.columns) {
+      if (column.unit === "分") fenColumns.add(column.name.toLowerCase());
+    }
+    for (const column of view.columns) {
+      const name = str(column.name);
+      if (!name) continue;
+      const desc = asRecord(column.descriptions);
+      const units = new Set([column.description, desc.db, desc.ai]
+        .map((text) => inferTextUnit(str(text))).filter(Boolean));
+      if (column.unit === "分" || (!column.unit && units.size === 1 && units.has("分"))) {
+        fenColumns.add(name.toLowerCase());
+      }
+    }
     for (const measure of view.measures) {
       const name = str(measure.name);
       if (!name) continue;
@@ -3633,35 +3661,38 @@ function handleSemanticTarget(
           { field: `measures.${name}.description`, item: name, checkId: "zero_denominator_note" }
         );
       }
-      if (!spec) {
-        // 名称未直接对应材料指标时，仍按材料金额口径（分→元）核对单位。
-        const sumsFen = materials.columns.some(
-          (column) =>
-            column.unit === "分" &&
-            new RegExp(`sum\\s*\\([^)]*${escapeRegExp(column.name)}`, "u").test(expr)
+      // 单位核对：材料与候选自身声明的单位/换算口径共同作为依据。
+      // 来源列为“分”而输出声明为“元”，或材料/候选明确要求“除以 100 / 分转元”时，
+      // 表达式必须体现换算（/ 100、/ 100.0 或 * 0.01）。
+      const specText = spec ? (spec.text ?? spec.description ?? "") : "";
+      const unit = spec?.unit;
+      const declaredUnit = /单位[：:]\s*(元|分)/u.exec(description)?.[1];
+      const referencesFen = (expr.match(/[\p{L}\p{N}_]+/gu) ?? [])
+        .some((id) => fenColumns.has(id.toLowerCase()));
+      const materialExpectsYuan = materials.metrics.some(
+        (item) =>
+          item.unit === "元" ||
+          UNIT_CONVERSION_TEXT.test(item.text ?? item.description ?? "")
+      );
+      const declaresYuan = unit === "元" || declaredUnit === "元" ||
+        inferTextUnit(specText) === "元" || inferTextUnit(description) === "元" ||
+        (!spec && materialExpectsYuan && /元/u.test(description));
+      const needsDivide100 = UNIT_CONVERSION_TEXT.test(specText) ||
+        UNIT_CONVERSION_TEXT.test(description) || (declaresYuan && referencesFen);
+      if (needsDivide100 && !expressionHasDivide100(expr)) {
+        api.finding(
+          "UNIT_MISMATCH",
+          "blocking",
+          `指标 ${name} 的金额来源单位为分，按材料应以元输出（需 / 100），候选缺少换算`,
+          {
+            item: name,
+            field: `measures.${name}.expr`,
+            checkId: "unit_mismatch",
+            evidence_ref: materials.source
+          }
         );
-        const materialExpectsYuan = materials.metrics.some(
-          (item) =>
-            item.unit === "元" ||
-            /(除以\s*100|分转元|\/\s*100)/u.test(item.text ?? item.description ?? "")
-        );
-        if (sumsFen && materialExpectsYuan && /元/u.test(description) && !/(\/\s*100\b|\*\s*0\.01\b)/u.test(expr)) {
-          api.finding(
-            "UNIT_MISMATCH",
-            "blocking",
-            `指标 ${name} 的来源单位为分，按材料应以元输出（需 / 100），候选缺少换算`,
-            {
-              item: name,
-              field: `measures.${name}.expr`,
-              checkId: "unit_mismatch",
-              evidence_ref: materials.source
-            }
-          );
-        }
-        continue;
       }
-      const specText = spec.text ?? spec.description ?? "";
-      const unit = spec.unit;
+      if (!spec) continue;
       const ratioLike =
         /(率|占比|比率|百分比|_rate$|rate|ratio)/iu.test(name) ||
         /(率|占比|比率|百分比)/u.test(specText);
@@ -3717,28 +3748,7 @@ function handleSemanticTarget(
           }
         }
       }
-      // 单位核对：材料含“除以 100 / 分转元”或单位元，但候选对“分”列直接汇总
-      const needsDivide100 =
-        /(除以\s*100|分转元|\/\s*100)/u.test(specText) ||
-        (unit === "元" && materials.columns.some((c) => c.unit === "分" && expr.includes(c.name)));
-      if (needsDivide100) {
-        const hasConversion = /(\/\s*100\b|\*\s*0\.01\b|\/\s*100\.0\b)/u.test(expr);
-        if (!hasConversion) {
-          api.finding(
-            "UNIT_MISMATCH",
-            "blocking",
-            `指标 ${name} 的金额来源单位为分，按材料应以元输出（需 / 100），候选缺少换算`,
-            {
-              item: name,
-              field: `measures.${name}.expr`,
-              checkId: "unit_mismatch",
-              evidence_ref: materials.source
-            }
-          );
-        }
-      }
       if (unit && (unit === "元" || unit === "分")) {
-        const declaredUnit = /单位[：:]\s*(元|分)/u.exec(description)?.[1];
         if (declaredUnit && declaredUnit !== unit) {
           api.finding(
             "UNIT_MISMATCH",

@@ -715,7 +715,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     canonicalName: "gov_wiki_content_apply",
     title: "Wiki 正文批量写入",
     description:
-      "配置助手 Wiki 正文写工具：包装既有 upload / 单篇 create·update / 版本 restore（preview → commit）；不改对象 ACL",
+      "配置助手 Wiki 正文写工具：包装既有 upload / 单篇 create·update / 版本 restore（preview → commit）；不改对象 ACL。已有文档准备返回 preview_args 时，按其 args 将完整 candidate 填入 targets[0].markdown，原样保留 expected_version，仅做 dry_run=true 预览。",
     domain: "governance",
     toolClass: "ControlPlane",
     minLegacyGrant: ["gov_wiki_content_apply"],
@@ -791,7 +791,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     canonicalName: "gov_config_prepare",
     title: "配置准备（自动作者）",
     description:
-      "用户用自然语言要求配置表范围、Manifest、语义指标、Wiki 或起草业务规程和评测时，先按目标和材料调用本工具。自动准备或复核候选，不提交。缺少必要事实时，先原样提交已有材料，不得推测比率分母等口径。收到 needs_input 时只追问缺项。用户要求查看差异时，仅对 ready 且获授权的配置候选调用下一步预览工具，显式传 dry_run=true。规程和评测仅返回草稿。提交必须另获明确确认。",
+      "自然语言配置表范围、Manifest、语义指标和 Wiki 时自动调用本工具准备候选与审查结果，无需用户点名 Skill，不提交。只读复核也要调用（intent=review）。起草业务规程或评测时分别使用 procedure 或 eval 目标，组合任务列出所有目标。单纯读取不等于审查或起草。缺少必要事实时，先原样提交已有材料，不得推测比率分母等口径。收到 needs_input 时只追问缺项。用户要求查看差异时，仅对 ready 且获授权的配置候选调用下一步预览工具，显式传 dry_run=true。规程和评测仅返回草稿。提交必须另获明确确认。",
     domain: "governance",
     toolClass: "ControlPlane",
     minLegacyGrant: [],
