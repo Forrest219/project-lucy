@@ -1,0 +1,109 @@
+name: Lucy customer package 20261231-r2 native offline validation
+on:
+  push:
+    branches: [evidence/v0.45.1-20261231-r2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline:
+    if: github.run_attempt == 1 && github.event.created && github.repository == 'Forrest219/project-lucy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SHA: 5ac67d73d6d17ca806133d6044c1eac7db85eb98
+      REV: 20261231-r2
+      MODE: prepare
+      SOURCE: ''
+      VERSION: 0.45.1
+      OUT: inbox/delivery/20261231-r2
+      SRC: inbox/delivery/20261231-r2
+      IMG: project-lucy:customer-amd64-0.45.1-20261231-5ac67d73
+      KTX_VERSION: 0.16.0
+      K8S_GATE_SKIP_BUILD: "1"
+      K8S_GATE_SKIP_H4: "0"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112
+        with:
+          version: v3.16.4
+      - uses: helm/kind-action@a1b0e391336a6ee6713a0583f8c6240d70863de3
+        with:
+          install_only: true
+      - name: Check pinned run and switch to unmodified tagged source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "$SHA"
+          test "$(git rev-parse origin/main)" = "$SHA"
+          test "$(uname -m)" = x86_64
+          test "$(git cat-file -t v0.45.1)" = tag
+          test "$(git rev-parse 'v0.45.1^{commit}')" = "$SHA"
+          test "$(git rev-parse refs/tags/v0.45.1)" = 77a8ac1f77b2b287c612faec13d047b28d559725
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52911669174" | jq -e --arg sha "$SHA" '.event=="push" and .path==".github/workflows/lucy-ci.yml" and .head_sha==$sha and .head_branch=="main" and .conclusion=="success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52911669174/jobs?per_page=100" | jq -e 'any(.jobs[]; .name=="ci-required" and .conclusion=="success") and any(.jobs[]; .name=="docker-smoke" and .conclusion=="success" and any(.steps[]; (.name|contains("npm run smoke:p0:docker")) and .conclusion=="success"))'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52914053479" | jq -e --arg sha "$SHA" '.event=="push" and .path==".github/workflows/lucy-release.yml" and .head_sha==$sha and .head_branch=="v0.45.1" and .run_attempt==1 and .conclusion=="failure"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52914053479/jobs?per_page=100" | jq -e 'any(.jobs[]; .name=="customer-amd64-native" and .conclusion=="failure") and any(.jobs[]; .name=="customer-amd64-push" and .conclusion=="skipped")'
+          test -z "$(docker image ls -q "$IMG")"
+          cp -R .github/customer-review "$RUNNER_TEMP/driver"
+          git switch --detach "$SHA"
+          openssl x509 -in "$RUNNER_TEMP/driver/recipient.crt" -checkend 10800 -noout
+      - name: Prepare pinned clients
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm ci --prefix webui --no-audit --no-fund
+          mkdir "$RUNNER_TEMP/cli"
+          curl -fsSL --retry 5 https://dl.k8s.io/release/v1.33.9/bin/linux/amd64/kubectl -o "$RUNNER_TEMP/cli/kubectl"
+          echo "9e33e3234c0842cd44a12c13e334b4ce930145ea84b855ce7cc0a7b6bc670c22  $RUNNER_TEMP/cli/kubectl" | sha256sum -c -
+          chmod 755 "$RUNNER_TEMP/cli/kubectl"
+          echo "$RUNNER_TEMP/cli" >> "$GITHUB_PATH"
+          df -h .
+      - name: Preflight, delivery regressions and single native customer build
+        run: python3 -B scripts/release/offline/prepare.py candidate
+      - name: Upgrade and roll back from 0.45.0 r1
+        env:
+          SLOT: "0"
+        run: python3 -B scripts/release/offline/prepare.py upgrade
+      - name: Upgrade and roll back from 0.44.2 r3
+        env:
+          SLOT: "1"
+        run: python3 -B scripts/release/offline/prepare.py upgrade
+      - name: Verify upgrade receipts, package, reload offline and compare help
+        run: python3 -B scripts/release/offline/prepare.py package
+      - name: Seal internal evidence and package for independent review
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$OUT" || exit 0
+          test -s "$RUNNER_TEMP/driver/recipient.crt"
+          if [[ ! -s "$OUT/delivery-manifest.json" && -s "$OUT/image.json" && -s inbox/image.tar ]]; then
+            gzip -1c inbox/image.tar > "$OUT/recovery-only-image.tar.gz"
+          fi
+          for p in inbox/candidate.json inbox/receipt.json inbox/path-0 inbox/path-1; do
+            if [[ -e "$p" ]]; then cp -R "$p" "$OUT/"; fi
+          done
+          if [[ -s inbox/receipt.json ]]; then
+            mkdir "$OUT/review-docs"
+            cp inbox/public/{RELEASE_NOTES,VERSION-COMPARE,CUSTOMER-VALUES-MUST}.md "$OUT/review-docs/"
+          fi
+          tar -C inbox/delivery -cf - "$REV" | openssl cms -encrypt -stream -binary -aes-256-cbc -outform DER -out "$RUNNER_TEMP/offline.cms" "$RUNNER_TEMP/driver/recipient.crt"
+          sha256sum "$RUNNER_TEMP/offline.cms"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sealed-20261231-r2
+          path: ${{ runner.temp }}/offline.cms
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
