@@ -61,12 +61,13 @@ function normalizeRepository(value) {
   let normalized = value.trim().replace(/\/+$/, "").replace(/\.git$/i, "");
   normalized = normalized.replace(/^git@([^:]+):/i, "$1/");
   normalized = normalized.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
-  return normalized.toLowerCase();
+  // Formal admission uses the exact GitHub owner/repo spelling.
+  return normalized.replace(/^git@github\.com\//i, "github.com/");
 }
 
 function repositoryMatches(recordRepository, expectedRepository) {
-  const record = normalizeRepository(recordRepository);
-  const expected = normalizeRepository(expectedRepository);
+  const record = normalizeRepository(recordRepository).toLowerCase();
+  const expected = normalizeRepository(expectedRepository).toLowerCase();
   if (!record || !expected) return false;
   if (record === expected) return true;
   // Protected approval records may use the owner/repo form while a Git remote
@@ -86,7 +87,7 @@ function assertOutsideWorktree(root, filePath) {
   const realRoot = realpathSync(root);
   const realFile = realpathSync(filePath);
   const relative = path.relative(realRoot, realFile);
-  if (relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative))) {
+  if (relative === "" || (relative !== ".." && !relative.startsWith(".." + path.sep) && !path.isAbsolute(relative))) {
     return "批准记录必须独立保存，不得位于待验 ref 的工作树内（拒绝 PR 输入自证）";
   }
   return null;
@@ -302,6 +303,9 @@ export function planRelease(version, root = ROOT, options = {}) {
     for (const error of scopeErrors) blockers.push(error);
     const state = analyzeLineState(tree, line);
     if (options.protectedCopy) blockers.push(...state.errors);
+    if (isMaintenanceLine(line) && !version.startsWith(maintenanceXY(line) + ".")) {
+      blockers.push(`目标版本 ${version} 不属于维护线 ${line}`);
+    }
     const active = state.active;
     const stateOk = active && active.version === version && active.status === "切版中";
     let stateDetail;
@@ -422,7 +426,10 @@ export function releaseStatus(version, root = ROOT, options = {}) {
     const ledger = gitRun(root, ["show", `HEAD:docs/releases/v${version}.json`]);
     if (ledger.ok) {
       try {
-        if (JSON.parse(ledger.stdout).commit !== "PENDING") result.blockers.push("台账已有提交，先核对远端及本地缺失的标签");
+        const record = JSON.parse(ledger.stdout);
+        if (record.productVersion !== version || record.releaseTag !== "v" + version)
+          result.blockers.push("台账产品版本或标签与目标不一致");
+        if (record.commit !== "PENDING") result.blockers.push("台账已有提交，先核对远端及本地缺失的标签");
       } catch {
         result.blockers.push("台账不可解析");
       }
@@ -441,32 +448,63 @@ export function releaseStatus(version, root = ROOT, options = {}) {
   const commit = gitRun(root, ["rev-parse", "--verify", ref + "^{commit}"]).stdout;
   check("annotated-tag", tag.ok && gitRun(root, ["cat-file", "-t", ref]).stdout === "tag" &&
     SHA_RE.test(commit), "需要可解引用的附注标签");
-  let ledger;
-  try {
-    ledger = JSON.parse(gitRun(root, ["show", `HEAD:docs/releases/v${version}.json`]).stdout);
-  } catch {
-    ledger = null;
+  const taggedVersion = SHA_RE.test(commit) && gitRun(root, ["show", commit + ":VERSION"]);
+  check("tag-version", taggedVersion.ok && taggedVersion.stdout === version, "标签提交 VERSION 须与目标一致");
+  const readLedger = sha => {
+    if (!SHA_RE.test(sha)) return null;
+    try {
+      return JSON.parse(gitRun(root, ["show", `${sha}:docs/releases/v${version}.json`]).stdout);
+    } catch {
+      return null;
+    }
+  };
+  let ledgerHead = head;
+  let ledger = readLedger(head);
+  // An immutable tag predates its receipt. Only consider a local descendant
+  // for a missing/pending receipt at the exact tagged checkout.
+  if (head === commit && (!ledger || ledger.commit === "PENDING")) {
+    for (const branch of ["refs/remotes/origin/main", "refs/heads/main"]) {
+      const sha = gitRun(root, ["rev-parse", "--verify", branch]).stdout;
+      if (!SHA_RE.test(sha) || !gitRun(root, ["merge-base", "--is-ancestor", commit, sha]).ok) continue;
+      const receipt = readLedger(sha);
+      if (!receipt || receipt.commit === "PENDING") continue;
+      ledgerHead = sha;
+      ledger = receipt;
+      common.warnings.push("标签检出使用本地后继台账 " + branch + "，需另核远端");
+      break;
+    }
   }
-  check("ledger", ledger?.releaseTag === "v" + version && ledger.productVersion === version &&
-    ledger.commit === commit && ledger.tagObject === tag.sha, "版本、标签对象和提交须与台账一致");
+  const identity = ledger?.releaseTag === "v" + version && ledger.productVersion === version;
+  check("ledger", identity && ledger.commit === commit, "版本、标签和提交须与台账一致，PENDING 需核对后继台账");
+  const partial = ledger?.tagObject == null;
+  if (partial) common.warnings.push("台账缺少 tagObject，无法确认历史标签对象");
+  else check("tag-object", ledger.tagObject === tag.sha, "标签对象与台账须一致");
   const customer = ledger?.customerPublication;
-  if (customer) check("customer", customer.productCommit === commit, "客户交付来源须匹配产品提交");
+  const preparation = ledger?.offlineDeliveryPreparation;
+  if (customer && customer.productCommit !== commit) {
+    check("customer", SHA_RE.test(customer.productCommit) && preparation?.source === customer.productCommit &&
+      Boolean(customer.revision) && preparation.revision === customer.revision, "异源客户包须有相同批次的独立准备记录");
+    common.warnings.push("客户来源与产品标签不同，核对独立批次证据");
+  }
   const blockers = checks.filter(c => !c.ok).map(c => c.detail);
   const runs = Array.isArray(ledger?.runs) ? ledger.runs : [];
   const pages = Array.isArray(customer?.releases) ? customer.releases : [];
-  const snapshot = blockers.length ? null : {
-    formalRuns: runs.filter(r => r?.ref === ref && r.sha === commit && r.scope === "formal product workflow")
-      .map(({ id, conclusion }) => ({ id, conclusion })),
+  const phase = blockers.length ? "BLOCKED" : partial ? "TAG_PARTIAL" : "TAG_RECORDED";
+  const snapshot = !identity ? null : {
+    phase, ledgerCommit: ledger.commit,
+    formalRuns: runs.filter(r => r?.ref === ref && r.sha === commit &&
+      (r.scope === "formal product workflow" || (!r.scope && r.trigger === "push")))
+      .map(({ id, conclusion }) => ({ id, conclusion: conclusion ?? null })),
     customer: customer ? {
-      revision: customer.revision, status: customer.status, productionReady: customer.productionReady,
+      productCommit: customer.productCommit, revision: customer.revision, status: customer.status, productionReady: customer.productionReady,
       latestAtRecording: customer.latest,
       pages: pages.filter(p => p?.url === "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/" + p?.tag &&
         /^(lucy-k8s-integration-)?[0-9]{8}-r[0-9]+$/.test(p?.tag)).map(p => p.url)
     } : null
   };
-  return { ...common, head, tagObject: tag.sha, commit, checks, blockers, snapshot,
-    exitCode: blockers.length ? 1 : 0, phase: blockers.length ? "BLOCKED" : "TAG_RECORDED",
-    next: [blockers.length ? "停止并核对远端标签、运行和待回填台账，禁止移动标签" :
+  return { ...common, head, ledgerHead, tagObject: tag.sha, commit, checks, blockers, snapshot,
+    exitCode: blockers.length ? 1 : 0, phase,
+    next: [blockers.length ? "停止写入，按阻断项核实本地记录和远端证据，禁止移动标签" :
       "只读复核远端两条链及下载证据，保留失败和未执行项，禁止重复打标"] };
 }
 

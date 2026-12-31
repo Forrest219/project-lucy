@@ -445,7 +445,8 @@ test("status needs a complete formal approval and verifies both digests, source 
   const approvalFile = approvalFileFor(t, head);
   const status = () => releaseStatus("1.2.3", dir, { approvalFile });
   assert.equal(status().phase, "BLOCKED");
-  const repository = "example/project-lucy";
+  const repository = "Forrest219/project-lucy";
+  git(dir, "remote", "set-url", "origin", "git@github.com:Forrest219/project-lucy.git");
   const line = { repository, line: "main", onboardingCommit: head, allowedSources: ["refs/heads/main"],
     ...computeTrustedDigests(dir) };
   const approval = { repository, line: "main", commit: head, version: "1.2.3", action: "formal-release",
@@ -459,6 +460,15 @@ test("status needs a complete formal approval and verifies both digests, source 
   assert.equal(ready.writePermission, false);
   assert.equal(ready.remote, "not_checked");
   assert.equal(ready.expiresAt, approval.expiresAt);
+  const lower = { repository: repository.toLowerCase() };
+  save(lower, lower);
+  assert.equal(status().phase, "BLOCKED");
+  save();
+  const inside = path.join(dir, "..approval.json");
+  writeFileSync(inside, readFileSync(approvalFile));
+  assert.equal(validateCutoverApproval({ root: dir, approvalFile: inside, version: "1.2.3",
+    line: "main", head, protectedCopy: true }).ok, false);
+  rmSync(inside);
   for (const args of [
     [{ workflowSha256: "0".repeat(64) }], [{ checkerSha256: "0".repeat(64) }],
     [{ onboardingCommit: "0".repeat(40) }], [{ allowedSources: ["refs/heads/other"] }],
@@ -473,6 +483,18 @@ test("status needs a complete formal approval and verifies both digests, source 
     assert.doesNotMatch(blocked.next.join(" "), /push|gh release/);
   }
   save();
+  const ledgerFile = path.join(dir, "docs/releases/v1.2.3.json");
+  const ledger = JSON.parse(readFileSync(ledgerFile, "utf8"));
+  for (const changes of [{ productVersion: "1.2.4" }, { releaseTag: "v1.2.4" }]) {
+    writeFileSync(ledgerFile, JSON.stringify({ ...ledger, ...changes }));
+    git(dir, "commit", "-qam", "wrong ledger identity");
+    save({}, { commit: git(dir, "rev-parse", "HEAD") });
+    assert.equal(status().phase, "BLOCKED");
+  }
+  writeFileSync(ledgerFile, JSON.stringify(ledger));
+  git(dir, "commit", "-qam", "restore ledger");
+  save({}, { commit: git(dir, "rev-parse", "HEAD") });
+  assert.equal(status().phase, "MANUAL_REVIEW");
   writeFileSync(path.join(dir, "dirty"), "untracked");
   assert.equal(status().phase, "BLOCKED");
   assert.equal(git(dir, "tag", "--list"), "");
@@ -509,4 +531,59 @@ test("status reads a matching annotated tag after HEAD moves without confusing f
   for (const flag of ["--approve", "publish"]) {
     assert.equal(spawnSync(process.execPath, [RUNNER_SCRIPT, "status", "1.2.3", flag]).status, 2);
   }
+});
+
+test("status blocks a ledger matching a tag on the wrong product version", t => {
+  const { dir } = makeRunnerRepo(t);
+  writeFileSync(path.join(dir, "VERSION"), "9.9.9\n");
+  git(dir, "commit", "-qam", "different version");
+  git(dir, "tag", "-a", "v1.2.3", "-m", "incorrect release");
+  writeFileSync(path.join(dir, "docs/releases/v1.2.3.json"), JSON.stringify({
+    productVersion: "1.2.3", releaseTag: "v1.2.3", commit: git(dir, "rev-parse", "HEAD"),
+    tagObject: git(dir, "rev-parse", "v1.2.3")
+  }));
+  git(dir, "commit", "-qam", "record");
+  const report = releaseStatus("1.2.3", dir);
+  assert.equal(report.phase, "BLOCKED");
+  assert.deepEqual(report.checks.filter(c => !c.ok).map(c => c.name), ["tag-version"]);
+});
+
+test("maintenance cutover requires a matching major and minor even without a future plan", t => {
+  for (const line of ["release/1.2", "release/1.3"]) {
+    const { dir, head } = makeRunnerRepo(t, { line });
+    const approvalFile = approvalFileFor(t, head, { line });
+    const result = planRelease("1.2.3", dir, { approvalFile });
+    assert.equal(result.exitCode, line === "release/1.2" ? 0 : 1, JSON.stringify(result));
+  }
+});
+
+test("tag checkout resolves descendant receipts, preserving partial evidence and separate customer builds", t => {
+  const { dir, head } = makeRunnerRepo(t);
+  git(dir, "tag", "-a", "v1.2.3", "-m", "release");
+  const source = "1".repeat(40);
+  const receipt = { productVersion: "1.2.3", releaseTag: "v1.2.3", commit: head,
+    runs: [{ id: "123", trigger: "push", ref: "refs/tags/v1.2.3", sha: head }],
+    customerPublication: { productCommit: source, revision: "20261224-r3" },
+    offlineDeliveryPreparation: { source, revision: "20261224-r3" } };
+  const save = () => {
+    writeFileSync(path.join(dir, "docs/releases/v1.2.3.json"), JSON.stringify(receipt));
+    git(dir, "commit", "-qam", "receipt");
+  };
+  save();
+  const ledgerHead = git(dir, "rev-parse", "HEAD");
+  git(dir, "checkout", "-q", "--detach", head);
+  const result = releaseStatus("1.2.3", dir);
+  assert.equal(result.phase, "TAG_PARTIAL");
+  assert.equal(result.ledgerHead, ledgerHead);
+  assert.deepEqual(result.snapshot.formalRuns, [{ id: "123", conclusion: null }]);
+  assert.equal(result.snapshot.customer.productCommit, source);
+  git(dir, "checkout", "-q", "main");
+  receipt.tagObject = git(dir, "rev-parse", "v1.2.3");
+  save();
+  assert.equal(releaseStatus("1.2.3", dir).phase, "TAG_RECORDED");
+  receipt.offlineDeliveryPreparation.revision = "20261224-r4";
+  save();
+  const conflict = releaseStatus("1.2.3", dir);
+  assert.equal(conflict.phase, "BLOCKED");
+  assert.equal(conflict.snapshot.formalRuns[0].id, "123");
 });
