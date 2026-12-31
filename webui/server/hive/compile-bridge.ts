@@ -837,3 +837,568 @@ async function compileSemanticQuery(
     }
   });
 }
+
+// ── startup/runtime-version-keyed daemon command cache (REQ-0377 T2b) ────────
+
+type KtxDaemonCacheEntry = {
+  key: string;
+  resolution: HiveDaemonResolution;
+};
+
+let ktxDaemonCache: KtxDaemonCacheEntry | null = null;
+let ktxDaemonDiscoveryCount = 0;
+
+export interface KtxDaemonCacheKeyInput {
+  env?: NodeJS.ProcessEnv;
+  buildVersion?: string;
+  ktxRuntimeVersion?: string;
+}
+
+function ktxDaemonCacheKey(
+  options: KtxDaemonCacheKeyInput
+): { key: string; buildVersion: string; ktxRuntimeVersion: string } {
+  const env = options.env ?? process.env;
+  const buildVersion = options.buildVersion ?? env.LUCY_BUILD_VERSION ?? env.VERSION ?? "unknown";
+  const ktxRuntimeVersion =
+    options.ktxRuntimeVersion ?? env.KTX_RUNTIME_VERSION ?? env.KTX_RUNTIME_ROOT ?? "unknown";
+  const runtimeRoot = env.KTX_RUNTIME_ROOT ?? "";
+  return {
+    key: `${buildVersion}\u0000${ktxRuntimeVersion}\u0000${runtimeRoot}`,
+    buildVersion,
+    ktxRuntimeVersion
+  };
+}
+
+export interface KtxDaemonCommandCacheState {
+  key: string | null;
+  buildVersion: string;
+  ktxRuntimeVersion: string;
+  ready: boolean;
+  discoveries: number;
+}
+
+/** Restart invalidation: clear the cached command (and restart-scoped discovery metric). */
+export function resetKtxDaemonCommandCache(): void {
+  ktxDaemonCache = null;
+  ktxDaemonDiscoveryCount = 0;
+}
+
+export interface ResolveAndCacheKtxDaemonCommandOptions extends KtxDaemonCacheKeyInput {
+  execFileImpl?: typeof execFileAsync;
+  /** Force a reset before resolving (restart). */
+  reset?: boolean;
+  /** Test seam; defaults to resolveHiveDaemonCommand. */
+  resolveImpl?: (options: {
+    env?: NodeJS.ProcessEnv;
+    execFileImpl?: typeof execFileAsync;
+  }) => Promise<HiveDaemonResolution>;
+}
+
+/**
+ * Resolve the read-only daemon command at startup and cache it keyed by the
+ * build version + KTX runtime version. A version change or restart invalidates
+ * the cache; unready failures are cached and returned fast (no per-request
+ * environment discovery in the compile path).
+ */
+export async function resolveAndCacheKtxDaemonCommand(
+  options: ResolveAndCacheKtxDaemonCommandOptions = {}
+): Promise<HiveDaemonResolution> {
+  const env = options.env ?? process.env;
+  if (options.reset) resetKtxDaemonCommandCache();
+  const { key } = ktxDaemonCacheKey({
+    env,
+    ...(options.buildVersion !== undefined ? { buildVersion: options.buildVersion } : {}),
+    ...(options.ktxRuntimeVersion !== undefined ? { ktxRuntimeVersion: options.ktxRuntimeVersion } : {})
+  });
+  if (ktxDaemonCache && ktxDaemonCache.key === key) {
+    return ktxDaemonCache.resolution;
+  }
+  ktxDaemonCache = null;
+  ktxDaemonDiscoveryCount += 1;
+  const resolver = options.resolveImpl ?? resolveHiveDaemonCommand;
+  const resolution = await resolver({
+    env,
+    ...(options.execFileImpl ? { execFileImpl: options.execFileImpl } : {})
+  });
+  ktxDaemonCache = { key, resolution };
+  return resolution;
+}
+
+/** Read the cached daemon command without triggering any discovery. */
+export function getCachedKtxDaemonCommand(
+  options: KtxDaemonCacheKeyInput = {}
+): HiveDaemonResolution | null {
+  const { key } = ktxDaemonCacheKey(options);
+  if (ktxDaemonCache && ktxDaemonCache.key === key) return ktxDaemonCache.resolution;
+  return null;
+}
+
+export function getKtxDaemonCommandCacheState(
+  options: KtxDaemonCacheKeyInput = {}
+): KtxDaemonCommandCacheState {
+  const { key, buildVersion, ktxRuntimeVersion } = ktxDaemonCacheKey(options);
+  return {
+    key: ktxDaemonCache?.key ?? null,
+    buildVersion,
+    ktxRuntimeVersion,
+    ready: Boolean(
+      ktxDaemonCache &&
+      ktxDaemonCache.key === key &&
+      ktxDaemonCache.resolution.ok
+    ),
+    discoveries: ktxDaemonDiscoveryCount
+  };
+}
+
+// ── isolated, cancellable compile for REQ-0377 ───────────────────────────────
+
+export const DEFAULT_ISOLATED_COMPILE_DEADLINE_MS = 10_000;
+export const DEFAULT_ISOLATED_MAX_OUTPUT_BYTES = 256 * 1024;
+export const DEFAULT_ISOLATED_SIGKILL_DELAY_MS = 1_000;
+export const DEFAULT_ISOLATED_CLOSE_WAIT_MS = 5_000;
+
+export type IsolatedCompileFaultReason = HiveCompileFaultReason | "compile_canceled";
+
+export type IsolatedCompileResult =
+  | {
+      ok: true;
+      sql: string;
+      dialect: string;
+      columns: Array<Record<string, unknown>>;
+      plan: Record<string, unknown>;
+      durationMs: number;
+      closeConfirmed: boolean;
+    }
+  | {
+      ok: false;
+      kind: "input_rejected" | "process_fault" | "canceled" | "timeout" | "output_too_large";
+      reason: HiveCompileRejectionReason | IsolatedCompileFaultReason;
+      detail: string;
+      exitCode?: number | null;
+      closeConfirmed: boolean;
+    };
+
+/**
+ * Default spawner for the isolated compile bridge: the child becomes a process
+ * group leader so teardown can signal the whole group (`-pid`).
+ */
+export const defaultIsolatedCompileSpawner: HiveSpawner = ({ command, args, env, cwd }) => {
+  const child = spawn(command, args, {
+    cwd,
+    env,
+    stdio: ["pipe", "pipe", "pipe"],
+    detached: process.platform !== "win32"
+  });
+  const pid = child.pid;
+  const killGroup = (signal: string): void => {
+    if (process.platform !== "win32" && typeof pid === "number") {
+      try {
+        process.kill(-pid, signal as NodeJS.Signals);
+        return;
+      } catch {
+        // Fall back to signalling only the direct child.
+      }
+    }
+    try {
+      child.kill(signal as NodeJS.Signals);
+    } catch {
+      // The process may already be gone.
+    }
+  };
+  return {
+    write: (payload) => child.stdin?.write(payload),
+    end: () => child.stdin?.end(),
+    onStdout: (listener) => child.stdout?.on("data", (chunk: Buffer) => listener(chunk)),
+    onStderr: (listener) => child.stderr?.on("data", (chunk: Buffer) => listener(chunk)),
+    onClose: (listener) => child.on("close", (code, signal) => listener(code, signal)),
+    onError: (listener) => child.on("error", (error) => listener(error)),
+    kill: (signal) => killGroup(signal ?? "SIGTERM")
+  };
+};
+
+export interface IsolatedCompileOptions {
+  sources: Array<Record<string, unknown>>;
+  query: Record<string, unknown>;
+  policy: HiveServerQueryPolicy;
+  /** Dialect sent to the KTX compiler. Compile tool uses mysql as candidate dialect. */
+  dialect?: "hive" | "mysql";
+  /** Pre-resolved daemon command (startup cache). Never re-discovered per request. */
+  daemon?: HiveDaemonCommand;
+  env?: NodeJS.ProcessEnv;
+  cwd?: string;
+  spawner?: HiveSpawner;
+  signal?: AbortSignal;
+  deadlineMs?: number;
+  maxOutputBytes?: number;
+  sigkillDelayMs?: number;
+  closeWaitMs?: number;
+  now?: () => number;
+  buildVersion?: string;
+  ktxRuntimeVersion?: string;
+}
+
+/**
+ * Compile one semantic query with full cancellation and deterministic process
+ * group cleanup. Requires a pre-resolved/cached daemon command; never discovers
+ * the environment per request. A missing `close` confirmation is reported as
+ * `closeConfirmed: false` and never treated as a clean release.
+ */
+export async function compileSemanticQueryIsolated(
+  options: IsolatedCompileOptions
+): Promise<IsolatedCompileResult> {
+  const started = (options.now ?? Date.now)();
+  const dialect = options.dialect ?? "mysql";
+
+  if (dialect !== "hive" && dialect !== "mysql") {
+    return {
+      ok: false,
+      kind: "input_rejected",
+      reason: "hive_compile_request_invalid",
+      detail: "dialect_unsupported",
+      closeConfirmed: true
+    };
+  }
+  if (options.policy.predefinedMeasuresOnly !== true && options.policy.predefinedMeasuresOnly !== false) {
+    return {
+      ok: false,
+      kind: "input_rejected",
+      reason: "hive_compile_request_invalid",
+      detail: "predefined_measures_only_required",
+      closeConfirmed: true
+    };
+  }
+
+  const requestedLimit = typeof options.query.limit === "number" ? options.query.limit : undefined;
+  const effectiveLimit =
+    requestedLimit === undefined
+      ? options.policy.maxLimit
+      : Math.min(requestedLimit, options.policy.maxLimit);
+  const query: Record<string, unknown> = {
+    ...options.query,
+    limit: effectiveLimit,
+    predefined_measures_only: options.policy.predefinedMeasuresOnly
+  };
+  delete query.forced_filters;
+  delete query.forcedFilters;
+  const envelope: Record<string, unknown> = {
+    sources: options.sources,
+    query,
+    dialect
+  };
+
+  const validated = validateCompileEnvelope(envelope);
+  if (!validated.ok) {
+    return {
+      ok: false,
+      kind: "input_rejected",
+      reason: validated.reason,
+      detail: validated.detail,
+      closeConfirmed: true
+    };
+  }
+
+  if (options.signal?.aborted) {
+    return {
+      ok: false,
+      kind: "canceled",
+      reason: "compile_canceled",
+      detail: "compile_canceled",
+      closeConfirmed: true
+    };
+  }
+
+  let daemon = options.daemon;
+  if (!daemon) {
+    const cached = getCachedKtxDaemonCommand({
+      env: options.env,
+      ...(options.buildVersion !== undefined ? { buildVersion: options.buildVersion } : {}),
+      ...(options.ktxRuntimeVersion !== undefined ? { ktxRuntimeVersion: options.ktxRuntimeVersion } : {})
+    });
+    if (!cached || !cached.ok) {
+      return {
+        ok: false,
+        kind: "process_fault",
+        reason: "hive_compile_daemon_unavailable",
+        detail: cached && !cached.ok ? cached.detail : "daemon_command_not_prepared",
+        closeConfirmed: true
+      };
+    }
+    daemon = cached.command;
+  }
+
+  const spawner = options.spawner ?? defaultIsolatedCompileSpawner;
+  const deadlineMs = options.deadlineMs ?? DEFAULT_ISOLATED_COMPILE_DEADLINE_MS;
+  const maxOutputBytes = options.maxOutputBytes ?? DEFAULT_ISOLATED_MAX_OUTPUT_BYTES;
+  const sigkillDelayMs = options.sigkillDelayMs ?? DEFAULT_ISOLATED_SIGKILL_DELAY_MS;
+  const closeWaitMs = options.closeWaitMs ?? DEFAULT_ISOLATED_CLOSE_WAIT_MS;
+
+  return new Promise<IsolatedCompileResult>((resolve) => {
+    let settled = false;
+    let closeObserved = false;
+    let terminating = false;
+    let pendingTermination:
+      | { build: (closeConfirmed: boolean) => IsolatedCompileResult }
+      | null = null;
+    let deadlineTimer: NodeJS.Timeout | undefined;
+    let sigkillTimer: NodeJS.Timeout | undefined;
+    let closeWaitTimer: NodeJS.Timeout | undefined;
+
+    let child!: HiveCompileChild;
+    const onAbort = (): void => {
+      if (settled) return;
+      beginTeardown((closeConfirmed) => ({
+        ok: false,
+        kind: "canceled",
+        reason: "compile_canceled",
+        detail: "compile_canceled",
+        closeConfirmed
+      }));
+    };
+    const removeAbortListener = (): void => {
+      if (options.signal) options.signal.removeEventListener("abort", onAbort);
+    };
+    const clearTimers = (): void => {
+      if (deadlineTimer) clearTimeout(deadlineTimer);
+      if (sigkillTimer) clearTimeout(sigkillTimer);
+      if (closeWaitTimer) clearTimeout(closeWaitTimer);
+    };
+    const finish = (result: IsolatedCompileResult): void => {
+      if (settled) return;
+      settled = true;
+      clearTimers();
+      removeAbortListener();
+      resolve(result);
+    };
+
+    function beginTeardown(
+      build: (closeConfirmed: boolean) => IsolatedCompileResult
+    ): void {
+      if (terminating || settled) return;
+      terminating = true;
+      pendingTermination = { build };
+      if (deadlineTimer) {
+        clearTimeout(deadlineTimer);
+        deadlineTimer = undefined;
+      }
+      removeAbortListener();
+      // 1) close stdin, 2) SIGTERM process group, 3) escalate SIGKILL.
+      try {
+        child.end();
+      } catch {
+        // ignore
+      }
+      try {
+        child.kill("SIGTERM");
+      } catch {
+        // ignore
+      }
+      sigkillTimer = setTimeout(() => {
+        if (closeObserved || settled) return;
+        try {
+          child.kill("SIGKILL");
+        } catch {
+          // ignore
+        }
+      }, sigkillDelayMs);
+      closeWaitTimer = setTimeout(() => {
+        if (settled) return;
+        finish(build(false));
+      }, closeWaitMs);
+    }
+
+    try {
+      child = spawner({
+        command: daemon.command,
+        args: [...daemon.args, "semantic-query"],
+        env: buildCompileEnv(options.env),
+        cwd: options.cwd
+      });
+    } catch (error) {
+      finish({
+        ok: false,
+        kind: "process_fault",
+        reason: "hive_compile_spawn_failed",
+        detail: redactCompileDiagnostic(error instanceof Error ? error.message : String(error)),
+        closeConfirmed: true
+      });
+      return;
+    }
+
+    const stdoutChunks: Buffer[] = [];
+    let stdoutBytes = 0;
+    let stderrText = "";
+
+    if (options.signal) {
+      options.signal.addEventListener("abort", onAbort, { once: true });
+    }
+
+    deadlineTimer = setTimeout(() => {
+      if (settled || terminating) return;
+      beginTeardown((closeConfirmed) => ({
+        ok: false,
+        kind: "timeout",
+        reason: "hive_compile_timeout",
+        detail: "compile_timeout",
+        closeConfirmed
+      }));
+    }, deadlineMs);
+
+    child.onStdout((chunk) => {
+      if (settled || terminating) return;
+      stdoutBytes += chunk.length;
+      if (stdoutBytes > maxOutputBytes) {
+        beginTeardown((closeConfirmed) => ({
+          ok: false,
+          kind: "output_too_large",
+          reason: "hive_compile_output_too_large",
+          detail: "compile_output_too_large",
+          closeConfirmed
+        }));
+        return;
+      }
+      stdoutChunks.push(chunk);
+    });
+
+    child.onStderr((chunk) => {
+      if (settled) return;
+      if (stderrText.length < MAX_DIAGNOSTIC_CHARS * 4) {
+        stderrText += chunk.toString("utf8");
+      }
+    });
+
+    child.onError((error) => {
+      if (pendingTermination) {
+        finish(pendingTermination.build(closeObserved));
+        return;
+      }
+      finish({
+        ok: false,
+        kind: "process_fault",
+        reason: "hive_compile_spawn_failed",
+        detail: redactCompileDiagnostic(error instanceof Error ? error.message : String(error)),
+        closeConfirmed: closeObserved
+      });
+    });
+
+    child.onClose((code) => {
+      closeObserved = true;
+      if (pendingTermination) {
+        finish(pendingTermination.build(true));
+        return;
+      }
+      if (settled) return;
+
+      const diagnostic = redactCompileDiagnostic(stderrText);
+      if (code === DAEMON_INPUT_REJECTED_EXIT_CODE) {
+        finish({
+          ok: false,
+          kind: "input_rejected",
+          reason: "hive_compile_process_failed",
+          detail: diagnostic || "The compute layer rejected the request",
+          exitCode: code,
+          closeConfirmed: true
+        });
+        return;
+      }
+      if (code !== 0) {
+        finish({
+          ok: false,
+          kind: "process_fault",
+          reason: "hive_compile_process_failed",
+          detail: diagnostic || `The compile process exited with code ${code ?? "unknown"}`,
+          exitCode: code,
+          closeConfirmed: true
+        });
+        return;
+      }
+
+      const stdoutText = Buffer.concat(stdoutChunks).toString("utf8").trim();
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(stdoutText);
+      } catch {
+        finish({
+          ok: false,
+          kind: "process_fault",
+          reason: "hive_compile_malformed_response",
+          detail: "The compile process did not return a JSON object",
+          closeConfirmed: true
+        });
+        return;
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        finish({
+          ok: false,
+          kind: "process_fault",
+          reason: "hive_compile_malformed_response",
+          detail: "The compile process did not return a JSON object",
+          closeConfirmed: true
+        });
+        return;
+      }
+      const response = parsed as {
+        sql?: unknown;
+        dialect?: unknown;
+        columns?: unknown;
+        plan?: unknown;
+      };
+      if (typeof response.sql !== "string" || response.sql.trim().length === 0) {
+        finish({
+          ok: false,
+          kind: "process_fault",
+          reason: "hive_compile_malformed_response",
+          detail: "The compile response carries no SQL",
+          closeConfirmed: true
+        });
+        return;
+      }
+      if (typeof response.dialect !== "string" || response.dialect !== dialect) {
+        finish({
+          ok: false,
+          kind: "process_fault",
+          reason: "hive_compile_dialect_mismatch",
+          detail: "compile_dialect_mismatch",
+          closeConfirmed: true
+        });
+        return;
+      }
+      finish({
+        ok: true,
+        sql: response.sql,
+        dialect: response.dialect,
+        columns: Array.isArray(response.columns)
+          ? (response.columns.filter(
+              (column) => column && typeof column === "object" && !Array.isArray(column)
+            ) as Array<Record<string, unknown>>)
+          : [],
+        plan:
+          response.plan && typeof response.plan === "object" && !Array.isArray(response.plan)
+            ? (response.plan as Record<string, unknown>)
+            : {},
+        durationMs: (options.now ?? Date.now)() - started,
+        closeConfirmed: true
+      });
+    });
+
+    if (options.signal?.aborted) {
+      onAbort();
+      return;
+    }
+    try {
+      child.write(`${JSON.stringify(envelope)}\n`);
+      // Do NOT close stdin until the child is done or teardown runs; the daemon
+      // reads one JSON line and exits on EOF, so closing stdin immediately is
+      // required for the subcommand to complete.
+      child.end();
+    } catch (error) {
+      if (pendingTermination) return;
+      finish({
+        ok: false,
+        kind: "process_fault",
+        reason: "hive_compile_spawn_failed",
+        detail: redactCompileDiagnostic(error instanceof Error ? error.message : String(error)),
+        closeConfirmed: closeObserved
+      });
+    }
+  });
+}

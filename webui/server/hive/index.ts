@@ -54,12 +54,22 @@ export {
 export {
   DAEMON_INPUT_REJECTED_EXIT_CODE,
   DEFAULT_COMPILE_DEADLINE_MS,
+  DEFAULT_ISOLATED_CLOSE_WAIT_MS,
+  DEFAULT_ISOLATED_COMPILE_DEADLINE_MS,
+  DEFAULT_ISOLATED_MAX_OUTPUT_BYTES,
+  DEFAULT_ISOLATED_SIGKILL_DELAY_MS,
   DEFAULT_MAX_OUTPUT_BYTES,
   HIVE_COMPILE_DIALECT,
   buildCompileEnv,
   compileHiveQuery,
+  compileSemanticQueryIsolated,
   defaultHiveSpawner,
+  defaultIsolatedCompileSpawner,
+  getCachedKtxDaemonCommand,
+  getKtxDaemonCommandCacheState,
   redactCompileDiagnostic,
+  resetKtxDaemonCommandCache,
+  resolveAndCacheKtxDaemonCommand,
   resolveHiveDaemonCommand,
   validateCompileEnvelope,
   type HiveCompileChild,
@@ -70,7 +80,13 @@ export {
   type HiveDaemonCommand,
   type HiveDaemonResolution,
   type HiveServerQueryPolicy,
-  type HiveSpawner
+  type HiveSpawner,
+  type IsolatedCompileFaultReason,
+  type IsolatedCompileOptions,
+  type IsolatedCompileResult,
+  type KtxDaemonCacheKeyInput,
+  type KtxDaemonCommandCacheState,
+  type ResolveAndCacheKtxDaemonCommandOptions
 } from "./compile-bridge.js";
 
 export {
