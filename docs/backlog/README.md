@@ -124,6 +124,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0388 | — | 体验观察 | 待评估，不入既有核心分母 | 区域追问中 Agent 生成未声明的聚合排序短名 | S0｜ | — | [正文](entries/REQ-0388-region-followup-aggregate-sort-key.md)（2027-01-01 补齐既有问数指导与工具说明文案后反序对照 6/6 PASS，暂不独立立项） |
 | REQ-0373 | — | 概念 | P1（建议，优先级待定，不入既有核心分母） | Agent 生成的交互式 HTML 快照与数据应用托管 | S0｜ | — | [正文](entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · [路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [产品与架构决策](../design/design-2026-12-30-agent-app-hosting-decisions.md) · [ADJ-019～028](../governance/arch-decisions.md) |
 | REQ-0372 | — | 缺陷 | P1（不入既有核心分母） | 指标绑定规范来源输出、`data_query_run` 字符串过滤前缀规范化、上游错误留痕与 `op=between` 契约对齐 | S5｜ | v0.45.1 | [正文](entries/REQ-0372-string-filter-prefix-and-between-contract.md) · [Spec](../specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [Plan](../plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md) · [终审](../reviews/2026-12-30-req0372-s2-independent-review.md) · [UAT](../qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) · [收口](../reviews/2026-12-30-req0372-s5-closure-record.md) |
 | REQ-0363 | LUCY-057 | 事故修复 | P0（不入既有核心分母） | 语义资产完整性、逐源装载与故障恢复 | S5｜ | v0.45.1 | [正文](entries/REQ-0363-semantic-source-recovery.md) · [Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [Plan](../plans/lucy-20261229-semantic-source-recovery-plan.md) · [UAT](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) |
