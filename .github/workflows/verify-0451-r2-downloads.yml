@@ -1,0 +1,112 @@
+name: Lucy 0.45.1 r2 public download verification
+on:
+  push:
+    branches: [evidence/v0.45.1-r2-downloads]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.run_attempt == 1 && github.event.created && github.repository == 'Forrest219/project-lucy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        release: [20261231-r2, lucy-k8s-integration-20261231-r2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5ac67d73d6d17ca806133d6044c1eac7db85eb98
+          persist-credentials: false
+      - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112
+        with:
+          version: v3.16.4
+      - name: Verify all seven public assets from this release without credentials
+        shell: bash
+        env:
+          TAG: ${{ matrix.release }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 5ac67d73d6d17ca806133d6044c1eac7db85eb98
+          mkdir -p inbox/public
+          cd inbox/public
+          cat > "$RUNNER_TEMP/expected" <<'SUMS'
+          db091691252e7f6ba3341af359f7bac2f32c750a98590a1c3ac57c24c9a7d9b5  CUSTOMER-VALUES-MUST.md
+          b4e08aa9d719c75b849a0956477990556cdc2a3601a7ed3840f5cd9b900a6092  RELEASE_NOTES.md
+          cc728ff99b3ee01e44c496d20edc490c310eddab48a9e04847a272de613a86e5  VERSION-COMPARE.md
+          5aed91d1c15972876927d04bff213ba939c2cf5c27a7d129913c6badef86a2e9  lucy-helm-v261231-r2.tgz
+          01e47a88ff78350257d3092c74e64ab3da828a7730212bc3a07cef2a04997a03  lucy-helm-v261231-r2.tgz.sha256
+          095eaedfa825da42ba83ff10684206e9476fba128a4c6a368c5467ae3917b0ee  lucy-k8s-integration-delivery-20261231-r2.tar.gz
+          281dc1c695793e65a69226e2e76d85fc72c3e2e63b90ee3575c40a6242d53366  lucy-k8s-integration-delivery-20261231-r2.tar.gz.sha256
+          SUMS
+          while read -r digest name; do
+            curl -q -fsSL --retry 5 --retry-all-errors --proto '=https' --proto-redir '=https' -o "$name" "https://github.com/Forrest219/lucy-customer-delivery/releases/download/$TAG/$name"
+            stat --format='%s %n' "$name"
+            echo "$digest  $name" | sha256sum -c -
+          done < "$RUNNER_TEMP/expected"
+          sha256sum -c *.sha256
+          test "$(stat -c %s CUSTOMER-VALUES-MUST.md)" = 1650
+          test "$(stat -c %s RELEASE_NOTES.md)" = 1558
+          test "$(stat -c %s VERSION-COMPARE.md)" = 1109
+          test "$(stat -c %s lucy-helm-v261231-r2.tgz)" = 37599
+          test "$(stat -c %s lucy-helm-v261231-r2.tgz.sha256)" = 91
+          test "$(stat -c %s lucy-k8s-integration-delivery-20261231-r2.tar.gz)" = 1079689117
+          test "$(stat -c %s lucy-k8s-integration-delivery-20261231-r2.tar.gz.sha256)" = 115
+          helm show chart lucy-helm-v261231-r2.tgz | grep -Fx 'appVersion: 0.45.1'
+      - name: Reload and verify the downloaded package on native amd64
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          export OUT=inbox/public SRC=inbox/identity KTX_VERSION=0.16.0 VERSION=0.45.1
+          export REV=20261231-r2 SHA=5ac67d73d6d17ca806133d6044c1eac7db85eb98 IMG=project-lucy:customer-amd64-0.45.1-20261231-5ac67d73
+          mkdir -p "$SRC" "$OUT/evidence"
+          cat > "$SRC/image.json" <<'JSON'
+          {
+            "digests": {
+              "configId": "sha256:cbcdda23cc5df0adf596694f723b49fedf96f1db35e122b5de57d35a44121550",
+              "indexDigest": null,
+              "platformManifestDigest": "sha256:086ad855421147119b495fc88a18feddc5d0f84b992eccedee79b81ba968f8db"
+            },
+            "dockerId": "sha256:cbcdda23cc5df0adf596694f723b49fedf96f1db35e122b5de57d35a44121550",
+            "entry": "direct-build",
+            "format": 1,
+            "imageId": "sha256:cbcdda23cc5df0adf596694f723b49fedf96f1db35e122b5de57d35a44121550",
+            "logSha256": "e010c2c6c33fdc7d5c0d4aa3974009bdfa18fe7e576a94b9cbdcf14030b35462",
+            "plan": {
+              "builder": "lucy-amd64",
+              "chartVersion": "0.2.10",
+              "commit": "5ac67d73d6d17ca806133d6044c1eac7db85eb98",
+              "helm": "lucy-helm-v261231-r2.tgz",
+              "image": "project-lucy:customer-amd64-0.45.1-20261231-5ac67d73",
+              "ktxVersion": "0.16.0",
+              "latest": false,
+              "package": "lucy-k8s-integration-delivery-20261231-r2.tar.gz",
+              "platform": "linux/amd64",
+              "productionReady": false,
+              "releaseTags": [
+                "lucy-k8s-integration-20261231-r2",
+                "20261231-r2"
+              ],
+              "revision": "20261231-r2",
+              "schemaVersion": 1,
+              "version": "0.45.1"
+            },
+            "platform": "linux/amd64",
+            "proofSha256": "2ff23171ee3113b396fb020aec97fba42d689b1c9f3a5f08f149fd84f3eb7943"
+          }
+          JSON
+          cat > "$SRC/build-proof.json" <<'JSON'
+          {
+            "configId": "sha256:cbcdda23cc5df0adf596694f723b49fedf96f1db35e122b5de57d35a44121550",
+            "digest": null,
+            "gitDirty": false,
+            "gitSha": "5ac67d73d6d17ca806133d6044c1eac7db85eb98",
+            "platform": "linux/amd64",
+            "productVersion": "0.45.1",
+            "releaseChannel": "unknown",
+            "repository": "project-lucy",
+            "schemaVersion": 1
+          }
+          JSON
+          bash scripts/release/offline/recheck.sh
