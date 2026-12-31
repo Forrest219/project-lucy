@@ -27,6 +27,8 @@
 
 ## 文件
 
+- [v0.46.0-scope.md](v0.46.0-scope.md) — **v0.46.0 范围单**（开发中，预览构建）；尚未发布，不构成放行。
+
 - [v0.45.1-scope.md](v0.45.1-scope.md) — **v0.45.1 范围单**（开发中，预览构建）；尚未发布，不构成放行。
 
 - [v0.42.3 台账](v0.42.3.json) · [标签范围](https://github.com/Forrest219/project-lucy/blob/cdca3651794ff2c2c7f34adbfc78cc33eed8def6/docs/releases/v0.42.3-scope.md) · [切线与门禁](../reviews/2026-12-15-req0275-cutover.md)
