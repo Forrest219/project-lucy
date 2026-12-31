@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    if: github.run_attempt == 1 && github.event.created && github.repository == 'Forrest219/project-lucy'
+    if: github.run_attempt == 1 && github.event.before == '5e1ec8c43c355f4d9937049be8af8060a58f4bb8' && github.repository == 'Forrest219/project-lucy'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -109,4 +109,14 @@ jobs:
             "schemaVersion": 1
           }
           JSON
+          # K6 cleans up images it introduces. Preload only the verified public archive
+          # so the original G7 probes still have their target after K6 exits.
+          archive="$RUNNER_TEMP/approved-image.tar"
+          pkg="lucy-k8s-integration-delivery-$REV"
+          test -z "$(docker image ls -q "$IMG")"
+          tar -xOzf "$OUT/$pkg.tar.gz" "$pkg/image/project-lucy-customer-amd64-0.45.1-20261231-5ac67d73.tar" > "$archive"
+          echo "145eef5aa22b8934fa680c88712da7368c1bb7ca2da42bca5e852fbad0bd5513  $archive" | sha256sum -c -
+          docker load -i "$archive"
+          id="$(docker image inspect "$IMG" --format '{{.Id}}')"
+          python3 scripts/deploy/image_identity.py --archive "$archive" --docker-id "$id" | jq -e '.configId=="sha256:cbcdda23cc5df0adf596694f723b49fedf96f1db35e122b5de57d35a44121550"'
           bash scripts/release/offline/recheck.sh
