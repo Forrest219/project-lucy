@@ -1,14 +1,18 @@
 # docs/ 文档地图
 
-[v0.45.1 已批准增补范围](backlog/README.md#p0-0451) · 原六项、0363 与四项 P0 合计 11 项，0318 已顺延，见[0.46 范围](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)。
+[v0.45.1 已批准增补范围](backlog/README.md#p0-0451) · 原六项、0363 与四项 P0 合计 11 项，0318 已顺延，见[0.46 现行范围](backlog/README.md#req0378-scope)。
 
-产品迭代参考　[用户故事库与写法](stories/README.md) · [从 Lucy 问数到 Moz 定时加工再分析](stories/LUS-001-query-to-daily-analysis.md) · [LUS-003 程序化数据消费](stories/LUS-003-programmatic-data-consumption.md) · [0.46 B0 裁定](backlog/README.md#req0198-b0)
+产品迭代参考　[用户故事库与写法](stories/README.md) · [从 Lucy 问数到 Moz 定时加工再分析](stories/LUS-001-query-to-daily-analysis.md) · [LUS-003 程序化数据消费](stories/LUS-003-programmatic-data-consumption.md) · [0.46 指标接入及优化](backlog/README.md#req0378-scope) · [历史 B0 裁定](backlog/README.md#req0198-b0)
 
 Lucy × Moz 每日分析　[价值评估](reviews/2026-12-28-lus001-value-review.md) · [联合迭代计划](roadmap/lucy-20261228-lus001-joint-iteration.md) · [端到端验收](qa/uat/suites/lus001-daily-analysis/suite.md) · 第一轮设计 [REQ-0350](specs/lucy-20261228-daily-completeness-spec.md) [P0-1 计划](plans/lucy-20261228-daily-completeness-plan.md) · [REQ-0351](specs/lucy-20261228-recurring-intent-spec.md) [P0-2 计划](plans/lucy-20261228-recurring-intent-plan.md) · [共同合同](design/lus001-round1-contract.md) · [独立终审](reviews/2026-12-28-lus001-round1-final-review.md)
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
 - [v0.45.1 开线六项](releases/v0.45.1-scope.md#decision) · [追加第七项 LUCY-057](backlog/entries/REQ-0363-semantic-source-recovery.md#lucy-057) · [作者、目录与问答联验](design/design-2026-12-29-agent-inquiry-discovery-and-evidence.md#author-joint) · 开发中
+- REQ-0378 · WebUI 统一 MCP 工具名称，兼容历史日志检索 · v0.5 · S2｜终稿已确权，未授权开发 · [v0.46.0 非核心优化](backlog/README.md#req0378-scope) · [需求](backlog/entries/REQ-0378-webui-mcp-tool-names.md) · [Spec](specs/lucy-20270101-webui-mcp-tool-names-spec.md) · [Plan](plans/lucy-20270101-webui-mcp-tool-names-plan.md)
+- REQ-0389 · 角色保存无损与非授权编辑隔离 · v0.2 · S1｜问题验证转向收窄，待复审 · [需求](backlog/entries/REQ-0389-role-save-lossless-authorization-intent.md) · [Spec](specs/lucy-20270101-role-save-lossless-authorization-intent-spec.md) · [Plan](plans/lucy-20270101-role-save-lossless-authorization-intent-plan.md)
+- REQ-0390 · 凭据最近业务使用与前缀碰撞归属 · v0.2 · S1｜问题验证待证，暂缓至 0198 合入 · [需求](backlog/entries/REQ-0390-credential-last-mcp-call-attribution.md) · [Spec](specs/lucy-20270101-credential-last-mcp-call-attribution-spec.md) · [Plan](plans/lucy-20270101-credential-last-mcp-call-attribution-plan.md)
+- REQ-0391 · 调用监控下钻快照一致与 Trace 鉴权失败过滤对齐 · v0.2 · S1｜问题验证通过，待复审 · [需求](backlog/entries/REQ-0391-ranking-drilldown-snapshot-and-auth-failure-scope.md) · [Spec](specs/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-spec.md) · [Plan](plans/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md)
 - REQ-0372 · 指标绑定规范来源输出、`data_query_run` 字符串过滤前缀规范化、上游错误留痕与 `op=between` 契约对齐 · 缺陷 P1（不入既有核心分母，目标版本 `v0.45.1`）· S5｜功能合同已收口（SC-01～SC-11 隔离 Docker `lean` 纯 MCP 10/10 PASS）· [需求](backlog/entries/REQ-0372-string-filter-prefix-and-between-contract.md) · [Spec](specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [Plan](plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md) · [终审](reviews/2026-12-30-req0372-s2-independent-review.md) · [UAT](qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) · [收口](reviews/2026-12-30-req0372-s5-closure-record.md)
 - REQ-0363 · LUCY-057 · 语义资产完整性、逐源装载与故障恢复 · v0.45.1 · S5｜功能合同已收口（SC-01～SC-12 全真 UAT PASS） · [Spec](specs/lucy-20261229-semantic-source-recovery-spec.md) · [Plan](plans/lucy-20261229-semantic-source-recovery-plan.md) · [UAT](qa/uat/suites/req0363-semantic-source-recovery/suite.md)
 - REQ-0360 · 目标版本 v0.45.1 · [语义作者离线质量合同](specs/lucy-20261229-author-quality-spec.md) · [计划](plans/lucy-20261229-author-quality-plan.md)
