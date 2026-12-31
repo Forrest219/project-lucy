@@ -28,6 +28,8 @@ import { prepareFrozenDorisDetail } from "./detail-fetch-source.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import { DATA_HANDOFF_PREPARE_TOOL, isDataModelingEnabled } from "../modules/data-modeling/config.js";
 import { dataHandoffPrepareToolDescriptor, executeDataHandoffPrepare } from "../modules/data-modeling/handoff.js";
+import { DATA_QUERY_COMPILE_TOOL } from "../compile/constants.js";
+import { buildDataQueryCompileInputSchema } from "../compile/tool-schema.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
@@ -2342,6 +2344,16 @@ function probeAclDenialData(toolName: string, reason: string): Record<string, un
   return null;
 }
 
+/** REQ-0377 — canonical-only compile tool descriptor with dynamic maxLimit. */
+function dataQueryCompileToolDescriptor(maxLimit: number): Record<string, unknown> {
+  return {
+    name: DATA_QUERY_COMPILE_TOOL,
+    description:
+      "语义查询 SQL 编译：仅在用户明确要求可在外部自行执行的只读 SQL 时使用；编译工具不执行查询、不返回业务数据，只需要数据结果时使用 data_query_run。",
+    inputSchema: buildDataQueryCompileInputSchema({ maxLimit })
+  };
+}
+
 // Local tools the proxy serves itself (never forwarded to KTX). Each is only injected
 // into tools/list when visibleTools allows it — same explicit allow-list gate as any
 // other tool (spec 08 §15 decision 2: no derived/bypass condition).
@@ -2353,6 +2365,7 @@ function localToolBuilders(
     { name: "lucy_catalog", build: lucyCatalogTool },
     { name: "lucy_read_source", build: lucyReadSourceTool },
     { name: "lucy_query", build: () => lucyQueryTool(limitPolicy.maxLimit) },
+    { name: DATA_QUERY_COMPILE_TOOL, build: () => dataQueryCompileToolDescriptor(limitPolicy.maxLimit) },
     { name: "lucy_explain_query", build: () => lucyExplainQueryTool(limitPolicy.maxLimit) },
     { name: "lucy_freshness", build: lucyFreshnessTool },
     { name: "kx_catalog", build: kxCatalogTool },
@@ -4695,6 +4708,8 @@ export function staticCoreRuleLines(options: {
     "- 来源不明确且本次目录声明支持 query 和来源视图时，先用核心业务词按字面检索，避免把时点等修饰语拼成整句。按已发布用途区分候选，发现不代表可读或可查。无匹配或预览截断可细化词、按原条件和页长用 next_cursor 续页或读已知定义，不自动遍历，不能推断业务无数据。仅连接视图只列连接。",
     "- Only use connections and sources listed in this session's visible scope.",
     "- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.",
+    "- Use `data_query_compile` only when the user explicitly asks for SQL to run externally without executing it; use `data_query_run` for data answers. If intent is ambiguous, clarify first.",
+    "- Never simulate compilation by running a query or extracting SQL from execution. A query-only identity facing a compile-only request must state the missing compile authorization; a compile-only identity must not present generated SQL as executed results or business conclusions.",
     "- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Fact lookups take columns, grain, and measures only from `lucy_read_source`. Call `entity_details`, `sl_validate`, `discover_data`, or `dictionary_search` only if they appear in this session's `tools/list`. `lucy_explain_query` is only for permission/guardrail diagnostics, not a pre-query dry run.",
     `- Do not call \`discover_data\` or \`dictionary_search\` unless they appear in this session's \`tools/list\`; discover and query authorized data via ${catalogTool} -> \`lucy_read_source\` -> \`lucy_query\`.`,
     "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: check its source, redacted request filters and reachable next_tools. These are optional metadata checks, not a command to stop or to retry. Do not substitute an approximation for the empty result.",

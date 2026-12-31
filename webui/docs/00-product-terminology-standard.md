@@ -772,6 +772,7 @@ Protected terms（DOM 需 `translate="no"` + `notranslate`）：`Agent`、`Token
 | Query Artifact Ref | 查询原文引用 | artifact ref | 把 ref 当生成 SQL 展示 | Spec 124 legacy 指针 |
 | View Query Artifact | 查看查询原文 | — | 作为生成 SQL 的唯一入口 | Spec 124 legacy；Spec 125 改为列表直展 |
 | Generated SQL | 生成 SQL | compiled SQL | 热库 SQL 原文（过宽）、raw SQL | Spec 125：`lucy_query` 编译结果；热库 `generated_sql`；调用流水列 / CSV |
+| SQL Compilation | SQL 编译 | — | 把「生成 SQL」当作工具能力名、把 SQL 编译称为执行查询 | REQ-0377：`data_query_compile` 工具能力术语（只生成可执行 SQL，不执行查询）；调用流水既有列名仍保留「生成 SQL」 |
 | Platform Usage Connection | 平台用量 | 运维问数连接（兼容旧称）；连接 ID `lucy-ops` | 管理员连接、默认业务连接、审计库连接（作卡片主称） | 系统内置的显式授权连接，不进全启用表通配；运行主称切换待开发验收。`lucy-usage` 仅为另行迁移方向；当前机器 ID 不变，见 §4.17 |
 | Platform Usage Analysis | 平台用量分析 | 运维问数角色（兼容旧称）；`lucy_ops_reader` | 全启用表、WebUI 所有者、登录管理员（作本 Role 主称） | 完整路径须表／源、问数工具和配套 Skill／Wiki 对象 ACL；运行主称切换待开发验收。`lucy_usage_analysis` 为迁移方向；客户种子／ensure 可落盘正式 Role，ensure **不改已存在**正式 Role，缺失时缺则创建见客户默认角色 Spec；见 §4.17 |
 | Ops Evidence Skill | 运维问数 Skill | Skill 名 `ops-questioning` | 业务 Skill（作本篇主称）、全局 Skill | Spec 149 v1.2 + 可问治理面：只授权给运维问数角色的已发布 Skill；口径不进全局 Wiki。禁止 `token_label` 去重称为业务活跃 Token 或可用 Token 人口 |

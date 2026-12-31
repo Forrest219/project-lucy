@@ -459,6 +459,8 @@ export async function visibleCanonicalKeys(identity: Identity): Promise<Set<stri
   const keys = new Set<string>();
   if (!resolved.ok) return keys;
   for (const capability of resolved.permissions.capabilities) {
+    // REQ-0377 — a compile-only capability is not a data surface.
+    if (capability.tool === "data_query_compile") continue;
     if (!DATA_PLANE_TOOLS.includes(capability.tool as (typeof DATA_PLANE_TOOLS)[number])) continue;
     keys.add(canonicalSourceKeyDisplay({
       connectionId: capability.connectionId,

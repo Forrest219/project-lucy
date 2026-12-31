@@ -3863,7 +3863,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 #### 工具全集
 
-下表是运行时**可授予**的全部工具（75 个：含规范工具名 38 个与兼容工具名 37 个），按类别分组。
+下表是运行时**可授予**的全部工具（76 个：含规范工具名 39 个与兼容工具名 37 个），按类别分组。
 
 **两轴授权（现行运行时）：**
 
@@ -3877,6 +3877,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | 工具 | 类别 | 用途 |
 | --- | --- | --- |
 | `data_query_run` | 数据面 | 规范名（兼容别名 `lucy_query`）：通过 MCP 网关 guardrail 执行受控语义查询，禁止原始 `SQL` |
+| `data_query_compile` | 数据面 | 规范名（无兼容别名，仅 canonical 模式）：将结构化语义查询编译为可在外部执行的只读 SQL；不执行查询、不返回业务数据，必须由角色显式授予具体来源 |
 | `data_detail_fetch` | 数据面 | 规范名（兼容别名 `lucy_fetch_detail`）：按冻结快照与批次游标拉取受控明细数据 |
 | `data_schema_get` | 数据面 | 规范名（兼容别名 `lucy_read_source` / `lucy_freshness` / `entity_details`）：读取当前 agent 已授权 source 的语义定义与新鲜度元数据（支持单源或 1–4 批量读取） |
 | `data_query_explain` | 数据面 | 规范名（兼容别名 `lucy_explain_query`）：解释 MCP 网关对查询的权限与 guardrail 判断（不取数） |
@@ -3956,7 +3957,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 #### 选工具时最容易踩的三条
 
-不要一上来就把 75 个全开。三个最容易踩的点：
+不要一上来就把 76 个全开。三个最容易踩的点：
 
 1. **上下文面必须显式授予。** `wiki_search` / `wiki_read` / `lucy_skill_search` / `lucy_skill_read`（及规范名 `wiki_get` / `skill_search` / `skill_get`）不在角色里显式列出就没有——业务 `Skill` 明明已发布，`Agent` 却查不到。这是「配置了也不生效」的头号原因。
 2. **按任务补上下文通道。** 引用 Wiki 业务定义或 Skill 规程时，需要相应工具通道与对象 ACL；简单语义事实题不强制额外检索。`lucy_begin_question` 是可选问询上报，漏调不阻止查数；预算及推断关联仍按运行时规则处理，不应宣称未勾 begin 就没有审计。详见 [意图识别](#mcp-technical-intent) 与 [审计边界](#mcp-technical-audit)。

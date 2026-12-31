@@ -47,6 +47,8 @@ import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/row-policy.js";
 import { parseRowPolicySqlCondition } from "../proxy/row-policy-sql.js";
+import { DATA_QUERY_COMPILE_TOOL } from "../compile/constants.js";
+import { compileSourceKey, type CompileDisclosure } from "../compile/disclosure.js";
 // L25-16 — 控制面工具登记表（角色保存路径校验 `allow.ops` 用）。
 import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/control-plane.js";
 import {
@@ -552,7 +554,8 @@ function isTableTouchingTool(tool: string): boolean {
     "lucy_read_source",
     "lucy_query",
     "lucy_explain_query",
-    "lucy_freshness"
+    "lucy_freshness",
+    DATA_QUERY_COMPILE_TOOL
   ].includes(tool);
 }
 
@@ -1052,18 +1055,120 @@ export function validateLucyConfigCopyCandidate(
   return { ok: true, ops: normalized };
 }
 
+const COMPILE_DISCLOSURE_KEYS = new Set([
+  "connectionId",
+  "sourceName",
+  "grantRevision",
+  "definitionDigest",
+  "confirmedAt",
+  "invalidatedAt",
+  "invalidationReason",
+  "invalidatedDigest"
+]);
+const COMPILE_DIGEST_RE = /^[0-9a-f]{64}$/;
+
+/**
+ * REQ-0377 — validate the server-managed `role.compileDisclosure` binding
+ * shape. Only server-written fields are permitted; credentials and raw
+ * predicate constants are never accepted here.
+ */
+function validateCompileDisclosureShape(
+  raw: unknown
+): { ok: true; value: CompileDisclosure } | { ok: false; reason: string } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, reason: "role.compileDisclosure must be an object" };
+  }
+  const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (key !== "roleId" && key !== "sources") {
+      return { ok: false, reason: `role.compileDisclosure.${key} is not allowed` };
+    }
+  }
+  if (typeof obj.roleId !== "string" || !obj.roleId.trim()) {
+    return { ok: false, reason: "role.compileDisclosure.roleId is required" };
+  }
+  if (!obj.sources || typeof obj.sources !== "object" || Array.isArray(obj.sources)) {
+    return { ok: false, reason: "role.compileDisclosure.sources must be an object" };
+  }
+  const sources: CompileDisclosure["sources"] = {};
+  for (const [key, rawEntry] of Object.entries(obj.sources as Record<string, unknown>)) {
+    if (!rawEntry || typeof rawEntry !== "object" || Array.isArray(rawEntry)) {
+      return { ok: false, reason: "role.compileDisclosure source must be an object" };
+    }
+    const entry = rawEntry as Record<string, unknown>;
+    for (const field of Object.keys(entry)) {
+      if (!COMPILE_DISCLOSURE_KEYS.has(field)) {
+        return { ok: false, reason: `role.compileDisclosure source.${field} is not allowed` };
+      }
+    }
+    if (typeof entry.connectionId !== "string" || !entry.connectionId.trim()) {
+      return { ok: false, reason: "role.compileDisclosure source connectionId is required" };
+    }
+    if (typeof entry.sourceName !== "string" || !entry.sourceName.trim()) {
+      return { ok: false, reason: "role.compileDisclosure source sourceName is required" };
+    }
+    if (key !== compileSourceKey(entry.connectionId, entry.sourceName)) {
+      return { ok: false, reason: "role.compileDisclosure source key mismatch" };
+    }
+    if (
+      typeof entry.grantRevision !== "number" ||
+      !Number.isSafeInteger(entry.grantRevision) ||
+      entry.grantRevision < 1
+    ) {
+      return { ok: false, reason: "role.compileDisclosure source grantRevision must be a positive integer" };
+    }
+    if (typeof entry.definitionDigest !== "string" || !COMPILE_DIGEST_RE.test(entry.definitionDigest)) {
+      return { ok: false, reason: "role.compileDisclosure source definitionDigest must be a SHA-256 hex digest" };
+    }
+    if (typeof entry.confirmedAt !== "string" || !Number.isFinite(Date.parse(entry.confirmedAt))) {
+      return { ok: false, reason: "role.compileDisclosure source confirmedAt must be an ISO timestamp" };
+    }
+    if (entry.invalidatedAt !== undefined && (typeof entry.invalidatedAt !== "string" || !Number.isFinite(Date.parse(entry.invalidatedAt)))) {
+      return { ok: false, reason: "role.compileDisclosure source invalidatedAt must be an ISO timestamp" };
+    }
+    if (entry.invalidationReason !== undefined && typeof entry.invalidationReason !== "string") {
+      return { ok: false, reason: "role.compileDisclosure source invalidationReason must be a string" };
+    }
+    if (entry.invalidatedDigest !== undefined && (typeof entry.invalidatedDigest !== "string" || !COMPILE_DIGEST_RE.test(entry.invalidatedDigest))) {
+      return { ok: false, reason: "role.compileDisclosure source invalidatedDigest must be a SHA-256 hex digest" };
+    }
+    sources[key] = {
+      connectionId: entry.connectionId.trim(),
+      sourceName: entry.sourceName.trim(),
+      grantRevision: entry.grantRevision,
+      definitionDigest: entry.definitionDigest,
+      confirmedAt: entry.confirmedAt,
+      ...(entry.invalidatedAt !== undefined ? { invalidatedAt: entry.invalidatedAt } : {}),
+      ...(entry.invalidationReason !== undefined ? { invalidationReason: entry.invalidationReason } : {}),
+      ...(entry.invalidatedDigest !== undefined ? { invalidatedDigest: entry.invalidatedDigest } : {})
+    };
+  }
+  return { ok: true, value: { roleId: obj.roleId.trim(), sources } };
+}
+
 export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } | { ok: false; reason: string } {
   if (!role || typeof role !== "object" || Array.isArray(role)) {
     return { ok: false, reason: "role must be an object" };
   }
   const obj = role as Record<string, unknown>;
   for (const key of Object.keys(obj)) {
-    if (key !== "description" && key !== "allow" && key !== "permission_model_version") {
+    if (
+      key !== "description" &&
+      key !== "allow" &&
+      key !== "permission_model_version" &&
+      key !== "compileDisclosure"
+    ) {
       return { ok: false, reason: `role.${key} is not allowed` };
     }
   }
   if (obj.description !== undefined && typeof obj.description !== "string") {
     return { ok: false, reason: "role.description must be a string" };
+  }
+  let compileDisclosure: CompileDisclosure | undefined;
+  if (obj.compileDisclosure !== undefined) {
+    const validated = validateCompileDisclosureShape(obj.compileDisclosure);
+    if (!validated.ok) return { ok: false, reason: validated.reason };
+    compileDisclosure = validated.value;
   }
   const modelVersion = normalizePermissionModelVersion(obj);
   if (!modelVersion.ok) {
@@ -1073,7 +1178,11 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
   if (obj.allow === undefined) {
     return {
       ok: true,
-      value: { description: obj.description as string | undefined, permission_model_version: permissionModelVersion }
+      value: {
+        description: obj.description as string | undefined,
+        permission_model_version: permissionModelVersion,
+        ...(compileDisclosure ? { compileDisclosure } : {})
+      }
     };
   }
   if (!obj.allow || typeof obj.allow !== "object" || Array.isArray(obj.allow)) {
@@ -1221,6 +1330,36 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
     && (!connections || connections.length === 0)
   ) {
     return { ok: false, reason: "connections must be set when role uses table selectors, catalog_bound, or table-touching tools" };
+  }
+
+  // REQ-0377 — `data_query_compile` requires concrete, explicitly enumerated
+  // sources. catalog_bound / prefix / whole-schema / wildcard / mixed
+  // selectors are rejected without implicit trimming. Ordinary roles without
+  // compile keep their existing rules unchanged.
+  if ((tools ?? []).includes(DATA_QUERY_COMPILE_TOOL)) {
+    if (sourceScope === "catalog_bound") {
+      return { ok: false, reason: "data_query_compile requires explicit concrete sources; catalog_bound is not allowed" };
+    }
+    if (!connections || connections.length === 0 || connections.some((connection) => connection === "*")) {
+      return { ok: false, reason: "data_query_compile requires explicit concrete connections (no wildcard)" };
+    }
+    if (!tableSelectors || tableSelectors.length === 0) {
+      return { ok: false, reason: "data_query_compile requires at least one explicit source selector" };
+    }
+    for (const selector of tableSelectors) {
+      if (!selector.connection || !selector.connection.trim() || selector.connection === "*") {
+        return { ok: false, reason: "data_query_compile selector requires an explicit connection" };
+      }
+      if ("prefix" in selector && selector.prefix !== undefined) {
+        return { ok: false, reason: "data_query_compile selector forbids prefix" };
+      }
+      if (!("names" in selector) || !Array.isArray(selector.names) || selector.names.length === 0) {
+        return { ok: false, reason: "data_query_compile selector requires non-empty concrete names" };
+      }
+      if (selector.names.some((name) => !name.trim() || name.includes("*"))) {
+        return { ok: false, reason: "data_query_compile selector forbids wildcard names" };
+      }
+    }
   }
 
   // L25-16 — 控制面 grant 校验（Spec §3.2.1 / §3.2.2 规则 2、4、5）。
@@ -1380,7 +1519,8 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
         tableSelectors,
         tools,
         ops
-      }
+      },
+      ...(compileDisclosure ? { compileDisclosure } : {})
     }
   };
 }

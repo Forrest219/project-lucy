@@ -1,4 +1,5 @@
 import { catalogSchema, catalogScopes } from "./catalog-contract.js";
+import { DATA_QUERY_COMPILE_TOOL } from "../compile/constants.js";
 /**
  * REQ-0252 Step B — Session Tool Profile, Header Validation, Tools/List Projection,
  * Canonical-to-Internal Dispatch Translation, and Legacy Skill Alias Bridge.
@@ -168,7 +169,10 @@ export function projectToolsListForProfile(
   if (profile === "legacy") {
     return tools.filter((tool) => {
       const resolved = resolveToolOrAlias(tool.name);
-      if (resolved && !isToolVisibleInRegistry(resolved.entry)) return false;
+      if (!resolved) return true;
+      if (!isToolVisibleInRegistry(resolved.entry)) return false;
+      // REQ-0377 — canonical-only tools are never projected into legacy lists.
+      if (resolved.entry.canonicalOnly) return false;
       return true;
     });
   }
@@ -248,7 +252,8 @@ function toInternalExecutionArgs(
     canonicalName === "gov_wiki_content_apply" ||
     canonicalName === "gov_wiki_access_apply" ||
     canonicalName === "gov_schema_manifest_apply" ||
-    canonicalName === "gov_source_semantic_get"
+    canonicalName === "gov_source_semantic_get" ||
+    canonicalName === DATA_QUERY_COMPILE_TOOL
   ) {
     return out;
   }
@@ -383,6 +388,10 @@ export function translateIncomingToolCall(
       break;
     case "data_query_run":
       executionToolName = "lucy_query";
+      break;
+    case DATA_QUERY_COMPILE_TOOL:
+      // REQ-0377 — local compile handler only; never forwarded to query/run/explain/template.
+      executionToolName = DATA_QUERY_COMPILE_TOOL;
       break;
     case "data_detail_fetch":
       executionToolName = "lucy_fetch_detail";

@@ -198,6 +198,7 @@ export async function readProject(projectRoot: string): Promise<ProjectInfo> {
           ? (conn.path ?? conn.database ?? conn.db ?? conn.dbname)
           : (conn.database ?? conn.db ?? conn.dbname)
       ),
+      ...(displayString(conn.catalog) ? { catalog: displayString(conn.catalog) } : {}),
       schemas,
       enabledTables
     };

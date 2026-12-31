@@ -228,6 +228,10 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   measures_expr_subquery_forbidden: "input",
   // REQ-0372 — deterministic string-filter compile error classified via strict allowlist.
   upstream_filter_compile_error: "input",
+  // REQ-0377 — stable public compile failure reasons.
+  compile_unsupported: "unsupported",
+  compile_stale: "governance",
+  compile_unavailable: "availability",
   // 上游不可信正文无法给出可信根因时的保守兜底；不得用于本地已知输入/权限码。
   upstream_query_error: "unknown",
   // REQ-0282 §3.5 — frozen public vocabulary for `lucy_read_source`.

@@ -46,7 +46,9 @@ import {
   type ObjectType,
   type ObjectTypeEvidence
 } from "./object-types";
-import { recordObjectTypes } from "./object-types-sidecar";
+import { recordObjectTypes, recordCompileEvidenceSnapshot } from "./object-types-sidecar";
+import { computeCompileMappingFingerprint } from "./compile/evidence.js";
+import { readOrCreateSemanticInstanceId } from "./semantic-release-snapshots.js";
 
 /** Closed vocabulary — Spec 190 §7.1. Every failure maps to exactly one member. */
 export const LIVE_TABLE_FAILURE_REASONS = [
@@ -969,6 +971,65 @@ export function createSqlLiveTableProvider(
           })),
           startedAt
         ).catch(() => {});
+      }
+      // REQ-0377 — a complete, successful, non-paginated sync may establish
+      // compile evidence for MySQL / Doris internal tables (an empty complete
+      // sync blocks old evidence for the scope). External Hive catalogs require
+      // HMS table kind + FE catalog consistency, which a FE SHOW TABLES listing
+      // alone cannot prove, so this path never writes them as verified compile
+      // evidence.
+      if (!pagination) {
+        try {
+          const engine = (conn.engine ?? "").trim().toLowerCase();
+          const split = splitCatalogDatabase(conn.database);
+          const compileCatalog = engine === "doris" || engine === "apache-doris"
+            ? (conn.catalog?.trim() || split?.catalog || "internal")
+            : "";
+          const evidenceKind =
+            engine === "mysql"
+              ? "mysql_information_schema" as const
+              : (engine === "doris" || engine === "apache-doris")
+                ? (compileCatalog === "internal" ? "doris_fe_internal" as const : "doris_fe_hms_external" as const)
+                : null;
+          if (evidenceKind === "mysql_information_schema" || evidenceKind === "doris_fe_internal") {
+            const instanceId = await readOrCreateSemanticInstanceId(projectRoot);
+            const evidence = tables.map((entry) => ({
+              instanceId,
+              connectionId,
+              catalog: compileCatalog,
+              schema: safeSchema,
+              table: entry.table,
+              mappingFingerprint: computeCompileMappingFingerprint({
+                instanceId,
+                connectionId,
+                catalog: compileCatalog,
+                schema: safeSchema,
+                table: entry.table,
+                evidenceKind
+              }),
+              tableType: entry.tableType,
+              evidenceKind,
+              partitionKeys: [],
+              observedAt: fetchedAt,
+              syncSeq: startedAt,
+              syncStatus: "complete" as const
+            }));
+            await recordCompileEvidenceSnapshot(projectRoot, {
+              scope: {
+                instanceId,
+                connectionId,
+                catalog: compileCatalog,
+                schema: safeSchema
+              },
+              entries: evidence,
+              syncSeq: startedAt,
+              syncStatus: "complete",
+              now
+            }).catch(() => {});
+          }
+        } catch {
+          // Best-effort evidence snapshot; never fails the live-tables response.
+        }
       }
       return {
         status: "ok",

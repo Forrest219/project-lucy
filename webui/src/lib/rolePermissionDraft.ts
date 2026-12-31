@@ -299,6 +299,28 @@ export function stampPreset(
 }
 
 /**
+ * REQ-0377 — tools that are NEVER auto-granted by presets, wildcard expansion,
+ * legacy migration or the role editor "全选" action. Explicit selection of
+ * these tools is preserved by select-all.
+ */
+export const NON_AUTO_GRANT_TOOL_NAMES = ["data_query_compile"] as const;
+
+const NON_AUTO_GRANT_SET: ReadonlySet<string> = new Set<string>(NON_AUTO_GRANT_TOOL_NAMES);
+
+/**
+ * Tool names the "全选" action selects. Uses the same set as its
+ * "all selected" predicate and write payload, leaving non-auto-grant tools
+ * (such as SQL 编译) untouched.
+ */
+export function selectAllCandidateToolNames(
+  candidates: readonly { name: string }[]
+): string[] {
+  return candidates
+    .filter((candidate) => !NON_AUTO_GRANT_SET.has(candidate.name))
+    .map((candidate) => candidate.name);
+}
+
+/**
  * 集合精确相等时返回预设名称；多一个或少一个返回 null；顺序无关。
  * 业务问答优先于只读问答（全集匹配）。
  */

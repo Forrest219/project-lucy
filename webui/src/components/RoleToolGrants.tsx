@@ -6,6 +6,7 @@ import {
   isControlPlaneCandidate,
   READONLY_QA_PRESET,
   matchingPresetName,
+  selectAllCandidateToolNames,
   stampPreset,
 } from "../lib/rolePermissionDraft";
 
@@ -98,8 +99,17 @@ export function RoleToolGrants({
     [grantableCandidates]
   );
 
-  const allGrantableSelected = grantableCandidates.length > 0
-    && grantableCandidates.every((tool) => value.includes(tool.name));
+  // REQ-0377 — "全选" uses the same candidate set for selection, disabled
+  // state and write payload; explicit selection of non-auto-grant tools
+  // (e.g. data_query_compile) is preserved and never added automatically.
+  const selectAllNames = useMemo(
+    () => selectAllCandidateToolNames(grantableCandidates),
+    [grantableCandidates]
+  );
+  const selectAllNameSet = useMemo(() => new Set(selectAllNames), [selectAllNames]);
+
+  const allGrantableSelected = selectAllNames.length > 0
+    && selectAllNames.every((name) => value.includes(name));
 
   // Count selected grantable tools only (no denominator)
   const selectedGrantableCount = useMemo(
@@ -116,9 +126,9 @@ export function RoleToolGrants({
 
   function selectAll() {
     if (disabled || allGrantableSelected) return;
-    const names = grantableCandidates.map((tool) => tool.name);
-    const extras = value.filter((name) => !grantableNameSet.has(name) && !DENY_SET.has(name));
-    onChange([...names, ...extras]);
+    const names = selectAllNames;
+    const extras = value.filter((name) => !selectAllNameSet.has(name) && !DENY_SET.has(name));
+    onChange([...new Set([...names, ...extras])]);
   }
 
   function toggleTool(name: string, checked: boolean) {

@@ -81,6 +81,12 @@ export interface ToolRegistryEntry {
   readonly sensitiveMetadata?: boolean;
   readonly unscopedMetadata?: boolean;
   readonly contextChannel?: boolean;
+  /**
+   * REQ-0377 — canonical-only capability: never projected into legacy tool
+   * lists, never accepted through legacy aliases, never auto-granted by
+   * wildcard / presets / select-all / legacy config migration.
+   */
+  readonly canonicalOnly?: boolean;
 }
 
 export const VALUE_LOOKUP_GUIDE =
@@ -165,6 +171,22 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     operationNamespaceId: "op.data.query.run",
     accessGrade: "query",
     tableTouching: true
+  },
+  {
+    capabilityId: "cap.data.query.compile",
+    canonicalName: "data_query_compile",
+    title: "语义查询 SQL 编译",
+    description:
+      "将结构化语义查询编译为可在外部引擎执行的只读 SQL；不执行查询、不返回业务数据。仅在用户明确需要 SQL 且自行执行时使用；只需要数据结果时使用 data_query_run。",
+    domain: "data",
+    toolClass: "DataPlane",
+    minLegacyGrant: ["data_query_compile"],
+    legacyAliases: [],
+    budgetTier: "none",
+    operationNamespaceId: "op.data.query.compile",
+    accessGrade: "prepare",
+    tableTouching: true,
+    canonicalOnly: true
   },
   {
     capabilityId: "cap.data.detail.fetch",
@@ -916,6 +938,10 @@ export function validateToolRegistry(
       errors.push(`empty_operation_namespace:${entry.canonicalName}`);
     }
 
+    if (entry.canonicalOnly && entry.legacyAliases.length > 0) {
+      errors.push(`canonical_only_with_legacy_aliases:${entry.canonicalName}`);
+    }
+
     for (const aliasSpec of entry.legacyAliases) {
       if (denySet.has(aliasSpec.alias)) {
         errors.push(`alias_overlaps_absolute_deny:${aliasSpec.alias}`);
@@ -1003,6 +1029,7 @@ export function formatToolNameForSession(name: string, profile: ToolProfile): st
 export function expandCanonicalGrantToLegacy(toolName: string): readonly string[] {
   const canonical = BY_CANONICAL.get(toolName);
   if (!canonical) return [toolName];
+  if (canonical.canonicalOnly) return [];
   if (canonical.canonicalName === "data_schema_get") {
     return canonical.minLegacyGrant.filter((legacy) => legacy !== "lucy_freshness");
   }
