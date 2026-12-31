@@ -176,6 +176,60 @@ test("H3 only accepts the clean, pinned pre-VERSION N-1 and rechecks it after bu
       }[mode]);
     }
   }
+
+  // Pipeline stubs meet at a barrier: the cluster and old image must be
+  // prepared while N builds. Stop on the last import, before real fixtures.
+  const archive = path.join(cwd, "old.tar");
+  await writeFile(archive, "fixture");
+  await stub("python3", '[[ "$*" == *"--archive $ARCHIVE --docker-id old"* && "$MODE" != corrupt ]]');
+  await stub("docker", `
+    case "$1" in
+      load) [[ "$MODE" != unreadable ]] ;;
+      image)
+        if [[ "$*" == *Labels* ]]; then
+          if [[ "$MODE" == wrongkey ]]; then echo linux/amd64 stale; else echo "linux/amd64 $PIN-0.16.0"; fi
+        elif [[ "$3" == *ci-n-1 ]]; then echo old; else echo new; fi ;;
+      build)
+        echo "$*" >> "$TRACE"
+        if [[ "$*" == *"project-lucy:ci-n "* ]]; then
+          for i in {1..200}; do
+            if grep -q '^create cluster' "$TRACE"; then break; fi
+            sleep 0.02
+          done
+          grep -q '^create cluster' "$TRACE" || exit 81
+          if [[ "$MODE" == buildfail ]]; then exit 82; fi
+        fi ;;
+      *) exit 83 ;;
+    esac
+  `);
+  await stub("kind", `
+    echo "$*" >> "$TRACE"
+    case "$*" in
+      "load docker-image project-lucy:ci-n "*) exit 84 ;;
+      "load "*)
+        if [[ "$MODE" == importfail ]]; then exit 85; fi
+        if [[ "$MODE" == buildfail ]]; then sleep 0.2; fi
+        echo imported >> "$TRACE" ;;
+    esac
+  `);
+  for (const mode of ["hit", "miss", "wrongkey", "unreadable", "corrupt", "importfail", "buildfail"]) {
+    const trace = path.join(cwd, mode);
+    const result = run("bash", ["scripts/gates/k8s-kind-h3-gate.sh"], {
+      cwd, timeout: 15000, env: { PATH: bin + path.delimiter + process.env.PATH, TMPDIR: cwd,
+        MODE: mode, TRACE: trace, PIN: pinned, HEAD_SHA: head, ARCHIVE: archive,
+        K8S_GATE_PARALLEL: "1", K8S_GATE_PIPELINE: "1", K8S_GATE_N1_CACHE: mode === "miss" ? "" : archive }
+    });
+    const events = (await readFile(trace, "utf8")).trim().split("\n");
+    assert.equal(result.status, mode === "importfail" ? 1 : mode === "buildfail" ? 82 : 84, mode + result.stderr);
+    const rebuild = ["miss", "wrongkey", "unreadable", "corrupt"].includes(mode);
+    assert.equal(events.filter(e => e.startsWith("build ")).length, rebuild ? 2 : 1);
+    assert.equal(events.some(e => e.startsWith("load image-archive")), !rebuild);
+    assert.equal(events.some(e => e.includes("--cache-from")), !rebuild);
+    assert.match(events.at(-1), /^delete cluster/);
+    if (mode === "importfail") assert.match(result.stderr, /N-1 import failed/);
+    else assert.ok(events.includes("imported"));
+    if (mode.endsWith("fail")) assert.ok(!events.some(e => e.startsWith("load docker-image project-lucy:ci-n ")));
+  }
 });
 
 

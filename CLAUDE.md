@@ -1,5 +1,7 @@
 # KTX Project — Claude Code Context
 
+发布任务从[定版、打标到客户下载链接](docs/runbooks/lucy-release.md)进入，默认只读，按当次授权分阶段执行。
+
 @AGENTS.md
 
 开发治理总纲见 [`docs/governance/DEVELOPMENT.md`](docs/governance/DEVELOPMENT.md)。
