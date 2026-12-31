@@ -7,7 +7,7 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
 | 日期 | 2026-12-31 |
-| 状态 | S4.1｜开发授权已获得（2026-12-31 与 REQ-0179 同期实施）。明确复核指引已修订，UAT BLOCKED，待闭合专项与联验 |
+| 状态 | S4.1｜开发授权已获得（2026-12-31 与 REQ-0179 同期实施）。功能、双栈、前台 E1–E18、旧卷升级与 REQ-0179 联验已通过；UAT **BLOCKED**（仅余 `mip: linked` 相对基线门禁） |
 | 独立终审 | [2026-12-31 四轮终审与闭合记录](../reviews/2026-12-31-req0376-s2-independent-review.md) |
 | 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`；2026-12-31 批准定稿并明示授予 S3 开发授权（与 REQ-0179 同期放行，推进至 S5 收口）。已执行隔离 UAT 与前台浏览器取证，尚未收口；未授权发布。 |
 | 适用域 | 产品取舍、架构、WebUI |
@@ -17,7 +17,7 @@
 | 验收夹具 | [lean](../qa/uat/suites/self-identity/fixtures.md)，复用已有卷，小批量自建隔离身份，见[规模基线 §0](../qa/uat/scale-baseline.md) |
 | 需求台 | [REQ-0376](../backlog/entries/REQ-0376-self-identity.md) · [v0.46.0 增补](../backlog/README.md#非核心范围勘误) |
 | 配对 Spec | [当前身份与权限自查](../specs/lucy-20261231-self-identity-spec.md) |
-| 验收 | [UAT-SUITE-SELF-IDENTITY](../qa/uat/suites/self-identity/suite.md) · SC-01～12 · [BLOCKED 跑次](../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) |
+| 验收 | [UAT-SUITE-SELF-IDENTITY](../qa/uat/suites/self-identity/suite.md) · SC-01～12 · [首轮跑次](../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) · [补证跑次](../qa/uat/suites/self-identity/runs/2026-12-31-req0376-supplementary-uat.md) |
 
 ## 产品取舍
 

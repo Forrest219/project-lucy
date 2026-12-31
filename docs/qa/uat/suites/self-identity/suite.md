@@ -5,7 +5,7 @@
 | Suite ID | UAT-SUITE-SELF-IDENTITY |
 | 总账 | [REQ-0376](../../../../backlog/entries/REQ-0376-self-identity.md) · v0.46.0 非核心 |
 | 关联 | [Spec](../../../../specs/lucy-20261231-self-identity-spec.md) · [Plan](../../../../plans/lucy-20261231-self-identity-plan.md) · [测试台](../../INDEX.md) |
-| 版本与结果 | v1.1 · S4.1 · **BLOCKED**。2026-12-31 已获开发授权，双栈、双客户端与前台角色页已实测。待补专项及联验 |
+| 版本与结果 | v1.1 · S4.1 · **BLOCKED**。2026-12-31 已获开发授权，双栈、双客户端、前台角色页、旧卷升级与 REQ-0179 2×2 联验均已通过；仅余 `mip: linked` 相对基线门禁（本机 arm64 MIP 仅 `SEED_ONLY`） |
 | 环境 | 隔离 Docker lean，复用已有卷。消费侧走真实公共 MCP 与真实客户端，治理侧用真实前台角色页及管理 API |
 | 执行入口 | [夹具与真值](fixtures.md) · [SC-01～12 对应用例](cases.md) · [0179 握手对照](../mcp-initialize-current-identity/suite.md) |
 
@@ -26,4 +26,5 @@
 
 ## 跑次
 
-[2026-12-31 双栈与前台验收](runs/2026-12-31-codex-di.md) · BLOCKED。保留 DI-01 首败及复验，DI-11 本机 MIP 为 SEED_ONLY。
+- [2026-12-31 双栈与前台验收](runs/2026-12-31-codex-di.md) · **BLOCKED**。保留 DI-01 首败及复验，DI-11 本机 MIP 为 `SEED_ONLY`。
+- [2026-12-31 补充实测与 0179 联验补证](runs/2026-12-31-req0376-supplementary-uat.md) · **BLOCKED**（仅余 `mip: linked` 相对基线门禁；补齐 DI-04/05/06/07/09/10、20 样本配对 A/B 与 REQ-0179 2×2 联验）。
