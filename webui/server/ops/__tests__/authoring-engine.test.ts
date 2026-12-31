@@ -1462,7 +1462,7 @@ describe("结构化 measures 与 definition 文本同业务度量去重（REQ-03
     expect(measureExpr(result, "refund_rate")).toBe(explicitRefundExpr);
   });
 
-  it("负控：同名但口径声明不同不合并（同列不同公式）", () => {
+  it("负控：同名但口径声明不同阻断，不生成同名矛盾度量", () => {
     const result = executeAuthoring({
       intent: "create",
       target,
@@ -1481,18 +1481,17 @@ describe("结构化 measures 与 definition 文本同业务度量去重（REQ-03
       }
     });
 
-    expect(measureNames(result)).toEqual(
-      expect.arrayContaining(["refund_rate", "退款率"])
-    );
+    expect(result.status).toBe("needs_input");
+    expect(codes(result)).toContain("MISSING_FIELD");
+    expect(measureNames(result)).toEqual(["refund_rate", "row_count"]);
     expect(measureExpr(result, "refund_rate")).toBe(explicitRefundExpr);
-    expect(measureExpr(result, "退款率")).not.toBe(explicitRefundExpr);
   });
 
   it.each([
     ["分子分母反转", "CAST(SUM(paid_cents) AS DECIMAL) / NULLIF(SUM(refund_cents), 0)"],
     ["额外系数", explicitRefundExpr + " * 2"],
     ["列来源不同", "CAST(SUM(other.refund_cents) AS DECIMAL) / NULLIF(SUM(other.paid_cents), 0)"]
-  ])("同名同文但 SQL %s 不合并，保留原公式", (_, expression) => {
+  ])("同名同文但 SQL %s 口径冲突阻断，保留原公式", (_, expression) => {
     const result = executeAuthoring({
       intent: "create",
       target,
@@ -1511,10 +1510,466 @@ describe("结构化 measures 与 definition 文本同业务度量去重（REQ-03
       }
     });
 
-    expect(measureNames(result)).toEqual(
-      expect.arrayContaining(["refund_rate", "退款率"])
-    );
+    expect(result.status).toBe("needs_input");
+    expect(codes(result)).toContain("MISSING_FIELD");
+    expect(measureNames(result)).toEqual(["refund_rate", "row_count"]);
     expect(measureExpr(result, "refund_rate")).toBe(expression);
-    expect(measureExpr(result, "退款率")).not.toBe(expression);
+  });
+});
+
+describe("REQ-0375 B1 blind15 复现：definition 复述净额公式与字段说明", () => {
+  const blind15 = {
+    intent: "create",
+    targets: [{ kind: "semantic", connection_id: "shop", schema: "sales", table: "receipts" }],
+    materials: {
+      grain: "一行一票",
+      columns: [
+        { name: "receipt_id", type: "string", description: "票号" },
+        { name: "gross_fen", type: "integer", description: "实收金额(整数分)" },
+        { name: "returned_fen", type: "integer", description: "退款金额(整数分)" }
+      ],
+      measures: [
+        {
+          name: "sales_amount",
+          expression: "(sum(gross_fen) - sum(returned_fen)) / 100",
+          description: "销售额，扣除退款后的净额，由分换算为元",
+          unit: "元",
+          denominator: null
+        },
+        {
+          name: "refund_rate",
+          expression: "sum(returned_fen) / NULLIF(sum(gross_fen), 0)",
+          description: "退款率，退款总额除以实收总额，零分母返回空值",
+          unit: "比率"
+        }
+      ],
+      definition:
+        "票据表一行一票，receipt_id 为票号；gross_fen 为实收、returned_fen 为退款，均为整数分。销售额=(实收合计-退款合计)/100，单位为元；退款率=退款合计/实收合计，零分母返回空值。",
+      source: "用户提供的业务口径"
+    }
+  };
+
+  function measureNames(result: ReturnType<typeof executeAuthoring>): string[] {
+    const doc = parseYaml(result.candidate!) as { measures: Array<{ name: string; expr: string }> };
+    return doc.measures.map((item) => item.name);
+  }
+
+  function measureExpr(result: ReturnType<typeof executeAuthoring>, name: string): string | undefined {
+    const doc = parseYaml(result.candidate!) as { measures: Array<{ name: string; expr: string }> };
+    return doc.measures.find((item) => item.name === name)?.expr;
+  }
+
+  it("原样输入应 ready 且只保留结构化度量与 row_count", () => {
+    const result = executeAuthoring({
+      intent: blind15.intent,
+      target: blind15.targets[0],
+      materials: blind15.materials
+    });
+
+    expect(result.status).toBe("ready");
+    expect(codes(result)).toEqual([]);
+    expect(measureNames(result)).toEqual(["sales_amount", "refund_rate", "row_count"]);
+    expect(measureExpr(result, "sales_amount")).toBe(
+      "(sum(gross_fen) - sum(returned_fen)) / 100"
+    );
+    expect(measureExpr(result, "refund_rate")).toBe(
+      "sum(returned_fen) / NULLIF(sum(gross_fen), 0)"
+    );
+  });
+
+  it("变体：括号内改为退款合计（与结构化净额冲突）阻断而非产生同名矛盾", () => {
+    const materials = {
+      ...blind15.materials,
+      definition: blind15.materials.definition.replace("(实收合计-退款合计)", "退款合计")
+    };
+    const result = executeAuthoring({
+      intent: blind15.intent,
+      target: blind15.targets[0],
+      materials
+    });
+
+    expect(result.status).toBe("needs_input");
+    expect(codes(result)).toContain("MISSING_FIELD");
+    expect(result.next_step.missing).toContain("metric:销售额");
+    const finding = result.findings.find((item) => item.code === "MISSING_FIELD");
+    expect(finding?.message).toContain("冲突");
+    expect(measureNames(result)).toEqual(["sales_amount", "refund_rate", "row_count"]);
+    expect(measureExpr(result, "sales_amount")).toBe(
+      "(sum(gross_fen) - sum(returned_fen)) / 100"
+    );
+  });
+
+  it("通用正控：前置上下文列说明不生成度量，同义中文减法与单位说明正确去重保留原式", () => {
+    const explicitNet = "(sum(received_cents) - sum(reversed_cents)) / 100";
+    const result = executeAuthoring({
+      intent: "create",
+      target: { kind: "semantic", connection_id: "shop", schema: "sales", table: "invoices" },
+      materials: {
+        columns: [
+          { name: "invoice_id", type: "string", description: "票据号" },
+          { name: "received_cents", type: "integer", description: "实收金额（整数分）" },
+          { name: "reversed_cents", type: "integer", description: "退款金额（整数分）" }
+        ],
+        grain: "一行一票",
+        measures: [
+          {
+            name: "net_sales",
+            expression: explicitNet,
+            description: "净销售额，实收减退款后的净额，由分换算为元",
+            unit: "元"
+          }
+        ],
+        definition:
+          "票据流水表一行一票，invoice_id 为票据号；received_cents 为实收、reversed_cents 为退款，均为整数分。净销售额=（实收总额减退款总额）/100（单位：元）。",
+        source: "财务口径 v2"
+      }
+    });
+
+    expect(result.status).toBe("ready");
+    expect(codes(result)).toEqual([]);
+    expect(measureNames(result)).toEqual(["net_sales", "row_count"]);
+    expect(measureExpr(result, "net_sales")).toBe(explicitNet);
+  });
+
+  it("通用正控：中文减法无括号与“单位为元”说明同样去重并保留原式", () => {
+    const explicitNet = "(sum(received_cents) - sum(reversed_cents)) / 100";
+    const result = executeAuthoring({
+      intent: "create",
+      target: { kind: "semantic", connection_id: "shop", schema: "sales", table: "invoices" },
+      materials: {
+        columns: [
+          { name: "invoice_id", type: "string", description: "票据号" },
+          { name: "received_cents", type: "integer", description: "实收金额（整数分）" },
+          { name: "reversed_cents", type: "integer", description: "退款金额（整数分）" }
+        ],
+        grain: "一行一票",
+        measures: [
+          {
+            name: "net_sales",
+            expression: explicitNet,
+            description: "净销售额，实收减退款后的净额，由分换算为元",
+            unit: "元"
+          }
+        ],
+        definition: "净销售额=实收总额减退款总额，单位为元。",
+        source: "财务口径 v2"
+      }
+    });
+
+    expect(result.status).toBe("ready");
+    expect(codes(result)).toEqual([]);
+    expect(measureNames(result)).toEqual(["net_sales", "row_count"]);
+    expect(measureExpr(result, "net_sales")).toBe(explicitNet);
+  });
+
+  it("通用负控：definition 公式与显式净额口径冲突时阻断且不生成派生度量", () => {
+    const explicitNet = "(sum(received_cents) - sum(reversed_cents)) / 100";
+    const result = executeAuthoring({
+      intent: "create",
+      target: { kind: "semantic", connection_id: "shop", schema: "sales", table: "invoices" },
+      materials: {
+        columns: [
+          { name: "invoice_id", type: "string", description: "票据号" },
+          { name: "received_cents", type: "integer", description: "实收金额（整数分）" },
+          { name: "reversed_cents", type: "integer", description: "退款金额（整数分）" }
+        ],
+        grain: "一行一票",
+        measures: [
+          {
+            name: "net_sales",
+            expression: explicitNet,
+            description: "净销售额，实收减退款后的净额，由分换算为元",
+            unit: "元"
+          }
+        ],
+        definition: "净销售额=退款总额/100，单位为元。",
+        source: "财务口径 v2"
+      }
+    });
+
+    expect(result.status).toBe("needs_input");
+    expect(codes(result)).toContain("MISSING_FIELD");
+    expect(result.next_step.missing).toContain("metric:净销售额");
+    expect(measureNames(result)).toEqual(["net_sales", "row_count"]);
+    expect(measureExpr(result, "net_sales")).toBe(explicitNet);
+  });
+
+  it("通用负控：definition 与结构化指标同名同公式去重，同名异公式阻断", () => {
+    const columns = [
+      { name: "receipt_id", type: "string", description: "票号" },
+      { name: "gross_fen", type: "integer", description: "实收金额(整数分)" },
+      { name: "returned_fen", type: "integer", description: "退款金额(整数分)" }
+    ];
+    const target = { kind: "semantic", connection_id: "shop", schema: "sales", table: "receipts" };
+    const base = {
+      columns,
+      grain: "一行一票",
+      measures: [
+        {
+          name: "sales_amount",
+          expression: "(sum(gross_fen) - sum(returned_fen)) / 100",
+          description: "销售额，扣除退款后的净额，由分换算为元",
+          unit: "元"
+        }
+      ],
+      source: "用户提供的业务口径"
+    };
+    const equivalent = executeAuthoring({
+      intent: "create",
+      target,
+      materials: { ...base, definition: "sales_amount=(实收合计-退款合计)/100，单位为元。" }
+    });
+    expect(equivalent.status).toBe("ready");
+    expect(codes(equivalent)).toEqual([]);
+    expect(measureNames(equivalent)).toEqual(["sales_amount", "row_count"]);
+    expect(measureExpr(equivalent, "sales_amount")).toBe(
+      "(sum(gross_fen) - sum(returned_fen)) / 100"
+    );
+
+    const conflicting = executeAuthoring({
+      intent: "create",
+      target,
+      materials: { ...base, definition: "sales_amount=退款合计/100，单位为元。" }
+    });
+    expect(conflicting.status).toBe("needs_input");
+    expect(codes(conflicting)).toContain("MISSING_FIELD");
+    expect(measureNames(conflicting)).toEqual(["sales_amount", "row_count"]);
+    expect(measureExpr(conflicting, "sales_amount")).toBe(
+      "(sum(gross_fen) - sum(returned_fen)) / 100"
+    );
+  });
+});
+
+describe("解释性分母说明不生成多余度量（REQ-0375 实测缺陷回归）", () => {
+  const target = {
+    kind: "semantic",
+    connection_id: "shop",
+    schema: "sales",
+    table: "orders"
+  };
+  const columns = [
+    { name: "order_id", type: "string", description: "订单号" },
+    { name: "paid_cents", type: "integer", description: "实收金额（整数分）" },
+    { name: "refund_cents", type: "integer", description: "退款金额（整数分）" }
+  ];
+  const explicitSalesExpr = "sum(paid_cents) / 100.0";
+  const explicitRefundExpr = "sum(refund_cents) / NULLIF(sum(paid_cents), 0)";
+
+  function measureNames(result: ReturnType<typeof executeAuthoring>): string[] {
+    const doc = parseYaml(result.candidate!) as { measures: Array<{ name: string; expr: string }> };
+    return doc.measures.map((item) => item.name);
+  }
+
+  function measureExpr(result: ReturnType<typeof executeAuthoring>, name: string): string | undefined {
+    const doc = parseYaml(result.candidate!) as { measures: Array<{ name: string; expr: string }> };
+    return doc.measures.find((item) => item.name === name)?.expr;
+  }
+
+  it.each([
+    [
+      "无结构化 denominator",
+      {
+        name: "refund_rate",
+        expression: explicitRefundExpr,
+        description: "退款率，退款分汇总除以实收分汇总，分母为零返回空值",
+        unit: "比率"
+      },
+      "退款率分母为实收分汇总，分母为零时返回空值。"
+    ],
+    [
+      "含结构化 denominator",
+      {
+        name: "refund_rate",
+        expression: explicitRefundExpr,
+        description: "退款率，退款分汇总除以实收分汇总，分母为零返回空值",
+        unit: "比率",
+        denominator: "sum(paid_cents)"
+      },
+      "退款率分母为实收分汇总 sum(paid_cents)，分母为零时返回空值。"
+    ]
+  ])("完整公式后的分母说明不派生多余度量（%s）", (_, refundMetric, note) => {
+    const result = executeAuthoring({
+      intent: "create",
+      target,
+      materials: {
+        columns,
+        grain: "一行一单",
+        measures: [
+          { name: "sales_amount", expression: explicitSalesExpr, description: "销售额，实收分汇总除以100", unit: "元" },
+          refundMetric
+        ],
+        definition:
+          "在 sales.orders 订单表上按一行一单粒度，基于实收分 paid_cents、退款分 refund_cents 汇总计算销售额与退款率；" +
+          note,
+        source: "用户提供的业务口径"
+      }
+    });
+
+    expect(result.status).toBe("ready");
+    expect(codes(result)).toEqual([]);
+    expect(measureNames(result)).toEqual(["sales_amount", "refund_rate", "row_count"]);
+    expect(measureExpr(result, "refund_rate")).toBe(explicitRefundExpr);
+    expect(measureExpr(result, "sales_amount")).toBe(explicitSalesExpr);
+  });
+
+  it("通用正控：不同业务名与列名同样不派生分母度量", () => {
+    const result = executeAuthoring({
+      intent: "create",
+      target: { kind: "semantic", connection_id: "shop", schema: "sales", table: "invoices" },
+      materials: {
+        columns: [
+          { name: "invoice_id", type: "string", description: "票据号" },
+          { name: "received_cents", type: "integer", description: "实收金额（整数分）" },
+          { name: "reversed_cents", type: "integer", description: "退款金额（整数分）" }
+        ],
+        grain: "一行一票",
+        measures: [
+          {
+            name: "return_ratio",
+            expression: "sum(reversed_cents) / NULLIF(sum(received_cents), 0)",
+            description: "退货比，退款项汇总除以实收款汇总，分母为零返回空值"
+          }
+        ],
+        definition:
+          "在 sales.invoices 表按一行一票粒度计算退货比；退货比分母为实收款汇总，分母为零时返回空值。",
+        source: "财务口径 v2"
+      }
+    });
+
+    expect(result.status).toBe("ready");
+    expect(codes(result)).toEqual([]);
+    expect(measureNames(result)).toEqual(["return_ratio", "row_count"]);
+    expect(measureExpr(result, "return_ratio")).toBe(
+      "sum(reversed_cents) / NULLIF(sum(received_cents), 0)"
+    );
+  });
+
+  it("通用正控：definition 文本指标后的分母说明不重复生成度量", () => {
+    const result = executeAuthoring({
+      intent: "create",
+      target: { kind: "semantic", connection_id: "shop", schema: "sales", table: "invoices" },
+      materials: {
+        columns: [
+          { name: "invoice_id", type: "string", description: "票据号" },
+          { name: "received_cents", type: "integer", description: "实收金额（整数分）" },
+          { name: "reversed_cents", type: "integer", description: "退款金额（整数分）" }
+        ],
+        grain: "一行一票",
+        definition:
+          "退货比为退款项汇总除以实收款汇总；退货比分母为实收款汇总，分母为零时返回空值。",
+        source: "财务口径 v2"
+      }
+    });
+
+    expect(result.status).toBe("ready");
+    expect(codes(result)).toEqual([]);
+    expect(measureNames(result)).toContain("退货比");
+    expect(measureNames(result)).not.toContain("退货比分母");
+    expect(measureExpr(result, "退货比")).toBe(
+      "sum(invoices.reversed_cents) / nullif(sum(invoices.received_cents), 0)"
+    );
+  });
+
+  it("负控：占位分母说明仍判缺分母，不被吞掉", () => {
+    const result = executeAuthoring({
+      intent: "create",
+      target,
+      materials: {
+        columns,
+        grain: "一行一单",
+        measures: [
+          { name: "sales_amount", expression: explicitSalesExpr, description: "销售额，实收分汇总除以100", unit: "元" },
+          {
+            name: "refund_rate",
+            expression: explicitRefundExpr,
+            description: "退款率，退款分汇总除以实收分汇总，分母为零返回空值"
+          }
+        ],
+        definition: "销售额与退款率均按一行一单汇总；退款率分母为待确认，分母为零时返回空值。",
+        source: "用户提供的业务口径"
+      }
+    });
+
+    expect(result.status).toBe("needs_input");
+    expect(codes(result)).toContain("MISSING_DENOMINATOR_DEFINITION");
+    expect(result.next_step.missing).toContain("denominator");
+    expect(measureNames(result)).not.toContain("退款率分母");
+    expect(measureExpr(result, "refund_rate")).toBe(explicitRefundExpr);
+  });
+
+  it("负控：缺失分母仍判缺分母，不被分母说明掩盖", () => {
+    const result = executeAuthoring({
+      intent: "create",
+      target,
+      materials: {
+        columns,
+        grain: "一行一单",
+        measures: [
+          { name: "sales_amount", expression: explicitSalesExpr, description: "销售额，实收分汇总除以100", unit: "元" },
+          { name: "refund_rate", description: "退款率 退款分汇总" }
+        ],
+        definition: "销售额与退款率均按一行一单汇总；退款率分母为实收分汇总，分母为零时返回空值。",
+        source: "用户提供的业务口径"
+      }
+    });
+
+    expect(result.status).toBe("needs_input");
+    expect(codes(result)).toContain("MISSING_DENOMINATOR_DEFINITION");
+    expect(result.next_step.missing).toContain("denominator");
+    expect(measureNames(result)).not.toContain("退款率分母");
+    expect(measureNames(result)).not.toContain("refund_rate");
+  });
+
+  it("负控：分母说明与显式公式真实冲突仍阻断", () => {
+    const result = executeAuthoring({
+      intent: "create",
+      target,
+      materials: {
+        columns,
+        grain: "一行一单",
+        measures: [
+          { name: "sales_amount", expression: explicitSalesExpr, description: "销售额，实收分汇总除以100", unit: "元" },
+          {
+            name: "refund_rate",
+            expression: explicitRefundExpr,
+            description: "退款率，退款分汇总除以实收分汇总，分母为零返回空值"
+          }
+        ],
+        definition: "销售额与退款率均按一行一单汇总；退款率分母为退款分汇总，分母为零时返回空值。",
+        source: "用户提供的业务口径"
+      }
+    });
+
+    expect(result.status).toBe("needs_input");
+    expect(codes(result)).toContain("MISSING_DENOMINATOR_DEFINITION");
+    expect(result.next_step.missing).toContain("denominator");
+    expect(measureNames(result)).not.toContain("退款率分母");
+    expect(measureExpr(result, "refund_rate")).toBe(explicitRefundExpr);
+  });
+
+  it("负控：未匹配既有指标的显式占位比率不被当作说明吞掉", () => {
+    const result = executeAuthoring({
+      intent: "create",
+      target,
+      materials: {
+        columns,
+        grain: "一行一单",
+        measures: [
+          { name: "sales_amount", expression: explicitSalesExpr, description: "销售额，实收分汇总除以100", unit: "元" },
+          {
+            name: "refund_rate",
+            expression: explicitRefundExpr,
+            description: "退款率，退款分汇总除以实收分汇总，分母为零返回空值"
+          }
+        ],
+        definition:
+          "销售额与退款率均按一行一单汇总；退款率为退款分汇总除以分母，分母待确认。",
+        source: "用户提供的业务口径"
+      }
+    });
+
+    expect(result.status).toBe("needs_input");
+    expect(codes(result)).toContain("MISSING_DENOMINATOR_DEFINITION");
+    expect(measureNames(result)).not.toContain("退款率");
   });
 });

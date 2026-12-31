@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0375-OPS-AUTHORING
 
-REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · **BLOCKED** · [2027-01-01 v0.6 功能复验](runs/2027-01-01-v06/report.md) · SC-06 双项原题和重复度量已修复，撤权时序、计划兼容及并发性能等必验证据待补，S4.1。
+REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · **PASS** · [2027-01-01 v0.6 功能收口](runs/2027-01-01-close/report.md) · SC-01～14 及受影响路径专项通过，发布取证另计，S5。
 
 [原始任务](../../../../backlog/entries/REQ-0375-ops-authoring.md#来源与背景) · [Spec](../../../../specs/lucy-20261231-ops-authoring-spec.md) · [Plan](../../../../plans/lucy-20261231-ops-authoring-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
@@ -8,7 +8,7 @@ REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.
 
 ## v0.6 验收范围校正 · 2027-01-01
 
-本套件只判 REQ-0375 的功能验收。整库恢复、整版升降级、独立发布与消费、完整角色矩阵及系统级性能取证按[版本范围单](../../../../releases/v0.46.1-scope.md#发布取证分工)执行。保留 [Day-0](runs/2026-12-31-docker-day0/report.md) 和[五次修复复验](runs/2026-12-31-docker-retest/report.md)的原始结论。v0.6 复验中 SC-06 双项原题已在两个宿主通过。原问数在目录补充真实主键信息后两端均取得结果行，旧夹具未答记录保留。纯 MCP 成功只证明对应请求。
+本套件只判 REQ-0375 的功能验收。整库恢复、整版升降级、独立发布与消费、完整角色矩阵及系统级性能取证按[版本范围单](../../../../releases/v0.46.1-scope.md#发布取证分工)执行。保留 [v0.6 首轮 BLOCKED](runs/2027-01-01-v06/report.md)、[Day-0](runs/2026-12-31-docker-day0/report.md) 和[五次修复复验](runs/2026-12-31-docker-retest/report.md)的原始结论。v0.6 复验中 SC-06 双项原题已在两个宿主通过。原问数在目录补充真实主键信息后两端均取得结果行，旧夹具未答记录保留。纯 MCP 成功只证明对应请求。
 
 ## 前置与来源
 

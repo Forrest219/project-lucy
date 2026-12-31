@@ -551,12 +551,19 @@ interface MetricSpec {
   fromDefinitionText?: boolean;
 }
 
+interface DenominatorNote {
+  metricName: string;
+  value: string;
+  clause: string;
+}
+
 interface MaterialView {
   raw?: Record<string, unknown>;
   columns: NormalizedColumn[];
   rawGrain: unknown;
   metrics: MetricSpec[];
   definitionsTexts: string[];
+  denominatorNotes: DenominatorNote[];
   source?: string;
   grade?: string;
   rules: unknown;
@@ -637,6 +644,25 @@ function addMetricMapSpecs(specs: MetricSpec[], source: unknown): void {
   }
 }
 
+// “<既有指标>分母为…”是既有指标的组成说明，不是新的独立指标名。
+function denominatorNoteSubject(subject: string): string | undefined {
+  const match = /^(.+?)(?:的)?\s*分母$/u.exec(subject.trim());
+  const base = match?.[1]?.trim();
+  return base || undefined;
+}
+
+function findMetricForDenominatorNote(base: string, specs: MetricSpec[]): MetricSpec | undefined {
+  const lower = base.toLowerCase();
+  const exact = specs.find((spec) => spec.name && spec.name.trim().toLowerCase() === lower);
+  if (exact) return exact;
+  return specs.find(
+    (spec) =>
+      Boolean(spec.name) &&
+      (declarationLeadsWithName(spec.description, base) ||
+        declarationLeadsWithName(spec.text, base))
+  );
+}
+
 function extractMetricSpecs(m: MaterialView): MetricSpec[] {
   const specs: MetricSpec[] = [];
   const structure = asRecord(m.raw?.structure);
@@ -678,14 +704,20 @@ function extractMetricSpecs(m: MaterialView): MetricSpec[] {
   if (definitionText) {
     m.definitionsTexts.push(definitionText);
     const clauses = definitionText.split(/[；;\n。]+/u).map((s) => s.trim()).filter(Boolean);
+    const pendingNotes: Array<{ base: string; name: string; text: string; clause: string }> = [];
     for (const clause of clauses) {
       const match = /^([^为是=:：]+?)(?:为|是|=|：|:)(.+)$/u.exec(clause);
       if (match) {
-        const name = match[1].trim();
+        const name = definitionClauseSubject(match[1]);
         const text = match[2].trim();
         // Physical-column definitions describe the source, not additional measures.
         if (m.columns.some((column) => column.name.toLowerCase() === name.toLowerCase())) continue;
-        if (name && text && !specs.some((s) => s.name === name)) {
+        const noteBase = denominatorNoteSubject(name);
+        if (noteBase && name && text && !specs.some((s) => s.name === name)) {
+          pendingNotes.push({ base: noteBase, name, text, clause });
+          continue;
+        }
+        if (name && text && !specs.some((s) => s.name === name && s.fromDefinitionText)) {
           specs.push({
             name,
             raw: {},
@@ -710,12 +742,34 @@ function extractMetricSpecs(m: MaterialView): MetricSpec[] {
         });
       }
     }
+    for (const note of pendingNotes) {
+      const target = findMetricForDenominatorNote(note.base, specs);
+      if (target?.name) {
+        m.denominatorNotes.push({
+          metricName: target.name,
+          value: note.text,
+          clause: note.clause
+        });
+      } else if (!specs.some((s) => s.name === note.name)) {
+        // 未匹配既有指标时不当作说明吞掉，保持原样生成/报缺。
+        specs.push({
+          name: note.name,
+          raw: {},
+          text: note.text,
+          description: note.text,
+          explicitDenominator: false,
+          denominatorValue: undefined,
+          numeratorValue: undefined,
+          fromDefinitionText: true
+        });
+      }
+    }
   }
-  // 去重：同名保留第一个（metrics 优先）
+  // 去重：同名结构化指标保留第一个；definition 文本复述需保留到编译阶段做口径核对与冲突阻断。
   const seen = new Set<string>();
   const out: MetricSpec[] = [];
   for (const spec of specs) {
-    const key = spec.name ?? `__anon_${out.length}`;
+    const key = `${spec.name ?? `__anon_${out.length}`}::${spec.fromDefinitionText ? "definition" : "structured"}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(spec);
@@ -741,6 +795,7 @@ function readMaterials(input: unknown): MaterialView {
     rawGrain,
     metrics: [],
     definitionsTexts: [],
+    denominatorNotes: [],
     source,
     grade,
     rules: raw?.field_rules ?? raw?.rules ?? structure.rules,
@@ -861,9 +916,46 @@ type CompileExprResult =
 
 function stripUnitAnnotations(text: string): string {
   return text
-    .replace(/[（(]\s*(?:元|分|人民币|RMB)\s*[）)]/giu, "")
-    .replace(/单位\s*[：:=]?\s*(?:元|分|人民币|RMB)/giu, "")
+    .replace(/[（(]\s*(?:单位\s*(?:为|是)?\s*[：:=]?\s*)?(?:元|分|人民币|RMB)\s*[）)]/giu, "")
+    .replace(/单位\s*(?:为|是)?\s*[：:=]?\s*(?:元|分|人民币|RMB)/giu, "")
+    .replace(/([0-9)）])\s*(?:元|人民币|RMB)\s*$/giu, "$1")
     .trim();
+}
+
+// 字段/指标说明的句首可能带表粒度等上下文（如“票据表一行一票，receipt_id 为票号”），
+// 真正的说明主体在最后一个逗号之后；不能把整段上下文当作指标名。
+function definitionClauseSubject(raw: string): string {
+  const segments = raw
+    .split(/[，,]/u)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return segments.length > 0 ? segments[segments.length - 1] : raw.trim();
+}
+
+// 去掉包裹整个表达式的外层括号（支持全角括号），但不动 "(a)-(b)" 这类非整体包裹。
+function unwrapOuterParens(text: string): string {
+  let current = text.trim();
+  for (;;) {
+    const open = current[0];
+    const close = current[current.length - 1];
+    const pair = open === "（" && close === "）" ? ["（", "）"] : open === "(" && close === ")" ? ["(", ")"] : undefined;
+    if (!pair) return current;
+    let depth = 0;
+    let wrapsWhole = true;
+    for (let index = 0; index < current.length; index += 1) {
+      const ch = current[index];
+      if (ch === "(" || ch === "（") depth += 1;
+      else if (ch === ")" || ch === "）") {
+        depth -= 1;
+        if (depth === 0 && index < current.length - 1) {
+          wrapsWhole = false;
+          break;
+        }
+      }
+    }
+    if (!wrapsWhole || depth !== 0) return current;
+    current = current.slice(1, -1).trim();
+  }
 }
 
 function cleanOperandPhrase(phrase: string): string {
@@ -1039,17 +1131,33 @@ function compileTextToExpr(
     if (!right) {
       return { ok: false, kind: "denominator", message: `缺少分母定义：${metricName ?? text}` };
     }
-    const numeratorColumn = resolveColumn(left, columns, metricName);
-    if (!numeratorColumn) {
+    const unwrappedLeft = unwrapOuterParens(left);
+    let numeratorExpr: string | undefined;
+    const numeratorColumn = resolveColumn(unwrappedLeft, columns, metricName);
+    if (numeratorColumn) {
+      numeratorExpr = aggregateExpr(
+        numeratorColumn.name,
+        detectAggregation(unwrappedLeft),
+        qualifier
+      );
+    } else {
+      // 分子可为同义中文减法/加法组合（如“（实收合计-退款合计）/100”）。
+      const compound =
+        compileSubtraction(unwrappedLeft, columns, qualifier, metricName) ??
+        compileAddition(unwrappedLeft, columns, qualifier, metricName);
+      if (compound) {
+        if (!compound.ok) return compound;
+        numeratorExpr = compound.expr;
+      }
+    }
+    if (!numeratorExpr) {
       return { ok: false, kind: "unresolved", message: `无法从材料定位分子字段：${left}` };
     }
-    const numeratorExpr = aggregateExpr(
-      numeratorColumn.name,
-      detectAggregation(left),
-      qualifier
-    );
+    const groupedNumerator = /[+\-−]/u.test(numeratorExpr.replace(/\([^()]*\)/gu, ""))
+      ? `(${numeratorExpr})`
+      : numeratorExpr;
     if (/^[0-9]+(?:\.[0-9]+)?$/u.test(right)) {
-      return { ok: true, expr: `${numeratorExpr} / ${right}` };
+      return { ok: true, expr: `${groupedNumerator} / ${right}` };
     }
     const denominatorColumn = resolveColumn(right, columns, undefined);
     if (!denominatorColumn) {
@@ -1060,7 +1168,7 @@ function compileTextToExpr(
       detectAggregation(right),
       qualifier
     );
-    const expr = `${numeratorExpr} / nullif(${denominatorExpr}, 0)`;
+    const expr = `${groupedNumerator} / nullif(${denominatorExpr}, 0)`;
     return { ok: true, expr };
   }
   const subtraction = compileSubtraction(main, columns, qualifier, metricName);
@@ -1227,6 +1335,19 @@ function isNamedCaliberDuplicate(
   });
 }
 
+function findStructuredMetricsByIdentity(
+  name: string,
+  structured: StructuredMetric[]
+): StructuredMetric[] {
+  const lower = name.trim().toLowerCase();
+  return structured.filter(
+    (item) =>
+      item.name.trim().toLowerCase() === lower ||
+      declarationLeadsWithName(item.description, name) ||
+      declarationLeadsWithName(item.text, name)
+  );
+}
+
 /** 表达式已含零分母保护（nullif 或显式 case 判零）。 */
 function hasZeroDenominatorGuard(expr: string): boolean {
   if (/\/\s*nullif\s*\([^,]+,\s*0(?:\.0+)?\s*\)/iu.test(expr)) return true;
@@ -1235,6 +1356,34 @@ function hasZeroDenominatorGuard(expr: string): boolean {
 
 function hasPlaceholderDenominator(expr: string): boolean {
   return /(?:\/|÷|除以)\s*(?:nullif\s*\(\s*)?(?:<\s*分母\s*>|待定|待确认|未知|未指定|分母)(?=\s*(?:$|[,，;；。)]))/iu.test(expr);
+}
+
+const PENDING_DENOMINATOR_TEXT_RE =
+  /^(?:待定|待确认|未知|未指定|未提供|<?\s*分母\s*>?|分母(?:待定|待确认|未知|未指定|未提供))$/u;
+
+function resolveDenominatorNoteColumn(
+  value: string,
+  columns: NormalizedColumn[]
+): NormalizedColumn | undefined {
+  const text = stripUnitAnnotations(value);
+  if (!text) return undefined;
+  const referenced = columns.filter((column) =>
+    new RegExp(`(^|[^A-Za-z0-9_])${escapeRegExp(column.name)}([^A-Za-z0-9_]|$)`, "iu").test(text)
+  );
+  if (referenced.length === 1) return referenced[0];
+  if (referenced.length > 1) return undefined;
+  return resolveColumn(text, columns, undefined);
+}
+
+function denominatorColumnsFromExpr(expr: string, columns: NormalizedColumn[]): string[] {
+  const match = /\/(.*)$/u.exec(expr);
+  if (!match) return [];
+  const denPart = match[1];
+  return columns
+    .filter((column) =>
+      new RegExp(`(^|[^A-Za-z0-9_])${escapeRegExp(column.name)}([^A-Za-z0-9_]|$)`, "u").test(denPart)
+    )
+    .map((column) => column.name);
 }
 
 interface CompiledMetric {
@@ -1440,6 +1589,18 @@ function compileMetrics(
     ) {
       continue;
     }
+    if (spec.fromDefinitionText) {
+      // 同业务名的结构化指标已给出不同公式：真正的口径冲突必须阻断，不能并存同名矛盾度量。
+      const conflicting = findStructuredMetricsByIdentity(name, structuredMetrics);
+      if (conflicting.length > 0) {
+        result.unresolved.push({
+          name,
+          message: `指标 ${name} 的 definition 口径与结构化指标 ${conflicting[0].name} 冲突：${expr} 与 ${conflicting[0].expr} 不一致`,
+          text
+        });
+        continue;
+      }
+    }
     if (!spec.fromDefinitionText) {
       structuredFormulas.add(key);
       structuredMetrics.push({
@@ -1459,6 +1620,57 @@ function compileMetrics(
       ...(denominatorColumn ? { denominatorColumn } : {}),
       expectedDivide100
     });
+  }
+  // 解释性分母说明只用于核对既有指标，绝不生成独立度量；占位、无法解析或冲突均保持阻断。
+  for (const note of m.denominatorNotes) {
+    const targetName = note.metricName;
+    const lowerName = targetName.toLowerCase();
+    const alreadyMissing = result.missingDenominator.some(
+      (item) => item.name.toLowerCase() === lowerName
+    );
+    const core = (note.value.split(/[，,。；;\n]/u)[0] ?? "").trim();
+    const placeholder =
+      !core ||
+      PENDING_DENOMINATOR_TEXT_RE.test(core) ||
+      hasPlaceholderDenominator(`/ ${core}`) ||
+      /(?:待定|待确认|未知|未指定|未提供)/u.test(note.value);
+    if (placeholder) {
+      if (!alreadyMissing) {
+        result.missingDenominator.push({
+          name: targetName,
+          message: `比率指标 ${targetName} 的分母定义为占位或未确认：${core || note.value}`,
+          text: note.clause
+        });
+      }
+      continue;
+    }
+    const annotationColumn = resolveDenominatorNoteColumn(core, m.columns);
+    if (!annotationColumn) {
+      if (!alreadyMissing) {
+        result.missingDenominator.push({
+          name: targetName,
+          message: `比率指标 ${targetName} 的分母字段无法解析：${core}`,
+          text: note.clause
+        });
+      }
+      continue;
+    }
+    const metric = result.metrics.find((item) => item.name.toLowerCase() === lowerName);
+    if (!metric || alreadyMissing) continue;
+    const denominatorCols = denominatorColumnsFromExpr(metric.expr, m.columns);
+    if (
+      denominatorCols.length === 0 ||
+      !denominatorCols.some((col) => col.toLowerCase() === annotationColumn.name.toLowerCase())
+    ) {
+      result.missingDenominator.push({
+        name: targetName,
+        message:
+          denominatorCols.length > 0
+            ? `比率指标 ${targetName} 的分母应为 ${denominatorCols.join("、")}，与说明中的 ${annotationColumn.name} 不一致`
+            : `比率指标 ${targetName} 的分母应为 ${annotationColumn.name}，与公式不一致`,
+        text: note.clause
+      });
+    }
   }
   return result;
 }
