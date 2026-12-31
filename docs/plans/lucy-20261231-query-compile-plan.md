@@ -5,12 +5,12 @@
 | 文档类型 / 版本 | 实施 Plan / v1.1 |
 | 稳定 ID | REQ-0377 |
 | 台账号 | 无 |
-| 阶段 | S2 |
-| 状态 | S2｜v1.1 终稿已重新确权，待开发授权 |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得（2026-12-31 委托人授权使用 Claude Code 推进至 S5 与提交） |
 | 独立终审 | [原审](../reviews/2026-12-31-req0377-contract-review.md) → [对抗性评审退回](../reviews/2026-12-31-req0377-adversarial-review.md) → [v1.1 复审通过](../reviews/2026-12-31-req0377-reassessment.md) |
 | 日期 | 2026-12-31 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
-| 授权边界 | 2026-12-31 委托人批准纳入 [v0.46.0 非核心](../backlog/README.md#req0377-scope) 并要求独立评审定稿。暂不开发，本项未授权实测或发布，版本开线独立完成。 |
+| 授权边界 | 2026-12-31 委托人批准恢复至 S2 并授权使用 Claude Code 完成 S3→S5 推进与提交。 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §3–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) |
 | 架构对齐 | MCP §6.2 · MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-10 · 治理面 §2 · AR-05 |

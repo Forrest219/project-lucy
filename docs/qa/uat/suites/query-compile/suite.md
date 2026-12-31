@@ -5,7 +5,7 @@
 | Suite ID | UAT-SUITE-QUERY-COMPILE |
 | 总账 | [REQ-0377](../../../../backlog/entries/REQ-0377-query-compile.md) · P1 · v0.46.0 非核心 |
 | 关联 | [Spec](../../../../specs/lucy-20261231-query-compile-spec.md) · [Plan](../../../../plans/lucy-20261231-query-compile-plan.md) · [测试台](../../INDEX.md) |
-| 版本与结果 | v1.1 · S2 · **NOT RUN**。[对抗性评审](../../../../reviews/2026-12-31-req0377-adversarial-review.md)退回后[复审通过](../../../../reviews/2026-12-31-req0377-reassessment.md)，未授权实测 |
+| 版本与结果 | v1.1 · S3 · **NOT RUN**。[对抗性评审](../../../../reviews/2026-12-31-req0377-adversarial-review.md)退回后[复审通过](../../../../reviews/2026-12-31-req0377-reassessment.md)，开发授权已获得 |
 | 验收面 | strict · WebUI、管理 API、纯 MCP 与真实客户端 · MIP linked |
 | 执行入口 | [夹具](fixtures.md) · [验收步骤](cases.md) · [跑次约定](../../CONVENTIONS.md) |
 
