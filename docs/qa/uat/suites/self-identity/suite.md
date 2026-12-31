@@ -5,7 +5,7 @@
 | Suite ID | UAT-SUITE-SELF-IDENTITY |
 | 总账 | [REQ-0376](../../../../backlog/entries/REQ-0376-self-identity.md) · v0.46.0 非核心 |
 | 关联 | [Spec](../../../../specs/lucy-20261231-self-identity-spec.md) · [Plan](../../../../plans/lucy-20261231-self-identity-plan.md) · [测试台](../../INDEX.md) |
-| 版本与结果 | v1.1 · [S2](../../../../reviews/2026-12-31-req0376-s2-independent-review.md) · **NOT RUN**。2026-12-31 文档终审定稿，未获开发、实测授权 |
+| 版本与结果 | v1.1 · S4（实现已落地，待验收）· **NOT RUN**。2026-12-31 获开发授权并完成代码与单测，待隔离 Docker UAT 与前台浏览器取证 |
 | 环境 | 隔离 Docker lean，复用已有卷。消费侧走真实公共 MCP 与真实客户端，治理侧用真实前台角色页及管理 API |
 | 执行入口 | [夹具与真值](fixtures.md) · [SC-01～12 对应用例](cases.md) · [0179 握手对照](../mcp-initialize-current-identity/suite.md) |
 

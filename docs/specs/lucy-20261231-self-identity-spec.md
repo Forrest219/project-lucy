@@ -3,14 +3,14 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.1 |
-| 阶段 | S2 |
+| 阶段 | S4 |
 | 稳定 ID | REQ-0376 |
 | 台账号 | 无 |
 | 目标版本 | v0.46.0 · P1 · 0.46-MCP 非核心 |
 | 日期 | 2026-12-31 |
-| 状态 | S2｜v1.1 终稿已确权，未获开发授权 |
+| 状态 | S4｜开发授权已获得（2026-12-31 委托人批准与 REQ-0179 同期实施）；v1.1 实现、WebUI 与单测已落地，待隔离 Docker UAT 与前台浏览器验收；UAT：NOT RUN |
 | 独立终审 | [2026-12-31 四轮终审与闭合记录](../reviews/2026-12-31-req0376-s2-independent-review.md) |
-| 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`，批准目标版本与文档起草。2026-12-31 批准终审优化并定稿至 S2。未授权实施、实测或发布。 |
+| 授权边界 | 委托人确认 [ADJ-033](../governance/arch-decisions.md) 主体自助服务域、`self_` 与首期唯一工具 `self_identity_get`；2026-12-31 批准终审定稿至 S2，并明示授予 S3 开发授权（与 REQ-0179 同期实施并推进至 S5 收口）。当前代码与单测已落地，待隔离 UAT 取证；未授权发布。 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §2、§4、§6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6、§8、§9 · [设计系统](../../webui/docs/design-system/README.md) |
 | 设计章节 | [10 按钮](../../webui/docs/design-system/10-components-button.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) · [20 配置页](../../webui/docs/design-system/20-patterns-page-layout.md) |

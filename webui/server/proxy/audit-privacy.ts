@@ -437,7 +437,7 @@ export const LUCY_FIXED_CODE_PREFIXES: ReadonlySet<string> = new Set([
   "build_failed", "query_shape_required", "question_budget_concurrency_exceeded",
   "catalog_capacity_full", "role_not_granted", "source_timeout", "bad_role",
   // 认证失败、热重载、Hive attempts.reason 的 Lucy 固定词
-  "missing_bearer", "token_unrecognized", "token_revoked", "token_expired",
+  "missing_bearer", "token_unrecognized", "token_revoked", "token_expired", "token_ambiguous",
   "EXECUTION_RUNTIME_RELOADING",
   "thrift_status_error", "network", "before_target_statement", "default_database_use_failed",
   "auth", "sql", "internal", "canceled", "cancel_unconfirmed",
