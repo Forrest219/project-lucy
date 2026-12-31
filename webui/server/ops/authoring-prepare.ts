@@ -510,6 +510,7 @@ export const configPrepareDescriptor = {
   description:
     "从自然语言配置目标起草或复核配置候选（控制面准备入口，只准备、不提交）。" +
     "用户直接描述要配置什么即可调用，不需要用户点名任何 Skill，也无需安装作者包、插件、脚本或项目规则。" +
+    "收到待审 YAML 成品或更正稿时必须用 review，把完整原文逐字放进顶层 candidate，不得拆成 materials。独立于候选的已确认业务口径用 materials.measures 逐项给出 name、expression、description、unit，禁止从候选反推口径。没有独立口径仍要传 candidate 正式复核，省略 materials 并说明待核。补充依据或更正后用最新原文再次复核。" +
     "支持六类目标：表范围(table_scope)、Schema Manifest(manifest)、语义(semantic)、Wiki 正文(wiki)、" +
     "业务规程草稿(procedure) 与核验题草稿(eval)。" +
     "服务端按现有授权自动选用对应作者与规则，返回分目标 status、candidate、changes、findings、next_step " +
@@ -531,7 +532,7 @@ export const configPrepareDescriptor = {
         description:
           "create 首次新增或起草新草稿（业务规程、Eval 草稿等均用 create 并把已确认依据放进 materials）；" +
           "update 更新已有对象（仅首次新增语义定义可由服务端核实后按 create 处理）；" +
-          "review 仅复核已有对象或已有候选（需服务端可信原件或候选，不是起草入口）；" +
+          "review 复核已有对象或已有候选，待审 YAML 原文必传顶层 candidate，另有已确认口径则同步给 materials.measures；" +
           "不得用 review 搭配 candidate 或 base_version 起草新草稿。均只准备，不提交、不删除、不发布、不授权。"
       },
       targets: {
@@ -548,7 +549,7 @@ export const configPrepareDescriptor = {
           "推荐结构：{ columns:[{name,type,description}], grain, measures:[{name,expression,description,unit,denominator?}], definition, source }" +
           "（兼容 metrics 键）；Wiki 用 { title, content }；表范围用 { tables, schema, source }；按已确认依据起草规程或评测草稿必须使用 intent=create，subject 指向已授权来源，并把已确认依据放在本字段。规程用 { description, triggers: string[], content }，正文写明触发条件、选源、核对、异常分支、停止规则。" +
           "评测用对象 { domain, suite_id, title, cases:[{id, case_type:single_turn, question, explanation}] }，多轮用 multi_turn 和 turns。" +
-          "若只要求预览已有定义，已读回且口径一致时只传 intent=update 与目标定位，省略 materials。不要将只有名称的指标作为新定义。" +
+          "预览已有语义定义时先按权限读 detail，用 review 把 overlay_yaml 原文传给 candidate，独立业务口径可取自 manifest_yaml 中明确确认的公式，按 measures 结构提供。不得把 YAML 填入 definition。不要将只有名称的指标作为新定义。" +
           "单目标可传对象；多目标可传与 targets 等长的数组（每项对象或 null）。" +
           "每目标 ≤64 KiB、合计 ≤256 KiB；服务端只采信用户材料与本次授权下读回的事实，读回事实由服务端另行传入并标记 origin:'read'，不接受客户端自报原件或可信标记。",
         oneOf: [
@@ -621,7 +622,7 @@ export const configPrepareDescriptor = {
       },
       candidate: {
         description:
-          "可选。复核或更新已有草稿/增量时使用；起草新草稿（intent=create）不要传本字段，改用 materials 提供已确认依据。" +
+          "复核 YAML 时必填完整原文，包括更正后的版本。也可用于更新已有草稿/增量；起草新草稿（intent=create）不要传本字段，改用 materials 提供已确认依据。" +
           "单目标为字符串；多目标为与 targets 等长、按目标序号对齐的字符串或 null 数组。" +
           "单项 ≤64 KiB，与 base_version 合计 ≤256 KiB。",
         oneOf: [
