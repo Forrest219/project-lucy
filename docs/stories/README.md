@@ -6,7 +6,7 @@
 |---|---|---|
 | [LUS-001 从一次问数到每天复用](LUS-001-query-to-daily-analysis.md) | 经营分析师把临时算出的净收款变成每日可查询的数据 | 次日换会话，面对新数据，能说明哪个渠道拖累了净收款，并决定先查哪里 |
 | [LUS-003 从一次问数到程序化数据消费](LUS-003-programmatic-data-consumption.md) | 维护已有的 Python 日报和 Java 对账作业，复用获准口径 | 次日能判断可否发报，漏批或续读中断时停下，恢复后可与纯 MCP 对账 |
-| [LUS-005 从一份 HTML 到每天能用的经营看板](LUS-005-agent-app-hosting.md) | 作者关掉 Agent 后从书签复访个人报告，后续再将固定链接交给获准同事 | [本人复访](LUS-005-agent-app-hosting.md#personal)与[同事晨会判断](LUS-005-agent-app-hosting.md#complex)分别复演。见 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) |
+| [LUS-005 从一份 HTML 到每天能用的经营看板](LUS-005-agent-app-hosting.md) | 作者关掉 Agent 后从书签复访个人报告，后续再将固定链接交给获准同事 | [本人复访](LUS-005-agent-app-hosting.md#personal)与[同事晨会判断](LUS-005-agent-app-hosting.md#complex)分别复演。[Demo MVP](LUS-005-agent-app-hosting.md#demo) 覆盖逐人分享和撤回。见 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) |
 
 **在途编号（2026-12-30）**　LUS-002（多市场增长与变现，`c98d46c04`）、LUS-004（晨会上，哪天的销售额可以引用？ `157de40f7`）已由并行分支占用。各分支合入主干时补正式索引，勿重复分配。
 

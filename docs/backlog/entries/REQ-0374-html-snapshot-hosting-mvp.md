@@ -22,3 +22,5 @@
 ## 边界
 
 A1 的停止为终止托管。另建报告另发个人链接。多人分享见 [B1](REQ-0378-named-sharing.md)，同链接改版及回退见 [C1](REQ-0379-report-revisions.md)，历史文件转换见 [A2](REQ-0380-html-migration.md)。无自动更新、动态查询、通用代码部署。0304 SC-23、Live Report Phase 0B 及 0311 既有合同不变。
+
+[Demo MVP](../../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md) 采用 v0.3 草案。M1 核对自然语言创作、数字、交互与复访，M2 由 B1-a 另行核准收件人。个人确认不会生成分享资格。

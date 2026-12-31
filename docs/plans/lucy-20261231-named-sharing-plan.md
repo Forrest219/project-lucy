@@ -1,0 +1,65 @@
+# B1 实名链接分享与撤回 Plan
+
+| 字段 | 内容 |
+|---|---|
+| 文档类型 / 版本 | 实施 Plan / v0.1 |
+| 日期 / 基线 | 2026-12-31 · origin/main @ 1d3c45955 |
+| 稳定 ID | [REQ-0378](../backlog/entries/REQ-0378-named-sharing.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)） |
+| 状态 | S1｜v0.1 草案，B1-a 与 B1-b 分段验收，终稿未确权，未获开发授权 |
+| 授权边界 | 2026-12-31 委托人确认 B1 提前至 S1，仅修订文档。未授权开发、导航调整、PoC、UAT 或发布 |
+| 验收 | SC-01～SC-18（定义见配对 [Spec](../specs/lucy-20261231-named-sharing-spec.md)），测试台套件 `NOT RUN` |
+| 适用域 | 产品取舍、架构、WebUI |
+| 对齐依据 | [配对 Spec](../specs/lucy-20261231-named-sharing-spec.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [应用托管路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) |
+| 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · AR-06 · ADJ-005 · ADJ-019 · ADJ-020 · ADJ-021 · ADJ-022 · ADJ-023 · ADJ-024 · ADJ-025 · ADJ-026 · ADJ-027 · ADJ-028 · ADJ-029 · ADJ-030 · ADJ-031 · ADJ-032 · ADJ-034 |
+| 设计章节 | [页面布局](../../webui/docs/design-system/20-patterns-page-layout.md) · [状态模式](../../webui/docs/design-system/16-patterns-states.md) · [新页蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) · [合规模板](../../webui/docs/design-system/30-pr-compliance-template.md) |
+
+## 产品取舍
+
+- 任务：按 [LUS-005](../stories/LUS-005-agent-app-hosting.md#demo) 让销售负责人无需 Agent 即可使用获批报告。
+- 取舍：M2 仅依赖逐人显式批准与撤回，批量治理分段交付。保留 A1 个人托管、原问数和本地文件路径。
+- 可验证结果：同链接未批不可见、获批可读、撤回即时停发且在读停显，其他获批者仍可用。
+
+## 目标
+
+在 [A1 Plan](lucy-20261231-html-snapshot-hosting-mvp-plan.md) 之上独立交付 B1。按[综合清单](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md)分开记录 Demo、完整 B1 和正式发布。B1-a 不改创作工具或查询路径。
+
+## 开工前置
+
+| 责任 | S2 前交付与退回条件 | 当前 |
+|---|---|---|
+| 产品与业务 | 作者、读者复演 R2、R10、R11，明确整份接收范围和来源失权处理。若必须分区，转 B2 | 待补 |
+| 身份与治理 | 核对 webui/server/proxy/identity.ts 和 admin/access-config.ts 的主体边界。现有 MCP 身份与管理登录不足以替代查看人。冻结本人核验、撤销代次、上限、审批人独立性及会话策略 | 待评 |
+| 平台 | 审阅 A1 §4.3 的 active 依据、跨存储版本屏障、在途输出、备份外撤销水位和旧版禁读策略。单域名停显与故障隔离须有获准实证 | 未运行 |
+| 前端与 QA | 核对 webui/src/app/App.tsx 的角色页及 A1 拟增直达页，复核六问、双会话、失败恢复、B1-b 界面及企业身份依赖 | 未评 |
+
+在最新主干核对编号、依赖、三台账和门禁。独立终审阻断清零，结论落 docs/reviews/ 并回链两文后方可进入 S2。S3 须另行明示授权至具体范围，B1-a 不自动授权 B1-b。B1-b 开工前补全批量上限、失败处理、OIDC 合同、通知渠道及交互评审，实质变更重新确权。
+
+## 实施批次与依赖（仅供 S3 后执行）
+
+| 批次 | 依赖与负责人 | 先证失败，再验合法恢复 | 出口 |
+|---|---|---|---|
+| a1 | M1，身份与平台 | 默认关闭。增加可回退的独立身份、策略与存储，验证双身份不串用、停用与原登录 | SC-01～02 |
+| a2 | a1，治理 | 冻结申请、审批、完整性与上限，在并发、换代、超时和撤销时验证零误放行 | SC-03～06 |
+| a3 | a2，前后端 | 同链接独立读取、在途屏障、可信外层、取消与分人撤权一起启用。先测无权再测合法 | SC-07～12 |
+| a4 | a3，运维与 QA | 中断重启、旧备份、满载、逐项前台复核。与 A1 同构建联验 | SC-13～14、E1～E27、M2 |
+| b1 | a4，治理与企业身份负责人 | 独立批准后补名单快照、范围、委托、通知、企业映射及批次恢复 | SC-15～18 |
+| b2 | b1，QA | 重跑全部合同，逐项补批量扩展态及身份分支 | SC-01～18、E1～E27 |
+
+## 验收
+
+按[夹具](../qa/uat/suites/req0378-named-sharing/fixtures.md)和[套件](../qa/uat/suites/req0378-named-sharing/suite.md)在 Docker lean 2C/4Gi 先验 A1 对照，再逐人申请、批准、双机复访和撤回。综合批次 4 对应 a1～a3，5～6 对应 a4。开发前及合入前按实际改动复判 MIP，触及共享授权热路径、调度、缓存、引擎或跨请求放大须升级专项并同步登记。
+
+## 浏览器验证
+
+- 路由：新路由：/apps、新路由：/apps/:slug、/admin/roles/:roleId
+- 视口：1440×900
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18、E19、E20、E21、E22、E23、E24、E25、E26、E27
+- 证据：未执行
+
+## 完成定义
+
+每段分别核对失败与合法恢复、浏览器即时计时、API、MCP、设计系统检查、术语和审计。B1-a 可单列 Demo 结果。完整 B1 需全部用例和扩展态通过，按实际跑次更新测试台。功能合同、UAT、上线分别判定。
+
+## 风险与回退
+
+停用 B1 先封锁新申请和敏感输出，撤销旧代次、处理在途和在读页面，继续清理。保留 A1 原始授权、审计和撤销记录。旧二进制不识别拒绝水位时禁止挂载旧数据，核权连续后方可重新申请。若只出现 B1-b 故障，隔离扩展入口，无法证明资格的对象停发，不自动切换成本地身份。

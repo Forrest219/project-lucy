@@ -7,7 +7,7 @@
 | 优先级 | P1（建议，优先级待定，不入既有核心分母） |
 | 阶段 | S0｜无独立 Spec |
 | 目标版本 | — |
-| 授权边界 | 2026-12-31 委托人确认六域十二项、候选版本、A1 合同及分批入池。母项保持 S0，仅文档，未排期，未授权开发、导航、UAT 或发布 |
+| 授权边界 | 2026-12-31 委托人确认六域十二项、候选版本、A1 合同及分批入池。母项保持 S0，纳入 Demo MVP，授权 A1 与 B1 的 S1 文档，未排期，未授权开发、导航、UAT 或发布 |
 
 ## 来源与背景
 
@@ -22,6 +22,10 @@
 ## 当前交付顺序
 
 [ADJ-034](../../governance/arch-decisions.md) 调整 ADJ-032 的首项范围。先验证作者关闭 Agent 后能独立复访的 [A1](REQ-0374-html-snapshot-hosting-mvp.md)。再分别验证同事能否查看（B1）和链接能否持续维护（C1）。A2、B2、C2、D1、D2 分批入池，E1～F2 保留方向。依赖、候选窗口与停止条件由[路线图](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)维护，母项不重复计入交付。
+
+## Demo MVP 里程碑
+
+以[LUS-005 销售晨会](../../stories/LUS-005-agent-app-hosting.md#demo)串联 [A1](REQ-0374-html-snapshot-hosting-mvp.md) 与 [B1-a](REQ-0378-named-sharing.md)，只验一份华东固定报告的创作、复访、实名交付和撤回。按[综合清单](../../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md)依次判定 M0 技术可行、M1 作者可用、M2 同事可用，当前均 NOT RUN。B1-b 和 C1 后置，不改变候选窗口。母项仍为 S0，子项分别终审、授权与验收，不新增需求或发布承诺。
 
 ## 跨版本产品边界（按切片分别核准）
 
