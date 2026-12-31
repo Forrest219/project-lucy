@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 /**
- * Lucy 发版编排器（A：`/release <version>`）。
- *
- * `plan <version>`：只读预检（VERSION / HEAD / clean / 一致性 / tag），输出「能否发版 + 8 步待办 + 停止点」。
- * 真正的打 tag / push / gh release create 由人按 SKILL.md 8 步在停止点确认后执行。
- *
+ * plan 做切版预检。status 在打标前加查受保护副本，打标后只读本地标签和台账。
+ * 两者均不检查远端或执行发布。操作顺序见 docs/runbooks/lucy-release.md。
  * 已接入线（Spec REQ-030-072 §2.2.4）除原检查外还要求：
  *   - 目标状态处于切版中且无预览标记；
  *   - 对应 CHANGELOG 段与 release notes 一致且存在；
@@ -13,11 +10,12 @@
  * 预标签 commit=PENDING 合法；READY 只允许继续人工停止点，不授予写权限。
  * 未接入线沿用原检查并显式提示未接入，不能证明新目标。
  *
- * 退出码：0 READY（无阻断）；1 BLOCKED（有阻断）；2 参数错误。
+ * 退出码：0 本地检查通过或标签与台账匹配；1 BLOCKED（有阻断）；2 参数错误。
  */
 import { lstatSync, readFileSync, realpathSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { computeTrustedDigests, validateApprovalDocument } from "./release-admission.mjs";
 import { collectConsistencyErrors } from "./release-consistency.mjs";
 import {
   PREVIEW_MARKER,
@@ -105,6 +103,7 @@ export function validateCutoverApproval({
   line,
   head,
   repository = null,
+  protectedCopy = false,
   now = Date.now()
 }) {
   const errors = [];
@@ -130,9 +129,10 @@ export function validateCutoverApproval({
 
   let record;
   try {
-    record = JSON.parse(readFileSync(resolved, "utf8"));
-  } catch (error) {
-    return { ok: false, errors: [...errors, `批准文件不是合法 JSON：${error.message}`], record: null };
+    const raw = readFileSync(resolved, "utf8");
+    record = protectedCopy ? validateApprovalDocument(raw) : JSON.parse(raw);
+  } catch {
+    return { ok: false, errors: [...errors, "批准文件不是合法 JSON 或不符合受保护记录格式"], record: null };
   }
   if (!record || typeof record !== "object" || Array.isArray(record)) {
     return { ok: false, errors: [...errors, "批准记录必须是 JSON 对象"], record: null };
@@ -143,6 +143,27 @@ export function validateCutoverApproval({
   if (Array.isArray(record.approvals)) {
     if (record.schemaVersion !== 1) errors.push("批准记录 schemaVersion 必须为 1");
     if (!Array.isArray(record.lines)) errors.push("批准记录 lines 必须是数组");
+    if (protectedCopy) {
+      const expected = resolveExpectedRepository(root, repository);
+      const entries = record.lines.filter((item) => item.line === line &&
+        [item.repository, "github.com/" + item.repository].includes(expected));
+      if (entries.length !== 1) return { ok: false, errors: [...errors, "批准来源仓库或接入线不匹配"], record: null };
+      const entry = entries[0];
+      const approvals = record.approvals.filter((item) => item.repository === entry.repository &&
+        item.commit === head && item.action === "formal-release");
+      if (approvals.length !== 1) errors.push("该提交的 formal-release 批准必须唯一");
+      if (!entry.allowedSources.includes("refs/heads/" + line)) errors.push("来源分支未获批准");
+      if (!head || !gitRun(root, ["merge-base", "--is-ancestor", entry.onboardingCommit, head]).ok)
+        errors.push("接入提交祖先关系未证实");
+      try {
+        const digests = computeTrustedDigests(root);
+        if (digests.workflowSha256 !== entry.workflowSha256) errors.push("工作流摘要不匹配");
+        if (digests.checkerSha256 !== entry.checkerSha256) errors.push("检查器摘要不匹配");
+      } catch {
+        errors.push("无法计算工作流和检查器摘要");
+      }
+      record.approvals = approvals;
+    }
     const candidates = record.approvals.filter((approval) => approval && typeof approval === "object"
       && approval.version === version
       && approval.line === line
@@ -169,7 +190,7 @@ export function validateCutoverApproval({
   if (!expectedRepository) {
     errors.push("无法确定预期仓库身份（设置 origin remote、--repository 或 LUCY_RELEASE_REPOSITORY）");
   } else if (!repositoryMatches(record.repository, expectedRepository)) {
-    errors.push(`批准记录 repository=${JSON.stringify(record.repository)} 与预期仓库 ${JSON.stringify(expectedRepository)} 不一致`);
+    errors.push("批准记录 repository 与预期仓库不一致");
   }
   if (record.line !== line) errors.push(`批准记录 line=${JSON.stringify(record.line)} 与目标线 ${JSON.stringify(line)} 不一致`);
   if (record.version !== version) errors.push(`批准记录 version=${JSON.stringify(record.version)} 与目标版本 ${JSON.stringify(version)} 不一致`);
@@ -207,7 +228,7 @@ export function validateCutoverApproval({
 }
 
 function tagQuery(root, tag) {
-  const result = gitRun(root, ["rev-parse", "--verify", "--quiet", `refs/tags/${tag}^{commit}`]);
+  const result = gitRun(root, ["rev-parse", "--verify", "--quiet", `refs/tags/${tag}`]);
   if (result.ok && SHA_RE.test(result.stdout)) return { ok: true, exists: true, sha: result.stdout };
   if (result.status === 1 && !result.stderr && !result.error) return { ok: true, exists: false };
   return { ok: false, exists: false, error: `标签查询失败：${result.stderr || result.error?.message || "unknown"}` };
@@ -215,25 +236,25 @@ function tagQuery(root, tag) {
 
 export function planRelease(version, root = ROOT, options = {}) {
   if (typeof version !== "string" || !PRODUCT_VERSION_RE.test(version)) {
-    return { exitCode: 2, error: `非法版本 ${JSON.stringify(version)}，需 X.Y.Z` };
+    return { exitCode: 2, writePermission: false, error: `非法版本 ${JSON.stringify(version)}，需 X.Y.Z` };
   }
   const checks = [];
   const blockers = [];
   const warnings = [];
 
   if (!existsSync(path.join(root, "VERSION"))) {
-    return { exitCode: 1, version, checks, blockers: ["缺少 VERSION 文件"], next: [], warnings };
+    return { exitCode: 1, version, writePermission: false, checks, blockers: ["缺少 VERSION 文件"], next: ["停止并核对检出目录"], warnings };
   }
   const ver = readFileSync(path.join(root, "VERSION"), "utf8").trim();
   checks.push({ name: "VERSION", ok: ver === version, detail: `VERSION=${ver}` });
-  if (ver !== version) blockers.push(`VERSION=${ver} ≠ 目标 ${version}（先改 VERSION）`);
+  if (ver !== version) blockers.push(`VERSION=${ver} ≠ 目标 ${version}（按版本合同核对开线和切版阶段）`);
 
   const headResult = gitRun(root, ["rev-parse", "HEAD"]);
   const head = headResult.ok && SHA_RE.test(headResult.stdout) ? headResult.stdout : null;
   checks.push({ name: "HEAD", ok: Boolean(head), detail: head ?? "(not a git repo)" });
   if (!head) blockers.push("无法读取当前 HEAD 提交");
 
-  const statusResult = gitRun(root, ["status", "--porcelain"]);
+  const statusResult = gitRun(root, ["--no-optional-locks", "status", "--porcelain"]);
   let dirty = [];
   if (!statusResult.ok) {
     checks.push({ name: "clean", ok: false, detail: "工作树状态查询失败" });
@@ -249,8 +270,9 @@ export function planRelease(version, root = ROOT, options = {}) {
   blockers.push(...consistency);
 
   const tag = tagQuery(root, `v${version}`);
+  if (tag.exists) blockers.push("本地 tag 已存在，禁止重复打标或移动标签");
   if (tag.ok) {
-    checks.push({ name: "tag", ok: true, detail: tag.exists ? `v${version} 已存在 → ${tag.sha.slice(0, 12)}` : `v${version} 未打（待打）` });
+    checks.push({ name: "tag", ok: !tag.exists, detail: tag.exists ? `v${version} 已存在 → ${tag.sha.slice(0, 12)}` : `v${version} 未打（待打）` });
   } else {
     checks.push({ name: "tag", ok: false, detail: tag.error });
     blockers.push(tag.error);
@@ -268,6 +290,7 @@ export function planRelease(version, root = ROOT, options = {}) {
   const connected = Boolean(line && records.some((record) => record.line === line));
 
   let approvalId = null;
+  let expiresAt = null;
   if (!connected) {
     checks.push({
       name: "version-target",
@@ -278,6 +301,7 @@ export function planRelease(version, root = ROOT, options = {}) {
   } else {
     for (const error of scopeErrors) blockers.push(error);
     const state = analyzeLineState(tree, line);
+    if (options.protectedCopy) blockers.push(...state.errors);
     const active = state.active;
     const stateOk = active && active.version === version && active.status === "切版中";
     let stateDetail;
@@ -328,6 +352,7 @@ export function planRelease(version, root = ROOT, options = {}) {
       version,
       line,
       head: head ?? "",
+      protectedCopy: options.protectedCopy,
       repository: options.repository ?? null,
       now: options.now ?? Date.now()
     });
@@ -337,6 +362,7 @@ export function planRelease(version, root = ROOT, options = {}) {
       detail: approval.ok ? `批准 ${approval.record.approvalId} 绑定 HEAD=${head?.slice(0, 12)}` : approval.errors.join("; ")
     });
     blockers.push(...approval.errors);
+    expiresAt = approval.ok ? approval.record.expiresAt : null;
     approvalId = approval.ok ? approval.record.approvalId : null;
 
     if (tag.ok && tag.exists) {
@@ -355,16 +381,12 @@ export function planRelease(version, root = ROOT, options = {}) {
     }
   }
 
-  const next = [
-    `1. 写 CHANGELOG.md ## ${version}（从 scope 生成 Added/Changed/发布边界）`,
-    `2. 回填 docs/releases/v${version}.json（commit 先 PENDING + gates）`,
-    "3. 跑 npm run lint:release-consistency",
-    "4. [停止点] 报告全 SHA / 平台 / 风险，等委托人明确同意",
-    `5. 打 annotated tag v${version} → push`,
-    "6. 等 tag CI（四项保护 + customer-amd64-native）",
-    "7. 回填 runs[]（main push + tag run）",
-    `8. gh release create v${version} --notes-file <(sed -n "/^## ${version}/,/^---/p" CHANGELOG.md)`
-  ];
+  if (options.protectedCopy && !connected) blockers.push("目标线未接入，不能核验正式审批");
+  const next = tag.exists
+    ? ["使用 release:status 核对标签对象、台账及远端运行，禁止移动标签"]
+    : blockers.length || !connected
+      ? ["停止写入，按定版 SOP 核对目标状态及缺失证据，复核后重新预检"]
+      : ["到达人工停止点，复核受保护审批、远端来源、CI、标签占用和自动写入授权"];
 
   return {
     exitCode: blockers.length === 0 ? 0 : 1,
@@ -377,8 +399,75 @@ export function planRelease(version, root = ROOT, options = {}) {
     connected,
     line,
     approvalId,
+    expiresAt,
     writePermission: false
   };
+}
+
+// Local evidence only. Never query GitHub or treat ledger Latest as a live pointer.
+export function releaseStatus(version, root = ROOT, options = {}) {
+  if (!PRODUCT_VERSION_RE.test(version)) return { exitCode: 2, writePermission: false, error: "需 X.Y.Z" };
+  const ref = `refs/tags/v${version}`;
+  const tag = tagQuery(root, `v${version}`);
+  const common = { version, writePermission: false, remote: "not_checked",
+    warnings: ["仅核对本地证据。远端标签、CI、受保护变量和当前 Latest 均未回读。"] };
+  if (tag.ok && !tag.exists) {
+    const result = planRelease(version, root, { ...options, protectedCopy: true });
+    let digests = null;
+    try {
+      digests = computeTrustedDigests(root);
+    } catch {
+      result.blockers.push("接入摘要不可用");
+    }
+    const ledger = gitRun(root, ["show", `HEAD:docs/releases/v${version}.json`]);
+    if (ledger.ok) {
+      try {
+        if (JSON.parse(ledger.stdout).commit !== "PENDING") result.blockers.push("台账已有提交，先核对远端及本地缺失的标签");
+      } catch {
+        result.blockers.push("台账不可解析");
+      }
+    } else result.blockers.push("缺少已提交的版本台账");
+    const blocked = result.blockers.length > 0;
+    return { ...result, ...common, digests, warnings: [...common.warnings, ...result.warnings],
+      next: blocked ? ["停止写入，按定版 SOP 补证并重新预检"] : result.next,
+      exitCode: blocked ? 1 : 0, phase: blocked ? "BLOCKED" : "MANUAL_REVIEW" };
+  }
+
+  const checks = [];
+  const check = (name, ok, detail) => checks.push({ name, ok: Boolean(ok), detail });
+  const head = gitRun(root, ["rev-parse", "HEAD"]).stdout;
+  const clean = gitRun(root, ["--no-optional-locks", "status", "--porcelain"]);
+  check("clean", clean.ok && !clean.stdout, "需要干净检出");
+  const commit = gitRun(root, ["rev-parse", "--verify", ref + "^{commit}"]).stdout;
+  check("annotated-tag", tag.ok && gitRun(root, ["cat-file", "-t", ref]).stdout === "tag" &&
+    SHA_RE.test(commit), "需要可解引用的附注标签");
+  let ledger;
+  try {
+    ledger = JSON.parse(gitRun(root, ["show", `HEAD:docs/releases/v${version}.json`]).stdout);
+  } catch {
+    ledger = null;
+  }
+  check("ledger", ledger?.releaseTag === "v" + version && ledger.productVersion === version &&
+    ledger.commit === commit && ledger.tagObject === tag.sha, "版本、标签对象和提交须与台账一致");
+  const customer = ledger?.customerPublication;
+  if (customer) check("customer", customer.productCommit === commit, "客户交付来源须匹配产品提交");
+  const blockers = checks.filter(c => !c.ok).map(c => c.detail);
+  const runs = Array.isArray(ledger?.runs) ? ledger.runs : [];
+  const pages = Array.isArray(customer?.releases) ? customer.releases : [];
+  const snapshot = blockers.length ? null : {
+    formalRuns: runs.filter(r => r?.ref === ref && r.sha === commit && r.scope === "formal product workflow")
+      .map(({ id, conclusion }) => ({ id, conclusion })),
+    customer: customer ? {
+      revision: customer.revision, status: customer.status, productionReady: customer.productionReady,
+      latestAtRecording: customer.latest,
+      pages: pages.filter(p => p?.url === "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/" + p?.tag &&
+        /^(lucy-k8s-integration-)?[0-9]{8}-r[0-9]+$/.test(p?.tag)).map(p => p.url)
+    } : null
+  };
+  return { ...common, head, tagObject: tag.sha, commit, checks, blockers, snapshot,
+    exitCode: blockers.length ? 1 : 0, phase: blockers.length ? "BLOCKED" : "TAG_RECORDED",
+    next: [blockers.length ? "停止并核对远端标签、运行和待回填台账，禁止移动标签" :
+      "只读复核远端两条链及下载证据，保留失败和未执行项，禁止重复打标"] };
 }
 
 function parseArgs(argv) {
@@ -388,10 +477,12 @@ function parseArgs(argv) {
     const arg = argv[i];
     if (arg === "--approval-file" || arg === "--repo") {
       const value = argv[i + 1];
-      if (value === undefined) throw new Error(`${arg} 缺少参数值`);
+      if (!value || value.startsWith("-")) throw new Error(`${arg} 缺少参数值`);
       i += 1;
       if (arg === "--approval-file") options.approvalFile = value;
       else options.repo = value;
+    } else if (arg === "--json") {
+      options.json = true;
     } else if (arg.startsWith("-")) {
       throw new Error(`未知参数：${arg}（批准数据只能从可信文件传入，不接受放行 flag）`);
     } else {
@@ -410,19 +501,26 @@ function main() {
     return 2;
   }
   const [command, version] = parsed.positional;
-  if (command !== "plan" || !version) {
-    console.error("Usage: release-runner.mjs plan <version> [--approval-file <path>] [--repo <dir>]");
+  if (!["plan", "status"].includes(command) || !version || parsed.positional.length !== 2) {
+    console.error("Usage: release-runner.mjs plan|status <version> [--json] [--approval-file <path>] [--repo <dir>]");
     return 2;
   }
-  const result = planRelease(version, parsed.repo ?? ROOT, {
+  const run = command === "status" ? releaseStatus : planRelease;
+  const result = run(version, parsed.repo ?? ROOT, {
     approvalFile: parsed.approvalFile ?? null
   });
+  if (parsed.json) {
+    console.log(JSON.stringify(result));
+    return result.exitCode;
+  }
   if (result.error) {
     console.error(`[release] ${result.error}`);
     return 2;
   }
   const ready = result.exitCode === 0;
-  console.log(`\n[release] plan v${result.version} @ ${(result.head ?? "?").slice(0, 12)} — ${ready ? "READY" : "BLOCKED"}`);
+  console.log(`\n[release] ${command} v${result.version} @ ${(result.head ?? "?").slice(0, 12)} — ${result.phase ?? (ready ? "READY" : "BLOCKED")}`);
+  if (result.snapshot) console.log(JSON.stringify(result.snapshot, null, 2));
+  if (result.digests) console.log(JSON.stringify(result.digests));
   if (result.connected) console.log(`[release] line=${result.line}（已接入线；READY 仅允许继续人工停止点，不授予写权限）`);
   console.log("\n检查:");
   for (const c of result.checks) console.log(`  ${c.ok ? "✅" : "❌"} ${c.name}: ${c.detail}`);
@@ -431,7 +529,7 @@ function main() {
     console.log("\n阻断项:");
     for (const b of result.blockers) console.log(`  - ${b}`);
   }
-  console.log("\n下一步（8 步）：");
+  console.log("\n下一步：");
   for (const n of result.next) console.log(`  ${n}`);
   console.log("");
   return result.exitCode;
@@ -449,5 +547,5 @@ function isMainModule() {
 }
 
 if (isMainModule()) {
-  process.exit(main());
+  process.exitCode = main();
 }

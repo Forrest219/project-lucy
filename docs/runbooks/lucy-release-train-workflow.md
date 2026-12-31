@@ -1,5 +1,7 @@
 # Lucy 发版列车 Workflow
 
+发布任务从[定版、打标到客户下载链接](lucy-release.md)进入，默认只读，按当次授权分阶段执行。
+
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | Lucy Release Train Workflow |
