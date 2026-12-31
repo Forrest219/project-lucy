@@ -7,7 +7,7 @@
 | 稳定 ID | [REQ-0374](../backlog/entries/REQ-0374-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)）· [实施计划](../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) |
 | 阶段 | S1 |
 | 状态 | S1｜v0.4 草案，A1 仅本人托管，终稿未确权，未获开发授权 |
-| 授权边界 | 2026-12-31 委托人确认 A1 范围与技术合同草案修订，仅修订文档。未授权开发、导航调整、PoC、UAT 或发布 |
+| 授权边界 | 2026-12-31 委托人确认 A1 范围与技术合同草案修订，仅修订文档。2027-01-01 仅追加 M0 第一轮低成本验证及记录，见[第一轮评审](../reviews/2027-01-01-req0373-demo-m0-round1-review.md)。未授权第二轮、开发、导航调整、UAT 或发布 |
 | 目标版本 | —（最早候选窗口 v0.51，不入当前列车核心分母） |
 | 台账号 | 无 |
 | 适用域 | 产品取舍、架构、WebUI |

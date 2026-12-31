@@ -7,7 +7,13 @@
 | 优先级 | P1（建议，优先级待定，不入既有核心分母） |
 | 阶段 | S0｜无独立 Spec |
 | 目标版本 | — |
-| 授权边界 | 2026-12-31 委托人确认六域十二项、候选版本、A1 合同及分批入池。母项保持 S0，纳入 Demo MVP，授权 A1 与 B1-a 的 S1 文档及 B1-b 独立入池，未排期，未授权开发、导航、UAT 或发布 |
+| 授权边界 | 2026-12-31 委托人确认六域十二项、候选版本、A1 合同及分批入池。母项保持 S0，纳入 Demo MVP，授权 A1 与 B1-a 的 S1 文档及 B1-b 独立入池，未排期，未授权开发、导航、UAT 或发布。2027-01-01 仅追加 M0 第一轮低成本验证及记录，第二轮未授权 |
+
+## M0 第一轮记录（2027-01-01）
+
+- 任务　核对销售晨会 Demo 的整体可行性。
+- 证据　[第一轮评审](../../reviews/2027-01-01-req0373-demo-m0-round1-review.md)。复用示例库完成真实 MCP 查询，完整业务批次及作者、读者签认仍缺。单域名绘图对照未取得按时卸载证据。
+- 决定　M0 未通过，母项保持 S0，M1、M2 未启动。
 
 ## 来源与背景
 
@@ -25,7 +31,7 @@
 
 ## Demo MVP 里程碑
 
-以[LUS-005 销售晨会](../../stories/LUS-005-agent-app-hosting.md#demo)串联 [A1](REQ-0374-html-snapshot-hosting-mvp.md) 与 [B1-a](REQ-0378-named-sharing.md)，只验一份华东固定报告的创作、复访、实名交付和撤回。按[综合清单](../../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md)依次判定 M0 技术可行、M1 作者可用、M2 同事可用，当前均 NOT RUN。[B1-b](REQ-0387-enterprise-sharing-governance.md) 独立登记 S0，和 C1 一并后置，不改变候选窗口。母项仍为 S0，子项分别终审、授权与验收，不新增需求或发布承诺。
+以[LUS-005 销售晨会](../../stories/LUS-005-agent-app-hosting.md#demo)串联 [A1](REQ-0374-html-snapshot-hosting-mvp.md) 与 [B1-a](REQ-0378-named-sharing.md)，只验一份华东固定报告的创作、复访、实名交付和撤回。按[综合清单](../../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md)依次判定 M0 技术可行、M1 作者可用、M2 同事可用，M0 第一轮未通过，M1、M2 为 NOT RUN。[B1-b](REQ-0387-enterprise-sharing-governance.md) 独立登记 S0，和 C1 一并后置，不改变候选窗口。母项仍为 S0，子项分别终审、授权与验收，不新增需求或发布承诺。
 
 ## 跨版本产品边界（按切片分别核准）
 

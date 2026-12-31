@@ -3,8 +3,8 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | Roadmap · 跨合同里程碑清单 |
-| 版本 / 日期 | v0.2 / 2027-01-01 |
-| 状态 | S0｜母项规划，A1 与 B1-a 为 S1 草案，M0～M2 均 NOT RUN |
+| 版本 / 日期 | v0.3 / 2027-01-01 |
+| 状态 | S0｜母项规划，A1 与 B1-a 为 S1 草案，M0 第一轮未通过，M1、M2 为 NOT RUN |
 | 授权边界 | 已确认六域十二项和候选顺序，A1、B1-a 进入 S1 合同修订。未批准版本范围、开发、导航、UAT 或发布 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](lucy-20261212-product-architecture-framework.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [Live Report](../design/design-agent-live-report.md) · [REQ-0304](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) |
@@ -15,10 +15,10 @@
 ## 产品取舍
 
 - 任务：[销售晨会](../stories/LUS-005-agent-app-hosting.md#demo)。分析师一句话生成看板，销售负责人离开 Agent 仍能用，同一链接转发无效，作者可随时撤回。
-- 取舍：[REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) 只记里程碑。[A1](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) 负责本人托管，[B1-a](../specs/lucy-20261231-named-sharing-spec.md) 负责逐人交付。沿用[版本候选窗口](lucy-20261230-agent-app-hosting-roadmap.md#windows)。未授权开发、PoC、UAT、导航改动、部署或发布。
+- 取舍：[REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) 只记里程碑。[A1](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) 负责本人托管，[B1-a](../specs/lucy-20261231-named-sharing-spec.md) 负责逐人交付。沿用[版本候选窗口](lucy-20261230-agent-app-hosting-roadmap.md#windows)。未授权开发、第二轮验证、UAT、导航改动、部署或发布。
 - 可验证结果：同一份有据可查的固定报告，作者与获批者能独立复访，名单外读不到，撤回后不再交付。在读停显可计时，既有问数不中断。
 
-[核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md)对应 A1 v0.4 和 B1-a v0.2。先分别确权再按各自授权实施。M0 的业务、模板、隔离与身份验证均另行授权。B1-a 可以在 A1 公共合同冻结后独立终审，实施仍依赖 M1。两项各自验收，M2 只汇总同构建证据。
+[核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md)对应 A1 v0.4 和 B1-a v0.2。先分别确权再按各自授权实施。本次仅授权 M0 第一轮低成本验证及记录。B1-a 可以在 A1 公共合同冻结后独立终审，实施仍依赖 M1。两项各自验收，M2 只汇总同构建证据。
 
 ## 1. 先准备什么
 
@@ -44,7 +44,7 @@
 
 | 批次 | 先决条件与负责方 | 交付出口 |
 |---|---|---|
-| 0 业务及技术可行性 | 产品、数据、平台。PoC 另获授权后执行 | 真实正例与 J18 取舍、单域名隔离、10 秒卸载、在读停显、资源与撤销依据。任一不可证退回设计 |
+| 0 业务及技术可行性 | 产品、数据、平台。第一轮已执行，后续须另获授权 | 真实正例与 J18 取舍、单域名隔离、10 秒卸载、在读停显、资源与撤销依据。任一不可证退回设计 |
 | 1 身份与授权 | A1 独立 S2、S3 后，身份与治理 | 开关、专属绑定、首写、独立本人登录、Skill 发现与只读问数对照 |
 | 2 可核验快照 | 1，数据与平台 | 真实 Lucy 查询、受控回执、同源固定信封、完整性、日期和拒绝样例 |
 | 3 个人托管 | 2，平台与前端 | 交互 HTML、本人预览确认、固定链接、跨日复访，完成 [A1 Plan](../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) 的保护、恢复与完整体验 |
@@ -54,11 +54,11 @@
 
 | 判定点 | 最低证据 | 未满足时 | 当前 |
 |---|---|---|---|
-| M0 技术可行 | 批次 0 获准记录，业务任务与技术边界可共同成立 | 停在方案评审 | NOT RUN |
+| M0 技术可行 | 批次 0 获准记录，业务任务与技术边界可共同成立 | 停在方案评审 | 第一轮未通过，见[第一轮评审](../reviews/2027-01-01-req0373-demo-m0-round1-review.md) |
 | M1 个人可用 | M0、批次 1～3、A1 全套 20 例及 E1～E27，含 01～07 和适用保护项 | 保留本地文件与原问数 | NOT RUN |
 | M2 企业 Demo | M1、批次 4～6、B1-a 全套 01～14 及 E1～E27、下表全部和连续复演 | 仅可展示已有证据支持的 M1 | NOT RUN |
 
-M0 不授予 S2 或开发权。M2 不代表 B1-b、S5、版本准入或客户上线。以下数字均为目标或判据，未有实测。
+M0 不授予 S2 或开发权。M2 不代表 B1-b、S5、版本准入或客户上线。第一轮发现普通脚本加载受阻，绘图场景未能确认按时卸载，业务数据、双端创作和整份接收仍有缺口。以下正式演示与验收均未运行。
 
 <a id="script"></a>
 ## 3. 现场脚本（目标 5～8 分钟）
@@ -105,7 +105,7 @@ A、B 列号分别引用 [A1 用例](../qa/uat/suites/req0374-html-snapshot-host
 
 | 判定 | 责任人 | 构建与跑次引用 | 首次结果及复验 | 签收 |
 |---|---|---|---|---|
-| M0 业务及技术证据 | 产品、数据与平台 | 待填 | NOT RUN | 未评 |
+| M0 业务及技术证据 | 产品、数据与平台 | [第一轮评审](../reviews/2027-01-01-req0373-demo-m0-round1-review.md) · 0309d2c2e 文档与隔离示例镜像 | 首轮未通过，未复验 | 未签收 |
 | M1 A1 独立验收 | A1 负责人、QA | 待填 | NOT RUN | 未评 |
 | M2 B1-a 与综合复演 | 产品、平台与 QA | 待填 | NOT RUN | 未评 |
 

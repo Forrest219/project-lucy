@@ -21,7 +21,7 @@
 <a id="demo"></a>
 ## Demo MVP · 从个人书签到实名分享
 
-[REQ-0373 综合交付及验收清单](lucy-20261231-app-hosting-demo-mvp-checklist.md)串联 [A1](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) 与 [B1-a](../specs/lucy-20261231-named-sharing-spec.md) 两份独立合同。M0 验证业务与技术前提，M1 验证作者独立复访，M2 增加 B1-a，验证负责人在另一台设备登录、转发无效、撤回即停发。三个里程碑均 NOT RUN，母项不新增 Spec 或单独计算需求数。
+[REQ-0373 综合交付及验收清单](lucy-20261231-app-hosting-demo-mvp-checklist.md)串联 [A1](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) 与 [B1-a](../specs/lucy-20261231-named-sharing-spec.md) 两份独立合同。M0 验证业务与技术前提，M1 验证作者独立复访，M2 增加 B1-a，验证负责人在另一台设备登录、转发无效、撤回即停发。M0 第一轮未通过，M1、M2 为 NOT RUN，见[第一轮评审](../reviews/2027-01-01-req0373-demo-m0-round1-review.md)，母项不新增 Spec 或单独计算需求数。
 
 提前设计 B1-a，按 M2 联验。B1-b 批量治理、C1 原链接改版均可后置。A1 单独启用时仅本人可读。B1-a 不通过，最多展示已验证的 M1，不能宣称团队交付。以下候选列车、范围单及独立确权条件不变。
 

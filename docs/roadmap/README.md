@@ -48,7 +48,7 @@
 | 文档 | 说明 |
 |---|---|
 | [从交互式 HTML 快照到可持续使用的数据应用](lucy-20261230-agent-app-hosting-roadmap.md) | [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · S0，六域十二项。v0.50 验证、v0.51～v0.56 为候选窗口，未排期。A1 仅本人复访。 |
-| [应用托管 Demo MVP 综合交付及验收清单](lucy-20261231-app-hosting-demo-mvp-checklist.md) | REQ-0373 · A1 与 B1-a 独立验收后联验，[B1-b](../backlog/entries/REQ-0387-enterprise-sharing-governance.md) 另列 S0，M0～M2 均 NOT RUN，未排期、未授权开发。 |
+| [应用托管 Demo MVP 综合交付及验收清单](lucy-20261231-app-hosting-demo-mvp-checklist.md) | REQ-0373 · A1 与 B1-a 独立验收后联验，[B1-b](../backlog/entries/REQ-0387-enterprise-sharing-governance.md) 另列 S0，M0 第一轮未通过，M1、M2 为 NOT RUN，未排期、未授权开发。 |
 | [LUS-001 从首次问数到次日复用](lucy-20261228-lus001-joint-iteration.md) | S0｜Lucy × Moz 联合 P0 分工与验收顺序，未排版本 · [评估](../reviews/2026-12-28-lus001-value-review.md) |
 | [2026-12-27 502/503 稳定性收口总纲（Program Roadmap）](lucy-20261227-502-503-stability-closure-program.md) | **v1.0（2026-12-27，S3 开发授权已获得）**：统筹 REQ-0319（S3，本地 Docker 收口）、REQ-0327 v0.5 集成分支与腾讯云日测套件；记录 Codex CLI 评审修订、孤儿 A 口径、合并顺序与 G0–G5 门禁；腾讯云现场升级由专人复测；≠ 可上线 |
 | [2026-12-25 现场故障修复总纲（Program Roadmap）](lucy-20261225-field-gap-remediation-program.md) | **v1.0（2026-12-25，S2 终稿已确权；2026-12-27 REQ-0319 已获 S3 开发授权）**：统筹 `v0.44.3` `REQ-0316` 紧急止血与后续列车；2026-12-25 委托人明示授予 `REQ-0316` 与 `REQ-0317` S3 开发授权；`REQ-0319` 于 2026-12-27 获 S3，`REQ-0318` 仍待分批授权；收口计划见 12-27 总纲；≠ 可上线 |

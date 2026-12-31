@@ -6,7 +6,7 @@
 | 日期 / 基线 | 2027-01-01 · 文档 0beb1cc36 · 运行接点 1d3c45955，已对照 origin/main @ eb23bda1e 的治理差异 |
 | 稳定 ID | [REQ-0378](../backlog/entries/REQ-0378-named-sharing.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)） |
 | 状态 | S1｜v0.2 草案，B1-a 独立验收，终稿未确权，未获开发授权 |
-| 授权边界 | 2026-12-31 委托人确认 REQ-0378 仅承载 B1-a，仅修订文档。未授权开发、导航调整、PoC、UAT 或发布 |
+| 授权边界 | 2026-12-31 委托人确认 REQ-0378 仅承载 B1-a，仅修订文档。2027-01-01 仅追加 M0 第一轮低成本验证及记录，见[第一轮评审](../reviews/2027-01-01-req0373-demo-m0-round1-review.md)。未授权第二轮、开发、导航调整、UAT 或发布 |
 | 验收 | SC-01～SC-14（定义见配对 [Spec](../specs/lucy-20261231-named-sharing-spec.md)），测试台套件 `NOT RUN` |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [配对 Spec](../specs/lucy-20261231-named-sharing-spec.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [应用托管路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [核心技术合同](../design/design-2027-01-01-app-hosting-core-contracts.md) |
@@ -28,8 +28,8 @@
 | 责任 | S2 前交付与退回条件 | 当前 |
 |---|---|---|
 | 产品与业务 | 作者、读者复演 R2、R10、R11，明确整份接收范围和来源失权处理。若必须分区，转 B2 | 待补 |
-| 身份与治理 | 核对 webui/server/proxy/identity.ts 和 admin/access-config.ts 的主体边界。现有 MCP 身份与管理登录不足以替代查看人。冻结本人核验、撤销代次、上限、审批人独立性及会话策略 | 待评 |
-| 平台 | 审阅 A1 §4.3 的 active 依据、跨存储版本屏障、在途输出、备份外撤销水位和旧版禁读策略。单域名停显与故障隔离须有获准实证 | 未运行 |
+| 身份与治理 | 核对 webui/server/proxy/identity.ts 和 admin/access-config.ts 的主体边界。现有 MCP 身份与管理登录不足以替代查看人。冻结本人核验、撤销代次、上限、审批人独立性及会话策略 | 第一轮已推演，缺名册和范围实证 |
+| 平台 | 审阅 A1 §4.3 的 active 依据、跨存储版本屏障、在途输出、备份外撤销水位和旧版禁读策略。单域名停显与故障隔离须有获准实证 | A1 最小对照未通过，分享与撤回未运行 |
 | 前端与 QA | 核对 webui/src/app/App.tsx 的角色页及 A1 拟增直达页，复核六问、双会话、失败恢复、双机与在读停显 | 未评 |
 
 在最新主干核对编号、依赖、三台账和门禁。独立终审阻断清零，结论落 docs/reviews/ 并回链两文后方可进入 S2。A1 的身份、快照与失效合同须先冻结，设计终审可先于 M1 实测。开发需本项独立 S3 授权及 M1。REQ-0387 独立确权，不设为前置。
