@@ -389,6 +389,8 @@ async function startProxy(): Promise<ProxyHarness> {
     port,
     upstreamBodies,
     close: async () => {
+      server.closeAllConnections?.();
+      upstream.closeAllConnections?.();
       await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
       await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
     }
