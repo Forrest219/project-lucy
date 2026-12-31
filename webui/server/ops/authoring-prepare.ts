@@ -510,7 +510,7 @@ export const configPrepareDescriptor = {
   description:
     "从自然语言配置目标起草或复核配置候选（控制面准备入口，只准备、不提交）。" +
     "用户直接描述要配置什么即可调用，不需要用户点名任何 Skill，也无需安装作者包、插件、脚本或项目规则。" +
-    "收到待审 YAML 成品或更正稿时必须用 review，把完整原文逐字放进顶层 candidate，不得拆成 materials。独立于候选的已确认业务口径用 materials.measures 逐项给出 name、expression、description、unit，禁止从候选反推口径。没有独立口径仍要传 candidate 正式复核，省略 materials 并说明待核。补充依据或更正后用最新原文再次复核。" +
+    "收到待审 YAML 成品或更正稿时必须用 review，把完整原文逐字放进顶层 candidate，不得拆成 materials。独立于候选的已确认业务口径用 materials.measures 逐项给出 name、expression、description、unit，比率方向须同时提供独立列对应关系 materials.columns（name、type、description），仅填已知事实。不要将单位说明另写成度量。禁止从候选反推口径。没有独立口径仍要传 candidate 正式复核，省略 materials 并说明待核。补充依据或更正后用最新原文再次复核。" +
     "支持六类目标：表范围(table_scope)、Schema Manifest(manifest)、语义(semantic)、Wiki 正文(wiki)、" +
     "业务规程草稿(procedure) 与核验题草稿(eval)。" +
     "服务端按现有授权自动选用对应作者与规则，返回分目标 status、candidate、changes、findings、next_step " +

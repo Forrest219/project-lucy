@@ -55,6 +55,17 @@ describe("independent business definitions", () => {
     expect(result.findings).toContainEqual(expect.objectContaining({code, field: expect.stringContaining("measures.")}));
     expect(review(good).status).toBe("ready");
   });
+  it("checks an explicitly requested row count without inventing a measure from unit metadata", () => {
+    const basis = {
+      ...materials, definition: "金额列均为整数分。",
+      metrics: [...metrics, { name: "row_count", expression: "count(1)", description: "行数：表记录数" }]
+    };
+    expect(review(good, basis).findings).toEqual([]);
+    expect(review(good, basis).status).toBe("ready");
+    const missing = good.slice(0, good.indexOf("  - name: row_count"));
+    expect(review(missing, basis).authoring.verification?.completeness).toBe("failed");
+    expect(review(good, { ...basis, metrics: basis.metrics.slice(-1) }).status).not.toBe("ready");
+  });
   it("checks requested names, including a fully removed or duplicated metric", () => {
     const missing = good.replace(/  - name: rate[\s\S]*?(?=  - name: row_count)/, "");
     const duplicate = good.replace("  - name: rate", "  - name: net");

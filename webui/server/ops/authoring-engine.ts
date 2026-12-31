@@ -107,7 +107,9 @@ function checkBusinessMetrics(
     if (spec.name && !spec.fromDefinitionText) requested.add(spec.name);
   }
   for (const item of [...expected.unresolved, ...expected.missingDenominator]) requested.add(item.name);
-  const business = view.measures.filter(item => item.name !== "row_count");
+  // An implicit structural count cannot satisfy business requirements. If
+  // explicitly requested it must itself be present and match the agreed rule.
+  const business = view.measures.filter(item => item.name !== "row_count" || requested.has("row_count"));
   const existing = new Map(original?.measures.map(item => [item.name, item]));
   const applicable = business.length || materials.metrics.length;
   const has = (code: string) => ctx.findings.some(f => f.code === code);
@@ -847,6 +849,8 @@ function extractMetricSpecs(m: MaterialView): MetricSpec[] {
         const text = match[2].trim();
         // Physical-column definitions describe the source, not additional measures.
         if (m.columns.some((column) => column.name.toLowerCase() === name.toLowerCase())) continue;
+        // A column-wide storage unit is context, not another requested aggregation.
+        if (/^金额(?:列|字段)(?:均|都)?$/u.test(name) && /^(?:整数)?[分元]$/u.test(text)) continue;
         const noteBase = denominatorNoteSubject(name);
         if (noteBase && name && text && !specs.some((s) => s.name === name)) {
           pendingNotes.push({ base: noteBase, name, text, clause });
