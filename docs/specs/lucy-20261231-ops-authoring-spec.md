@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v0.6 · 2027-01-01（验收范围校正版） |
-| 阶段 | S4.2 |
+| 阶段 | S4.1 |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §5–6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §3–9 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2、§4–5 |
 | 架构对齐 | MCP §6.3 · MCP §6.5 · AUTH-01 · AUTH-02 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-08 · AUTH-09 · AUTH-10 · AUTH-11 · 治理面 §2 · AR-02 · AR-03 · AR-05 · ADJ-004 · ADJ-005 |
@@ -11,8 +11,8 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../releases/v0.46.1-scope.md) · [需求台裁定](../backlog/README.md#ops-authoring-0461) |
-| 状态 | S4.2｜[Docker 修复复验](../qa/uat/suites/req0375-ops-authoring/runs/2026-12-31-docker-retest/report.md) FAIL，双宿主订单预览恢复，SC-06 Codex 规程与评测组合未通过复核 |
-| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮已授权 Claude Code + DeepSeek-Flash 修复全部 P0、P1 和回归，由 Codex 独立 CR。已恢复 Docker UAT，授权 Claude Code 验证和提交跑次。不合并 main，不开线、不发布、不交付。 |
+| 状态 | S4.1｜[v0.6 功能复验](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v06/report.md) BLOCKED，SC-06 双项原题和重复度量已修复，撤权时序、计划兼容及并发性能等必验证据待补 |
+| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮已授权 Claude Code + DeepSeek-Flash 修复全部 P0、P1 和回归，由 Codex 独立 CR。已恢复 Docker UAT，授权 Claude Code 验证和提交跑次。2027-01-01 已授权按 v0.6 复用有效证据、继续修复和 UAT，由 Codex 独立 CR、提交并推送原分支。不合并 main，不开线、不发布、不交付。 |
 | v0.5 修订 | [对抗性评审](../reviews/2026-12-31-req0375-adversarial-review.md) · [整改复核](../reviews/2026-12-31-req0375-v05-cr.md) |
 | 合同复审 | [Codex 自审与 Kimi CLI 三轮复审](../reviews/2026-12-31-req0375-contract-review.md) · v0.4 |
 | 代码审查 | [独立审查与回归记录](../reviews/2026-12-31-req0375-cr.md) |

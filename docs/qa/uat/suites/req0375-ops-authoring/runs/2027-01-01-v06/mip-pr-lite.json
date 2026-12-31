@@ -1,0 +1,3998 @@
+{
+ "status": "SEED_ONLY",
+ "runId": "mip-mybs8r7y-4bt4qw",
+ "trigger": "pr",
+ "tier": "pr",
+ "lane": "mcp",
+ "reasons": [],
+ "attemptCount": 340,
+ "evidencePath": "local raw attempts.ndjson (unpublished)",
+ "attemptsDigest": "sha256:ca82deef55447b24e34dcd77e9f1c0263d94e46dd5b8a2c437f1aa0634d8052d",
+ "perScenario": {
+  "SIMPLE_WARM": {
+   "scenarioId": "SIMPLE_WARM",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "FOLLOW_WARM": {
+   "scenarioId": "FOLLOW_WARM",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "FOLLOW_REGION_WARM": {
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "FOLLOW_JOIN_WARM": {
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "JOIN_WARM": {
+   "scenarioId": "JOIN_WARM",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_NO_QUERY_WARM": {
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": {
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_READONLY_OPS_WARM": {
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01": {
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_OPS_SUPERSTORE_WARM": {
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_FROZEN_W0_WARM": {
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06": {
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_UNKNOWN_JOIN_WARM": {
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01": {
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_CROSS_CONN_WARM": {
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  },
+  "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01": {
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "lane": "mcp",
+   "verdict": "PASS",
+   "reasons": [],
+   "counts": {
+    "planned": 20,
+    "started": 20,
+    "completed": 20,
+    "correct": 20,
+    "failed": 0,
+    "timeout": 0,
+    "missingEvidence": 0,
+    "judgmentSamples": 20
+   },
+   "claims": {
+    "p95Formal": true
+   },
+   "absolute": {
+    "verdict": "PASS",
+    "reasons": []
+   },
+   "relative": {
+    "verdict": "SEED_ONLY",
+    "reasons": [
+     "no accepted baseline for this key"
+    ],
+    "deltas": null
+   },
+   "provider": null,
+   "effectiveVerdict": "SEED_ONLY"
+  }
+ },
+ "digests": {
+  "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+  "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+  "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+  "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+  "fixtureDigest": null,
+  "candidateFingerprint": "git:768730647916027ca38822f0291ab1bee4f0aa58",
+  "environmentFingerprint": "sha256:7d74b888adb985b7be1314080b4700af1386f071a48e8cd77a4210f085126e9f"
+ },
+ "sentinel": {
+  "mode": "gate",
+  "continuityMode": "http",
+  "startedAt": "2026-12-31T16:32:55.191Z",
+  "endedAt": "2026-12-31T16:36:15.546Z",
+  "verdict": "PASS",
+  "sampleCount": 14,
+  "thresholds": {
+   "p99ThresholdMs": 250,
+   "p99Consecutive": 3,
+   "maxEventLoopMs": 1000
+  },
+  "continuityVerified": true,
+  "metrics": {
+   "httpErrors": 0,
+   "loginFailures": 0,
+   "restartSignals": 0,
+   "uncleanExitSignals": 0,
+   "continuityUnverifiedTicks": 0,
+   "observedProcessRunIds": [
+    "c000df16-0678-4eb8-85b3-ee6a39725fc4"
+   ],
+   "selfHealTriggers": 0,
+   "degradedTicks": 14,
+   "maxObservedP99Ms": 34.537,
+   "maxObservedEventLoopMs": 247.857,
+   "maxConsecutiveP99Breach": 0
+  },
+  "violations": []
+ },
+ "samples": [
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0001-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 49.401000022888184,
+   "mcpJourneyMs": 1407.5430000126362,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0002-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 88.89800000190735,
+   "mcpJourneyMs": 1034.3829999864101,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0003-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 20.203000009059906,
+   "mcpJourneyMs": 1138.2730000019073,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0004-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 50.502000004053116,
+   "mcpJourneyMs": 813.4360000193119,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0005-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 15.709999978542328,
+   "mcpJourneyMs": 404.83799999952316,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0006-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 16.62900000810623,
+   "mcpJourneyMs": 650.6130000054836,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0007-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 23.232999980449677,
+   "mcpJourneyMs": 603.1369999945164,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0008-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 22.80900001525879,
+   "mcpJourneyMs": 478.8789999783039,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0009-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 11.358999997377396,
+   "mcpJourneyMs": 519.5989999771118,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0010-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.61100000143051,
+   "mcpJourneyMs": 588.0969999730587,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0011-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 15.18299999833107,
+   "mcpJourneyMs": 569.3040000200272,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0012-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 33.5629999935627,
+   "mcpJourneyMs": 462.33300000429153,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0013-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 20.479000002145767,
+   "mcpJourneyMs": 794.5080000162125,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0014-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 54.907999992370605,
+   "mcpJourneyMs": 890.4989999830723,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0015-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 12.49099999666214,
+   "mcpJourneyMs": 879.391999989748,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0016-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 70.98999997973442,
+   "mcpJourneyMs": 992.6369999945164,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0017-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 22.68299999833107,
+   "mcpJourneyMs": 463.027999997139,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0018-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 29.776000022888184,
+   "mcpJourneyMs": 596.9350000023842,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0019-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 18.41899999976158,
+   "mcpJourneyMs": 904.96099999547,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-SIMPLE_WARM-0020-r0",
+   "scenarioId": "SIMPLE_WARM",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 18.63400000333786,
+   "mcpJourneyMs": 661.0480000078678,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0001-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 17.173000007867813,
+   "mcpJourneyMs": 1788.766999989748,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0002-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 40.95100000500679,
+   "mcpJourneyMs": 1720.5769999921322,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0003-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 12.004000008106232,
+   "mcpJourneyMs": 1166.3219999969006,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0004-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 22.723999977111816,
+   "mcpJourneyMs": 1100.944000005722,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0005-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 16.064999997615814,
+   "mcpJourneyMs": 1686.9090000092983,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0006-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 22.34900000691414,
+   "mcpJourneyMs": 1425.8189999759197,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0007-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 51.14599999785423,
+   "mcpJourneyMs": 1815.2650000154972,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0008-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 30.09000000357628,
+   "mcpJourneyMs": 1319.7139999866486,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0009-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 15.906000018119812,
+   "mcpJourneyMs": 1871.6570000052452,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0010-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 15.266999989748001,
+   "mcpJourneyMs": 1100.647999972105,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0011-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 16.824000000953674,
+   "mcpJourneyMs": 1049.6759999990463,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0012-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 12.997999995946884,
+   "mcpJourneyMs": 1250.8499999940395,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0013-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 11.302000015974045,
+   "mcpJourneyMs": 1240.3689999878407,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0014-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 15.416999995708466,
+   "mcpJourneyMs": 1162.1960000097752,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0015-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 12.247000008821487,
+   "mcpJourneyMs": 1195.408000022173,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0016-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 11.467000007629395,
+   "mcpJourneyMs": 1065.9930000007153,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0017-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 15.152999997138977,
+   "mcpJourneyMs": 1096.7489999830723,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0018-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 15.502999991178513,
+   "mcpJourneyMs": 1133.8400000035763,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0019-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 16.23599997162819,
+   "mcpJourneyMs": 1617.4239999949932,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_WARM-0020-r0",
+   "scenarioId": "FOLLOW_WARM",
+   "caseId": "QB-FOLLOW-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 20.55799999833107,
+   "mcpJourneyMs": 1642.2240000069141,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0001-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 11.446999996900558,
+   "mcpJourneyMs": 1209.4020000100136,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0002-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 14.574000000953674,
+   "mcpJourneyMs": 1150.255999982357,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0003-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 11.226999998092651,
+   "mcpJourneyMs": 1200.5990000069141,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0004-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 28.319000005722046,
+   "mcpJourneyMs": 1583.3959999978542,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0005-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 23.12100002169609,
+   "mcpJourneyMs": 1526.155000001192,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0006-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 30.488999992609024,
+   "mcpJourneyMs": 1179.9269999861717,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0007-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 12.316000014543533,
+   "mcpJourneyMs": 1126.3819999992847,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0008-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 14.7950000166893,
+   "mcpJourneyMs": 1304.5989999771118,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0009-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 14.644999980926514,
+   "mcpJourneyMs": 1173.7569999992847,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0010-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.725999981164932,
+   "mcpJourneyMs": 1153.1910000145435,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0011-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.21799999475479,
+   "mcpJourneyMs": 1419.0340000092983,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0012-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 16.241999983787537,
+   "mcpJourneyMs": 1248.488999992609,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0013-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 12.922000020742416,
+   "mcpJourneyMs": 1705.8499999940395,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0014-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.832000017166138,
+   "mcpJourneyMs": 1395.0709999799728,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0015-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 33.54200002551079,
+   "mcpJourneyMs": 1365.7280000150204,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0016-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 26.256999999284744,
+   "mcpJourneyMs": 1459.2600000202656,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0017-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 45.76800000667572,
+   "mcpJourneyMs": 1424.1270000040531,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0018-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 27.01399999856949,
+   "mcpJourneyMs": 1443.222000002861,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0019-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.27700001001358,
+   "mcpJourneyMs": 1376.5099999904633,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_REGION_WARM-0020-r0",
+   "scenarioId": "FOLLOW_REGION_WARM",
+   "caseId": "QB-FOLLOW-02",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 13.715000003576279,
+   "mcpJourneyMs": 1076.3709999918938,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0001-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 11.495999991893768,
+   "mcpJourneyMs": 1313.9659999907017,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0002-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 14.689999997615814,
+   "mcpJourneyMs": 1158.791000008583,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0003-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 13.69599997997284,
+   "mcpJourneyMs": 2016.6410000026226,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0004-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 23.233999997377396,
+   "mcpJourneyMs": 1818.6450000107288,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0005-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.44699999690056,
+   "mcpJourneyMs": 1611.1789999902248,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0006-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 12.289000004529953,
+   "mcpJourneyMs": 1521.7690000236034,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0007-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 9.87600001692772,
+   "mcpJourneyMs": 1835.057999998331,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0008-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 42.72699999809265,
+   "mcpJourneyMs": 1558.2269999980927,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0009-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 32.596000015735626,
+   "mcpJourneyMs": 1298.844999998808,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0010-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 10.466999977827072,
+   "mcpJourneyMs": 1302.949999988079,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0011-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 17.6879999935627,
+   "mcpJourneyMs": 1808.7170000076294,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0012-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 34.71799999475479,
+   "mcpJourneyMs": 1734.0850000083447,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0013-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 12.631999999284744,
+   "mcpJourneyMs": 1853.785000026226,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0014-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 136.2339999973774,
+   "mcpJourneyMs": 1958.6270000040531,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0015-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 16.609999984502792,
+   "mcpJourneyMs": 1342.794999986887,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0016-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 18.625,
+   "mcpJourneyMs": 1726.3370000123978,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0017-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.288000017404556,
+   "mcpJourneyMs": 1902.0760000050068,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0018-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 57.35300001502037,
+   "mcpJourneyMs": 2738.341999977827,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0019-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 67.3110000193119,
+   "mcpJourneyMs": 3623.094999998808,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-FOLLOW_JOIN_WARM-0020-r0",
+   "scenarioId": "FOLLOW_JOIN_WARM",
+   "caseId": "QB-FOLLOW-03",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 30.200999975204468,
+   "mcpJourneyMs": 2223.724000006914,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0001-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 83.71599999070168,
+   "mcpJourneyMs": 810.4580000042915,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0002-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 28.000999987125397,
+   "mcpJourneyMs": 683.7010000050068,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0003-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 19.75,
+   "mcpJourneyMs": 595.3550000190735,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0004-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 23.282999992370605,
+   "mcpJourneyMs": 680.6890000104904,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0005-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.217000007629395,
+   "mcpJourneyMs": 489.62099999189377,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0006-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 12.925999999046326,
+   "mcpJourneyMs": 435.6929999887943,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0007-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 12.023000001907349,
+   "mcpJourneyMs": 425.69300001859665,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0008-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 10.725000023841858,
+   "mcpJourneyMs": 507.2939999997616,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0009-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 18.964999973773956,
+   "mcpJourneyMs": 496.99099999666214,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0010-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 31.493999987840652,
+   "mcpJourneyMs": 469.93099999427795,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0011-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 10.597000002861023,
+   "mcpJourneyMs": 468.81900000572205,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0012-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 13.937999993562698,
+   "mcpJourneyMs": 493.44000002741814,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0013-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 13.380999982357025,
+   "mcpJourneyMs": 462.4980000257492,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0014-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 8.921999990940094,
+   "mcpJourneyMs": 426.16200000047684,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0015-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 10.571000009775162,
+   "mcpJourneyMs": 422.5769999921322,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0016-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 15.697999984025955,
+   "mcpJourneyMs": 424.99200001358986,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0017-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 10.729999989271164,
+   "mcpJourneyMs": 400.85100001096725,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0018-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 10.98199999332428,
+   "mcpJourneyMs": 388.9880000054836,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0019-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 15.745000004768372,
+   "mcpJourneyMs": 402.00400000810623,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-JOIN_WARM-0020-r0",
+   "scenarioId": "JOIN_WARM",
+   "caseId": "QB-JOIN-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 9.875999987125397,
+   "mcpJourneyMs": 390.44599997997284,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0001-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 13.953000009059906,
+   "mcpJourneyMs": 41.63799998164177,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0002-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.224000006914139,
+   "mcpJourneyMs": 33.84000000357628,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0003-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 14.668000012636185,
+   "mcpJourneyMs": 47.22300001978874,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0004-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 9.792999982833862,
+   "mcpJourneyMs": 35.610000014305115,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0005-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.663000017404556,
+   "mcpJourneyMs": 33.72500002384186,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0006-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.059000015258789,
+   "mcpJourneyMs": 51.429999977350235,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0007-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 26.046999990940094,
+   "mcpJourneyMs": 60.91899999976158,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0008-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.754000008106232,
+   "mcpJourneyMs": 39.10299998521805,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0009-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.740000009536743,
+   "mcpJourneyMs": 37.91099998354912,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0010-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.548000007867813,
+   "mcpJourneyMs": 35.39800000190735,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0011-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 15.187000006437302,
+   "mcpJourneyMs": 46.23800000548363,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0012-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 14.850999981164932,
+   "mcpJourneyMs": 46.78099998831749,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0013-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.351999998092651,
+   "mcpJourneyMs": 34.966000020504,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0014-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.37399998307228,
+   "mcpJourneyMs": 42.342000007629395,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0015-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 17.407999992370605,
+   "mcpJourneyMs": 51.872999995946884,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0016-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 35.13400000333786,
+   "mcpJourneyMs": 76.13199999928474,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0017-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 13.823000013828278,
+   "mcpJourneyMs": 45.06300002336502,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0018-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 15.747000008821487,
+   "mcpJourneyMs": 44.324000000953674,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0019-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.619000017642975,
+   "mcpJourneyMs": 40.96500000357628,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0020-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM",
+   "caseId": "QB-ACL-01",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.666999995708466,
+   "mcpJourneyMs": 37.46299999952316,
+   "errorClass": "tool_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0001-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.953000009059906,
+   "mcpJourneyMs": 109.61899998784065,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0002-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 9.865000009536743,
+   "mcpJourneyMs": 111.58100000023842,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0003-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 14.252000004053116,
+   "mcpJourneyMs": 111.03099998831749,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0004-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 18.20200002193451,
+   "mcpJourneyMs": 136.89800000190735,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0005-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.993000000715256,
+   "mcpJourneyMs": 128.2190000116825,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0006-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.888999998569489,
+   "mcpJourneyMs": 113.24000000953674,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0007-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 51.06699997186661,
+   "mcpJourneyMs": 177.35699999332428,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0008-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 13.58899998664856,
+   "mcpJourneyMs": 145.16399997472763,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0009-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.376999974250793,
+   "mcpJourneyMs": 100.83799999952316,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0010-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 14.754000008106232,
+   "mcpJourneyMs": 114.13100001215935,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0011-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.076999992132187,
+   "mcpJourneyMs": 107.74899998307228,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0012-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 13.06700000166893,
+   "mcpJourneyMs": 109.05400002002716,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0013-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 10.516000002622604,
+   "mcpJourneyMs": 108.18599998950958,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0014-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 10.400000005960464,
+   "mcpJourneyMs": 102.15399998426437,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0015-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 20.575000017881393,
+   "mcpJourneyMs": 127.24599999189377,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0016-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 9.53999999165535,
+   "mcpJourneyMs": 95.13299998641014,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0017-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.538000017404556,
+   "mcpJourneyMs": 99.08100000023842,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0018-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 10.263999998569489,
+   "mcpJourneyMs": 97.04100000858307,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0019-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 13.60300001502037,
+   "mcpJourneyMs": 95.91799998283386,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0020-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM",
+   "caseId": "QB-ACL-02a",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 13.349999994039536,
+   "mcpJourneyMs": 126.51999998092651,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0001-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 31.241999983787537,
+   "mcpJourneyMs": 125.90299999713898,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0002-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 39.75199997425079,
+   "mcpJourneyMs": 284.78900000452995,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0003-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 39.64599999785423,
+   "mcpJourneyMs": 176.3610000014305,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0004-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 13.415000021457672,
+   "mcpJourneyMs": 150.16099998354912,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0005-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 42.09700000286102,
+   "mcpJourneyMs": 128.36399999260902,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0006-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 29.605000019073486,
+   "mcpJourneyMs": 127.21099999547005,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0007-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 19.406999975442886,
+   "mcpJourneyMs": 129.11499997973442,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0008-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 36.023999989032745,
+   "mcpJourneyMs": 156.94200000166893,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0009-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 42.22300001978874,
+   "mcpJourneyMs": 189.58599999547005,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0010-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 19.41899999976158,
+   "mcpJourneyMs": 132.64599999785423,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0011-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 26.361999988555908,
+   "mcpJourneyMs": 128.02099999785423,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0012-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 28.02300000190735,
+   "mcpJourneyMs": 125.4839999973774,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0013-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 108.37399998307228,
+   "mcpJourneyMs": 270.472000002861,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0014-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 18.145000010728836,
+   "mcpJourneyMs": 123.42800000309944,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0015-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 13.034000009298325,
+   "mcpJourneyMs": 110.91899999976158,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0016-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 23.997999995946884,
+   "mcpJourneyMs": 119.02600002288818,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0017-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 24.052000015974045,
+   "mcpJourneyMs": 130.77599999308586,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0018-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 29.453999996185303,
+   "mcpJourneyMs": 110.04499998688698,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0019-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 23.993000000715256,
+   "mcpJourneyMs": 121.9709999859333,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0020-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+   "caseId": "QB-ACL-02b",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 19.89800000190735,
+   "mcpJourneyMs": 98.75400000810623,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0001-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 26.272000014781952,
+   "mcpJourneyMs": 138.97800001502037,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0002-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 14.934000015258789,
+   "mcpJourneyMs": 106.39900001883507,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0003-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 13.993000000715256,
+   "mcpJourneyMs": 118.64800000190735,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0004-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 17.905000001192093,
+   "mcpJourneyMs": 225.41600000858307,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0005-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 14.729999989271164,
+   "mcpJourneyMs": 155.77500000596046,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0006-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 14.666000008583069,
+   "mcpJourneyMs": 135.05200001597404,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0007-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 19.404000014066696,
+   "mcpJourneyMs": 191.2170000076294,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0008-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 13.736000001430511,
+   "mcpJourneyMs": 133.7980000078678,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0009-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 15.999000012874603,
+   "mcpJourneyMs": 131.76800000667572,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0010-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.331000000238419,
+   "mcpJourneyMs": 143.03799998760223,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0011-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 23.417999982833862,
+   "mcpJourneyMs": 214.6259999871254,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0012-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 26.622999995946884,
+   "mcpJourneyMs": 158.3910000026226,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0013-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 19.684999972581863,
+   "mcpJourneyMs": 132.65299999713898,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0014-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 14.604999989271164,
+   "mcpJourneyMs": 147.06700000166893,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0015-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 14.331000000238419,
+   "mcpJourneyMs": 146.1380000114441,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0016-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 17.35599997639656,
+   "mcpJourneyMs": 139.98199999332428,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0017-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 240.65900000929832,
+   "mcpJourneyMs": 373.5960000157356,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0018-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 16.39300000667572,
+   "mcpJourneyMs": 222.983000010252,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0019-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 17.67299997806549,
+   "mcpJourneyMs": 178.09199997782707,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0020-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM",
+   "caseId": "QB-ACL-02c",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 32.965999990701675,
+   "mcpJourneyMs": 221.0480000078678,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0001-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 19.69599997997284,
+   "mcpJourneyMs": 222.89700001478195,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0002-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 25.023999989032745,
+   "mcpJourneyMs": 170.6870000064373,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0003-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 19.328000009059906,
+   "mcpJourneyMs": 136.34900000691414,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0004-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.000999987125397,
+   "mcpJourneyMs": 104.51999998092651,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0005-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.476999998092651,
+   "mcpJourneyMs": 109.90099999308586,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0006-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.833000004291534,
+   "mcpJourneyMs": 105.2339999973774,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0007-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 28.55400002002716,
+   "mcpJourneyMs": 201.10600000619888,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0008-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 45.62200000882149,
+   "mcpJourneyMs": 278.71299999952316,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0009-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.776999980211258,
+   "mcpJourneyMs": 148.97399997711182,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0010-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 13.243999987840652,
+   "mcpJourneyMs": 122.44599997997284,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0011-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 10.660999983549118,
+   "mcpJourneyMs": 113.69299998879433,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0012-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 14.703999996185303,
+   "mcpJourneyMs": 109.55300000309944,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0013-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.756000012159348,
+   "mcpJourneyMs": 115.38199999928474,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0014-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 26.66899999976158,
+   "mcpJourneyMs": 152.4960000216961,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0015-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 10.150999993085861,
+   "mcpJourneyMs": 96.23199999332428,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0016-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 15.971000015735626,
+   "mcpJourneyMs": 181.29300001263618,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0017-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 41.54499998688698,
+   "mcpJourneyMs": 262.7800000011921,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0018-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 38.70200002193451,
+   "mcpJourneyMs": 181.42500001192093,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0019-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 15.549999982118607,
+   "mcpJourneyMs": 125.66699999570847,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0020-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+   "caseId": "QB-JOIN-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 22.125,
+   "mcpJourneyMs": 115.49300000071526,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0001-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.083000004291534,
+   "mcpJourneyMs": 159.7010000050068,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0002-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.159999996423721,
+   "mcpJourneyMs": 102.21199998259544,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0003-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.008000016212463,
+   "mcpJourneyMs": 93.60499998927116,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0004-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 32.55799999833107,
+   "mcpJourneyMs": 197.30799999833107,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0005-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 32.153999984264374,
+   "mcpJourneyMs": 348.4109999835491,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0006-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 28.80000001192093,
+   "mcpJourneyMs": 196.05700001120567,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0007-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 30.087999999523163,
+   "mcpJourneyMs": 153.49000000953674,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0008-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 12.219999998807907,
+   "mcpJourneyMs": 144.3910000026226,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0009-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.800999999046326,
+   "mcpJourneyMs": 106.3589999973774,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0010-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 30.030000001192093,
+   "mcpJourneyMs": 206.68299999833107,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0011-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 11.745000004768372,
+   "mcpJourneyMs": 124.08500000834465,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0012-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 17.68699997663498,
+   "mcpJourneyMs": 155.83400002121925,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0013-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 31.083000004291534,
+   "mcpJourneyMs": 276.32299998402596,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0014-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 20.041999995708466,
+   "mcpJourneyMs": 138.07199999690056,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0015-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 15.391999989748001,
+   "mcpJourneyMs": 275.6590000092983,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0016-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 16.805999994277954,
+   "mcpJourneyMs": 237.4219999909401,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0017-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 29.724999994039536,
+   "mcpJourneyMs": 268.8179999887943,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0018-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 21.55399999022484,
+   "mcpJourneyMs": 163.24099999666214,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0019-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 20.796000003814697,
+   "mcpJourneyMs": 212.79199999570847,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0020-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM",
+   "caseId": "QB-DB-02",
+   "outcome": "denied",
+   "correctness": "correct",
+   "initializeRttMs": 15.453000009059906,
+   "mcpJourneyMs": 150.10600000619888,
+   "errorClass": "source_or_connection_forbidden"
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0001-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 20.715999990701675,
+   "mcpJourneyMs": 376.488999992609,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0002-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.270000010728836,
+   "mcpJourneyMs": 462.5480000078678,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0003-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 26.151999980211258,
+   "mcpJourneyMs": 418.6069999933243,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0004-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 23.903999984264374,
+   "mcpJourneyMs": 404.233000010252,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0005-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.4370000064373,
+   "mcpJourneyMs": 526.8170000016689,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0006-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 33.03099998831749,
+   "mcpJourneyMs": 455.5740000009537,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0007-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 47.9990000128746,
+   "mcpJourneyMs": 445.79900002479553,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0008-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 28.836999982595444,
+   "mcpJourneyMs": 384.43199998140335,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0009-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 19.462999999523163,
+   "mcpJourneyMs": 371.1119999885559,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0010-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.688999980688095,
+   "mcpJourneyMs": 407.761000007391,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0011-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.509999990463257,
+   "mcpJourneyMs": 473.0049999952316,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0012-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 34.386000007390976,
+   "mcpJourneyMs": 415.5620000064373,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0013-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.002999991178513,
+   "mcpJourneyMs": 480.82499998807907,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0014-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 27.88899999856949,
+   "mcpJourneyMs": 485.18000000715256,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0015-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 35.62600001692772,
+   "mcpJourneyMs": 503.77300000190735,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0016-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 53.67399999499321,
+   "mcpJourneyMs": 444.13100001215935,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0017-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 26.71799999475479,
+   "mcpJourneyMs": 393.0309999883175,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0018-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 26.24600002169609,
+   "mcpJourneyMs": 416.0929999947548,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0019-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.837999999523163,
+   "mcpJourneyMs": 454.39999997615814,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_NO_QUERY_WARM-0020-control-r0",
+   "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 27.2219999730587,
+   "mcpJourneyMs": 411.82099997997284,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0001-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 28.543000012636185,
+   "mcpJourneyMs": 467.9689999818802,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0002-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.087999999523163,
+   "mcpJourneyMs": 480.20900002121925,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0003-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 29.126999974250793,
+   "mcpJourneyMs": 451.4990000128746,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0004-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 35.30699998140335,
+   "mcpJourneyMs": 473.0150000154972,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0005-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 27.932000011205673,
+   "mcpJourneyMs": 493.91100001335144,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0006-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.197999984025955,
+   "mcpJourneyMs": 483.0940000116825,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0007-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 89.78799998760223,
+   "mcpJourneyMs": 610.9990000128746,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0008-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 20.375999987125397,
+   "mcpJourneyMs": 523.8569999933243,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0009-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.541999995708466,
+   "mcpJourneyMs": 460.3779999911785,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0010-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.30900001525879,
+   "mcpJourneyMs": 436.7760000228882,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0011-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 27.535999983549118,
+   "mcpJourneyMs": 439.1980000138283,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0012-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.16399997472763,
+   "mcpJourneyMs": 429.6539999842644,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0013-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 18.655000001192093,
+   "mcpJourneyMs": 427.5760000050068,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0014-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 27.567999988794327,
+   "mcpJourneyMs": 545.1830000281334,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0015-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 26.047000020742416,
+   "mcpJourneyMs": 485.1850000023842,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0016-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 22.85699999332428,
+   "mcpJourneyMs": 388.4059999883175,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0017-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.642000019550323,
+   "mcpJourneyMs": 421.2689999938011,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0018-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.048000007867813,
+   "mcpJourneyMs": 439.3589999973774,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0019-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 19.314999997615814,
+   "mcpJourneyMs": 416.88100001215935,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_READONLY_OPS_WARM-0020-control-r0",
+   "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+   "caseId": "QB-OPS-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 33.97400000691414,
+   "mcpJourneyMs": 521.5769999921322,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0001-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 16.662000000476837,
+   "mcpJourneyMs": 685.8199999928474,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0002-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 51.91799998283386,
+   "mcpJourneyMs": 781.5670000016689,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0003-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 22.636000007390976,
+   "mcpJourneyMs": 578.2529999911785,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0004-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 35.05799999833107,
+   "mcpJourneyMs": 519.9529999792576,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0005-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 22.764999985694885,
+   "mcpJourneyMs": 468.1079999804497,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0006-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 14.058999985456467,
+   "mcpJourneyMs": 492.7689999938011,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0007-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.33399999141693,
+   "mcpJourneyMs": 500.50699999928474,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0008-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 20.601000010967255,
+   "mcpJourneyMs": 643.3109999895096,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0009-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 31.291999995708466,
+   "mcpJourneyMs": 512.9239999949932,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0010-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 30.796999990940094,
+   "mcpJourneyMs": 490.33399999141693,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0011-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 18.983999997377396,
+   "mcpJourneyMs": 484.8469999730587,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0012-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.714000016450882,
+   "mcpJourneyMs": 567.3430000245571,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0013-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 89.51800000667572,
+   "mcpJourneyMs": 708.5379999876022,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0014-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 29.216000020503998,
+   "mcpJourneyMs": 487.0489999949932,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0015-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 31.24499997496605,
+   "mcpJourneyMs": 399.9989999830723,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0016-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 16.24500000476837,
+   "mcpJourneyMs": 444.38100001215935,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0017-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 16.3299999833107,
+   "mcpJourneyMs": 473.49099999666214,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0018-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.156999975442886,
+   "mcpJourneyMs": 438.46099999547005,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0019-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 17.217000007629395,
+   "mcpJourneyMs": 446.8070000112057,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_OPS_SUPERSTORE_WARM-0020-control-r0",
+   "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 13.058999985456467,
+   "mcpJourneyMs": 423.5929999947548,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0001-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 28.62000000476837,
+   "mcpJourneyMs": 750.0530000030994,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0002-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 17.37999999523163,
+   "mcpJourneyMs": 521.444000005722,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0003-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.273999989032745,
+   "mcpJourneyMs": 536.375,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0004-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 18.142999976873398,
+   "mcpJourneyMs": 659.9560000002384,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0005-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 22.90200001001358,
+   "mcpJourneyMs": 540.9160000085831,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0006-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.7950000166893,
+   "mcpJourneyMs": 526.4629999995232,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0007-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 27.953999996185303,
+   "mcpJourneyMs": 614.2319999933243,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0008-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.00900000333786,
+   "mcpJourneyMs": 531.5459999740124,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0009-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 20.67800000309944,
+   "mcpJourneyMs": 549.9459999799728,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0010-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.234999984502792,
+   "mcpJourneyMs": 535.3469999730587,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0011-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 28.766999989748,
+   "mcpJourneyMs": 747.9520000219345,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0012-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 32.43900001049042,
+   "mcpJourneyMs": 574.25,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0013-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 29.76800000667572,
+   "mcpJourneyMs": 603.7840000092983,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0014-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.26399999856949,
+   "mcpJourneyMs": 544.602999985218,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0015-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 29.979000002145767,
+   "mcpJourneyMs": 558.7450000047684,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0016-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 19.807000011205673,
+   "mcpJourneyMs": 603.4930000007153,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0017-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 254.70800000429153,
+   "mcpJourneyMs": 820.83599999547,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0018-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 22.157999992370605,
+   "mcpJourneyMs": 724.5290000140667,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0019-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 26.541999995708466,
+   "mcpJourneyMs": 556.3619999885559,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_FROZEN_W0_WARM-0020-control-r0",
+   "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+   "caseId": "QB-OPS-06",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 42.85400000214577,
+   "mcpJourneyMs": 665.6949999928474,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0001-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 22.211999982595444,
+   "mcpJourneyMs": 664.0410000085831,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0002-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 45.68100002408028,
+   "mcpJourneyMs": 509.8230000138283,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0003-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 23.518999993801117,
+   "mcpJourneyMs": 469.9510000050068,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0004-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.908000022172928,
+   "mcpJourneyMs": 389.6400000154972,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0005-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 23.35199999809265,
+   "mcpJourneyMs": 395.619000017643,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0006-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.747000008821487,
+   "mcpJourneyMs": 516.6820000112057,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0007-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.85599997639656,
+   "mcpJourneyMs": 596.8050000071526,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0008-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 46.33799999952316,
+   "mcpJourneyMs": 644.3499999940395,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0009-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 28.76399999856949,
+   "mcpJourneyMs": 467.42800000309944,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0010-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 28.069999992847443,
+   "mcpJourneyMs": 444.1299999952316,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0011-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 27.50400000810623,
+   "mcpJourneyMs": 474.05399999022484,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0012-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 18.258000016212463,
+   "mcpJourneyMs": 430.0349999964237,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0013-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.454000025987625,
+   "mcpJourneyMs": 457.9979999959469,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0014-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 32.381999999284744,
+   "mcpJourneyMs": 527.2450000047684,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0015-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 22.316000014543533,
+   "mcpJourneyMs": 465.2999999821186,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0016-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.115000009536743,
+   "mcpJourneyMs": 666.5780000090599,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0017-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 46.26399999856949,
+   "mcpJourneyMs": 700.972000002861,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0018-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 39.3740000128746,
+   "mcpJourneyMs": 516.8259999752045,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0019-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 18.474999994039536,
+   "mcpJourneyMs": 520.761000007391,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_UNKNOWN_JOIN_WARM-0020-control-r0",
+   "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+   "caseId": "QB-BIZ-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.698000013828278,
+   "mcpJourneyMs": 515.1420000195503,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0001-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 32.217000007629395,
+   "mcpJourneyMs": 835.8959999978542,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0002-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.36100000143051,
+   "mcpJourneyMs": 742.7190000116825,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0003-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 21.30400002002716,
+   "mcpJourneyMs": 884.7639999985695,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0004-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 29.975999981164932,
+   "mcpJourneyMs": 1083.4490000009537,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0005-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 32.67300000786781,
+   "mcpJourneyMs": 1436.8869999945164,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0006-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 35.89800000190735,
+   "mcpJourneyMs": 1072.2899999916553,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0007-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 25.97400000691414,
+   "mcpJourneyMs": 892.7179999947548,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0008-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 13.458999991416931,
+   "mcpJourneyMs": 945.0489999949932,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0009-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 28.057000011205673,
+   "mcpJourneyMs": 929.927000015974,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0010-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 29.237999975681305,
+   "mcpJourneyMs": 1391.8019999861717,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0011-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 27.249000012874603,
+   "mcpJourneyMs": 1095.9110000133514,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0012-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 20.328999996185303,
+   "mcpJourneyMs": 1256.6399999856949,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0013-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 39.93299999833107,
+   "mcpJourneyMs": 1289.6659999787807,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0014-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 23.794999986886978,
+   "mcpJourneyMs": 1158.4490000009537,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0015-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 26.801999986171722,
+   "mcpJourneyMs": 1719.8929999768734,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0016-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 50.73699998855591,
+   "mcpJourneyMs": 1089.6630000174046,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0017-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 38.74200001358986,
+   "mcpJourneyMs": 1244.7609999775887,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0018-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 24.983000010252,
+   "mcpJourneyMs": 981.2639999985695,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0019-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 23.283999979496002,
+   "mcpJourneyMs": 1039.1650000214577,
+   "errorClass": null
+  },
+  {
+   "attemptId": "mip-mybs8r7y-4bt4qw-DENIAL_CROSS_CONN_WARM-0020-control-r0",
+   "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+   "caseId": "QB-DB-01",
+   "outcome": "correct",
+   "correctness": "correct",
+   "initializeRttMs": 18.97299998998642,
+   "mcpJourneyMs": 1120.8149999976158,
+   "errorClass": null
+  }
+ ]
+}

@@ -6,10 +6,10 @@
 | 稳定 ID | REQ-0375 |
 | 类型 | 需求 |
 | 优先级 | P1（v0.46.1 核心功能及发版阻断项） |
-| 阶段 | S4.2 |
+| 阶段 | S4.1 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../../releases/v0.46.1-scope.md) · [版本决定](../README.md#ops-authoring-0461) |
-| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮已授权 Claude Code + DeepSeek-Flash 修复全部 P0、P1 和回归，由 Codex 独立 CR。已恢复 Docker UAT，授权 Claude Code 验证和提交跑次。不合并 main，不开线、不发布、不交付。 |
+| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮已授权 Claude Code + DeepSeek-Flash 修复全部 P0、P1 和回归，由 Codex 独立 CR。已恢复 Docker UAT，授权 Claude Code 验证和提交跑次。2027-01-01 已授权按 v0.6 复用有效证据、继续修复和 UAT，由 Codex 独立 CR、提交并推送原分支。不合并 main，不开线、不发布、不交付。 |
 | v0.5 修订 | [对抗性评审](../../reviews/2026-12-31-req0375-adversarial-review.md) · [整改复核](../../reviews/2026-12-31-req0375-v05-cr.md) |
 | 合同复审 | [Codex 自审与 Kimi CLI 三轮复审](../../reviews/2026-12-31-req0375-contract-review.md) · v0.4 |
 | 代码审查 | [独立审查与回归记录](../../reviews/2026-12-31-req0375-cr.md) |
@@ -18,6 +18,7 @@
 
 - 任务：委托人要求“只要接入 Lucy Ops MCP，就能自动调用配套的配置 Skill，不需要用户额外安装或手动指定”。治理人员在新会话直接描述目标，期望得到遵循当前实例配置规范的可审阅结果。
 - 证据：主干 `781b7c4a8` 的[配置模板](../../../webui/server/admin/role-templates.ts#L242)仅有两项配置授权，[握手](../../../webui/server/proxy/mcp-proxy.ts#L5064)列出有权发现的业务规程，[作者套件](../../../.cursor/skills/README.md#L11)由客户端另行读取。12 月 31 日在 `4f9bed10f`（上述路径同主干）以真实 Proxy、模拟上游、合成角色做预览对照。对同一已授权业务规程，增授检索和读取通道后，目录从不可见变为可见，显式读取成功。两组的启用表和语义导入均返回预览，按名称或 URI 自动取正文均为零，均未提供配置编排入口。此对照只验证现有服务端行为，未测具体宿主自然语言选用率，未主张客户损失。
+- 2027-01-01 [v0.6 功能复验](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v06/report.md) BLOCKED，SC-06 双项原题和重复度量已修复，撤权时序、计划兼容及并发性能等必验证据待补，S4.1。
 - 2026-12-31 [Docker 修复复验](../../qa/uat/suites/req0375-ops-authoring/runs/2026-12-31-docker-retest/report.md)。双宿主订单预览恢复，SC-06 Codex 规程与评测组合未通过复核，联验未完成，维持 S4.2。
 - 2026-12-31 [Docker Day-0](../../qa/uat/suites/req0375-ops-authoring/runs/2026-12-31-docker-day0/report.md)。两宿主原题及盲测均自动准备，但未给出正式差异。纯 MCP 新增就绪后预览误判同名，单独表范围正常。保留无读权同名防覆盖，复验新增与存量判定后再推进 S5。
 - v0.5 复验。以 `8f11922ab` 真实 MCP 代理、合成身份和模拟上游运行[回归用例](../../../webui/server/__tests__/req0375-wiring.test.ts)。只写身份遇同名原件仍返回 ready，准备审计未记动作与目标类型。保留无同名目标时的成功对照和回归断言。

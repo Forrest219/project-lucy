@@ -10,8 +10,8 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../releases/v0.46.1-scope.md) · [需求台裁定](../backlog/README.md#ops-authoring-0461) |
-| 状态 | S4.2｜[Docker 修复复验](../qa/uat/suites/req0375-ops-authoring/runs/2026-12-31-docker-retest/report.md) FAIL，双宿主订单预览恢复，SC-06 Codex 规程与评测组合未通过复核 |
-| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮已授权 Claude Code + DeepSeek-Flash 修复全部 P0、P1 和回归，由 Codex 独立 CR。已恢复 Docker UAT，授权 Claude Code 验证和提交跑次。不合并 main，不开线、不发布、不交付。 |
+| 状态 | S4.1｜[v0.6 功能复验](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v06/report.md) BLOCKED，SC-06 双项原题和重复度量已修复，撤权时序、计划兼容及并发性能等必验证据待补 |
+| 授权边界 | 2026-12-31 委托人授权 Claude Code（DeepSeek-Flash）开发与 UAT，Codex 复核并推送独立分支。本轮已授权 Claude Code + DeepSeek-Flash 修复全部 P0、P1 和回归，由 Codex 独立 CR。已恢复 Docker UAT，授权 Claude Code 验证和提交跑次。2027-01-01 已授权按 v0.6 复用有效证据、继续修复和 UAT，由 Codex 独立 CR、提交并推送原分支。不合并 main，不开线、不发布、不交付。 |
 | v0.5 修订 | [对抗性评审](../reviews/2026-12-31-req0375-adversarial-review.md) · [整改复核](../reviews/2026-12-31-req0375-v05-cr.md) |
 | 合同复审 | [Codex 自审与 Kimi CLI 三轮复审](../reviews/2026-12-31-req0375-contract-review.md) · v0.4 |
 | 代码审查 | [独立审查与回归记录](../reviews/2026-12-31-req0375-cr.md) |
@@ -36,7 +36,7 @@
 
 - **范围已确认**。本版按一个核心需求安排 B0～B5，六项作者与两条触发路径共同验收。前序 v0.46.0 的范围、顺序和验收分母保持不变。未核定人周与上线日期。
 - **版本登记**。按[版本合同 §2.1](../specs/lucy-20261118-version-axis-naming-spec.md#21-目标基线与允许的变更)，待主干可登记下一目标时再由版本负责人单独登记。实际开线须核对前序版本已结束及目标可用。本次不修改产品号、版本投影或制品台账。
-- **功能与发布**。S2 与开发授权已记录，本轮获准修复对抗性评审全部 P0、P1 并补自动化回归，已完成五次 [Docker 修复复验](../qa/uat/suites/req0375-ops-authoring/runs/2026-12-31-docker-retest/report.md)，双宿主订单预览恢复，SC-06 Codex 规程与评测组合未通过复核，维持 S4.2。后续在同一候选上核对双宿主、纯 MCP、六项执行证据与原事务。必验失败或缺证时停止放行；如需改变范围，另行提交委托人裁定。
+- **功能与发布**。S2 与开发授权已记录，本轮获准修复对抗性评审全部 P0、P1 并补自动化回归，已完成五次 [Docker 修复复验](../qa/uat/suites/req0375-ops-authoring/runs/2026-12-31-docker-retest/report.md)，已授权按 v0.6 修复和独立 CR。[功能复验](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v06/report.md) BLOCKED，SC-06 双项原题和重复度量已修复，撤权时序、计划兼容及并发性能等必验证据待补，S4.1。后续在同一候选上核对双宿主、纯 MCP、六项执行证据与原事务。必验失败或缺证时停止放行；如需改变范围，另行提交委托人裁定。
 
 ## 开工前置
 
