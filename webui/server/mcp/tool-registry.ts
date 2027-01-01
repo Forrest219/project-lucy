@@ -21,8 +21,12 @@ export const ALLOWED_CANONICAL_PREFIXES = [
   "wiki_",
   "skill_",
   "gov_",
-  "obs_"
+  "obs_",
+  "self_"
 ] as const;
+
+/** ADJ-033 — Self Service domain, first (and only) canonical tool. */
+export const SELF_IDENTITY_GET_TOOL = "self_identity_get";
 
 export const ABSOLUTE_DENY_BASELINE_TOOLS = [
   "sl_query",
@@ -34,7 +38,7 @@ export const ABSOLUTE_DENY_BASELINE_TOOLS = [
 ] as const;
 
 export type ToolProfile = "canonical" | "legacy";
-export type ToolDomain = "data" | "context" | "governance" | "observe";
+export type ToolDomain = "data" | "context" | "governance" | "observe" | "self";
 export type ToolRegistryClass = "DataPlane" | "Meta" | "ControlPlane";
 export type BudgetTier = "none" | "metadata" | "query";
 export type ToolAccessGrade = "browse" | "prepare" | "ask" | "query" | "control";
@@ -847,6 +851,21 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     atomicity: "batch_all_or_nothing",
     operationNamespaceId: "op.obs.wiki_inventory.list",
     accessGrade: "control"
+  },
+  // ─── Self Service (1) — ADJ-033 ─────────────────────────────────────────
+  {
+    capabilityId: "cap.self.identity.get",
+    canonicalName: SELF_IDENTITY_GET_TOOL,
+    title: "当前身份与权限自查",
+    description: "核对当前连接已认证 Agent、授权角色、凭据元数据与生效访问范围摘要（仅当前连接，不能找回密钥）。",
+    domain: "self",
+    toolClass: "Meta",
+    minLegacyGrant: ["self_identity_get"],
+    legacyAliases: [],
+    budgetTier: "metadata",
+    operationNamespaceId: "op.self.identity.get",
+    accessGrade: "browse",
+    tableTouching: false
   },
   {
     capabilityId: "cap.obs.diagnose.run",

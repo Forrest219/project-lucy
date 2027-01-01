@@ -182,6 +182,11 @@ export function RoleToolGrants({
       <details open data-testid="role-custom-tools">
         <summary className="notranslate cursor-pointer text-sm font-medium" translate="no">自定义 MCP 工具</summary>
         <div className="mt-3 grid gap-4 rounded-md border border-border-default p-3">
+          {!candidatesLoading && grantableCandidates.length === 0 ? (
+            <p className="text-xs text-fg-muted" data-testid="role-tools-no-grantable">
+              当前无可授予的 <span className="notranslate" translate="no">MCP</span> 工具（已被系统或全局策略限制）。
+            </p>
+          ) : null}
           {dataPlaneGroup.length > 0 ? (
             <div className="grid gap-2">
               <div className="text-sm font-medium">查数与解释</div>
@@ -250,7 +255,7 @@ export function RoleToolGrants({
 
       {/* System-denied static sentence — no checkbox */}
       <p className="text-xs text-fg-muted">
-        角色只能授予受控查数与知识能力；不能授予直接执行 SQL，也不能绕过 Lucy 的权限与审计通道。
+        角色只能授予受控查数、知识能力与只读身份自查等已登记能力；不能授予直接执行 SQL，也不能绕过 Lucy 的权限与审计通道。
       </p>
     </div>
   );

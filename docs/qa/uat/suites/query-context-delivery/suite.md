@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | P1-93／REQ-030-114 · [Spec](../../../../specs/lucy-20261214-query-context-delivery-spec.md) · [Plan](../../../../plans/lucy-20261214-query-context-delivery-plan.md) |
-| 当前判定 | **FAIL（部分执行，不可判 PASS）** · v1.0，2026-12-25 隔离 Docker `lean` 部分跑次（候选 `main@2a8feae9`）：冒烟 8/8 PASS，负向探针 2 项实现缺口，多项未执行；修复仅本地注入复验；见 [跑次](runs/2026-12-25-isolated-lean-qcd/report.md)；不得 S5 |
+| 当前判定 | **FAIL（部分执行，不可判 PASS）** · v1.0，2027-01-01 隔离 Docker `lean` + Claude Code 跑次（候选 `de5ae9aa`，`gitDirty=false`）：冒烟 8/8 PASS，D1/D2/D4/D5/D6 在 clean 镜像上全部 PASS（18/19），D3 未实现；标准 Claude Code CLI 不声明 `lucy/contextBlocks` 实验能力导致零分块下发；见 [2027-01-01 跑次](runs/2027-01-01-isolated-lean-qcd-claude-code/report.md) · [2026-12-25 底账](runs/2026-12-25-isolated-lean-qcd/report.md)；不得 S5 |
 | 必做面 | MCP · strict · Docker lean · [夹具](fixtures.md) · [用例](cases.md) · [跑次槽](runs/README.md) |
 | 性能 | `mip local` · 仅附带已有授权范围内的上下文，QCD-08 保留逐工具预算、读取次数和耗时对照。 |
 

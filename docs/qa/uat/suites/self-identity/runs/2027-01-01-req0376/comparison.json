@@ -1,0 +1,775 @@
+{
+  "base": "3c036548fc318aead21facb4b20044f569fbd6b3",
+  "head": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+  "identity": "A1",
+  "temperature": "warm",
+  "environment": {
+    "architecture": "arm64",
+    "engine": "DuckDB",
+    "channel": "Public MCP canonical",
+    "fixture": "shop.sales.receipts",
+    "data": [
+      [
+        "华东",
+        "直营",
+        100
+      ],
+      [
+        "华东",
+        "渠道",
+        50
+      ],
+      [
+        "华西",
+        "其他",
+        900
+      ]
+    ],
+    "roles": [
+      "r_view",
+      "r_sales"
+    ],
+    "order": "ABBA",
+    "procedure": "20x r_view only: old and reconnected denied; restore both and query on reconnect",
+    "runner": {
+      "abba.py": "31b68931b0116e755714e1166684ed7d05c9293fb7b43bf8f1790cf70bc4f43e",
+      "pairs.py": "2c081da8bd4acbe85a607e7871fa927440240168589fa3d5969179b96d76cdf0",
+      "extra.py": "640bc8d204de7e41bdac3d600bbe233a1dbf2195b1439f71a851ada90c97bb91",
+      "probe.py": "8e23a413ce5a6fc8131c6c77e510b213d616abbce38a4faaad7b93a565f9513b"
+    },
+    "client": "6a3671aca870d380679472d73f546f5922cbd989e267df72993d3ab8ee65970c"
+  },
+  "sentinels": [
+    {
+      "mode": "gate",
+      "continuityMode": "http",
+      "startedAt": "2026-12-31T16:17:53.661Z",
+      "endedAt": "2026-12-31T16:18:47.671Z",
+      "verdict": "PASS",
+      "sampleCount": 11,
+      "thresholds": {
+        "p99ThresholdMs": 250,
+        "p99Consecutive": 3,
+        "maxEventLoopMs": 1000
+      },
+      "continuityVerified": true,
+      "metrics": {
+        "httpErrors": 0,
+        "loginFailures": 0,
+        "restartSignals": 0,
+        "uncleanExitSignals": 0,
+        "continuityUnverifiedTicks": 0,
+        "selfHealTriggers": 0,
+        "degradedTicks": 0,
+        "maxObservedP99Ms": 61.112,
+        "maxObservedEventLoopMs": 504.627,
+        "maxConsecutiveP99Breach": 0
+      },
+      "violations": []
+    },
+    {
+      "mode": "gate",
+      "continuityMode": "http",
+      "startedAt": "2026-12-31T16:18:47.711Z",
+      "endedAt": "2026-12-31T16:19:09.180Z",
+      "verdict": "PASS",
+      "sampleCount": 5,
+      "thresholds": {
+        "p99ThresholdMs": 250,
+        "p99Consecutive": 3,
+        "maxEventLoopMs": 1000
+      },
+      "continuityVerified": true,
+      "metrics": {
+        "httpErrors": 0,
+        "loginFailures": 0,
+        "restartSignals": 0,
+        "uncleanExitSignals": 0,
+        "continuityUnverifiedTicks": 0,
+        "selfHealTriggers": 0,
+        "degradedTicks": 0,
+        "maxObservedP99Ms": 41.746,
+        "maxObservedEventLoopMs": 526.385,
+        "maxConsecutiveP99Breach": 0
+      },
+      "violations": []
+    },
+    {
+      "mode": "gate",
+      "continuityMode": "http",
+      "startedAt": "2026-12-31T16:19:09.207Z",
+      "endedAt": "2026-12-31T16:19:25.857Z",
+      "verdict": "PASS",
+      "sampleCount": 4,
+      "thresholds": {
+        "p99ThresholdMs": 250,
+        "p99Consecutive": 3,
+        "maxEventLoopMs": 1000
+      },
+      "continuityVerified": true,
+      "metrics": {
+        "httpErrors": 0,
+        "loginFailures": 0,
+        "restartSignals": 0,
+        "uncleanExitSignals": 0,
+        "continuityUnverifiedTicks": 0,
+        "selfHealTriggers": 0,
+        "degradedTicks": 0,
+        "maxObservedP99Ms": 41.091,
+        "maxObservedEventLoopMs": 526.385,
+        "maxConsecutiveP99Breach": 0
+      },
+      "violations": []
+    },
+    {
+      "mode": "gate",
+      "continuityMode": "http",
+      "startedAt": "2026-12-31T16:19:25.887Z",
+      "endedAt": "2026-12-31T16:19:54.694Z",
+      "verdict": "PASS",
+      "sampleCount": 6,
+      "thresholds": {
+        "p99ThresholdMs": 250,
+        "p99Consecutive": 3,
+        "maxEventLoopMs": 1000
+      },
+      "continuityVerified": true,
+      "metrics": {
+        "httpErrors": 0,
+        "loginFailures": 0,
+        "restartSignals": 0,
+        "uncleanExitSignals": 0,
+        "continuityUnverifiedTicks": 0,
+        "selfHealTriggers": 0,
+        "degradedTicks": 0,
+        "maxObservedP99Ms": 56.394,
+        "maxObservedEventLoopMs": 504.627,
+        "maxConsecutiveP99Breach": 0
+      },
+      "violations": []
+    }
+  ],
+  "paired": [
+    {
+      "group": {
+        "base": "3c036548fc318aead21facb4b20044f569fbd6b3",
+        "head": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+        "identity": "A1",
+        "temperature": "warm",
+        "scenario": "old",
+        "metric": "denial",
+        "runs": [
+          {
+            "sha": "3c036548fc318aead21facb4b20044f569fbd6b3",
+            "runId": "abba0-2026-12-31T16:17:53.661Z",
+            "attemptsSha256": "e5e90920c8da4b3ad522def6ff28560975e91857ae05323dc1cc96eb4f3ac0db",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              92.53,
+              48.81,
+              88.89,
+              116.62,
+              85.76,
+              109.97,
+              240.31,
+              88.72,
+              68.91,
+              23.74,
+              60.73,
+              30.46,
+              110.01,
+              105.25,
+              55.9,
+              58.72,
+              68.6,
+              73.91,
+              176.3,
+              28.21
+            ],
+            "unknown": 0,
+            "errors": 0
+          },
+          {
+            "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+            "runId": "abba1-2026-12-31T16:18:47.711Z",
+            "attemptsSha256": "b1c4db93c783b5368ad59ffb98c56d49f38bdc8ab35695f3a164442586ca7277",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              39.05,
+              29.12,
+              27.1,
+              28.57,
+              29.33,
+              34.78,
+              17.85,
+              36.89,
+              15.72,
+              23.43,
+              27,
+              25.31,
+              15.18,
+              19.53,
+              16.8,
+              16.83,
+              13.29,
+              51.41,
+              27.84,
+              21.83
+            ],
+            "unknown": 0,
+            "errors": 0
+          },
+          {
+            "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+            "runId": "abba2-2026-12-31T16:19:09.207Z",
+            "attemptsSha256": "bab20d725debbf3fa60e0e90466d42d40f6d93dbb5d5130a755710ab883ea3e4",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              14.68,
+              22.88,
+              13.45,
+              14.03,
+              15.87,
+              10.12,
+              26.23,
+              27.2,
+              24.04,
+              12.14,
+              13.48,
+              16.07,
+              16.08,
+              23.2,
+              11.47,
+              11.04,
+              17.77,
+              23.76,
+              10.86,
+              12.77
+            ],
+            "unknown": 0,
+            "errors": 0
+          },
+          {
+            "sha": "3c036548fc318aead21facb4b20044f569fbd6b3",
+            "runId": "abba3-2026-12-31T16:19:25.887Z",
+            "attemptsSha256": "e23e5143baf2ef7866f131f295b7663368ef83fbdb97ce7f56f2cf9df275b4ef",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              18.04,
+              22.06,
+              18.42,
+              26.14,
+              23.67,
+              36.12,
+              42.08,
+              67.84,
+              305.39,
+              45.43,
+              29.36,
+              18.41,
+              27.52,
+              25.24,
+              41.85,
+              46.82,
+              16.42,
+              42.26,
+              218.22,
+              53.01
+            ],
+            "unknown": 0,
+            "errors": 0
+          }
+        ]
+      },
+      "verdict": {
+        "scenario": "old",
+        "metric": "denial",
+        "status": "NO_INCREMENT",
+        "comparisons": [
+          {
+            "a": {
+              "runId": "abba0-2026-12-31T16:17:53.661Z",
+              "n": 20,
+              "p50": 73.91,
+              "p95": 176.3,
+              "max": 240.31
+            },
+            "b": {
+              "runId": "abba1-2026-12-31T16:18:47.711Z",
+              "n": 20,
+              "p50": 25.31,
+              "p95": 39.05,
+              "max": 51.41
+            },
+            "deltas": [
+              {
+                "key": "p95",
+                "ms": -137.25,
+                "ratio": -0.7785025524673851
+              }
+            ],
+            "absolute": "p95",
+            "limitMs": 500,
+            "regressed": false,
+            "overA": false,
+            "overB": false,
+            "deadlineA": false,
+            "deadlineB": false
+          },
+          {
+            "a": {
+              "runId": "abba3-2026-12-31T16:19:25.887Z",
+              "n": 20,
+              "p50": 29.36,
+              "p95": 218.22,
+              "max": 305.39
+            },
+            "b": {
+              "runId": "abba2-2026-12-31T16:19:09.207Z",
+              "n": 20,
+              "p50": 14.68,
+              "p95": 26.23,
+              "max": 27.2
+            },
+            "deltas": [
+              {
+                "key": "p95",
+                "ms": -191.99,
+                "ratio": -0.8798002016313812
+              }
+            ],
+            "absolute": "p95",
+            "limitMs": 500,
+            "regressed": false,
+            "overA": false,
+            "overB": false,
+            "deadlineA": false,
+            "deadlineB": false
+          }
+        ]
+      }
+    },
+    {
+      "group": {
+        "base": "3c036548fc318aead21facb4b20044f569fbd6b3",
+        "head": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+        "identity": "A1",
+        "temperature": "warm",
+        "scenario": "new",
+        "metric": "denial",
+        "runs": [
+          {
+            "sha": "3c036548fc318aead21facb4b20044f569fbd6b3",
+            "runId": "abba0-2026-12-31T16:17:53.661Z",
+            "attemptsSha256": "e5e90920c8da4b3ad522def6ff28560975e91857ae05323dc1cc96eb4f3ac0db",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              69.62,
+              39.85,
+              76.98,
+              79.52,
+              49.75,
+              41.84,
+              209.57,
+              35.01,
+              29.21,
+              37.62,
+              57.01,
+              92.72,
+              58.09,
+              85.5,
+              53.3,
+              38.77,
+              39.73,
+              62.84,
+              184.48,
+              26.67
+            ],
+            "unknown": 0,
+            "errors": 0
+          },
+          {
+            "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+            "runId": "abba1-2026-12-31T16:18:47.711Z",
+            "attemptsSha256": "b1c4db93c783b5368ad59ffb98c56d49f38bdc8ab35695f3a164442586ca7277",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              54.75,
+              23.74,
+              25.62,
+              30.43,
+              37.67,
+              23.64,
+              22.82,
+              42.49,
+              17.08,
+              17.18,
+              36.83,
+              21.93,
+              21.35,
+              13.07,
+              14.99,
+              33.88,
+              12.59,
+              37.95,
+              20.11,
+              16.94
+            ],
+            "unknown": 0,
+            "errors": 0
+          },
+          {
+            "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+            "runId": "abba2-2026-12-31T16:19:09.207Z",
+            "attemptsSha256": "bab20d725debbf3fa60e0e90466d42d40f6d93dbb5d5130a755710ab883ea3e4",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              38,
+              16.71,
+              34.18,
+              13.73,
+              30.82,
+              11.45,
+              12.66,
+              13.11,
+              22.46,
+              10.25,
+              9.43,
+              14.24,
+              15.44,
+              23.98,
+              13.44,
+              13.47,
+              16.74,
+              11.82,
+              13.59,
+              15.42
+            ],
+            "unknown": 0,
+            "errors": 0
+          },
+          {
+            "sha": "3c036548fc318aead21facb4b20044f569fbd6b3",
+            "runId": "abba3-2026-12-31T16:19:25.887Z",
+            "attemptsSha256": "e23e5143baf2ef7866f131f295b7663368ef83fbdb97ce7f56f2cf9df275b4ef",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              15.57,
+              20.53,
+              23.88,
+              31.14,
+              22.65,
+              24.09,
+              202.46,
+              105.26,
+              82.8,
+              40.19,
+              17.3,
+              14.43,
+              40.35,
+              27.7,
+              38.07,
+              86.04,
+              15.02,
+              28.82,
+              79.59,
+              36.18
+            ],
+            "unknown": 0,
+            "errors": 0
+          }
+        ]
+      },
+      "verdict": {
+        "scenario": "new",
+        "metric": "denial",
+        "status": "NO_INCREMENT",
+        "comparisons": [
+          {
+            "a": {
+              "runId": "abba0-2026-12-31T16:17:53.661Z",
+              "n": 20,
+              "p50": 53.3,
+              "p95": 184.48,
+              "max": 209.57
+            },
+            "b": {
+              "runId": "abba1-2026-12-31T16:18:47.711Z",
+              "n": 20,
+              "p50": 22.82,
+              "p95": 42.49,
+              "max": 54.75
+            },
+            "deltas": [
+              {
+                "key": "p95",
+                "ms": -141.98999999999998,
+                "ratio": -0.7696769297484821
+              }
+            ],
+            "absolute": "p95",
+            "limitMs": 500,
+            "regressed": false,
+            "overA": false,
+            "overB": false,
+            "deadlineA": false,
+            "deadlineB": false
+          },
+          {
+            "a": {
+              "runId": "abba3-2026-12-31T16:19:25.887Z",
+              "n": 20,
+              "p50": 28.82,
+              "p95": 105.26,
+              "max": 202.46
+            },
+            "b": {
+              "runId": "abba2-2026-12-31T16:19:09.207Z",
+              "n": 20,
+              "p50": 13.73,
+              "p95": 34.18,
+              "max": 38
+            },
+            "deltas": [
+              {
+                "key": "p95",
+                "ms": -71.08000000000001,
+                "ratio": -0.6752802584077523
+              }
+            ],
+            "absolute": "p95",
+            "limitMs": 500,
+            "regressed": false,
+            "overA": false,
+            "overB": false,
+            "deadlineA": false,
+            "deadlineB": false
+          }
+        ]
+      }
+    },
+    {
+      "group": {
+        "base": "3c036548fc318aead21facb4b20044f569fbd6b3",
+        "head": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+        "identity": "A1",
+        "temperature": "warm",
+        "scenario": "restore",
+        "metric": "simple",
+        "runs": [
+          {
+            "sha": "3c036548fc318aead21facb4b20044f569fbd6b3",
+            "runId": "abba0-2026-12-31T16:17:53.661Z",
+            "attemptsSha256": "e5e90920c8da4b3ad522def6ff28560975e91857ae05323dc1cc96eb4f3ac0db",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              2599.09,
+              752.04,
+              1381.15,
+              1058.35,
+              1041.07,
+              1789.01,
+              1393.93,
+              1370.33,
+              880.8,
+              1072.92,
+              801.64,
+              1220.82,
+              2103.46,
+              1681.21,
+              1262.68,
+              2230.06,
+              877.99,
+              1604.29,
+              916.33,
+              503.31
+            ],
+            "unknown": 0,
+            "errors": 0
+          },
+          {
+            "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+            "runId": "abba1-2026-12-31T16:18:47.711Z",
+            "attemptsSha256": "b1c4db93c783b5368ad59ffb98c56d49f38bdc8ab35695f3a164442586ca7277",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              844.73,
+              694.2,
+              922.17,
+              467.65,
+              541.44,
+              468.05,
+              426.64,
+              474.33,
+              503.67,
+              527.99,
+              416.98,
+              465.96,
+              447.79,
+              521.96,
+              428.02,
+              393.84,
+              489.04,
+              489.81,
+              484.86,
+              472.49
+            ],
+            "unknown": 0,
+            "errors": 0
+          },
+          {
+            "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+            "runId": "abba2-2026-12-31T16:19:09.207Z",
+            "attemptsSha256": "bab20d725debbf3fa60e0e90466d42d40f6d93dbb5d5130a755710ab883ea3e4",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              375.62,
+              357.74,
+              358.6,
+              385.23,
+              447.98,
+              495.23,
+              350.35,
+              552.69,
+              442.2,
+              341.25,
+              497.23,
+              518,
+              533.55,
+              379.73,
+              370.03,
+              392.25,
+              379.7,
+              380.42,
+              410.13,
+              460.47
+            ],
+            "unknown": 0,
+            "errors": 0
+          },
+          {
+            "sha": "3c036548fc318aead21facb4b20044f569fbd6b3",
+            "runId": "abba3-2026-12-31T16:19:25.887Z",
+            "attemptsSha256": "e23e5143baf2ef7866f131f295b7663368ef83fbdb97ce7f56f2cf9df275b4ef",
+            "fingerprint": "817b4d5a1d146c9bf2b0b7387e1e5a792c701e71c1c1e1b9751ca6826877df0c",
+            "planned": 20,
+            "sentinel": "PASS",
+            "ms": [
+              453.22,
+              662.6,
+              502.9,
+              432.33,
+              641.78,
+              482.12,
+              659.55,
+              915.82,
+              666.92,
+              510.96,
+              589.04,
+              499.98,
+              710.29,
+              621.12,
+              818.1,
+              764.68,
+              565.3,
+              733.15,
+              935.34,
+              836.67
+            ],
+            "unknown": 0,
+            "errors": 0
+          }
+        ]
+      },
+      "verdict": {
+        "scenario": "restore",
+        "metric": "simple",
+        "status": "NO_INCREMENT",
+        "comparisons": [
+          {
+            "a": {
+              "runId": "abba0-2026-12-31T16:17:53.661Z",
+              "n": 20,
+              "p50": 1220.82,
+              "p95": 2230.06,
+              "max": 2599.09
+            },
+            "b": {
+              "runId": "abba1-2026-12-31T16:18:47.711Z",
+              "n": 20,
+              "p50": 474.33,
+              "p95": 844.73,
+              "max": 922.17
+            },
+            "deltas": [
+              {
+                "key": "p95",
+                "ms": -1385.33,
+                "ratio": -0.621207501143467
+              }
+            ],
+            "absolute": "p95",
+            "limitMs": 5000,
+            "regressed": false,
+            "overA": false,
+            "overB": false,
+            "deadlineA": false,
+            "deadlineB": false
+          },
+          {
+            "a": {
+              "runId": "abba3-2026-12-31T16:19:25.887Z",
+              "n": 20,
+              "p50": 641.78,
+              "p95": 915.82,
+              "max": 935.34
+            },
+            "b": {
+              "runId": "abba2-2026-12-31T16:19:09.207Z",
+              "n": 20,
+              "p50": 385.23,
+              "p95": 533.55,
+              "max": 552.69
+            },
+            "deltas": [
+              {
+                "key": "p95",
+                "ms": -382.2700000000001,
+                "ratio": -0.4174073507894565
+              }
+            ],
+            "absolute": "p95",
+            "limitMs": 5000,
+            "regressed": false,
+            "overA": false,
+            "overB": false,
+            "deadlineA": false,
+            "deadlineB": false
+          }
+        ]
+      }
+    }
+  ]
+}

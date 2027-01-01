@@ -291,7 +291,7 @@ on policyEventOrReconcile():
 
 ## 交互合同
 
-- 路由：新路由：/apps、新路由：/apps/:slug、/admin/roles/:roleId
+- 路由：/apps、/apps/:slug、/admin/roles/:roleId
 - 基准页：/admin/agents
 - 一件事：普通作者核对并复访自己的固定报告，Owner 仅负责预配与止损。
 - 状态：首访：登录或核实授权对象；空：注明没有报告或绑定；加载：显示骨架并禁用提交；错误：说明原因和可恢复动作；0 条：区分无匹配与合法空数据；成功：可确认或查看；部分：提示弱网或未就绪

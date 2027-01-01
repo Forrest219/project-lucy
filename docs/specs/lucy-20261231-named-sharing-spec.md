@@ -162,7 +162,7 @@ withdraw(scope):
 
 ## 交互合同
 
-- 路由：新路由：/apps、新路由：/apps/:slug、/admin/roles/:roleId
+- 路由：/apps、/apps/:slug、/admin/roles/:roleId
 - 基准页：/admin/agents
 - 一件事：让指定的人看到获准的报告，并能停止其访问。
 - 状态：首访：选择身份；空：尚无分享；加载：不绘制旧值；错误：拒绝或重试；0 条：筛选无结果；成功：显示当前可用动作；部分：弱网或暂未核验

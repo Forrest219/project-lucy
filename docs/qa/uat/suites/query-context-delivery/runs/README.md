@@ -1,6 +1,10 @@
 # UAT-SUITE-QUERY-CONTEXT-DELIVERY 跑次槽
 
-已有跑次：[2026-12-25 隔离 Docker lean 部分跑次](2026-12-25-isolated-lean-qcd/report.md)（候选 `main@2a8feae9`／镜像 `project-lucy:uat-v0442-2a8feae9`）：**FAIL（部分执行，不可判 PASS）**，冒烟 8/8 PASS，负向探针发现 2 项实现缺口，多项未执行；修复仅本地注入复验未提交；不得 S5。后续按日期和候选建立独立报告，遵循[套件证据要求](../suite.md)。关联测试台与本套件 08 局部计时对照，禁止存放令牌、正文及原始敏感参数。
+已有跑次：
+- **[2027-01-01 隔离 Docker lean + Claude Code 跑次](2027-01-01-isolated-lean-qcd-claude-code/report.md)**（候选 `de5ae9aa`／镜像 `project-lucy:uat-v0460-de5ae9aa`／`gitDirty=false`）：**FAIL（部分执行，不可判 PASS）**，冒烟 8/8 PASS，D1/D2/D4/D5/D6 在 clean 镜像上全部 PASS（扩展探针 18/19），D3 未实现；Claude Code 07a–c 实测证实标准 Claude Code CLI 不声明 `lucy/contextBlocks` 实验能力，全程零分块下发；不得 S5。
+- 历史底账：[2026-12-25 隔离 Docker lean 部分跑次](2026-12-25-isolated-lean-qcd/report.md)（候选 `main@2a8feae9`，保留作底账）。
+
+后续按日期和候选建立独立报告，遵循[套件证据要求](../suite.md)。关联测试台与本套件 08 局部计时对照，禁止存放令牌、正文及原始敏感参数。
 
 
 ## 逐题记录

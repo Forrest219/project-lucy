@@ -30,7 +30,7 @@
 <a id="req0198"></a>
 ### REST Semantic API · 分项交付
 
-[现行裁定](../backlog/README.md#req0198-split) · [专项路线图](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md) · [LUS-003](../stories/LUS-003-programmatic-data-consumption.md)。[REQ-0198 受治理语义指标 API](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0385 受治理原始明细单次查询](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [REQ-0386 受控明细分页与批量对账](../specs/lucy-20261231-rest-semantic-paging-spec.md)。0198 v1.7 为 S2，0385、0386 为 S1。三项 UAT NOT RUN，均未授权开发。F6 仅约束 0386。显式 split＋WAL，默认迁移另议。
+[现行裁定](../backlog/README.md#req0198-split) · [专项路线图](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md) · [LUS-003](../stories/LUS-003-programmatic-data-consumption.md)。[REQ-0198 受治理语义指标 API](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0385 受治理原始明细单次查询](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [REQ-0386 受控明细分页与批量对账](../specs/lucy-20261231-rest-semantic-paging-spec.md)。0198 v1.7 为 S3（开发授权已获得），0385、0386 为 S1（未授权开发）。三项 UAT NOT RUN。F6 仅约束 0386。显式 split＋WAL，默认迁移另议。
 
 <a id="req0207"></a>
 ## REQ-0207 版本安排（2026-12-28）
@@ -52,7 +52,7 @@
 | [LUS-001 从首次问数到次日复用](lucy-20261228-lus001-joint-iteration.md) | S0｜Lucy × Moz 联合 P0 分工与验收顺序，未排版本 · [评估](../reviews/2026-12-28-lus001-value-review.md) |
 | [2026-12-27 502/503 稳定性收口总纲（Program Roadmap）](lucy-20261227-502-503-stability-closure-program.md) | **v1.0（2026-12-27，S3 开发授权已获得）**：统筹 REQ-0319（S3，本地 Docker 收口）、REQ-0327 v0.5 集成分支与腾讯云日测套件；记录 Codex CLI 评审修订、孤儿 A 口径、合并顺序与 G0–G5 门禁；腾讯云现场升级由专人复测；≠ 可上线 |
 | [2026-12-25 现场故障修复总纲（Program Roadmap）](lucy-20261225-field-gap-remediation-program.md) | **v1.0（2026-12-25，S2 终稿已确权；2026-12-27 REQ-0319 已获 S3 开发授权）**：统筹 `v0.44.3` `REQ-0316` 紧急止血与后续列车；2026-12-25 委托人明示授予 `REQ-0316` 与 `REQ-0317` S3 开发授权；`REQ-0319` 于 2026-12-27 获 S3，`REQ-0318` 仍待分批授权；收口计划见 12-27 总纲；≠ 可上线 |
-| [产品架构框架与roadmap对齐](lucy-20261212-product-architecture-framework.md) | **v1.0（2026-12-12，REQ-0258）**：Codex CLI R2 READY确权；MCP／权限／治理面共同框架、规则归属、共同接口、差集和roadmap接入。 |
+| [产品架构框架与roadmap对齐](lucy-20261212-product-architecture-framework.md) | **v1.1（2026-12-31）** 同步 ADJ-033。v1.0（REQ-0258）经 Codex CLI R2 READY 确权；MCP／权限／治理面共同框架、规则归属、共同接口、差集和roadmap接入。 |
 | [权限与授权体系总纲：设计蓝图发布计划](lucy-20261212-permission-authorization-blueprint.md) | **v0.3（2026-12-12，REQ-0258／S0）**：计划已批准并执行；权限总纲／产品框架v1.0经Codex CLI R2 READY发布；规则归属、冲突处理与14组正反设计走查完成，运行功能另行承接。 |
 | [GitHub Releases 正式版+预览双通道（仅委托人可打）](lucy-20261211-github-releases-dual-channel.md) | **v0.4（2026-12-27）**：Latest=`vX.Y.Z`＋Pre-release=`vX.Y.Z-rc.N`；正式正文 Features／Fixes／Changelog；**只有 xingchen 可打**。≠ 开发授权；≠ 可上线；不代替 P1-51。原二期已拆至 REQ-0332，暂缓开发。 |
 | [平台运维可问题库（lucy-ops 升级盘点）](lucy-20261209-platform-ops-askable-question-bank.md) | **v1.2（2026-12-09）**：102 条；本流只做**数据统计**可问（保留 N-10／N-11）；能力探查／reindex 操作不管。Codex R1–R3。≠ Spec／开发授权。 |
