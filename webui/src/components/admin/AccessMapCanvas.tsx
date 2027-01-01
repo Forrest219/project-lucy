@@ -79,6 +79,9 @@ import {
   type AccessMapRenderEdgeEvidence
 } from "./accessMapEvidence";
 
+/** 查询切换／刷新期间：旧风险读数、旧详情与旧计数一律停用，不冒充当前结果。 */
+const UPDATING_READING_TEXT = "更新中，旧风险读数已停用";
+
 /** 边悬停／title 的调用段：访问面可用才写真实次数。 */
 function accessMapEdgeHoverCallsText(edge: AccessMapEdge, accessOk: boolean): string {
   if (!accessOk) return ACCESS_MAP_HOVER_ACCESS_UNAVAILABLE_CALLS;
@@ -1774,10 +1777,12 @@ export function AccessMapCanvas({
    * 节点副标题按模式呈现：访问未知／授权不可用时不得用访问路径或调用数冒充真实结果，
    * 只展示仍可读的授权信息并注明访问情况暂不可用。
    */
-  const nodeSubtitleText = (node: AccessMapNode): string =>
-    evidenceOptions.accessOk
+  const nodeSubtitleText = (node: AccessMapNode): string => {
+    if (updating) return UPDATING_READING_TEXT;
+    return evidenceOptions.accessOk
       ? accessMapNodeSubtitle(node)
       : `${node.meta.grantUsers ?? 0} 个 Agent · 授权路径 ${node.meta.grantPaths ?? 0} 条 · 访问情况暂不可用`;
+  };
   const layout = useMemo(
     () =>
       layoutAccessMap(nodes, edges, {
@@ -2064,7 +2069,7 @@ export function AccessMapCanvas({
       };
 
   const drawerTarget = useMemo<DrawerTarget | null>(() => {
-    if (!selectedEdgeId) return null;
+    if (!selectedEdgeId || updating) return null;
     const renderAggregate = foldedEvidence.renderEdges.get(selectedEdgeId);
     if (renderAggregate) {
       if (renderAggregate.members.length === 0) {
@@ -2123,7 +2128,7 @@ export function AccessMapCanvas({
       aggregate: null,
       focusMemberId: null
     };
-  }, [selectedEdgeId, foldedEvidence, evidenceOptions, edges, populationEdges]);
+  }, [selectedEdgeId, updating, foldedEvidence, evidenceOptions, edges, populationEdges]);
 
   /**
    * 浮层定位：把鼠标的**视口坐标**换算成浮层所在容器（根节点，`position: relative`）内的坐标。
@@ -2247,9 +2252,11 @@ export function AccessMapCanvas({
                 <div className="mt-2 text-[11px] leading-snug text-fg-muted">
                   {evidenceOptions.grantUnavailable
                     ? "授权不可用"
-                    : evidenceOptions.accessOk
-                      ? `有授权 ${summaryCard.granted} · 有问询 ${summaryCard.queried}`
-                      : `有授权 ${summaryCard.granted} · 访问未知`}
+                    : updating
+                      ? `有授权 ${summaryCard.granted} · 访问更新中`
+                      : evidenceOptions.accessOk
+                        ? `有授权 ${summaryCard.granted} · 有问询 ${summaryCard.queried}`
+                        : `有授权 ${summaryCard.granted} · 访问未知`}
                 </div>
                 <div className="text-[11px] leading-snug text-fg-muted">
                   {updating
@@ -2341,8 +2348,8 @@ export function AccessMapCanvas({
                     : `access-map-link-${link.edge.id}`
                 }
                 data-layer={link.layer ?? "usage"}
-                data-signal={isGhost ? undefined : signal}
-                data-current-diff={evidence?.currentDiff ?? undefined}
+                data-signal={updating || isGhost ? undefined : signal}
+                data-current-diff={updating ? undefined : evidence?.currentDiff ?? undefined}
                 data-chain={chain ? (onChain ? "on" : "off") : undefined}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -2389,7 +2396,7 @@ export function AccessMapCanvas({
                     strokeOpacity={isGhost || isWarningBand ? 1 : undefined}
                     strokeWidth={isGhost ? 1.5 : isWarningBand ? 1 : undefined}
                     strokeDasharray={isGhost ? "4 3" : undefined}
-                    data-signal={isGhost ? "grant_schematic" : signal}
+                    data-signal={updating ? undefined : isGhost ? "grant_schematic" : signal}
                     data-testid={
                       isGhost
                         ? `access-map-ghost-${link.edge.id}`
@@ -2402,16 +2409,18 @@ export function AccessMapCanvas({
                     style={{ cursor: updating ? "default" : "pointer" }}
                   >
                     <title>
-                      {isGhost
-                        ? ghostBandTitleText(link.edge, evidenceOptions, labelOfNode)
-                        : evidence
-                          ? accessMapEdgeTitleText(
-                              link.edge,
-                              evidence,
-                              evidenceOptions,
-                              labelOfNode
-                            )
-                          : `${labelOfNode(link.edge.source)} → ${labelOfNode(link.edge.target)}`}
+                      {updating
+                        ? `${labelOfNode(link.edge.source)} → ${labelOfNode(link.edge.target)} · ${UPDATING_READING_TEXT}`
+                        : isGhost
+                          ? ghostBandTitleText(link.edge, evidenceOptions, labelOfNode)
+                          : evidence
+                            ? accessMapEdgeTitleText(
+                                link.edge,
+                                evidence,
+                                evidenceOptions,
+                                labelOfNode
+                              )
+                            : `${labelOfNode(link.edge.source)} → ${labelOfNode(link.edge.target)}`}
                     </title>
                   </path>
                 ) : null}
@@ -2484,9 +2493,9 @@ export function AccessMapCanvas({
                 className={dimmed ? "opacity-20" : undefined}
                 onClick={(event) => {
                   event.stopPropagation();
-                  if (!clickable) return;
+                  if (updating || !clickable) return;
                   if (aggregate) {
-                    if (!updating) openIdleList(node.id);
+                    openIdleList(node.id);
                   } else {
                     pinNode(node.id);
                   }
@@ -2512,13 +2521,15 @@ export function AccessMapCanvas({
                   setHoverTip({ kind: "node", node, ...tipPosition(event.clientX, event.clientY) });
                 }}
                 onMouseLeave={updating ? undefined : leaveNode}
-                style={{ cursor: clickable ? "pointer" : "default" }}
+                style={{ cursor: clickable && !updating ? "pointer" : "default" }}
               >
                 {/* 全名留在 `<title>`：外标里的名称过长时会省略。 */}
                 <title>
-                  {aggregate
-                    ? `${node.label} · 授权路径 ${node.meta.grantPaths ?? 0} 条（示意，点击查看清单）`
-                    : `${node.label} · ${nodeSubtitleText(node)}`}
+                  {updating
+                    ? `${node.label} · ${UPDATING_READING_TEXT}`
+                    : aggregate
+                      ? `${node.label} · 授权路径 ${node.meta.grantPaths ?? 0} 条（示意，点击查看清单）`
+                      : `${node.label} · ${nodeSubtitleText(node)}`}
                 </title>
                 {item.height > 0 ? (
                   <rect
@@ -2581,7 +2592,7 @@ export function AccessMapCanvas({
         （点边开抽屉、点节点钉住链路都不受影响）。
         位置跟随鼠标偏移一小段，避免盖住被指的东西本身。
       */}
-      {hoverTip ? (
+      {hoverTip && !updating ? (
         <div
           className="pointer-events-none absolute z-50 max-w-xs rounded-md border border-border-default bg-bg-elevated px-3 py-2 text-xs leading-relaxed text-fg-default shadow-lg"
           data-testid="access-map-hover-tip"
@@ -2674,7 +2685,7 @@ export function AccessMapCanvas({
         </div>
       ) : null}
 
-      {idleList ? (
+      {idleList && !updating ? (
         <div
           className="absolute right-3 top-3 z-40 w-72 rounded-md border border-border-default bg-bg-elevated p-3 shadow-lg"
           data-testid="access-map-idle-grant-list"
@@ -2731,14 +2742,14 @@ export function AccessMapCanvas({
               type="button"
               className="pl-btn pl-btn--ghost text-xs notranslate"
               translate="no"
-              disabled={Boolean(item.node.meta.unresolved)}
+              disabled={Boolean(item.node.meta.unresolved) || updating}
               aria-expanded={
                 aggregateByNodeId.has(item.node.id) ? Boolean(idleList) : undefined
               }
               onClick={(event) => {
-                if (item.node.meta.unresolved) return;
+                if (updating || item.node.meta.unresolved) return;
                 if (aggregateByNodeId.has(item.node.id)) {
-                  if (!updating) openIdleList(item.node.id, event.currentTarget);
+                  openIdleList(item.node.id, event.currentTarget);
                 } else {
                   pinNode(item.node.id);
                 }
@@ -2752,9 +2763,11 @@ export function AccessMapCanvas({
             >
               {item.node.label}
               <span className="ml-1 text-fg-muted">
-                {aggregateByNodeId.has(item.node.id)
-                  ? `授权路径 ${item.node.meta.grantPaths ?? 0} 条`
-                  : nodeSubtitleText(item.node)}
+                {updating
+                  ? UPDATING_READING_TEXT
+                  : aggregateByNodeId.has(item.node.id)
+                    ? `授权路径 ${item.node.meta.grantPaths ?? 0} 条`
+                    : nodeSubtitleText(item.node)}
               </span>
             </button>
           </li>
@@ -2775,11 +2788,13 @@ export function AccessMapCanvas({
           <ul className="mt-1 flex flex-wrap gap-2">
             {foldedEvidence.unmappedOriginalEdges.map((evidence) => {
               const edge = evidence.edge;
-              const label = !evidenceOptions.accessOk
-                ? "访问情况暂不可用"
-                : evidence.signal === "none" && evidenceMode === "ok"
-                  ? accessMapEdgeStateLabelForMode(edge.state, evidenceOptions)
-                  : accessMapSignalLabel(evidence.signal);
+              const label = updating
+                ? UPDATING_READING_TEXT
+                : !evidenceOptions.accessOk
+                  ? "访问情况暂不可用"
+                  : evidence.signal === "none" && evidenceMode === "ok"
+                    ? accessMapEdgeStateLabelForMode(edge.state, evidenceOptions)
+                    : accessMapSignalLabel(evidence.signal);
               return (
                 <li key={`unmapped-${edge.id}`} data-testid={`access-map-unmapped-edge-${edge.id}`}>
                   <button
@@ -2805,12 +2820,18 @@ export function AccessMapCanvas({
       */}
       {(() => {
         if (evidenceMode === "access_unknown" || evidenceMode === "grant_unavailable") return null;
-        const entries: Array<{ edgeId: string; text: string }> = [];
+        const entries: Array<{ edgeId: string; text: string; updatingText: string }> = [];
         const seen = new Set<string>();
-        const push = (edgeId: string, text: string): void => {
+        const updatingTextOf = (source: string, target: string): string =>
+          `${source} → ${target}：${UPDATING_READING_TEXT}`;
+        const push = (
+          edgeId: string,
+          text: string,
+          updatingText: string = UPDATING_READING_TEXT
+        ): void => {
           if (seen.has(edgeId)) return;
           seen.add(edgeId);
-          entries.push({ edgeId, text });
+          entries.push({ edgeId, text, updatingText });
         };
         const singleLabel = (evidence: AccessMapEdgeEvidence): string => {
           const edge = evidence.edge;
@@ -2853,24 +2874,37 @@ export function AccessMapCanvas({
                     : "成员无异常信号";
             push(
               renderEdge.id,
-              `${renderEdge.source} → ${renderEdge.target}：合并边（${members.length} 条原始边）：${signalText}`
+              `${renderEdge.source} → ${renderEdge.target}：合并边（${members.length} 条原始边）：${signalText}`,
+              updatingTextOf(renderEdge.source, renderEdge.target)
             );
             for (const member of members) {
               if (member.edgeId === renderEdge.id) continue;
               if (member.signal === "none" && member.edge.state === "normal") continue;
-              push(member.edgeId, singleText(member));
+              push(
+                member.edgeId,
+                singleText(member),
+                updatingTextOf(member.edge.source, member.edge.target)
+              );
             }
           } else {
             const evidence =
               members[0] ??
               foldedEvidence.original.get(renderEdge.id) ??
               evaluateAccessMapEdgeEvidence(renderEdge, evidenceOptions);
-            push(renderEdge.id, singleText(evidence));
+            push(
+              renderEdge.id,
+              singleText(evidence),
+              updatingTextOf(evidence.edge.source, evidence.edge.target)
+            );
           }
         }
         for (const evidence of foldedEvidence.unmappedOriginalEdges) {
           if (evidence.signal === "none" && evidence.edge.state === "normal") continue;
-          push(evidence.edgeId, singleText(evidence));
+          push(
+            evidence.edgeId,
+            singleText(evidence),
+            updatingTextOf(evidence.edge.source, evidence.edge.target)
+          );
         }
         for (const item of layout.idleAggregates) {
           for (const edge of item.tableEdges) {
@@ -2878,7 +2912,7 @@ export function AccessMapCanvas({
             const evidence =
               foldedEvidence.original.get(edge.id) ??
               evaluateAccessMapEdgeEvidence(edge, evidenceOptions);
-            push(edge.id, singleText(evidence));
+            push(edge.id, singleText(evidence), updatingTextOf(edge.source, edge.target));
           }
         }
         if (entries.length === 0) return null;
@@ -2895,10 +2929,10 @@ export function AccessMapCanvas({
                   translate="no"
                   disabled={updating}
                   onClick={(event) => openEdgeDrawer(entry.edgeId, event.currentTarget)}
-                  aria-expanded={selectedEdgeId === entry.edgeId}
+                  aria-expanded={!updating && selectedEdgeId === entry.edgeId}
                   data-testid={`access-map-edge-badge-button-${entry.edgeId}`}
                 >
-                  {entry.text}
+                  {updating ? entry.updatingText : entry.text}
                 </button>
               </li>
             ))}

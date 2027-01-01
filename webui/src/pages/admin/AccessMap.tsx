@@ -171,6 +171,8 @@ type ResidentLineProps = {
   mode: AccessMapEvidenceMode;
   inquiryKindValue: AccessMapInquiryKindFilter;
   accessGradeValue: AccessMapAccessGradeFilter;
+  /** 查询切换／刷新中：保留常驻行但旧覆盖率、旧计数与旧判定暂停呈现。 */
+  updating?: boolean;
 };
 
 /** 图下／表上常驻口径行：现状 + 窗口起止 + 覆盖率压缩句 + 快照哈希（关联口径为静态披露）。 */
@@ -178,7 +180,8 @@ function AccessMapResidentLine({
   meta,
   mode,
   inquiryKindValue,
-  accessGradeValue
+  accessGradeValue,
+  updating = false
 }: ResidentLineProps) {
   const accessUnknown = mode === "access_unknown" || mode === "grant_unavailable";
   const unconfirmedCalls = meta.access.unconfirmedCalls ?? 0;
@@ -197,7 +200,9 @@ function AccessMapResidentLine({
         窗口起止：{meta.window.startIso} ~ {meta.window.endIso}
       </p>
       <p data-testid="access-map-snapshot-coverage">
-        {accessUnknown ? (
+        {updating ? (
+          "快照覆盖率更新中：旧风险读数与旧覆盖率已停用，不判定风险或余量。"
+        ) : accessUnknown ? (
           <>
             {mode === "grant_unavailable"
               ? "快照：暂不可用（授权数据不可用；不判定风险或余量）"
@@ -212,12 +217,12 @@ function AccessMapResidentLine({
           </>
         )}
       </p>
-      {mode === "grant_partial" ? (
+      {mode === "grant_partial" && !updating ? (
         <p data-testid="access-map-idle-paused">
           授权部分缺失：授权余量与闲置清单暂停判定，缺失的当前授权需核查；已取得快照证据的结论保留。
         </p>
       ) : null}
-      {!accessUnknown && unconfirmedCalls > 0 ? (
+      {!accessUnknown && !updating && unconfirmedCalls > 0 ? (
         <p data-testid="access-map-unconfirmed-calls">
           另有 {unconfirmedCalls} 次未确认关联调用未计入本图（候选不计入访问路径，不能据此断言从未使用）。
         </p>
@@ -534,6 +539,7 @@ export function AccessMap() {
         mode={evidenceMode}
         inquiryKindValue={inquiryKindValue}
         accessGradeValue={accessGradeValue}
+        updating={updating}
       />
     ) : null;
 
@@ -779,7 +785,7 @@ export function AccessMap() {
         </div>
       ) : null}
 
-      {response?.meta.grant.state === "partial" ? (
+      {response?.meta.grant.state === "partial" && !updating ? (
         <div className="pl-notice notranslate" translate="no" data-testid="access-map-partial-notice">
           {response.meta.grant.failures.length} 个 Agent 授权未能解析，结果不完整。
           <span className="ml-1">
@@ -791,7 +797,7 @@ export function AccessMap() {
         </div>
       ) : null}
 
-      {response?.meta.access.state === "unavailable" && !grantUnavailable ? (
+      {response?.meta.access.state === "unavailable" && !grantUnavailable && !updating ? (
         <div className="pl-notice" data-testid="access-map-access-unavailable">
           审计数据不可用，访问层已降级为授权面：授权仅示意，不判定访问差异、风险或余量。
           {response.meta.access.reason ? <span className="ml-1 text-fg-muted">{response.meta.access.reason}</span> : null}
@@ -812,7 +818,7 @@ export function AccessMap() {
 
       {response && !grantUnavailable ? (
         <>
-          {columnTruncationActive ? (
+          {columnTruncationActive && !updating ? (
             <div
               className="pl-notice pl-notice--warning"
               role="status"
@@ -881,13 +887,13 @@ export function AccessMap() {
             </button>
           </div>
 
-          {response.meta.folded.nodes > 0 ? (
+          {response.meta.folded.nodes > 0 && !updating ? (
             <div className="text-xs text-fg-muted" data-testid="access-map-folded-badge">
               已折叠 {response.meta.folded.nodes} 个节点
             </div>
           ) : null}
 
-          {response.meta.echo && response.meta.access.state === "ok" ? (
+          {response.meta.echo && response.meta.access.state === "ok" && !updating ? (
             <div
               className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted"
               data-testid="access-map-echo-allow-calls"
@@ -906,6 +912,7 @@ export function AccessMap() {
 
           {response.nodes.length > 0 &&
           response.meta.access.state === "ok" &&
+          !updating &&
           response.meta.echo?.enteringAllowCallCount === 0 ? (
             <div className="pl-notice" data-testid="access-map-empty-access">
               {(response.meta.access.unconfirmedCalls ?? 0) > 0 ? (

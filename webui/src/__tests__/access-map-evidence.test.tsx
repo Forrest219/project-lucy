@@ -2027,6 +2027,182 @@ describe("SC-04 不可用、部分授权、过期响应与恢复", () => {
     }
   });
 
+  it("首次请求尚未返回：只显示加载提示，不出现零值、旧结论或假空态", async () => {
+    const pending = deferred<Response>();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => pending.promise)
+    );
+    renderPage();
+    const loading = screen.getByTestId("access-map-loading");
+    expect(loading).toHaveTextContent("等待期间不显示零值、旧结论或假空态");
+    expect(screen.queryByTestId("access-map-canvas")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("access-map-legend")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("access-map-empty")).not.toBeInTheDocument();
+
+    pending.resolve(jsonResponse(snapshotScenario("confirmed")));
+    await waitFor(() => expect(screen.getByTestId("access-map-svg")).toBeInTheDocument());
+    expect(screen.queryByTestId("access-map-loading")).not.toBeInTheDocument();
+    expect(screen.getByTestId("access-map-legend")).toHaveTextContent("实线 = 确凿越权");
+  });
+
+  it("更新中：confirmed 布局、焦点与图例保留，三个旧风险入口禁用且不再暴露旧读数", async () => {
+    const responseA = snapshotScenario("confirmed");
+    const responseB = snapshotScenario("confirmed");
+    responseB.meta.window = {
+      ...responseB.meta.window,
+      startIso: "2026-10-24T00:00:00.000Z",
+      endIso: "2026-10-25T00:00:00.000Z"
+    };
+    const pending24 = deferred<Response>();
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("window=24h")) return pending24.promise;
+      return Promise.resolve(jsonResponse(responseA));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderPage("/admin/access-map?focus=conn:mysql_main");
+    await waitFor(() => expect(screen.getByTestId("access-map-svg")).toBeInTheDocument());
+
+    // 初始 confirmed：三个确凿越权入口、危险实线与旧读数可见。
+    expect(screen.getAllByRole("button", { name: /确凿越权/ })).toHaveLength(3);
+    expect(screen.getByTestId(`access-map-outline-${OVERFLOW_EDGE_ID}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`access-map-outline-${NEEDS_REVIEW_EDGE_ID}`)).toBeInTheDocument();
+    const ribbonBefore = screen
+      .getByTestId(`access-map-ribbon-${OVERFLOW_EDGE_ID}`)
+      .getAttribute("d");
+    const titleBefore =
+      screen
+        .getByTestId(`access-map-ribbon-${OVERFLOW_EDGE_ID}`)
+        .querySelector("title")?.textContent ?? "";
+    expect(titleBefore).toContain("确凿越权");
+    const legendBefore = screen.getByTestId("access-map-legend").textContent ?? "";
+    expect(legendBefore).toContain("实线 = 确凿越权");
+    expect(screen.getByTestId("access-map-back-to-full")).toBeInTheDocument();
+    expect(document.body.textContent ?? "").toContain("mysql_main");
+
+    fireEvent.click(
+      within(screen.getByTestId("access-map-window")).getByRole("tab", { name: "近 24 小时" })
+    );
+    await waitFor(() => expect(lastRequestUrl(fetchMock)).toContain("window=24h"));
+    await waitFor(() =>
+      expect(screen.getByTestId("access-map-canvas")).toHaveAttribute("data-updating", "true")
+    );
+
+    // 显式标记更新中，摘要与 SVG 可访问名不再报告旧结论。
+    expect(screen.getByTestId("access-map-updating")).toHaveTextContent("旧风险读数与旧详情已停用");
+    expect(screen.getByTestId("access-map-canvas")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByTestId("access-map-svg")).toHaveAttribute("data-updating", "true");
+    expect(screen.getByTestId("access-map-svg").getAttribute("aria-label") ?? "").toMatch(/更新/);
+    expect(screen.getByTestId("access-map-evidence-summary")).toHaveAttribute(
+      "data-updating",
+      "true"
+    );
+    expect(screen.getByTestId("access-map-evidence-summary")).toHaveTextContent("已停用");
+
+    // 上一帧布局保留：同一几何与节点，焦点与图例不动。
+    expect(
+      screen.getByTestId(`access-map-ribbon-${OVERFLOW_EDGE_ID}`).getAttribute("d")
+    ).toBe(ribbonBefore);
+    expect(screen.getByTestId("access-map-node-agent:agent_a")).toBeInTheDocument();
+    expect(screen.getByTestId("access-map-node-conn:mysql_main")).toBeInTheDocument();
+    expect(screen.getByTestId("access-map-back-to-full")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("access-map-node-conn:mysql_main").querySelector("rect.stroke-brand")
+    ).toBeTruthy();
+    expect(screen.getByTestId("access-map-legend")).toHaveTextContent("实线 = 确凿越权");
+
+    // 旧风险线、风险颜色与旧信号属性全部停用。
+    expect(screen.queryByTestId(`access-map-outline-${OVERFLOW_EDGE_ID}`)).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId(`access-map-outline-${NEEDS_REVIEW_EDGE_ID}`)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId(`access-map-midline-${NEEDS_REVIEW_EDGE_ID}`)
+    ).not.toBeInTheDocument();
+    const ribbonDuring = screen.getByTestId(`access-map-ribbon-${OVERFLOW_EDGE_ID}`);
+    expect(ribbonDuring.getAttribute("class")).not.toContain("danger");
+    expect(ribbonDuring.getAttribute("class")).not.toContain("warning");
+    expect(screen.getByTestId("access-map-svg").querySelectorAll('[data-signal="confirmed_unauthorized"]')).toHaveLength(0);
+    expect(screen.getByTestId("access-map-svg").querySelectorAll("[data-current-diff]")).toHaveLength(0);
+
+    // 三个旧风险入口仍可见但已禁用，且不再携带「确凿越权」等旧结论名称。
+    const badges = within(screen.getByTestId("access-map-edge-badges")).getAllByRole("button");
+    expect(badges).toHaveLength(3);
+    for (const badge of badges) {
+      expect(badge).toBeDisabled();
+      expect(badge).toBeVisible();
+      expect(badge.textContent ?? "").not.toMatch(/确凿越权|亦不覆盖|需复核|闲置授权/);
+      expect(badge.textContent ?? "").toContain("更新中");
+    }
+    expect(screen.queryByRole("button", { name: /确凿越权/ })).not.toBeInTheDocument();
+
+    // SVG title 与节点可读名称同样不再报告旧风险读数。
+    for (const path of screen
+      .getByTestId("access-map-svg")
+      .querySelectorAll('path[data-testid^="access-map-ribbon-"]')) {
+      const title = path.querySelector("title")?.textContent ?? "";
+      expect(title).not.toMatch(/确凿越权|亦不覆盖|需复核|当前差异|调用 \d+ 次/);
+      expect(title).toContain("更新中");
+    }
+    for (const node of screen
+      .getByTestId("access-map-svg")
+      .querySelectorAll('g[data-testid^="access-map-node-"]')) {
+      const title = node.querySelector("title")?.textContent ?? "";
+      expect(title).not.toMatch(/确凿越权|访问路径|调用|闲置授权/);
+      expect(title).toContain("更新中");
+    }
+    const nodeList = screen.getByTestId("access-map-node-list");
+    for (const button of within(nodeList).getAllByRole("button")) {
+      expect(button).toBeDisabled();
+      expect(button.textContent ?? "").not.toMatch(/访问路径|有问询|闲置授权|确凿越权/);
+    }
+
+    // 列头卡与常驻口径不残留旧问询/覆盖率风险读数。
+    for (const card of [
+      ...screen.getByTestId("access-map-column-cards").children
+    ] as HTMLElement[]) {
+      expect(card.textContent ?? "").not.toMatch(/有问询\s*\d+/);
+      expect(card.textContent ?? "").not.toMatch(/闲置授权\s*\d+/);
+      expect(card.textContent ?? "").toContain("更新中");
+    }
+    const coverage = screen.getByTestId("access-map-snapshot-coverage");
+    expect(coverage).toHaveTextContent("更新中");
+    expect(coverage.textContent ?? "").not.toMatch(/可关联\s*\d+|需复核\s*\d+|缺失\s*\d+/);
+    expect(screen.queryByTestId("access-map-empty-access")).not.toBeInTheDocument();
+
+    // 旧悬浮提示与旧详情入口停用。
+    fireEvent.mouseOver(ribbonDuring);
+    expect(screen.queryByTestId("access-map-hover-tip")).not.toBeInTheDocument();
+    fireEvent.click(badges[0]!);
+    expect(screen.queryByTestId("access-map-edge-drawer")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("access-map-edge-detail")).not.toBeInTheDocument();
+    fireEvent.click(ribbonDuring);
+    expect(screen.queryByTestId("access-map-edge-drawer")).not.toBeInTheDocument();
+
+    // 新响应返回后恢复新读数，焦点与图例保持。
+    pending24.resolve(jsonResponse(responseB));
+    await waitFor(() =>
+      expect(screen.getByTestId("access-map-window-range")).toHaveTextContent(
+        "2026-10-24T00:00:00.000Z"
+      )
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("access-map-canvas")).toHaveAttribute("data-updating", "false")
+    );
+    expect(screen.getByTestId(`access-map-outline-${OVERFLOW_EDGE_ID}`)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /确凿越权/ })).toHaveLength(3);
+    expect(screen.queryByTestId("access-map-updating")).not.toBeInTheDocument();
+    expect(screen.getByTestId("access-map-back-to-full")).toBeInTheDocument();
+    expect(screen.getByTestId("access-map-legend")).toHaveTextContent("实线 = 确凿越权");
+    expect(
+      screen
+        .getByTestId(`access-map-ribbon-${OVERFLOW_EDGE_ID}`)
+        .querySelector("title")?.textContent ?? ""
+    ).toContain("确凿越权");
+    expect(screen.getByTestId("access-map-snapshot-coverage")).toHaveTextContent("可关联");
+  });
+
   it("慢旧请求不得覆盖快新结果；更新中暂停旧风险读数", async () => {
     const responseA = singleRiskResponse({
       grantPaths: 0,
@@ -2084,10 +2260,22 @@ describe("SC-04 不可用、部分授权、过期响应与恢复", () => {
     );
     await waitFor(() => expect(lastRequestUrl(fetchMock)).toContain("window=720h"));
 
-    // 更新中：显式标记，并停用旧风险读数。
+    // 更新中：保留上一帧非空布局基线，显式标记，并停用旧风险读数。
     await waitFor(() => expect(document.body.textContent ?? "").toMatch(/更新中/));
-    const staleBadge = screen.queryByTestId(`access-map-edge-badge-button-${RISK_EDGE_ID}`);
-    if (staleBadge) expect(staleBadge).toBeDisabled();
+    const updatingSvg = screen.getByTestId("access-map-svg");
+    expect(updatingSvg).toBeInTheDocument();
+    expect(screen.getByTestId("access-map-chain-hint")).toHaveTextContent(/保留上一帧布局/);
+    expect(screen.getByTestId("access-map-node-list").querySelectorAll("button").length).toBeGreaterThan(0);
+    const baselineTitles = Array.from(updatingSvg.querySelectorAll("title")).map(
+      (title) => title.textContent ?? ""
+    );
+    expect(baselineTitles.length).toBeGreaterThan(0);
+    expect(baselineTitles.join("\n")).not.toMatch(/需复核|确凿越权/);
+    expect(screen.getByTestId(`access-map-edge-badge-${RISK_EDGE_ID}`)).toBeInTheDocument();
+    const staleBadge = screen.getByTestId(`access-map-edge-badge-button-${RISK_EDGE_ID}`);
+    expect(staleBadge).toBeDisabled();
+    expect(staleBadge).toHaveAccessibleName();
+    expect(staleBadge).not.toHaveAccessibleName(/需复核|确凿越权/);
 
     // 新请求先回。
     pending720.resolve(jsonResponse(responseC));
@@ -2135,7 +2323,7 @@ describe("SC-04 不可用、部分授权、过期响应与恢复", () => {
       return jsonResponse(responseA);
     });
     vi.stubGlobal("fetch", fetchMock);
-    renderPage();
+    renderPage("/admin/access-map?focus=conn:mysql_main");
     await waitFor(() => expect(screen.getByTestId("access-map-svg")).toBeInTheDocument());
 
     // 先打开旧详情并确认已渲染。
@@ -2153,9 +2341,12 @@ describe("SC-04 不可用、部分授权、过期响应与恢复", () => {
     );
     await waitFor(() => expect(screen.getByTestId("access-map-error")).toBeInTheDocument());
     expect(screen.getByTestId("access-map-error")).toHaveTextContent("访问关系图读取失败");
-    // 失败时旧详情不得继续冒充当前。
+    // 失败时旧结果不得继续冒充当前：图、旧详情与旧风险入口都不在。
     expect(screen.queryByTestId("access-map-edge-drawer")).not.toBeInTheDocument();
     expect(screen.queryByTestId("access-map-edge-detail")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("access-map-canvas")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("access-map-legend")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /需复核|确凿越权/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("access-map-error-retry"));
     await waitFor(() =>
@@ -2165,6 +2356,9 @@ describe("SC-04 不可用、部分授权、过期响应与恢复", () => {
     );
     expect(screen.queryByTestId("access-map-error")).not.toBeInTheDocument();
     expect(screen.queryByTestId("access-map-edge-detail")).not.toBeInTheDocument();
+    expect(screen.getByTestId("access-map-canvas")).toHaveAttribute("data-updating", "false");
+    expect(screen.getByTestId("access-map-back-to-full")).toBeInTheDocument();
+    expect(screen.getByTestId("access-map-legend")).toHaveTextContent("实线 = 确凿越权");
     expect(window24Calls).toBe(2);
   });
 
