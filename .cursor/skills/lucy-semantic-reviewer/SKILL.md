@@ -80,7 +80,7 @@ skill:
 ## 读报告并复核
 
 - 退出 2 FAIL。先修输入、结构、未解析引用、候选权限或规则冲突。MISSING_TEXT / FORBIDDEN_TEXT 指出待核字段，核对原依据再改。
-- 退出 1 REVIEW。WEAK_DESCRIPTION 标出缺失、照抄名称或占位文本。REPEATED_DESCRIPTION 标记同层至少三列去掉字段名前缀后相同的说明，需人工排除合理复用。NO_RULES / UNCONFIRMED 仅允许提出待核草稿。结构警告按原 lint 解释。
+- 退出 1 REVIEW。WEAK_DESCRIPTION 标出缺失、照抄名称或占位文本。REPEATED_DESCRIPTION 标记同层至少三列去掉字段名前缀后相同的说明，需人工排除合理复用。CAPACITY_ADVISE（> 4,000 estTokens）与 CAPACITY_CLIFF_RISK（> 16,000 estTokens）按与 WebUI 相同的 `ceil(UTF-8 字节 / 3)` 口径提示上下文容量超标，优先拆分后再交付。NO_RULES / UNCONFIRMED 仅允许提出待核草稿。结构警告按原 lint 解释。
 - 退出 0 PASS。只说明给定静态检查通过。新建 Wiki 使用 private 与空 allowed_roles，业务 Skill 使用 draft 与空 roles_allowed。脚本检查本地引用，来源按单连接短名匹配并在物理表名可解析时核对 Schema，度量按名称、Wiki 按文件名去扩展名、Eval 按 id。完整连接、Schema、正文约束、权限与导入仍需另验。不要用新建模板覆盖存量授权。
 - 人工逐项复核问法 → 来源 → 对象匹配 → 原值及单位 → 快照和适用窗 → 可支持结论。比较 Wiki、规程与字段有无矛盾。表粒度列举全部字段、多码同名或无可靠关联时，不自动造键或 joins。
 - 输出每项位置、原问题影响、依据等级、建议最小改动、负责人和验证方法。复跑原问题并记录首次自主成功与给出表名后成功。未验证时分列发布、消费和问答为未测。目录截断、协议错误、拒绝、断连另列，不能通过改写字段消除。

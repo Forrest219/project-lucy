@@ -63,6 +63,14 @@ export const OFFICIAL_COPY_GROUPS = [
   }
 ];
 
+export const OPS_AUTHORING_SKILL_PATHS = [
+  ".cursor/skills/lucy-semantic-author/SKILL.md",
+  ".cursor/skills/lucy-business-skill-author/SKILL.md",
+  ".cursor/skills/lucy-wiki-author/SKILL.md",
+  ".cursor/skills/lucy-config-package/SKILL.md",
+  ".cursor/skills/lucy-semantic-reviewer/SKILL.md"
+];
+
 function sha256(text) {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
@@ -177,6 +185,21 @@ export function runBuiltinCapacityLint({
             `Builtin asset exceeds recommendTokens (${rel}): estTokens=${cap.estTokens} > ${cap.recommendTokens}`
           );
         }
+      }
+    }
+  }
+
+  // 2b. Guard Ops authoring skills (.cursor/skills/lucy-*/SKILL.md) when present in repoRoot
+  if (configState.kind === "valid") {
+    for (const rel of OPS_AUTHORING_SKILL_PATHS) {
+      const full = path.join(repoRoot, rel);
+      if (!existsSync(full)) continue;
+      const text = readFileSync(full, "utf8");
+      const cap = assessCapacityWithConfig("skill", text, configState, sha256(text));
+      if (cap.state === "advise") {
+        errors.push(
+          `Ops authoring skill exceeds recommendTokens (${rel}): estTokens=${cap.estTokens} > ${cap.recommendTokens}`
+        );
       }
     }
   }

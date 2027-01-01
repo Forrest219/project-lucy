@@ -26,3 +26,5 @@ python3 "$K/lucy-semantic-author/scripts/lint-semantic-yaml.py" "$S" --mode uplo
 python3 "$R/scripts/review.py" "$S" --mode upload --rules "$RULES" \
   --skill "$SKILL" --wiki "$WIKI" --eval "$EVAL"
 ```
+
+两项命令同时检查上下文容量（`estTokens = ceil(UTF-8 字节 / 3)`，与 WebUI 导入建议值 `4,000`、宿主截断风险线 `16,000` 同源）：命中 `CAPACITY_ADVISE` 时优先拆分后再打包，命中 `CAPACITY_CLIFF_RISK` 时在交付说明中标明风险并优先拆分。
