@@ -6,9 +6,9 @@
 | 撰写日期 | 2026-12-06，2027-01-01 修订 |
 | 稳定 ID | REQ-0198 · [需求正文](../backlog/entries/REQ-0198-governed-semantic-data-api.md) |
 | 目标版本 | v0.46.0（P1，0.46.0 唯一功能阻断项） |
-| 阶段 | S2 |
-| 状态 | S2｜v1.7 增量独立终审通过，终稿已确权，尚未授权开发，UAT NOT RUN |
-| 授权边界 | 2026-12-31 委托人批准按用户结果拆分和调整 0.46.0 范围。2027-01-01 委托人授权 v1.7 修订及增量终审。仅修订文档及三台账，未授权开发、运行验证、发布或交付。 |
+| 阶段 | S3 |
+| 状态 | S3｜v1.7 开发授权已获得（2027-01-01 委托人批准推进），UAT NOT RUN |
+| 授权边界 | 2026-12-31 委托人批准按用户结果拆分和调整 0.46.0 范围。2027-01-01 委托人授权 v1.7 修订及增量终审（S2），并于同日批准推进 REQ-0198 至 S3 开发阶段（仅限本项指标接入合同；REQ-0385、REQ-0386 保持 S1 未授权；不含发布或交付授权）。 |
 | 夹具档／复用 | 普通功能最低 `2C/4Gi`、lean，小批自建。SC-06 继承原隔离专项 `2C/2Gi`、完整 target-3m，验证过载对 MCP 的影响，先 check 并复用卷，资源不足不重灌。 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §1、§3 |
@@ -16,7 +16,7 @@
 | 设计章节 | [表格](../../webui/docs/design-system/11-components-data-grid.md) · [状态](../../webui/docs/design-system/16-patterns-states.md) · [布局](../../webui/docs/design-system/20-patterns-page-layout.md) |
 | 配对计划 | [Plan](../plans/lucy-20261206-governed-semantic-data-api-plan.md) · [拆分与迁移](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md) · [LUS-003](../stories/LUS-003-programmatic-data-consumption.md) |
 | 验收 | [UAT-SUITE-REST-SEMANTIC-API](../qa/uat/suites/rest-semantic-api/suite.md) · [判据](../qa/uat/suites/rest-semantic-api/cases.md) · [夹具](../qa/uat/suites/rest-semantic-api/fixtures.md) |
-| 评审依据 | [v1.6 独立终审](../reviews/2027-01-01-req0198-v1.6-independent-final-review.md) · [v1.7 增量独立终审](../reviews/2027-01-01-req0198-v1.7-incremental-final-review.md) · 2027-01-01 设计冻结 |
+| 评审依据 | [v1.6 独立终审](../reviews/2027-01-01-req0198-v1.6-independent-final-review.md) · [v1.7 增量独立终审](../reviews/2027-01-01-req0198-v1.7-incremental-final-review.md) · [S3 开工前核对](../reviews/2027-01-01-req0198-s3-readiness-check.md) · 2027-01-01 开发授权 |
 
 ## 修订记录
 
@@ -451,12 +451,12 @@ finally
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## Terminology Compliance
 
