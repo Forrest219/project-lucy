@@ -2237,8 +2237,8 @@
       ],
       "tier": "strict",
       "mip": {
-        "status": "linked",
-        "reason": "REQ-0198 共用权限、预算及响应提交路径，须关联受影响场景 UAT-MIP 实测。"
+        "status": "local",
+        "reason": "v1.8 委托人校准（2027-01-01）：mcp-proxy.ts 仅增隔离 /api/v1/data/* 分支且 admission.ts 仅增 data_api-only 拒绝分支，未改 /mcp 热路径、缓存、调度与预算；本套件同栈执行真实 MCP 计时对照，完整 UAT-MIP 归版本候选 Release Gate。"
       }
     },
     "UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT": {

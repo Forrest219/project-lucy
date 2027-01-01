@@ -216,6 +216,7 @@ export type SemanticAssetErrorCode =
   | "PATH_NOT_ALLOWED"
   | "VALIDATION_SNAPSHOT_NOT_FOUND"
   | "VALIDATION_GATE_FAILED"
+  | "SEMANTIC_RELEASE_ID_CONFLICT"
   /**
    * P1-91 D2 — semanticSource 的 sourceName 与 Schema Manifest 表同名：
    * 落盘将整体替换 manifest 定义（standalone shadow），未带 allowManifestShadow 确认时阻断。
@@ -659,7 +660,23 @@ function newValidationId(): string {
 }
 
 function newReleaseId(): string {
+  // REQ-0198 §2.8 (B3): isolated test-only candidate releaseId hook (never exposed to user request input).
+  if (
+    (process.env.NODE_ENV === "test" || process.env.LUCY_WEBUI_TEST_PROFILE === "1") &&
+    process.env.LUCY_TEST_FIXED_RELEASE_ID?.trim()
+  ) {
+    return process.env.LUCY_TEST_FIXED_RELEASE_ID.trim();
+  }
   return `rel_${formatTimestamp(new Date())}_${randomUUID().slice(0, 8)}`;
+}
+
+function computeReleaseFilesContentDigest(
+  files: ReadonlyArray<{ readonly targetPath: string; readonly kind: string; readonly sha256: string }>
+): string {
+  const canonical = [...files]
+    .map((f) => ({ targetPath: f.targetPath, kind: f.kind, sha256: f.sha256 }))
+    .sort((a, b) => a.targetPath.localeCompare(b.targetPath));
+  return createHash("sha256").update(JSON.stringify(canonical), "utf8").digest("hex");
 }
 
 function newManualReindexId(): string {
@@ -4466,6 +4483,37 @@ export async function publishSemanticAssets(
       ],
       422,
       record
+    );
+  }
+
+  // REQ-0198 §2.8 (B3): Same-releaseId conflict adjudication inside the publish mutex
+  // BEFORE any disk write, artifact overwrite, baseline advance, or OPEN generation switch.
+  const candidateContentDigest = computeReleaseFilesContentDigest(snapshot.files);
+  const existingReleases = await readSemanticAssetReleases(projectRoot);
+  const priorSameId = existingReleases.records.find((r) => r.id === releaseId);
+  if (priorSameId) {
+    const priorContentDigest = computeReleaseFilesContentDigest(priorSameId.files);
+    if (priorSameId.status === "published" && priorContentDigest === candidateContentDigest) {
+      await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
+      await releasePublishLock(projectRoot);
+      await deleteSnapshot(projectRoot, request.validationId).catch(() => undefined);
+      return {
+        release: priorSameId,
+        replayed: true
+      } as unknown as SemanticAssetPublishResponse;
+    }
+    await cleanupSemanticPublishStaging(projectRoot, request.validationId).catch(() => undefined);
+    await releasePublishLock(projectRoot);
+    throw new SemanticAssetValidationError(
+      "SEMANTIC_RELEASE_ID_CONFLICT",
+      `发布标识 ${releaseId} 已绑定不同内容清单，拒绝覆盖既有发布记录与基线。`,
+      [
+        {
+          code: "SEMANTIC_RELEASE_ID_CONFLICT",
+          message: `releaseId=${releaseId} content digest conflict (prior=${priorContentDigest.slice(0, 12)}, candidate=${candidateContentDigest.slice(0, 12)})`
+        }
+      ],
+      409
     );
   }
 

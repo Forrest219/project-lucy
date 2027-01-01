@@ -1171,6 +1171,7 @@ const SPLIT_WAL_ADDITIONAL_READS = [
   /^\/api\/admin\/roles\/[A-Za-z0-9_-]+\/context-access$/,
   /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/effective-permissions$/,
   /^\/api\/admin\/tokens$/,
+  /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/token-issuances(?:\/[^/]+)?$/,
   /^\/api\/admin\/row-policy\/templates$/,
   /^\/api\/admin\/mcp-tools$/,
   /^\/api\/connections(?:\/[^/]+\/tables)?$/,
@@ -1190,6 +1191,7 @@ const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
     /^\/api\/admin\/(roles|agents)$/,
     /^\/api\/admin\/roles\/(?:_preview|[A-Za-z0-9_-]+\/copy)$/,
     /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens(?:\/[^/]+\/renew)?$/,
+    /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/token-issuances$/,
     /^\/api\/admin\/row-policy\/templates(?:\/(?:batch|validate))?$/
   ],
   PATCH: [

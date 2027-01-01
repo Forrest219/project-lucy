@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { DEFAULT_TOKEN_PROTOCOLS_JSON, parseStoredTokenProtocols } from "./token-protocols.js";
 
 export interface WalDocumentRoleRow {
   readonly role_id: string;
@@ -17,6 +18,7 @@ export interface WalDocumentTokenRow {
   readonly agent_id: string;
   readonly issued_at: string;
   readonly expires_at: string | null;
+  readonly protocols?: string;
   readonly metadata: string;
 }
 
@@ -105,8 +107,17 @@ export function projectWalAccessDocument(rows: WalAccessDocumentRows): Record<st
   for (const { row, fields: tokenMetadata } of tokenRows) {
     const { ordinal, ...fields } = tokenMetadata;
     if (Object.hasOwn(fields, "value") || !/^sha256:[0-9a-f]{64}$/.test(row.token_hash)) throw new Error("access_token_unverified");
+    const rawProtocols = row.protocols ?? DEFAULT_TOKEN_PROTOCOLS_JSON;
+    const parsedProtocols = parseStoredTokenProtocols(rawProtocols);
+    const isDefaultMcpOnly =
+      parsedProtocols.ok && parsedProtocols.protocols.length === 1 && parsedProtocols.protocols[0] === "mcp";
+    const protocolFields = !parsedProtocols.ok
+      ? { protocols: [] as string[], protocols_corrupted: true, protocols_corrupted_reason: parsedProtocols.reason }
+      : isDefaultMcpOnly
+        ? {}
+        : { protocols: [...parsedProtocols.protocols] };
     const entries = byAgent.get(row.agent_id) ?? [];
-    entries.push({ ...fields, hash: row.token_hash, created: row.issued_at, expires_at: row.expires_at });
+    entries.push({ ...fields, hash: row.token_hash, created: row.issued_at, expires_at: row.expires_at, ...protocolFields });
     byAgent.set(row.agent_id, entries);
   }
   return {
@@ -129,7 +140,7 @@ export function readWalAccessDocument(db: Database.Database): Record<string, unk
       .pluck().get() as string,
     roles: db.prepare("SELECT role_id, enabled, spec FROM roles").all() as WalDocumentRoleRow[],
     agents: db.prepare("SELECT agent_id, enabled, bindings FROM agents").all() as WalDocumentAgentRow[],
-    tokens: db.prepare("SELECT token_hash, agent_id, issued_at, expires_at, metadata FROM tokens").all() as WalDocumentTokenRow[],
+    tokens: db.prepare("SELECT token_hash, agent_id, issued_at, expires_at, protocols, metadata FROM tokens").all() as WalDocumentTokenRow[],
     templates: db.prepare("SELECT template_id, spec FROM row_policy_templates").all() as WalDocumentTemplateRow[]
   });
 }
