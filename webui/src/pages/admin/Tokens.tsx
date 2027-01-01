@@ -335,6 +335,7 @@ export function Tokens() {
                   <span className="notranslate" translate="no">Token</span> 标签 / 备注
                 </SortableTh>
                 <th scope="col">所属 <span className="notranslate" translate="no">Agent</span></th>
+                <th scope="col">接入协议</th>
                 <th scope="col"><span className="notranslate" translate="no">Token</span> 核对提示</th>
                 <th scope="col">生效角色</th>
                 <SortableTh
@@ -420,6 +421,31 @@ export function Tokens() {
                         </div>
                       </td>
 
+                      {/* Access Protocols (read-only, REQ-0198 E1/E6/E8/E33) */}
+                      <td className="py-3 px-3" data-testid="token-protocols">
+                        <div className="flex flex-wrap gap-1">
+                          {token.protocols_corrupted ? (
+                            <span className="pl-status-badge pl-status-validation_failed text-xs py-0 px-1.5">
+                              协议异常（已隔离）
+                            </span>
+                          ) : (
+                            (token.protocols && token.protocols.length > 0 ? token.protocols : (["mcp"] as const)).map((proto) => (
+                              <span
+                                key={proto}
+                                className="pl-badge text-xs"
+                                data-testid={`token-protocol-badge-${proto}`}
+                              >
+                                {proto === "mcp" ? (
+                                  <span className="notranslate" translate="no">MCP</span>
+                                ) : (
+                                  "语义数据 API"
+                                )}
+                              </span>
+                            ))
+                          )}
+                        </div>
+                      </td>
+
                       {/* Token Display Hint — Spec lucy-20261102-token-display-hint */}
                       <td className="py-3 px-3 max-w-[9rem]">
                         {token.tokenHint ? (
@@ -464,7 +490,7 @@ export function Tokens() {
                           </span>
                           {token.last_business_use && token.last_used && token.last_used !== token.last_business_use && (
                             <span className="text-xs text-fg-muted truncate max-w-[160px]" title={lastMcpAccess.title}>
-                              最近 <span className="notranslate" translate="no">MCP</span> 访问 {lastMcpAccess.label}
+                              最近访问 {lastMcpAccess.label}
                             </span>
                           )}
                           {(token.last_client || token.last_device_name_seen) && (

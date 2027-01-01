@@ -11,6 +11,11 @@ import { actorFromToken, evalMarkFromToken, type ActorKind } from "./question-ex
 import { parseAccessConfigTextInScope } from "./access-config-parse-scope.js";
 import { OFF_THREAD_YAML_THRESHOLD_BYTES, parseAccessYamlDocument } from "../yaml-parse-async.js";
 import { assertNoAdminPrincipalId } from "../admin/forbidden-admin-principal.js";
+import {
+  DEFAULT_TOKEN_PROTOCOLS,
+  normalizeTokenProtocols,
+  type TokenProtocol
+} from "../access-store/token-protocols.js";
 
 interface UserToken {
   hash?: string | Record<string, unknown>; // format: "sha256:<hex>"
@@ -24,6 +29,10 @@ interface UserToken {
   actor_kind?: string | null;
   /** Spec 162 / SC-16 — optional explicit eval mark. Absent ⇒ unmarked. */
   eval_mark?: boolean | null;
+  /** REQ-0198 — allowed access protocols; absent defaults to ["mcp"]. */
+  protocols?: readonly string[];
+  /** REQ-0198 — fail-closed flag when stored WAL protocols column is corrupted. */
+  protocols_corrupted?: boolean;
 }
 
 interface UserAllow {
@@ -131,6 +140,8 @@ export interface Identity {
   workloadClass?: "interactive" | "integration";
   /** REQ-0376 — request-local, non-sensitive credential projection metadata. */
   credentialMeta?: CredentialMeta;
+  /** REQ-0198 — canonicalized access protocols permitted for this Token. */
+  protocols?: readonly TokenProtocol[];
 }
 
 export type IdentifyFailureReason =
@@ -138,7 +149,8 @@ export type IdentifyFailureReason =
   | "token_unrecognized"
   | "token_revoked"
   | "token_expired"
-  | "token_ambiguous";
+  | "token_ambiguous"
+  | "token_protocols_corrupted";
 
 export type IdentifyResult =
   | { ok: true; identity: Identity }
@@ -464,7 +476,9 @@ function buildTokenIndex(
                 device_name: token.device_name,
                 actor_id: token.actor_id,
                 actor_kind: token.actor_kind,
-                eval_mark: token.eval_mark
+                eval_mark: token.eval_mark,
+                ...(token.protocols !== undefined ? { protocols: [...token.protocols] } : {}),
+                ...(token.protocols_corrupted ? { protocols_corrupted: true } : {})
               }
             : token;
           hashEntry = { userId, workloadClass, recordKey, token: indexedToken, legacyOnly: false };
@@ -542,6 +556,17 @@ function identifyMatchedToken(
   if (isTokenExpired(token.expires_at)) {
     return { ok: false, reason: "token_expired", tokenHashPrefix, userId, tokenLabel: token.label };
   }
+  if (token.protocols_corrupted) {
+    return { ok: false, reason: "token_protocols_corrupted", tokenHashPrefix, userId, tokenLabel: token.label };
+  }
+  let protocols: readonly TokenProtocol[] = DEFAULT_TOKEN_PROTOCOLS;
+  if (token.protocols !== undefined) {
+    try {
+      protocols = normalizeTokenProtocols(token.protocols, { allowUndefined: false });
+    } catch {
+      return { ok: false, reason: "token_protocols_corrupted", tokenHashPrefix, userId, tokenLabel: token.label };
+    }
+  }
   const sessionClient = getSessionClient(sessionId, userId, token.label);
   const actor = actorFromToken(token);
   return {
@@ -557,6 +582,7 @@ function identifyMatchedToken(
       actorKind: actor.actorKind,
       evalMark: evalMarkFromToken(token) || undefined,
       workloadClass: workloadClass === "integration" ? "integration" : "interactive",
+      protocols,
       credentialMeta: {
         createdRaw: credentialCreatedRaw(token),
         expiresAtRaw: credentialExpiresAtRaw(token.expires_at),

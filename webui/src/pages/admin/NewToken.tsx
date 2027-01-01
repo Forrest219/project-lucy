@@ -2,11 +2,18 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { apiPost, isStaleResponseError } from "../../lib/apiClient";
+import { apiGet, apiPost, isStaleResponseError } from "../../lib/apiClient";
 import { CLIPBOARD_COPY_FAILED_MESSAGE, copyTextToClipboard } from "../../lib/clipboard";
 import { queryKeys } from "../../lib/queryKeys";
 import { cancelAndInvalidateQueries } from "../../lib/queryInvalidation";
-import type { Agent, CreateTokenResponse, McpEndpointInfo } from "../../lib/types";
+import type {
+  Agent,
+  CreateTokenResponse,
+  McpEndpointInfo,
+  TokenIssuanceView,
+  TokenProtocol,
+  TokensResponse
+} from "../../lib/types";
 import { buildCodexMcpToml, buildMcpConfig, clientServerName } from "../../lib/mcpEndpoint";
 import { useBranding } from "../../lib/useBranding";
 import {
@@ -130,12 +137,33 @@ export function NewToken() {
   const [label, setLabel] = useState("");
   const [deviceName, setDeviceName] = useState("");
   const [expiresAt, setExpiresAt] = useState(() => computePresetDate(365));
+  const [protocols, setProtocols] = useState<TokenProtocol[]>(["mcp"]);
   const [generatedToken, setGeneratedToken] = useState<CreateTokenResponse | null>(null);
   const [copied, setCopied] = useState(false);
   const [activeSnippet, setActiveSnippet] = useState<ClientId>("hermes");
   const [copiedSnippet, setCopiedSnippet] = useState(false);
+  const [checkedIssuance, setCheckedIssuance] = useState<TokenIssuanceView | null>(null);
+  const [checkingIssuance, setCheckingIssuance] = useState(false);
 
   const targetUserId = routeUserId || selectedUserId;
+
+  const tokensMetaQuery = useQuery({
+    queryKey: ["admin", "tokens", "data-api-status"],
+    queryFn: () => apiGet<TokensResponse>("/api/admin/tokens"),
+    staleTime: 15_000
+  });
+  const dataApiStatus = tokensMetaQuery.data?.dataApiStatus;
+  const dataApiEnabled = dataApiStatus?.enabled === true;
+
+  const pendingOpStorageKey = targetUserId ? `lucy:req0198:pending-issuance:${targetUserId}` : null;
+  const [savedOperationId, setSavedOperationId] = useState<string | null>(() => {
+    if (!pendingOpStorageKey) return null;
+    try {
+      return window.localStorage.getItem(pendingOpStorageKey);
+    } catch {
+      return null;
+    }
+  });
 
   const agentsQuery = useQuery({
     ...adminAgentsIdentityQueryOptions(),
@@ -155,10 +183,56 @@ export function NewToken() {
   const endpoint = endpointInfo?.url ?? null;
 
   const mutation = useMutation({
-    mutationFn: (body: { label: string; device_name?: string | null; expires_at: string }) =>
-      apiPost<CreateTokenResponse>(`/api/admin/agents/${encodeURIComponent(targetUserId)}/tokens`, body),
+    mutationFn: async (body: {
+      label: string;
+      device_name?: string | null;
+      expires_at: string;
+      protocols: TokenProtocol[];
+    }) => {
+      const wantsDataApi = body.protocols.includes("data_api");
+      if (wantsDataApi) {
+        // Spec §2.5.1 (B1): Reserve operationId first, persist recovery index locally, then submit with Idempotency-Key.
+        const reserved = await apiPost<TokenIssuanceView>(
+          `/api/admin/agents/${encodeURIComponent(targetUserId)}/token-issuances`,
+          body
+        );
+        if (pendingOpStorageKey) {
+          try {
+            window.localStorage.setItem(pendingOpStorageKey, reserved.operationId);
+            setSavedOperationId(reserved.operationId);
+          } catch {
+            throw new Error("无法在本地保存签发恢复索引，已中止提交以避免丢失操作号");
+          }
+        }
+        const res = await fetch(`/api/admin/agents/${encodeURIComponent(targetUserId)}/tokens`, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "content-type": "application/json",
+            "Idempotency-Key": reserved.operationId
+          },
+          body: JSON.stringify(body)
+        });
+        const payload = (await res.json().catch(() => null)) as
+          | { ok?: boolean; data?: CreateTokenResponse; error?: { message?: string } }
+          | null;
+        if (!res.ok || !payload?.ok || !payload.data) {
+          throw new Error(payload?.error?.message || `签发失败（HTTP ${res.status}）`);
+        }
+        return payload.data;
+      }
+      return apiPost<CreateTokenResponse>(`/api/admin/agents/${encodeURIComponent(targetUserId)}/tokens`, body);
+    },
     onSuccess: (data) => {
       setGeneratedToken(data);
+      if (pendingOpStorageKey && data.token) {
+        try {
+          window.localStorage.removeItem(pendingOpStorageKey);
+          setSavedOperationId(null);
+        } catch {
+          // ignore storage cleanup errors
+        }
+      }
       void cancelAndInvalidateQueries(queryClient, queryKeys.adminAgents);
       void cancelAndInvalidateQueries(queryClient, ["admin", "tokens"]);
       if (targetUserId) {
@@ -170,6 +244,31 @@ export function NewToken() {
     }
   });
 
+  function toggleProtocol(proto: TokenProtocol) {
+    setProtocols((prev) =>
+      prev.includes(proto) ? prev.filter((p) => p !== proto) : [...prev, proto]
+    );
+  }
+
+  async function handleCheckSavedIssuance() {
+    const opId = savedOperationId || (pendingOpStorageKey ? window.localStorage.getItem(pendingOpStorageKey) : null);
+    if (!targetUserId || !opId) {
+      toast.error("当前无本地待核签发操作号");
+      return;
+    }
+    setCheckingIssuance(true);
+    try {
+      const view = await apiGet<TokenIssuanceView>(
+        `/api/admin/agents/${encodeURIComponent(targetUserId)}/token-issuances/${encodeURIComponent(opId)}`
+      );
+      setCheckedIssuance(view);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "核对签发状态失败");
+    } finally {
+      setCheckingIssuance(false);
+    }
+  }
+
   function handleGenerate() {
     if (!targetUserId) {
       toast.error("请先选择所属 Agent");
@@ -177,6 +276,10 @@ export function NewToken() {
     }
     if (!label.trim()) {
       toast.error("Token 标签不能为空");
+      return;
+    }
+    if (protocols.length === 0) {
+      toast.error("请至少选择一种接入协议");
       return;
     }
     if (!expiresAt) {
@@ -194,7 +297,8 @@ export function NewToken() {
     mutation.mutate({
       label: label.trim(),
       device_name: deviceName.trim() || null,
-      expires_at: expiresAt
+      expires_at: expiresAt,
+      protocols
     });
   }
 
@@ -255,7 +359,11 @@ export function NewToken() {
     toast.success("配置文件已下载，请通过安全渠道发给对方");
   }
 
-  if (generatedToken && snippets) {
+  const generatedProtocols = generatedToken?.protocols ?? protocols;
+  const generatedHasMcp = generatedProtocols.includes("mcp");
+  const generatedHasDataApi = generatedProtocols.includes("data_api");
+
+  if (generatedToken && (!generatedHasMcp || snippets)) {
     return (
       <div className="pl-page-stack max-w-2xl">
         <PageHeader
@@ -300,6 +408,28 @@ export function NewToken() {
           </div>
         </div>
 
+        {generatedHasDataApi && (
+          <div className="pl-card grid gap-2" data-testid="data-api-delivery-examples">
+            <div className="text-sm font-medium">语义数据 API 调用样例</div>
+            {generatedToken.partialDelivery?.mcpConfigFailed && (
+              <div className="text-xs text-warning-strong" data-testid="partial-delivery-notice">
+                {generatedToken.partialDelivery.message}，请先保存当前凭据明文并核对服务端地址。
+              </div>
+            )}
+            <div className="text-xs text-fg-muted">
+              <span className="notranslate" translate="no">OpenAPI 3.1</span>：
+              <code className="notranslate font-mono" translate="no">
+                {generatedToken.dataApiExamples?.openApiUrl ?? "/api/v1/data/openapi.json"}
+              </code>
+            </div>
+            <pre className="pl-diff-viewer text-xs max-h-56 overflow-auto notranslate" translate="no">
+{`curl -sS -H "Authorization: Bearer ${generatedToken.token}" \\
+  "${generatedToken.dataApiExamples?.catalogUrl ?? "/api/v1/data/catalog"}"`}
+            </pre>
+          </div>
+        )}
+
+        {generatedHasMcp && snippets && (
         <div className="grid gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-fg-muted">选择客户端，将以下配置交给 <span className="notranslate" translate="no">Agent</span> 使用者：</p>
@@ -360,6 +490,7 @@ export function NewToken() {
             {activeSnippetContent}
           </pre>
         </div>
+        )}
 
         <div className="flex justify-end">
           <button type="button" className="pl-btn pl-btn--primary" onClick={handleClose}>
@@ -491,6 +622,71 @@ export function NewToken() {
             仅用于管理员标识设备或用途（如：张三的 MacBook），不参与权限校验。可留空。
           </span>
         </label>
+        <fieldset className="grid gap-2" data-testid="token-protocols-fieldset">
+          <legend className="text-sm font-medium">接入协议 <span className="text-danger">*</span></legend>
+          <div className="flex flex-wrap gap-4">
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={protocols.includes("mcp")}
+                onChange={() => toggleProtocol("mcp")}
+                data-testid="protocol-checkbox-mcp"
+              />
+              <span className="notranslate" translate="no">MCP</span>
+            </label>
+            <label
+              className={`flex items-center gap-2 text-sm ${dataApiEnabled ? "cursor-pointer" : "opacity-60 cursor-not-allowed"}`}
+            >
+              <input
+                type="checkbox"
+                checked={protocols.includes("data_api")}
+                disabled={!dataApiEnabled}
+                onChange={() => toggleProtocol("data_api")}
+                data-testid="protocol-checkbox-data_api"
+              />
+              <span>语义数据 API</span>
+            </label>
+          </div>
+          <span className="text-xs text-fg-muted">
+            签发后不可修改；变更须签发新 <span className="notranslate" translate="no">Token</span> 并吊销旧 <span className="notranslate" translate="no">Token</span>。
+          </span>
+          {!dataApiEnabled && (
+            <span className="text-xs text-warning-strong" data-testid="data-api-disabled-reason">
+              {dataApiStatus?.message ?? "当前部署未启用独立数据面与完整 WAL 权威模式，语义数据 API 暂不可选。"}
+            </span>
+          )}
+          {protocols.length === 0 && (
+            <span className="text-xs text-danger" data-testid="protocols-empty-error">
+              请至少选择一种接入协议。
+            </span>
+          )}
+        </fieldset>
+
+        {savedOperationId && (
+          <div className="pl-card grid gap-2 bg-bg-muted/40" data-testid="issuance-recovery-panel">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-fg-muted">
+                检测到上次未闭环签发操作号：<code className="font-mono notranslate" translate="no">{savedOperationId}</code>
+              </span>
+              <button
+                type="button"
+                className="pl-btn pl-btn--secondary text-xs"
+                onClick={handleCheckSavedIssuance}
+                disabled={checkingIssuance}
+                data-testid="check-issuance-status-btn"
+              >
+                {checkingIssuance ? "核对中…" : "核对签发状态"}
+              </button>
+            </div>
+            {checkedIssuance && (
+              <div className="text-xs text-fg-default" data-testid="checked-issuance-result">
+                状态：<span className="font-mono notranslate" translate="no">{checkedIssuance.status}</span> · 标签：
+                <span className="notranslate" translate="no">{checkedIssuance.label}</span>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="grid gap-1">
           <span className="text-sm font-medium">过期时间（必填）</span>
           <input
@@ -551,7 +747,7 @@ export function NewToken() {
           className="pl-btn pl-btn--primary notranslate"
           translate="no"
           onClick={handleGenerate}
-          disabled={mutation.isPending || (!routeUserId && !selectedUserId)}
+          disabled={mutation.isPending || protocols.length === 0 || (!routeUserId && !selectedUserId)}
         >
           {mutation.isPending ? "生成中…" : "生成 Token"}
         </button>

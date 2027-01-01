@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { formatIdentityCompilerReason, resolveAdmissionSubject, type AdmissionSubject } from "./acl.js";
 import { writeAuthFailureLog, type IngressRefusalReason, type writeLog } from "./audit.js";
 import { identifyRequestDetailed, type IdentifyBearer, type Identity } from "./identity.js";
+import { protocolsInclude } from "../access-store/token-protocols.js";
 import { extractRequestClientMeta } from "./request-client-meta.js";
 import {
   stringifyInquiryResponse,
@@ -478,6 +479,25 @@ export async function admitMcpRequest(
     return { ok: false };
   }
   const identity = identify.identity;
+  if (!protocolsInclude(identity.protocols, "mcp")) {
+    recordIngressRefusal(req, "protocol_forbidden");
+    const responseBytes = writeJson(
+      res,
+      403,
+      rpcError(null, -32003, "Access denied: protocol_forbidden", "protocol_forbidden"),
+      {},
+      { origin: "local", reason: "protocol_forbidden" }
+    );
+    recordDirectWrite(audit, req, responseBytes, {
+      ingress: options.ingress,
+      userId: identity.userId,
+      client: identity.client,
+      tool: req.method ?? "unknown",
+      outcome: "denied",
+      errorDetail: "protocol_forbidden"
+    });
+    return { ok: false };
+  }
 
   // ─── Lucy v0.25 / L25-09 S02 / B6 / B22：入口持久化屏障 ──────────────────
   //

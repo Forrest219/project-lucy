@@ -1,4 +1,5 @@
 import { servingSemanticDir } from "../semantic-execution-root.js";
+import { createLiveDataApiRouter } from "../data-api/proxy-adapter.js";
 import { withExecutionPins } from "./execution-pin.js";
 import { catalogTools, dispatchCatalog, type CatalogDispatch } from "../mcp/catalog-contract.js";
 import { connectionPage, InvalidCatalogCursor, type PageContext, type PageInfo } from "./catalog-page.js";
@@ -17370,6 +17371,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     throw new Error("standalone_data_plane_admission_required");
   }
   const identifyBearer = dataPlane ? dataPlane.identifyBearer : identifyRequestDetailed;
+  const dataApiRouter = createLiveDataApiRouter({ identifyBearer });
   const invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope> = dataPlane
     ? dataPlane.invokeControlPlaneTool ?? (async ({ toolName }: ControlToolInvocation) => isProbeToolName(toolName)
       ? opsDeny("control_plane_unavailable", { retryable: true }, "控制面暂不可用，请稍后重试。")
@@ -17577,6 +17579,13 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         });
         return;
       }
+    }
+
+    // REQ-0198 Phase 1 — Governed Semantic Data API (`/api/v1/data/*`) on `:7879` data plane.
+    // Mounted only when explicit split + full WAL is enabled and not operator-disabled.
+    if (route.startsWith("/api/v1/data/")) {
+      const handled = await dataApiRouter.handleRequest(req, res);
+      if (handled) return;
     }
 
     // Atomic SERVING check + ticket precedes every async admission/dispatch step.

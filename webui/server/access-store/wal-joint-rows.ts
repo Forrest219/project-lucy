@@ -99,6 +99,12 @@ import {
 } from "./wal-document.js";
 import type { PreparedWalChange, WalCommitBaseline } from "./wal-revision-commit.js";
 import type { WalConnection } from "./wal-schema.js";
+import {
+  DEFAULT_TOKEN_PROTOCOLS_JSON,
+  normalizeTokenProtocols,
+  serializeTokenProtocols,
+  type TokenProtocol
+} from "./token-protocols.js";
 
 const MAX_IDENTIFIER_LENGTH = 256;
 const MAX_REASON_LENGTH = 1_024;
@@ -155,6 +161,7 @@ export type WalTokenChange =
       readonly agentId: string;
       readonly issuedAt: string;
       readonly expiresAt: string | null;
+      readonly protocols?: readonly TokenProtocol[];
       readonly metadata?: Record<string, unknown>;
     }
   | {
@@ -228,7 +235,7 @@ type RoleRow = { role_id: string; enabled: 0 | 1; object_version: number; spec: 
 type AgentRow = { agent_id: string; enabled: 0 | 1; object_version: number; bindings: string };
 type TokenRow = {
   token_hash: string; agent_id: string; issued_at: string; expires_at: string | null;
-  issued_rev: number; metadata: string;
+  issued_rev: number; protocols: string; metadata: string;
 };
 
 type Refusal = { status: "refused"; reason: WalJointRowsRefusalReason; detail: string };
@@ -374,7 +381,7 @@ function bindingsTouchControlPlane(bindings: Record<string, unknown>, roles: Rol
 
 interface SealedRoleRow { roleId: string; enabled: 0 | 1; objectVersion: number; spec: string }
 interface SealedAgentRow { agentId: string; enabled: 0 | 1; objectVersion: number; bindings: string }
-interface SealedTokenRow { tokenHash: string; agentId: string; issuedAt: string; expiresAt: string | null; metadata: string }
+interface SealedTokenRow { tokenHash: string; agentId: string; issuedAt: string; expiresAt: string | null; protocols: string; metadata: string }
 
 interface PreparedRoleRow {
   change: WalRoleChange;
@@ -397,6 +404,7 @@ interface PreparedTokenRow {
   prior?: SealedTokenRow;
   nextIssuedAt?: string;
   nextExpiresAt?: string | null;
+  nextProtocols?: string;
   nextMetadata?: string;
 }
 
@@ -471,7 +479,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
   // ONE authenticated snapshot of every row the resulting document descends from:
   // consumed below for preparation, the effective-write evaluation AND the pure projection (§6).
   const currentTokens = new Map<string, TokenRow>();
-  for (const row of db.prepare(`SELECT token_hash, agent_id, issued_at, expires_at, issued_rev, metadata
+  for (const row of db.prepare(`SELECT token_hash, agent_id, issued_at, expires_at, issued_rev, protocols, metadata
     FROM tokens`).all() as TokenRow[]) {
     currentTokens.set(row.token_hash, row);
   }
@@ -551,17 +559,25 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
     const priorRow = currentTokens.get(change.tokenHash);
     const prior = priorRow && {
       tokenHash: priorRow.token_hash, agentId: priorRow.agent_id, issuedAt: priorRow.issued_at,
-      expiresAt: priorRow.expires_at, metadata: priorRow.metadata
+      expiresAt: priorRow.expires_at, protocols: priorRow.protocols, metadata: priorRow.metadata
     };
     if (change.op === "issue") {
       requireIdentifier("tokens[].agentId", change.agentId);
       requireIsoTimestamp("tokens[].issuedAt", change.issuedAt);
       requireNullableIsoTimestamp("tokens[].expiresAt", change.expiresAt);
+      let nextProtocols: string;
+      try {
+        nextProtocols = change.protocols === undefined
+          ? DEFAULT_TOKEN_PROTOCOLS_JSON
+          : serializeTokenProtocols(normalizeTokenProtocols(change.protocols, { allowUndefined: false }));
+      } catch (err) {
+        throw new PreparedRefusal(refuse("invalid_input", err instanceof Error ? err.message : "invalid tokens[].protocols"));
+      }
       const metadata = requireTokenMetadata("tokens[].metadata", change.metadata ?? {});
       if (prior !== undefined || selectRevoked.get(change.tokenHash) !== undefined) {
         throw new PreparedRefusal(refuse("object_version_changed", "token hash is already occupied (active or durably revoked)"));
       }
-      preparedTokens.push({ change, nextIssuedAt: change.issuedAt, nextExpiresAt: change.expiresAt, nextMetadata: metadata });
+      preparedTokens.push({ change, nextIssuedAt: change.issuedAt, nextExpiresAt: change.expiresAt, nextProtocols, nextMetadata: metadata });
     } else {
       requireIdentifier("tokens[].expect.agentId", change.expect?.agentId);
       requireIsoTimestamp("tokens[].expect.issuedAt", change.expect?.issuedAt);
@@ -573,7 +589,8 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
         if (change.issuedAt !== undefined) requireIsoTimestamp("tokens[].issuedAt", change.issuedAt);
         requireNullableIsoTimestamp("tokens[].expiresAt", change.expiresAt);
         const metadata = change.metadata === undefined ? prior.metadata : requireTokenMetadata("tokens[].metadata", change.metadata);
-        preparedTokens.push({ change, prior, nextIssuedAt: change.issuedAt ?? prior.issuedAt, nextExpiresAt: change.expiresAt, nextMetadata: metadata });
+        // Spec D2: renew MUST preserve stored protocols and never drop or mutate them.
+        preparedTokens.push({ change, prior, nextIssuedAt: change.issuedAt ?? prior.issuedAt, nextExpiresAt: change.expiresAt, nextProtocols: prior.protocols, nextMetadata: metadata });
       } else {
         if (change.reason !== undefined && (typeof change.reason !== "string" || change.reason.length > MAX_REASON_LENGTH)) {
           throw new PreparedRefusal(refuse("invalid_input", `tokens[].reason must be a string of at most ${MAX_REASON_LENGTH} characters`));
@@ -793,7 +810,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
         return "OBJECT_VERSION_CHANGED";
       }
     }
-    const selectTokenRow = txDb.prepare(`SELECT token_hash, agent_id, issued_at, expires_at, metadata FROM tokens WHERE token_hash = ?`);
+    const selectTokenRow = txDb.prepare(`SELECT token_hash, agent_id, issued_at, expires_at, protocols, metadata FROM tokens WHERE token_hash = ?`);
     const selectRevokedRow = txDb.prepare("SELECT 1 FROM revoked_tokens WHERE token_hash = ?");
     for (const prepared of preparedTokens) {
       if (prepared.change.op === "issue") {
@@ -806,7 +823,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
       const sealed = prepared.prior!;
       const row = selectTokenRow.get(sealed.tokenHash) as Omit<TokenRow, "issued_rev"> | undefined;
       if (!row || row.agent_id !== sealed.agentId || row.issued_at !== sealed.issuedAt ||
-          row.expires_at !== sealed.expiresAt || row.metadata !== sealed.metadata) {
+          row.expires_at !== sealed.expiresAt || row.protocols !== sealed.protocols || row.metadata !== sealed.metadata) {
         return "OBJECT_VERSION_CHANGED";
       }
     }
@@ -852,8 +869,8 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
     const updateAgent = txDb.prepare(`UPDATE agents SET enabled = ?, bindings = ?, object_version = object_version + 1,
       updated_commit_rev = ?, updated_at = ? WHERE agent_id = ? AND object_version = ?`);
     const deleteAgent = txDb.prepare("DELETE FROM agents WHERE agent_id = ? AND object_version = ?");
-    const insertToken = txDb.prepare(`INSERT INTO tokens (token_hash, agent_id, issued_at, expires_at, issued_rev, metadata)
-      VALUES (?, ?, ?, ?, ?, ?)`);
+    const insertToken = txDb.prepare(`INSERT INTO tokens (token_hash, agent_id, issued_at, expires_at, issued_rev, protocols, metadata)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`);
     const updateToken = txDb.prepare(`UPDATE tokens SET issued_at = ?, expires_at = ?, metadata = ?, issued_rev = ?
       WHERE token_hash = ? AND agent_id = ? AND issued_at = ?`);
     const deleteToken = txDb.prepare("DELETE FROM tokens WHERE token_hash = ? AND agent_id = ? AND issued_at = ?");
@@ -883,7 +900,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
     }
     for (const row of preparedTokens) {
       if (row.change.op === "issue") {
-        insertToken.run(row.change.tokenHash, row.change.agentId, row.nextIssuedAt!, row.nextExpiresAt!, nextAccessRev, row.nextMetadata!);
+        insertToken.run(row.change.tokenHash, row.change.agentId, row.nextIssuedAt!, row.nextExpiresAt!, nextAccessRev, row.nextProtocols!, row.nextMetadata!);
       } else if (row.change.op === "renew") {
         requireOne(updateToken.run(row.nextIssuedAt!, row.nextExpiresAt!, row.nextMetadata!, nextAccessRev,
           row.change.tokenHash, row.prior!.agentId, row.prior!.issuedAt).changes);
@@ -939,7 +956,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
   for (const row of currentTokens.values()) {
     projectedTokens.set(row.token_hash, {
       token_hash: row.token_hash, agent_id: row.agent_id, issued_at: row.issued_at,
-      expires_at: row.expires_at, metadata: row.metadata
+      expires_at: row.expires_at, protocols: row.protocols, metadata: row.metadata
     });
   }
   for (const row of preparedTokens) {
@@ -948,12 +965,13 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
       continue;
     }
     // issue + renew: `applyPreparedRows` inserts / reseats the same next* values; a
-    // renewal keeps the stored agent identity, exactly like the UPDATE.
+    // renewal keeps the stored agent identity and protocols, exactly like the UPDATE.
     projectedTokens.set(row.change.tokenHash, {
       token_hash: row.change.tokenHash,
       agent_id: row.change.op === "issue" ? row.change.agentId : row.prior!.agentId,
       issued_at: row.nextIssuedAt!,
       expires_at: row.nextExpiresAt!,
+      protocols: row.nextProtocols!,
       metadata: row.nextMetadata!
     });
   }

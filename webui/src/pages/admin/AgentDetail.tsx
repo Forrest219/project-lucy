@@ -1670,6 +1670,15 @@ export function AgentDetail() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-medium notranslate" translate="no">{token.label}</span>
                           <span className="pl-status-badge pl-status-done">活跃</span>
+                          {token.protocols_corrupted ? (
+                            <span className="pl-status-badge pl-status-validation_failed text-xs">协议异常（已隔离）</span>
+                          ) : (
+                            (token.protocols && token.protocols.length > 0 ? token.protocols : (["mcp"] as const)).map((proto) => (
+                              <span key={proto} className="pl-badge text-xs" data-testid={`agent-token-protocol-${proto}`}>
+                                {proto === "mcp" ? <span className="notranslate" translate="no">MCP</span> : "语义数据 API"}
+                              </span>
+                            ))
+                          )}
                         </div>
                         {contextParts.length > 0 ? (
                           <div className="truncate text-xs text-fg-muted">
@@ -1686,7 +1695,7 @@ export function AgentDetail() {
                           <span>创建 {token.created}</span>
                           {token.expires_at ? <span> · 过期 {token.expires_at}</span> : null}
                           <span>
-                            {" · "}最近 <span className="notranslate" translate="no">MCP</span> 访问{" "}
+                            {" · "}最近访问{" "}
                             {token.last_used ? new Date(token.last_used).toLocaleString("zh-CN") : "尚未访问"}
                           </span>
                           {token.last_tool ? (

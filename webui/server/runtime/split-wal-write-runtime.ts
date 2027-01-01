@@ -41,6 +41,17 @@
 
 import path from "node:path";
 import { createCredentialWalPort, type CredentialWalPort } from "./wal-credential-port.js";
+import {
+  claimReservedIssuanceForCommit,
+  getTokenIssuanceForActor,
+  listTokenIssuancesForActor,
+  markIssuanceCommitted,
+  markIssuanceRevokedByTokenHash,
+  releaseUncommittedIssuanceClaim,
+  reserveTokenIssuance,
+  verifyIssuanceForConditionalRevoke
+} from "../access-store/wal-token-issuances.js";
+import { DEFAULT_TOKEN_PROTOCOLS } from "../access-store/token-protocols.js";
 import { serialize } from "node:v8";
 import type { YamlAccessConfig, YamlUser } from "../admin/access-config.js";
 import { roleSetHasControlPlaneWriteBinding } from "../admin/req0161-first-grant.js";
@@ -980,15 +991,21 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
             ? rolesTouchAllEnabledWidePackage(config.roles, roleIds, widePackageOptions)
             : false,
           objectVersion: row.objectVersion,
-          tokens: (user.tokens ?? []).map((token) => ({
-            hash: token.hash,
-            label: token.label,
-            created: token.created,
-            expires_at: token.expires_at ?? null,
-            token_hint: token.token_hint ?? null,
-            device_name: token.device_name ?? null,
-            durablyRevoked: state.revoked.has(token.hash)
-          }))
+          tokens: (user.tokens ?? []).map((token) => {
+            const rawProtocols = (token as { protocols?: readonly ("mcp" | "data_api")[] }).protocols;
+            const corrupted = Boolean((token as { protocols_corrupted?: boolean }).protocols_corrupted);
+            return {
+              hash: token.hash,
+              label: token.label,
+              created: token.created,
+              expires_at: token.expires_at ?? null,
+              token_hint: token.token_hint ?? null,
+              device_name: token.device_name ?? null,
+              protocols: corrupted ? [] : (rawProtocols && rawProtocols.length > 0 ? [...rawProtocols] : [...DEFAULT_TOKEN_PROTOCOLS]),
+              ...(corrupted ? { protocols_corrupted: true } : {}),
+              durablyRevoked: state.revoked.has(token.hash)
+            };
+          })
         });
       }
       return { agents: agentsOut };
@@ -1105,6 +1122,13 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
 
       // Committed facts only, never plaintext: the result is echoed from the
       // mutation identity plus the current durable rows.
+      if (mutation.change.op === "revoke") {
+        try {
+          markIssuanceRevokedByTokenHash(db, mutation.change.tokenHash);
+        } catch {
+          // Best-effort sync of token_issuances status
+        }
+      }
       const result = tokenMutationResult(agentId, mutation.change);
       const version = await committedVersion(receipt);
       const ack: WalTokenPolicyAck | null = version
@@ -1117,6 +1141,18 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
         ack,
         result
       };
+    },
+
+    issuances: {
+      reserve: (params) => reserveTokenIssuance(db, params),
+      get: (query, nowMs) => getTokenIssuanceForActor(db, query, nowMs),
+      list: (query, nowMs) => listTokenIssuancesForActor(db, query, nowMs),
+      claimForCommit: (input) => claimReservedIssuanceForCommit(db, input),
+      releaseUncommittedClaim: (operationId, tokenHash, nowMs) =>
+        releaseUncommittedIssuanceClaim(db, operationId, tokenHash, nowMs),
+      markCommitted: (input) => markIssuanceCommitted(db, input),
+      verifyConditionalRevoke: (input) => verifyIssuanceForConditionalRevoke(db, input),
+      markRevokedByTokenHash: (tokenHash, nowMs) => markIssuanceRevokedByTokenHash(db, tokenHash, nowMs)
     }
   };
 

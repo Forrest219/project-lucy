@@ -47,6 +47,22 @@ import { buildClientConfigs } from "../../src/lib/setupAssistant.js";
 import { DEFAULT_BRAND_SLUG, readBrandingState } from "../branding.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import type { WalTokenChange } from "../access-store/wal-joint-rows.js";
+import {
+  DEFAULT_TOKEN_PROTOCOLS,
+  evaluateDataApiDeploymentStatus,
+  normalizeTokenProtocols,
+  protocolsInclude,
+  TokenProtocolError,
+  type TokenProtocol
+} from "../access-store/token-protocols.js";
+import {
+  computeIssuanceRequestDigestV2,
+  type IssuanceCommitTransitionOutcome,
+  type ListTokenIssuancesResult,
+  type ReserveIssuanceParams,
+  type TokenIssuancePublicView,
+  type TokenIssuanceRow
+} from "../access-store/wal-token-issuances.js";
 
 const ACCESS_YAML_REL = "webui/config/access.yaml";
 
@@ -136,6 +152,8 @@ type TokenListRow = {
   last_client_version?: string | null;
   last_device_name_seen?: string | null;
   distinct_ips_7d?: number;
+  protocols: readonly TokenProtocol[];
+  protocols_corrupted?: boolean;
   status: "available" | "expired" | "agent_disabled";
 };
 
@@ -177,6 +195,10 @@ export function projectTokenListRow(
     last_client_version: usage?.lastClientVersion ?? null,
     last_device_name_seen: usage?.lastDeviceNameSeen ?? null,
     distinct_ips_7d: usage?.distinctIps7d,
+    protocols: token.protocols_corrupted
+      ? []
+      : (token.protocols && token.protocols.length > 0 ? [...token.protocols] : [...DEFAULT_TOKEN_PROTOCOLS]),
+    ...(token.protocols_corrupted ? { protocols_corrupted: true } : {}),
     status
   };
 }
@@ -228,6 +250,8 @@ export interface WalTokenSnapshotToken {
   readonly expires_at: string | null;
   readonly token_hint: string | null;
   readonly device_name: string | null;
+  readonly protocols?: readonly TokenProtocol[];
+  readonly protocols_corrupted?: boolean;
   /** 端口联查持久吊销记录的结果；缺省视为 false（WAL 语义下已吊销行通常已不可见）。 */
   readonly durablyRevoked?: boolean;
 }
@@ -298,9 +322,43 @@ export interface WalTokenRouteMutation {
   readonly change: WalTokenChange;
 }
 
+export interface WalTokenIssuancePort {
+  reserve(params: ReserveIssuanceParams): TokenIssuancePublicView;
+  get(
+    query: { readonly operationId: string; readonly actor: string; readonly agentId: string },
+    nowMs?: number
+  ): { readonly row: TokenIssuanceRow; readonly view: TokenIssuancePublicView } | null;
+  list(
+    query: { readonly actor: string; readonly agentId: string; readonly limit?: number; readonly cursor?: string | null },
+    nowMs?: number
+  ): ListTokenIssuancesResult;
+  claimForCommit(input: {
+    readonly operationId: string;
+    readonly actor: string;
+    readonly agentId: string;
+    readonly requestDigest: string;
+    readonly tokenHash: string;
+    readonly nowMs?: number;
+  }): IssuanceCommitTransitionOutcome;
+  releaseUncommittedClaim(operationId: string, tokenHash: string, nowMs?: number): void;
+  markCommitted(input: {
+    readonly operationId: string;
+    readonly policyRev: number;
+    readonly runtimeAck: boolean;
+    readonly nowMs?: number;
+  }): void;
+  verifyConditionalRevoke(input: {
+    readonly issuanceOperationId: string;
+    readonly agentId: string;
+    readonly targetTokenHash: string;
+  }): { readonly ok: true } | { readonly ok: false; readonly reason: "not_found" | "target_mismatch" | "already_revoked" };
+  markRevokedByTokenHash(tokenHash: string, nowMs?: number): void;
+}
+
 export interface WalTokenRoutePort {
   readSnapshot(): Promise<WalTokenSnapshot | null>;
   mutateToken(mutation: WalTokenRouteMutation): Promise<WalTokenMutationOutcome>;
+  readonly issuances?: WalTokenIssuancePort;
 }
 
 export interface AdminTokenRoutesOptions {
@@ -321,7 +379,9 @@ function walSnapshotAgentToYamlUser(agent: WalTokenSnapshotAgent): YamlUser {
       created: token.created,
       expires_at: token.expires_at,
       token_hint: token.token_hint,
-      device_name: token.device_name
+      device_name: token.device_name,
+      ...(token.protocols ? { protocols: [...token.protocols] } : {}),
+      ...(token.protocols_corrupted ? { protocols_corrupted: true } : {})
     }))
   };
 }
@@ -694,11 +754,13 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
     }
 
     const paged = sliceAdminListPage(filtered, pageParsed.page, pageParsed.pageSize);
+    const dataApiStatus = evaluateDataApiDeploymentStatus();
     return {
       ok: true,
       data: {
         tokens: paged.items,
         page: paged.page,
+        dataApiStatus,
         stats: {
           totalTokens,
           availableTokens,
@@ -710,6 +772,164 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
     };
   });
 
+  // REQ-0198 §2.5.1 (B1) — POST /api/admin/agents/:userId/token-issuances
+  app.post<{
+    Params: { userId: string };
+    Body: {
+      label: string;
+      device_name?: string | null;
+      expires_at?: string;
+      expires_in?: string;
+      protocols?: unknown;
+      includeClientConfigs?: boolean;
+      override?: AccessGovernanceOverrideRequest;
+    };
+  }>("/api/admin/agents/:userId/token-issuances", async (request, reply) => {
+    const t0 = Date.now();
+    const { userId } = request.params;
+    applyTokenCredentialNoStoreHeaders(reply);
+
+    const deployment = evaluateDataApiDeploymentStatus();
+    if (!deployment.enabled || !walPort?.issuances) {
+      return reply.status(503).send({
+        ok: false,
+        error: {
+          code: "DATA_API_NOT_ENABLED",
+          message: deployment.enabled
+            ? "当前控制面未挂接 WAL 签发操作存储，无法预约操作号"
+            : deployment.message
+        }
+      });
+    }
+
+    const label = request.body?.label;
+    if (!label || typeof label !== "string" || label.trim().length === 0) {
+      return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "label is required" } });
+    }
+
+    let protocols: readonly TokenProtocol[];
+    try {
+      protocols = normalizeTokenProtocols(request.body?.protocols, { allowUndefined: true });
+    } catch (err) {
+      return reply.status(400).send({
+        ok: false,
+        error: { code: "INVALID_PROTOCOLS", message: err instanceof Error ? err.message : "invalid protocols" }
+      });
+    }
+
+    let credentialExpiresAt: string;
+    try {
+      credentialExpiresAt = resolveIssuedTokenExpiry(request.body?.expires_at, request.body?.expires_in, t0);
+    } catch (error) {
+      return reply.status(400).send({
+        ok: false,
+        error: {
+          code: error instanceof TokenExpiryPolicyError ? error.code : "EXPIRES_AT_INVALID",
+          message: error instanceof Error ? error.message : "expires_at invalid"
+        }
+      });
+    }
+
+    const snapshot = await readWalSnapshotSafe(reply, walPort);
+    if (!snapshot) return;
+    const walAgent = snapshot.agents.find((a) => a.id === userId);
+    if (!walAgent) {
+      return reply.status(404).send({ ok: false, error: { code: "AGENT_NOT_FOUND", message: `Agent '${userId}' not found` } });
+    }
+
+    const holdsControlPlaneWrite = await readWalHoldsWaveAWrite(reply, walAgent);
+    if (holdsControlPlaneWrite === null) return;
+    if (holdsControlPlaneWrite) {
+      if (!(await requireOwnerForOps(request, reply, "仅所有者可为绑定控制面写授权的 Agent 签发 Token"))) return;
+    }
+    const holdsWide = await readWalHoldsAllEnabledWide(reply, walAgent);
+    if (holdsWide === null) return;
+    if (holdsWide) {
+      if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
+    }
+    if (walAgent.delegated_from) {
+      if (!(await requireOwnerForOps(request, reply, "仅所有者可为已有委托的 Agent 签发 Token"))) return;
+    }
+
+    const deviceNameRaw = request.body?.device_name;
+    const deviceName =
+      typeof deviceNameRaw === "string" && deviceNameRaw.trim().length > 0
+        ? deviceNameRaw.trim().slice(0, 128)
+        : null;
+    const expiryInput =
+      request.body?.expires_at !== undefined
+        ? { kind: "absolute" as const, value: request.body.expires_at }
+        : request.body?.expires_in !== undefined
+          ? { kind: "relative_days" as const, value: request.body.expires_in }
+          : { kind: "default" as const, value: null };
+
+    const { actor } = walActorSeal(request);
+    const reserved = walPort.issuances.reserve({
+      actor,
+      agentId: userId,
+      expectedAgentVersion: walAgent.objectVersion,
+      digestInput: {
+        agentId: userId,
+        label,
+        deviceName,
+        expiryInput,
+        protocols,
+        includeClientConfigs: request.body?.includeClientConfigs === true,
+        governanceOverride: (request.body?.override as Record<string, unknown> | undefined) ?? null
+      },
+      credentialExpiresAt,
+      nowMs: t0
+    });
+    return reply.status(201).send({ ok: true, data: reserved });
+  });
+
+  // REQ-0198 §2.5.1 (B1) — GET /api/admin/agents/:userId/token-issuances
+  app.get<{
+    Params: { userId: string };
+    Querystring: { limit?: string; cursor?: string };
+  }>("/api/admin/agents/:userId/token-issuances", async (request, reply) => {
+    applyTokenCredentialNoStoreHeaders(reply);
+    if (!walPort?.issuances) {
+      return reply.status(503).send({
+        ok: false,
+        error: { code: "WAL_TOKEN_ROUTE_UNAVAILABLE", message: "当前实例未启用 WAL 签发操作核对" }
+      });
+    }
+    const { userId } = request.params;
+    const { actor } = walActorSeal(request);
+    const limit = request.query?.limit ? Number(request.query.limit) : undefined;
+    const listed = walPort.issuances.list({
+      actor,
+      agentId: userId,
+      limit: Number.isFinite(limit) ? limit : undefined,
+      cursor: request.query?.cursor ?? null
+    });
+    return { ok: true, data: listed };
+  });
+
+  // REQ-0198 §2.5.1 (B1) — GET /api/admin/agents/:userId/token-issuances/:operationId
+  app.get<{
+    Params: { userId: string; operationId: string };
+  }>("/api/admin/agents/:userId/token-issuances/:operationId", async (request, reply) => {
+    applyTokenCredentialNoStoreHeaders(reply);
+    if (!walPort?.issuances) {
+      return reply.status(503).send({
+        ok: false,
+        error: { code: "WAL_TOKEN_ROUTE_UNAVAILABLE", message: "当前实例未启用 WAL 签发操作核对" }
+      });
+    }
+    const { userId, operationId } = request.params;
+    const { actor } = walActorSeal(request);
+    const found = walPort.issuances.get({ operationId, actor, agentId: userId });
+    if (!found) {
+      return reply.status(404).send({
+        ok: false,
+        error: { code: "ISSUANCE_NOT_FOUND", message: "未找到对应的签发操作记录" }
+      });
+    }
+    return { ok: true, data: found.view };
+  });
+
   // POST /api/admin/agents/:userId/tokens
   app.post<{
     Params: { userId: string };
@@ -719,6 +939,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       device_name?: string | null;
       expires_at?: string;
       expires_in?: string;
+      protocols?: unknown;
       includeClientConfigs?: boolean;
       override?: AccessGovernanceOverrideRequest;
     };
@@ -729,7 +950,49 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
     const deviceNameRaw = request.body?.device_name;
     const dryRun = request.body?.dryRun === true;
     const includeClientConfigs = request.body?.includeClientConfigs === true;
+    const idempotencyKeyHeader = request.headers["idempotency-key"];
+    const issuanceOperationId =
+      typeof idempotencyKeyHeader === "string" && idempotencyKeyHeader.trim().length > 0
+        ? idempotencyKeyHeader.trim()
+        : null;
     applyTokenCredentialNoStoreHeaders(reply);
+
+    let protocols: readonly TokenProtocol[];
+    try {
+      protocols = normalizeTokenProtocols(request.body?.protocols, { allowUndefined: true });
+    } catch (err) {
+      return reply.status(400).send({
+        ok: false,
+        error: {
+          code: err instanceof TokenProtocolError ? "INVALID_PROTOCOLS" : "BAD_REQUEST",
+          message: err instanceof Error ? err.message : "invalid protocols"
+        }
+      });
+    }
+    const wantsDataApi = protocolsInclude(protocols, "data_api");
+    const wantsMcp = protocolsInclude(protocols, "mcp");
+    const deployment = evaluateDataApiDeploymentStatus();
+
+    // Spec §5 & §2.5.1 (6): REST or dual-protocol requests are refused when deployment is not enabled;
+    // when enabled, non-dryRun REST/dual-protocol formal commits require a reserved Idempotency-Key.
+    if (wantsDataApi && !deployment.enabled) {
+      return reply.status(503).send({
+        ok: false,
+        error: {
+          code: "DATA_API_NOT_ENABLED",
+          message: deployment.message
+        }
+      });
+    }
+    if (wantsDataApi && !dryRun && !issuanceOperationId) {
+      return reply.status(400).send({
+        ok: false,
+        error: {
+          code: "IDEMPOTENCY_KEY_REQUIRED",
+          message: "签发包含语义数据 API 的凭据须先通过 POST /token-issuances 预约操作号并携带 Idempotency-Key"
+        }
+      });
+    }
 
     let expires_at: string;
     try {
@@ -793,6 +1056,72 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       if (holdsWide === null) return;
       if (holdsWide) {
         if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
+      }
+
+      // REQ-0198 §2.5.1 (B1): When Idempotency-Key is present, verify operation & digest BEFORE label check
+      // so committed replays return current status (no plaintext) rather than 409 TOKEN_LABEL_TAKEN.
+      let reservedIssuanceDigest: string | null = null;
+      let reservedIssuanceExpectedVersion: number | null = null;
+      if (issuanceOperationId && !dryRun) {
+        if (!walPort?.issuances) {
+          return reply.status(503).send({
+            ok: false,
+            error: { code: "WAL_TOKEN_ROUTE_UNAVAILABLE", message: "当前实例不支持基于操作号的签发提交" }
+          });
+        }
+        const { actor } = walActorSeal(request);
+        const expiryInput =
+          request.body?.expires_at !== undefined
+            ? { kind: "absolute" as const, value: request.body.expires_at }
+            : request.body?.expires_in !== undefined
+              ? { kind: "relative_days" as const, value: request.body.expires_in }
+              : { kind: "default" as const, value: null };
+        const computed = computeIssuanceRequestDigestV2({
+          agentId: userId,
+          label,
+          deviceName,
+          expiryInput,
+          protocols,
+          includeClientConfigs,
+          governanceOverride: (request.body?.override as Record<string, unknown> | undefined) ?? null
+        });
+        const found = walPort.issuances.get({ operationId: issuanceOperationId, actor, agentId: userId }, t0);
+        if (!found) {
+          return reply.status(404).send({
+            ok: false,
+            error: { code: "ISSUANCE_NOT_FOUND", message: "未找到对应的签发操作记录" }
+          });
+        }
+        if (found.row.request_digest !== computed.requestDigest) {
+          return reply.status(409).send({
+            ok: false,
+            error: { code: "ISSUE_REQUEST_CONFLICT", message: "签发请求参数与已预约操作号不一致" }
+          });
+        }
+        if (found.row.status === "pending" || found.row.status === "active" || found.row.status === "revoked") {
+          return reply.status(found.row.status === "pending" ? 202 : 200).send({
+            ok: true,
+            data: {
+              replayed: true,
+              issuance: found.view,
+              operationId: found.view.operationId,
+              label: found.view.label,
+              protocols: found.view.protocols,
+              policyRev: found.view.policyRev
+            }
+          });
+        }
+        if (found.view.status === "expired") {
+          return reply.status(410).send({
+            ok: false,
+            error: { code: "ISSUANCE_EXPIRED", message: "签发操作预约已过期，请重新申请操作号" }
+          });
+        }
+        reservedIssuanceDigest = computed.requestDigest;
+        reservedIssuanceExpectedVersion = found.row.expected_agent_version;
+        if (found.row.credential_expires_at) {
+          expires_at = found.row.credential_expires_at;
+        }
       }
 
       const taken = user.tokens.find((t) => t.label === label);
@@ -882,20 +1211,45 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       }
 
       let clientConfigEndpoint: string | undefined;
-      if (includeClientConfigs) {
+      let partialDelivery: { mcpConfigFailed: true; message: string } | undefined;
+      if (includeClientConfigs && wantsMcp) {
         const endpoint = resolveMcpEndpoint();
         if (endpoint.status !== "configured" || !endpoint.url) {
-          return reply.status(503).send({
-            ok: false,
-            error: {
-              code: "MCP_ENDPOINT_UNAVAILABLE",
-              message: "公开 MCP 地址未配置为可签发端点，本次未签发 Token",
-              detail: { status: endpoint.status, diagnostics: endpoint.diagnostics }
-            }
-          });
+          if (wantsDataApi) {
+            // Spec §2.5 (4): Dual-protocol partial delivery — still issue once and preserve REST examples.
+            partialDelivery = {
+              mcpConfigFailed: true,
+              message: "凭据已签发，MCP 配置未生成"
+            };
+          } else {
+            return reply.status(503).send({
+              ok: false,
+              error: {
+                code: "MCP_ENDPOINT_UNAVAILABLE",
+                message: "公开 MCP 地址未配置为可签发端点，本次未签发 Token",
+                detail: { status: endpoint.status, diagnostics: endpoint.diagnostics }
+              }
+            });
+          }
+        } else {
+          clientConfigEndpoint = endpoint.url;
         }
-        clientConfigEndpoint = endpoint.url;
       }
+
+      const dataApiBaseUrl = (() => {
+        const mcpEp = resolveMcpEndpoint();
+        if (mcpEp.url) {
+          try {
+            const u = new URL(mcpEp.url);
+            return `${u.origin}/api/v1/data`;
+          } catch {
+            // fall through
+          }
+        }
+        const host = process.env.LUCY_PROXY_HOST || "127.0.0.1";
+        const port = process.env.LUCY_PROXY_PORT || "7879";
+        return `http://${host === "0.0.0.0" ? "127.0.0.1" : host}:${port}/api/v1/data`;
+      })();
 
       // Full plaintext only in the HTTP response; YAML may store fixed truncation hint.
       const plainToken = randomBytes(32).toString("hex");
@@ -909,38 +1263,70 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
         created,
         token_hint: tokenHint,
         ...(deviceName ? { device_name: deviceName } : {}),
-        expires_at
+        expires_at,
+        protocols: [...protocols]
       };
 
-      // REQ-0171 T09 — WAL 模式：候选生成不变，持久化改由端口一次性原子提交。
-      // 不写 yaml、不走持久化意图/回滚收束；明文随本次端口调用终结，
-      // 只在 committed 的响应中按既有策略交付一次。
+      // REQ-0171 T09 + REQ-0198 §2.5.1 — WAL 模式：候选生成不变，持久化改由端口一次性原子提交。
       if (walPort) {
         if (!walAgent) {
           return walUnavailableReply(reply, "凭据 WAL 快照缺少目标代理，本次未签发 Token");
         }
         const { actor, actorIsOwner } = walActorSeal(request);
-        const identity = walOperationIdentity(actor, "issue", {
-          agentId: userId,
-          label,
-          device_name: deviceName,
-          expires_at,
-          // The committed version also changes when revocation returns the
-          // Agent to the same set of active token hashes.
-          agentObjectVersion: walAgent.objectVersion,
-          committedTokenHashes: user.tokens.map((t) => t.hash).sort()
-        });
+        if (issuanceOperationId && walPort.issuances && reservedIssuanceDigest) {
+          const claim = walPort.issuances.claimForCommit({
+            operationId: issuanceOperationId,
+            actor,
+            agentId: userId,
+            requestDigest: reservedIssuanceDigest,
+            tokenHash,
+            nowMs: Date.now()
+          });
+          if (claim.kind === "not_found") {
+            return reply.status(404).send({ ok: false, error: { code: "ISSUANCE_NOT_FOUND", message: "未找到对应的签发操作记录" } });
+          }
+          if (claim.kind === "conflict") {
+            return reply.status(409).send({ ok: false, error: { code: "ISSUE_REQUEST_CONFLICT", message: "签发请求参数与已预约操作号不一致" } });
+          }
+          if (claim.kind === "expired") {
+            return reply.status(410).send({ ok: false, error: { code: "ISSUANCE_EXPIRED", message: "签发操作预约已过期，请重新申请操作号" } });
+          }
+          if (claim.kind === "already_committed") {
+            return reply.status(claim.view.status === "pending" ? 202 : 200).send({
+              ok: true,
+              data: {
+                replayed: true,
+                issuance: claim.view,
+                operationId: claim.view.operationId,
+                label: claim.view.label,
+                protocols: claim.view.protocols,
+                policyRev: claim.view.policyRev
+              }
+            });
+          }
+        }
+        const identity = issuanceOperationId && reservedIssuanceDigest
+          ? { operationId: issuanceOperationId, requestDigest: reservedIssuanceDigest }
+          : walOperationIdentity(actor, "issue", {
+              agentId: userId,
+              label,
+              device_name: deviceName,
+              expires_at,
+              agentObjectVersion: walAgent.objectVersion,
+              committedTokenHashes: user.tokens.map((t) => t.hash).sort()
+            });
         const outcome = await callWalPortMutation(walPort, {
           ...identity,
           actor,
           actorIsOwner,
-          expectedVersion: walAgent.objectVersion,
+          expectedVersion: reservedIssuanceExpectedVersion ?? walAgent.objectVersion,
           change: {
             op: "issue",
             tokenHash,
             agentId: userId,
             issuedAt: created,
             expiresAt: expires_at,
+            protocols,
             metadata: {
               label,
               token_hint: tokenHint,
@@ -948,11 +1334,32 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
             }
           }
         });
-        if ((outcome.status === "committed" || outcome.status === "replayed") &&
-            outcome.ack?.policyRuntimeAck !== true) {
-          return walUnconfirmedMutationReply(reply, outcome.operationId ?? identity.operationId, true);
+        if (outcome.status === "committed" || outcome.status === "replayed") {
+          const confirmed = outcome.ack?.policyRuntimeAck === true;
+          if (issuanceOperationId && walPort.issuances) {
+            walPort.issuances.markCommitted({
+              operationId: issuanceOperationId,
+              policyRev: outcome.policyRev,
+              runtimeAck: confirmed
+            });
+          }
+          if (!confirmed) {
+            return walUnconfirmedMutationReply(reply, outcome.operationId ?? identity.operationId, true);
+          }
+        } else if (issuanceOperationId && walPort.issuances && outcome.status === "conflict") {
+          walPort.issuances.releaseUncommittedClaim(issuanceOperationId, tokenHash);
         }
         if (outcome.status === "committed") {
+          let clientConfigs: unknown;
+          if (clientConfigEndpoint) {
+            try {
+              clientConfigs = await brandedClientConfigs(clientConfigEndpoint, plainToken);
+            } catch {
+              if (wantsDataApi) {
+                partialDelivery = { mcpConfigFailed: true, message: "凭据已签发，MCP 配置未生成" };
+              }
+            }
+          }
           return {
             ok: true,
             data: {
@@ -964,12 +1371,22 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
               device_name: deviceName,
               created,
               expires_at,
+              protocols: [...protocols],
               operationId: outcome.operationId ?? identity.operationId,
               policyRev: outcome.policyRev,
               ...walAckFields(outcome.ack),
               gate,
-              ...(clientConfigEndpoint
-                ? { clientConfigs: await brandedClientConfigs(clientConfigEndpoint, plainToken) }
+              ...(clientConfigs ? { clientConfigs } : {}),
+              ...(partialDelivery ? { partialDelivery } : {}),
+              ...(wantsDataApi
+                ? {
+                    dataApiExamples: {
+                      baseUrl: dataApiBaseUrl,
+                      openApiUrl: `${dataApiBaseUrl}/openapi.json`,
+                      catalogUrl: `${dataApiBaseUrl}/catalog`,
+                      queryUrl: `${dataApiBaseUrl}/query`
+                    }
+                  }
                 : {})
             }
           };
@@ -984,6 +1401,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
               label: outcome.result.label ?? label,
               device_name: deviceName,
               expires_at: outcome.result.expires_at ?? expires_at,
+              protocols: [...protocols],
               operationId: outcome.operationId ?? identity.operationId,
               policyRev: outcome.policyRev,
               ...walAckFields(outcome.ack),
@@ -1132,10 +1550,13 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
   // DELETE /api/admin/agents/:userId/tokens/:label
   app.delete<{
     Params: { userId: string; label: string };
-    Body?: { dryRun?: boolean; override?: AccessGovernanceOverrideRequest };
+    Querystring?: { issuanceOperationId?: string };
+    Body?: { dryRun?: boolean; issuanceOperationId?: string; override?: AccessGovernanceOverrideRequest };
   }>("/api/admin/agents/:userId/tokens/:label", async (request, reply) => {
     const { userId, label } = request.params;
     const dryRun = request.body?.dryRun === true;
+    const conditionalIssuanceOpId =
+      request.query?.issuanceOperationId?.trim() || request.body?.issuanceOperationId?.trim() || null;
     const projectRoot = await resolveProjectRoot();
     const executeRevoke = async (reply: FastifyReply) => {
       let config: YamlAccessConfig;
@@ -1179,6 +1600,27 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       const token = user.tokens.find((t) => t.label === label);
       if (!token) {
         return reply.status(404).send({ ok: false, error: { code: "TOKEN_NOT_FOUND", message: `Token '${label}' not found` } });
+      }
+      if (conditionalIssuanceOpId && walPort?.issuances) {
+        const verified = walPort.issuances.verifyConditionalRevoke({
+          issuanceOperationId: conditionalIssuanceOpId,
+          agentId: userId,
+          targetTokenHash: token.hash
+        });
+        if (!verified.ok) {
+          return reply.status(409).send({
+            ok: false,
+            error: {
+              code: "CONDITIONAL_REVOKE_CONFLICT",
+              message:
+                verified.reason === "target_mismatch"
+                  ? "目标标签已指向其他凭据，拒绝按原签发操作号误吊销"
+                  : verified.reason === "already_revoked"
+                    ? "原签发凭据已吊销"
+                    : "未找到对应的原签发操作号"
+            }
+          });
+        }
       }
 
       // Access Governance Gate — Token revoke is a P2 cleanup. We still
