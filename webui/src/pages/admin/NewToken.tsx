@@ -424,7 +424,7 @@ export function NewToken() {
             </div>
             <pre className="pl-diff-viewer text-xs max-h-56 overflow-auto notranslate" translate="no">
 {`curl -sS -H "Authorization: Bearer ${generatedToken.token}" \\
-  "${generatedToken.dataApiExamples?.catalogUrl ?? "http://127.0.0.1:7879/api/v1/data/catalog"}"`}
+  "${generatedToken.dataApiExamples?.catalogUrl ?? "/api/v1/data/catalog"}"`}
             </pre>
           </div>
         )}
