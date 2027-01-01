@@ -93,3 +93,4 @@ sl_refs:
 - Wiki 对象 ACL 使用 `allowed_roles`，业务 Skill 才使用 `roles_allowed`；`visibility` 和 `sl_refs` 不授予权限。既有对象维护先保留原 ACL，按当前预检／采用流程处理，不把空模板覆盖既有授权。普通业务用户不必每次提供全套角色。
 - 分区明细规程按需引用 [分区明细合同](../lucy-semantic-author/references/partition-detail-contract.md)，说明来源覆盖、分区／业务日区别、NULL 桶和预览／取全边界；缺业务依据时保留待确认。
 - 发布、Role 工具通道和原身份实际可读分验；作者目录的 Markdown 生成成功不等于 Lucy 业务上下文已发布或被采用。
+- **上下文容量约束（与 WebUI 导入同口径）**：按 `estTokens = ceil(UTF-8 字节 / 3)` 估算，单篇 Wiki 建议 `≤ 4,000 estTokens`（约 12 KB），超限拆分为入口摘要页 + 同目录子页；超过 `16,000 estTokens`（约 48 KB）存在主流 Agent 客户端截断风险，交付前经 `review.py --wiki` 或 `npm run capacity:check` 核验。

@@ -1,0 +1,68 @@
+{
+  "matrixId": "req0374-local-3combo-v1",
+  "frozenAt": "2027-01-01T00:00:00.000Z",
+  "mcpProfile": "canonical",
+  "assetTypes": ["skill", "wiki", "semantic_yaml"],
+  "ladderRungs": [1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000],
+  "sampling": {
+    "buckets": ["front", "mid", "tail"],
+    "validPerBucket": 5,
+    "maxAttemptsPerBucket": 6,
+    "minBucketValidRate": 0.8,
+    "maxBucketFailures": 1,
+    "maxCellFailures": 1,
+    "hardCapSessions": 2000,
+    "baseSeed": 20270101
+  },
+  "calibration": {
+    "minSamplesPerGroup": 299,
+    "maxMedianRatio": 1.5,
+    "frozenTokenizers": [
+      { "id": "o200k_base", "version": "tiktoken-o200k_base" },
+      { "id": "cl100k_base", "version": "tiktoken-cl100k_base" }
+    ]
+  },
+  "budgetWindowShare": 0.05,
+  "sensitivityShares": [0.03, 0.05, 0.1],
+  "combos": [
+    {
+      "id": "claude-deepseek",
+      "agent": "claude-code",
+      "cliBinary": "claude",
+      "expectedCliVersion": "2.1.346",
+      "model": "DeepSeek-Flash",
+      "officialWindowTokens": 128000,
+      "windowSource": "DeepSeek-Flash official context window (128k)",
+      "dynamicRouting": false,
+      "invocation": {
+        "args": ["-p", "--model", "DeepSeek-Flash", "--output-format", "stream-json", "--verbose"]
+      }
+    },
+    {
+      "id": "codex-gpt",
+      "agent": "codex-cli",
+      "cliBinary": "codex",
+      "expectedCliVersion": "0.173.0",
+      "model": "gpt-6.3-astra",
+      "officialWindowTokens": 200000,
+      "windowSource": "Codex CLI gpt-6.3-astra configured window (200k)",
+      "dynamicRouting": false,
+      "invocation": {
+        "args": ["exec", "-s", "read-only", "-m", "gpt-6.3-astra", "--json"]
+      }
+    },
+    {
+      "id": "kimi-k32",
+      "agent": "kimi-code-cli",
+      "cliBinary": "/Users/forrest/.kimi-code/bin/kimi",
+      "expectedCliVersion": "2.11.1",
+      "model": "kimi-code/k3.2-flash",
+      "officialWindowTokens": 1048576,
+      "windowSource": "Kimi Code CLI ~/.kimi-code/config.toml max_context_size=1048576 (1M)",
+      "dynamicRouting": false,
+      "invocation": {
+        "args": ["-p", "-m", "kimi-code/k3.2-flash", "--output-format", "stream-json"]
+      }
+    }
+  ]
+}

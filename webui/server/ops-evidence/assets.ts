@@ -98,10 +98,31 @@ export function opsEvidenceAssetSpecs(assetDir: string = OPS_EVIDENCE_ASSET_DIR)
   });
 
   specs.push({
+    id: "skills/ops-questioning-diagnostics",
+    contentDir: "skills",
+    templateRelPath: `skills/${OPS_EVIDENCE_ASSET_DIR}/ops-questioning-diagnostics.md`,
+    contentRelPath: `${assetDir}/ops-questioning-diagnostics.md`
+  });
+
+  specs.push({
+    id: "skills/asset-authoring",
+    contentDir: "skills",
+    templateRelPath: `skills/${OPS_EVIDENCE_ASSET_DIR}/asset-authoring.md`,
+    contentRelPath: `${assetDir}/asset-authoring.md`
+  });
+
+  specs.push({
     id: "wiki/ops-questioning",
     contentDir: "wiki",
     templateRelPath: `wiki/${OPS_EVIDENCE_ASSET_DIR}/${OPS_EVIDENCE_SKILL_NAME}.md`,
     contentRelPath: `${assetDir}/${OPS_EVIDENCE_SKILL_NAME}.md`
+  });
+
+  specs.push({
+    id: "wiki/ops-questioning-diagnostics-and-boards",
+    contentDir: "wiki",
+    templateRelPath: `wiki/${OPS_EVIDENCE_ASSET_DIR}/ops-questioning-diagnostics-and-boards.md`,
+    contentRelPath: `${assetDir}/ops-questioning-diagnostics-and-boards.md`
   });
 
   return specs;

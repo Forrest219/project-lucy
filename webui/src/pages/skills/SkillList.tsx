@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MarkdownPreview } from "../../components/MarkdownPreview";
+import { CapacityAdviceNotice, type CapacityNoticeData } from "../../components/CapacityAdviceNotice";
 import { ObjectAclField } from "../../components/ObjectAclField";
 import { PageHeader } from "../../components/PageHeader";
 import {
@@ -402,10 +403,11 @@ function SkillEditor({ draft, onChange, identityLocked, metadataOpen, onMetadata
   );
 }
 
-function PreflightDialog({ open, onClose, preview, canConfirm, confirming, onConfirm, returnFocusTo }: {
+function PreflightDialog({ open, onClose, preview, capacity, canConfirm, confirming, onConfirm, returnFocusTo }: {
   open: boolean;
   onClose: () => void;
   preview: SkillWritePreview | null;
+  capacity?: CapacityNoticeData;
   canConfirm: boolean;
   confirming: boolean;
   onConfirm: () => void;
@@ -440,6 +442,7 @@ function PreflightDialog({ open, onClose, preview, canConfirm, confirming, onCon
     >
       {preview ? (
         <div className="grid gap-4">
+          <CapacityAdviceNotice capacity={capacity} />
           <section className={preview.validation.valid ? "pl-notice" : "pl-skill-preflight-warning"}>
             <strong>校验结果：{preview.validation.valid ? "通过" : `${preview.validation.issues.length} 个内容问题（允许保存）`}</strong>
             {preview.validation.issues.length ? (
@@ -499,6 +502,7 @@ export function SkillList() {
   const [validationFilter, setValidationFilter] = useState<ValidationFilter>("all");
   const [preflightOpen, setPreflightOpen] = useState(false);
   const [preview, setPreview] = useState<SkillWritePreview | null>(null);
+  const [previewCapacity, setPreviewCapacity] = useState<CapacityNoticeData>(null);
   const [previewDraftVersion, setPreviewDraftVersion] = useState<string | null>(null);
   const sourceRef = useRef("");
   const saveTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -594,7 +598,7 @@ export function SkillList() {
   const openCreate = () => { const next = new URLSearchParams(); next.set("new", "1"); if (domainParam) next.set("domain", domainParam); navigate(next, "当前编辑未保存。新建 Skill 会放弃未保存内容，是否继续？"); };
   const backToDomain = () => { const next = new URLSearchParams(); if (selectedSkill?.domain) next.set("domain", selectedSkill.domain); navigate(next, "当前编辑未保存。返回治理总览会放弃未保存内容，是否继续？"); };
 
-  const previewMutation = useMutation({ mutationFn: async () => { const payload = payloadFromDraft(draft); if (mode === "create") return previewCreateSkill(payload); if (!selectedSkill) throw new Error("未选择 Skill。"); return previewUpdateSkill(selectedSkill.domain, selectedSkill.name, { ...payload, expected_version: selectedSkill.file_version }); }, onSuccess: (result) => { setPreview(result.preview); setPreviewDraftVersion(currentDraftVersion); setFormError(null); setPreflightOpen(true); }, onError: (error) => setFormError(error instanceof Error ? error.message : String(error)) });
+  const previewMutation = useMutation({ mutationFn: async () => { const payload = payloadFromDraft(draft); if (mode === "create") return previewCreateSkill(payload); if (!selectedSkill) throw new Error("未选择 Skill。"); return previewUpdateSkill(selectedSkill.domain, selectedSkill.name, { ...payload, expected_version: selectedSkill.file_version }); }, onSuccess: (result) => { setPreview(result.preview); setPreviewCapacity(result.capacity ?? null); setPreviewDraftVersion(currentDraftVersion); setFormError(null); setPreflightOpen(true); }, onError: (error) => setFormError(error instanceof Error ? error.message : String(error)) });
   const saveMutation = useMutation({ mutationFn: async () => { const payload = payloadFromDraft(draft); if (mode === "create") return createSkill(payload); if (!selectedSkill) throw new Error("未选择 Skill。"); return updateSkill(selectedSkill.domain, selectedSkill.name, { ...payload, expected_version: selectedSkill.file_version }); }, onSuccess: async (result) => { const nextDraft = draftFromSkill(result.skill); sourceRef.current = `skill:${result.skill.uri}:${result.skill.file_version}`; setDraft(nextDraft); setBaselineVersion(draftVersion(nextDraft)); setMode("view"); setPreflightOpen(false); setPreview(null); setFormError(null); queryClient.setQueryData(queryKeys.skill(result.skill.domain, result.skill.name), { ok: true, skill: result.skill }); await queryClient.invalidateQueries({ queryKey: queryKeys.skills }); const next = new URLSearchParams(); next.set("skill", `${result.skill.domain}/${result.skill.name}`); setSearchParams(next, { replace: true }); }, onError: (error) => { setPreflightOpen(false); setFormError(error instanceof Error ? error.message : String(error)); } });
   const deleteMutation = useMutation({ mutationFn: async () => { if (!selectedSkill) throw new Error("未选择 Skill。"); return deleteSkill(selectedSkill.domain, selectedSkill.name, selectedSkill.file_version); }, onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: queryKeys.skills }); backToDomain(); }, onError: (error) => setFormError(error instanceof Error ? error.message : String(error)) });
   const startPreflight = () => { if (!previewMutation.isPending && !saveMutation.isPending) previewMutation.mutate(); };
@@ -621,7 +625,7 @@ export function SkillList() {
       >
         <div className="pl-editor-layout pl-skill-workbench" data-testid="skills-workbench"><SkillExplorer skills={skills} onSearch={setSearch} onSelectAll={openAll} onSelectDomain={openDomain} onSelectSkill={openSkill} search={search} selectedDomain={activeDomain} selectedSelector={selectorText} /><main className="pl-skill-main">{formError ? <p className="pl-error" data-testid="skill-form-error">{formError}</p> : null}{!creating && !selector ? <SkillOverview domain={domainParam} onOpenSkill={openSkill} onStatusFilter={setStatusFilter} onValidationFilter={setValidationFilter} skills={searchedSkills} statusFilter={statusFilter} validationFilter={validationFilter} /> : null}{selector && detailQuery.isLoading ? <p className="pl-notice">正在加载 Skill 详情…</p> : null}{selector && detailQuery.error ? <p className="pl-error">Skill 详情加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "未知错误"}</p> : null}{selector && selectedSkill && mode === "view" ? <SkillReadView confirmDelete={confirmDelete} deleting={deleteMutation.isPending} onArmDelete={() => setConfirmDelete(true)} onBack={backToDomain} onDelete={() => deleteMutation.mutate()} onEdit={() => { const next = draftFromSkill(selectedSkill); setDraft(next); setBaselineVersion(draftVersion(next)); setMetadataOpen(false); setMode("edit"); setFormError(null); }} skill={selectedSkill} /> : null}{editorActive ? <section className="pl-skill-main-card pl-skill-edit-shell"><header className="pl-skill-edit-header"><div><span className="pl-eyebrow">{mode === "create" ? "新建业务 Skill" : "编辑业务 Skill"}</span><h2>{mode === "create" ? "新建 Skill" : selectedSkill?.title || selectedSkill?.name}</h2>{dirty ? <StatusPill tone="warning" size="xs" data-testid="skill-dirty">有未保存修改</StatusPill> : null}</div><div><button className="pl-btn pl-btn--ghost text-sm" data-testid="skill-cancel-edit" type="button" onClick={() => { void (async () => { if (!(await confirmDiscard("当前编辑未保存。取消编辑会放弃未保存内容，是否继续？"))) return; if (mode === "create") { const next = new URLSearchParams(); if (domainParam) next.set("domain", domainParam); sourceRef.current = ""; setMode("view"); setSearchParams(next); } else if (selectedSkill) { const nextDraft = draftFromSkill(selectedSkill); setDraft(nextDraft); setBaselineVersion(draftVersion(nextDraft)); setMode("view"); } })(); }}>取消</button><button ref={saveTriggerRef} className="pl-btn pl-btn--primary text-sm" data-testid="skill-save" disabled={previewMutation.isPending} type="button" onClick={startPreflight}>{previewMutation.isPending ? "正在预检…" : "保存并预检"}</button></div></header><SkillEditor draft={draft} identityLocked={mode === "edit"} metadataOpen={metadataOpen} onChange={setDraft} onMetadataOpen={setMetadataOpen} /></section> : null}</main></div>
       </AsyncRegion>
-      <PreflightDialog canConfirm={Boolean(preview) && previewDraftVersion === currentDraftVersion} confirming={saveMutation.isPending} onConfirm={() => saveMutation.mutate()} onClose={() => setPreflightOpen(false)} open={preflightOpen} preview={preview} returnFocusTo={saveTriggerRef} />
+      <PreflightDialog canConfirm={Boolean(preview) && previewDraftVersion === currentDraftVersion} capacity={previewCapacity} confirming={saveMutation.isPending} onConfirm={() => saveMutation.mutate()} onClose={() => setPreflightOpen(false)} open={preflightOpen} preview={preview} returnFocusTo={saveTriggerRef} />
     </div>
   );
 }
