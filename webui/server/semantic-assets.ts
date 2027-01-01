@@ -1,5 +1,7 @@
 import { managedExecution } from "./semantic-execution-root.js";
 import { sourceEditIssue, INCOMPLETE_SCAN } from "./semantic-source-graph.js";
+import { assessMultiYaml } from "./context-capacity.js";
+import type { MultiYamlCapacityAssessment } from "../shared/context-capacity.js";
 // M19 — Semantic Asset Self-Service Publish And Export
 //
 // Responsibilities (split between this file and `semantic-asset-export.ts`):
@@ -335,6 +337,8 @@ export type SemanticAssetValidateResponse = {
   /** REQ-0126 — 机器可读 query-bind 风险摘要。 */
   queryBindRisks?: QueryBindRisk[];
   riskDigest?: string;
+  /** REQ-0374 — 候选文件容量建议（非阻断）。 */
+  capacity?: MultiYamlCapacityAssessment;
 };
 
 export type SemanticAssetReleaseStatus =
@@ -577,6 +581,8 @@ export type SemanticAssetPublishResponse = {
   release: SemanticAssetReleaseRecord;
   /** REQ-0246 D1 — 本次发布窗口内复跑门禁产生的非阻断 warning。 */
   warnings?: SemanticAssetWarning[];
+  /** REQ-0374 — 本次发布候选文件容量建议（非阻断）。 */
+  capacity?: MultiYamlCapacityAssessment;
 };
 
 // ─── Internal helpers ──────────────────────────────────────────────────────
@@ -3767,6 +3773,13 @@ export async function validateSemanticAssets(
     await writeSnapshot(projectRoot, snapshot);
   }
 
+  const capacity = await assessMultiYaml(
+    filePreviews.map((p, index) => ({
+      path: p.targetPath,
+      text: stagedContents[index] ?? ""
+    }))
+  );
+
   return {
     valid,
     validationId,
@@ -3775,6 +3788,7 @@ export async function validateSemanticAssets(
     diff: diffParts.join("\n"),
     warnings,
     errors,
+    capacity,
     ...(rolledQueryBind.queryBindRisks.length > 0
       ? {
           queryBindRisks: rolledQueryBind.queryBindRisks,
@@ -4909,6 +4923,13 @@ export async function publishSemanticAssets(
       diff: snapshot.diff
     });
 
+    const capacity = await assessMultiYaml(
+      snapshot.files.map((file) => ({
+        path: file.targetPath,
+        text: file.content
+      }))
+    );
+
     // Snapshot is consumed; clean it up.
     await deleteSnapshot(projectRoot, request.validationId);
     // Staging must be removed once the formal files are in place.
@@ -4925,6 +4946,7 @@ export async function publishSemanticAssets(
     return {
       accepted: true,
       release: reindexingRecord,
+      capacity,
       ...(sourceGateWarnings.length > 0 ? { warnings: sourceGateWarnings } : {})
     };
   };
@@ -5576,6 +5598,8 @@ export type SemanticBatchPlanResponse = {
   /** REQ-0126 SC-19 — batch 计划摘要中的 query-bind 风险（无单独 409）。 */
   queryBindRisks?: QueryBindRisk[];
   riskDigest?: string;
+  /** REQ-0374 — 批次可编辑覆盖文件的容量建议（只读依赖不计）。 */
+  capacity?: MultiYamlCapacityAssessment;
 };
 
 function assertBatchOwner(batch: SemanticBatchSnapshotState, context: { actor: string; instanceId: string }) {
@@ -5672,6 +5696,12 @@ export async function describeSemanticBatchPlanWithPending(
     ).sort(),
     dependencies: batch.dependencies,
     readonlyDependencies: batch.dependencies,
+    capacity: await assessMultiYaml(
+      snapshot.files.map((file) => ({
+        path: file.targetPath,
+        text: file.content
+      }))
+    ),
     ...(snapshot.queryBindRisks && snapshot.queryBindRisks.length > 0
       ? {
           queryBindRisks: snapshot.queryBindRisks,

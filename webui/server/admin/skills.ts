@@ -15,6 +15,7 @@ import { resolveProjectRoot } from "../project.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
 import { resolveMcpEndpoint } from "../runtime-config.js";
 import type { SkillClientTarget, SkillWithValidation } from "../skills/types.js";
+import { assessCapacity } from "../context-capacity.js";
 
 function advertisedMcpUrl(override?: string): string | null {
   const trimmed = override?.trim();
@@ -64,7 +65,8 @@ export function registerSkillsRoutes(app: FastifyInstance): void {
     try {
       const projectRoot = await resolveProjectRoot();
       const preview = await previewCreateSkillFile(projectRoot, req.body ?? {});
-      return reply.send({ ok: true, preview });
+      const capacity = await assessCapacity("skill", preview.proposedMarkdown);
+      return reply.send({ ok: true, preview, capacity });
     } catch (err) {
       return writeErrorReply(reply, err);
     }
@@ -74,7 +76,8 @@ export function registerSkillsRoutes(app: FastifyInstance): void {
     try {
       const projectRoot = await resolveProjectRoot();
       const skill = await createSkillFile(projectRoot, req.body ?? {}, trustedActorFromRequest(req));
-      return reply.status(201).send({ ok: true, skill });
+      const capacity = await assessCapacity("skill", skill.raw);
+      return reply.status(201).send({ ok: true, skill, capacity });
     } catch (err) {
       return writeErrorReply(reply, err);
     }
@@ -227,7 +230,8 @@ export function registerSkillsRoutes(app: FastifyInstance): void {
           req.body ?? {},
           trustedActorFromRequest(req)
         );
-        return reply.send({ ok: true, skill });
+        const capacity = await assessCapacity("skill", skill.raw);
+        return reply.send({ ok: true, skill, capacity });
       } catch (err) {
         return writeErrorReply(reply, err);
       }
@@ -248,7 +252,8 @@ export function registerSkillsRoutes(app: FastifyInstance): void {
           req.params.name,
           req.body ?? {}
         );
-        return reply.send({ ok: true, preview });
+        const capacity = await assessCapacity("skill", preview.proposedMarkdown);
+        return reply.send({ ok: true, preview, capacity });
       } catch (err) {
         return writeErrorReply(reply, err);
       }

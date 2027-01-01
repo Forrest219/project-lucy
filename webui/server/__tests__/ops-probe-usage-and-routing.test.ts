@@ -26,11 +26,27 @@ const SKILL_COPIES = [
   "config/skills/lucy-ops/ops-questioning.md",
   "webui/config/ops-evidence/skills/lucy-ops/ops-questioning.md"
 ];
+const SKILL_REF_COPIES = [
+  "skills/lucy-ops/ops-questioning-diagnostics.md",
+  "config/skills/lucy-ops/ops-questioning-diagnostics.md",
+  "webui/config/ops-evidence/skills/lucy-ops/ops-questioning-diagnostics.md"
+];
+const SKILL_AUTHORING_COPIES = [
+  "skills/lucy-ops/asset-authoring.md",
+  "config/skills/lucy-ops/asset-authoring.md",
+  "webui/config/ops-evidence/skills/lucy-ops/asset-authoring.md"
+];
 const WIKI_COPIES = [
   "wiki/lucy-ops/ops-questioning.md",
   "config/wiki/lucy-ops/ops-questioning.md",
   "webui/config/ops-evidence/wiki/lucy-ops/ops-questioning.md"
 ];
+const WIKI_REF_COPIES = [
+  "wiki/lucy-ops/ops-questioning-diagnostics-and-boards.md",
+  "config/wiki/lucy-ops/ops-questioning-diagnostics-and-boards.md",
+  "webui/config/ops-evidence/wiki/lucy-ops/ops-questioning-diagnostics-and-boards.md"
+];
+const readBundle = (entry: string, ref: string) => `${read(entry)}\n${read(ref)}`;
 
 const PROBES = ["lucy_ops_runtime_status", "lucy_ops_publish_status"];
 
@@ -64,23 +80,30 @@ function exclusionList(markdown: string): string[] {
   return [...markdown.slice(start, end).matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!);
 }
 
-describe("A1.5／A1.7 Skill 与 Wiki 路由文案", () => {
-  it("各份 Skill 拷贝字节一致、各份 Wiki 拷贝字节一致", () => {
+describe("A1.5／A1.7 Skill 与 Wiki 路由文案（含 REQ-0374 入口＋引用拆分）", () => {
+  it("各份 Skill 拷贝字节一致、各份 Wiki 拷贝字节一致（含引用与作者指引）", () => {
     for (const copy of SKILL_COPIES) expect(read(copy)).toBe(read(SKILL_COPIES[0]!));
+    for (const copy of SKILL_REF_COPIES) expect(read(copy)).toBe(read(SKILL_REF_COPIES[0]!));
+    for (const copy of SKILL_AUTHORING_COPIES) expect(read(copy)).toBe(read(SKILL_AUTHORING_COPIES[0]!));
     for (const copy of WIKI_COPIES) expect(read(copy)).toBe(read(WIKI_COPIES[0]!));
+    for (const copy of WIKI_REF_COPIES) expect(read(copy)).toBe(read(WIKI_REF_COPIES[0]!));
   });
 
-  it("排除集＝CONTROL_PLANE_TOOLS 登记名的显式集合（Skill 与 Wiki 都零漂移，不用 LIKE）", () => {
-    for (const copy of [SKILL_COPIES[0]!, WIKI_COPIES[0]!]) {
-      const text = read(copy);
+  it("排除集＝CONTROL_PLANE_TOOLS 登记名的显式集合（入口＋引用合集零漂移，不用 LIKE）", () => {
+    for (const text of [
+      readBundle(SKILL_COPIES[0]!, SKILL_REF_COPIES[0]!),
+      readBundle(WIKI_COPIES[0]!, WIKI_REF_COPIES[0]!)
+    ]) {
       expect(exclusionList(text).sort()).toEqual([...CONTROL_PLANE_TOOL_NAMES].sort());
       expect(text).not.toMatch(/LIKE\s+'lucy_ops_/i);
     }
   });
 
   it("榜名分离：保留「业务用量」＝默认榜并披露含控制面调用；新增独立命名的「不含控制面调用榜」", () => {
-    for (const copy of [SKILL_COPIES[0]!, WIKI_COPIES[0]!]) {
-      const text = read(copy);
+    for (const text of [
+      readBundle(SKILL_COPIES[0]!, SKILL_REF_COPIES[0]!),
+      readBundle(WIKI_COPIES[0]!, WIKI_REF_COPIES[0]!)
+    ]) {
       expect(text).toContain("含控制面调用");
       expect(text).toContain("不含控制面调用榜");
       expect(text).toContain("不可算");
@@ -90,8 +113,10 @@ describe("A1.5／A1.7 Skill 与 Wiki 路由文案", () => {
   });
 
   it("混合问题路由：拆成统计子答案＋活态子答案，缺一半披露「另一半未取」，不合成单一数", () => {
-    for (const copy of [SKILL_COPIES[0]!, WIKI_COPIES[0]!]) {
-      const text = read(copy);
+    for (const text of [
+      readBundle(SKILL_COPIES[0]!, SKILL_REF_COPIES[0]!),
+      readBundle(WIKI_COPIES[0]!, WIKI_REF_COPIES[0]!)
+    ]) {
       for (const probe of PROBES) expect(text).toContain(probe);
       expect(text).toContain("另一半未取");
       expect(text).toContain("as_of");
@@ -100,17 +125,22 @@ describe("A1.5／A1.7 Skill 与 Wiki 路由文案", () => {
     }
   });
 
-  it("Skill 的 front matter 与既有触发／角色字段不被破坏", () => {
+  it("Skill 的 front matter 与既有触发／角色字段不被破坏，入口显式指向引用文件", () => {
     const text = read(SKILL_COPIES[0]!);
     expect(text.startsWith("---\n")).toBe(true);
     expect(text).toMatch(/^name: ops-questioning$/m);
     expect(text).toMatch(/^roles_allowed: \[lucy_ops_reader\]$/m);
+    expect(text).toContain("ops-questioning-diagnostics");
+    const refText = read(SKILL_REF_COPIES[0]!);
+    expect(refText).toMatch(/^name: ops-questioning-diagnostics$/m);
+    expect(refText).toMatch(/^status: published$/m);
+    expect(refText).toMatch(/^roles_allowed: \[lucy_ops_reader\]$/m);
   });
 });
 
-describe("SC-14 ③ 「不含控制面调用榜」固定流水（排除集取自 Skill 文本）", () => {
+describe("SC-14 ③ 「不含控制面调用榜」固定流水（排除集取自 Skill 入口＋引用文本）", () => {
   function board(extra: Array<[string, string]> = []): Array<{ agent_id: string; calls: number }> {
-    const names = exclusionList(read(SKILL_COPIES[0]!));
+    const names = exclusionList(readBundle(SKILL_COPIES[0]!, SKILL_REF_COPIES[0]!));
     const db = new Database(":memory:");
     db.exec("CREATE TABLE ops_calls (agent_id TEXT, tool TEXT)");
     const insert = db.prepare("INSERT INTO ops_calls VALUES (?, ?)");

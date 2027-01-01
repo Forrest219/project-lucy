@@ -23,6 +23,13 @@ import {
   ambiguousHeaderLogFields,
   assertNoAmbiguousInboundGatewayHeaders
 } from "./http-protocol-headers.js";
+import { assessCapacity, assessMultiYaml } from "./context-capacity.js";
+
+async function assessSourceFilesCapacity(files: ReadonlyArray<{ filePath: string; proposedYaml: string }>) {
+  if (files.length === 0) return assessMultiYaml([]);
+  if (files.length === 1) return assessCapacity("semantic_yaml", files[0]!.proposedYaml);
+  return assessMultiYaml(files.map((f) => ({ path: f.filePath, text: f.proposedYaml })));
+}
 import {
   getDisplaySnapshot,
   prewarmDisplaySnapshots,
@@ -1737,7 +1744,14 @@ export function buildServer(options: {
     if (dryRun) {
       const data = await previewSourcePatch(projectRoot, conn, schema, table, patch);
       // P1-89 D5 — dryRun 显式返回无变更信号。
-      return reply.send({ ok: true, data: { ...data, noChanges: data.files.length === 0 } });
+      return reply.send({
+        ok: true,
+        data: {
+          ...data,
+          noChanges: data.files.length === 0,
+          capacity: await assessSourceFilesCapacity(data.files)
+        }
+      });
     }
 
     // P1-89 D1 — 零文件预览短路：不写盘，不创建版本快照，不登记 changedSources，
@@ -1752,7 +1766,14 @@ export function buildServer(options: {
       const files = await changedFiles(projectRoot, writtenFiles);
       return reply.send({
         ok: true,
-        data: { written: false, noChanges: true, writtenFiles: [], validation, changedFiles: files }
+        data: {
+          written: false,
+          noChanges: true,
+          writtenFiles: [],
+          validation,
+          changedFiles: files,
+          capacity: await assessSourceFilesCapacity([])
+        }
       });
     }
 
@@ -1819,7 +1840,8 @@ export function buildServer(options: {
         validation,
         changedFiles: files,
         version,
-        warnings: preview.warnings ?? []
+        warnings: preview.warnings ?? [],
+        capacity: await assessSourceFilesCapacity(preview.files)
       }
     });
   });
@@ -1858,7 +1880,14 @@ export function buildServer(options: {
     if (dryRun) {
       const data = await previewSourceYamlImport(projectRoot, conn, schema, table, yaml);
       // P1-89 D5 — dryRun 显式返回无变更信号。
-      return reply.send({ ok: true, data: { ...data, noChanges: data.files.length === 0 } });
+      return reply.send({
+        ok: true,
+        data: {
+          ...data,
+          noChanges: data.files.length === 0,
+          capacity: await assessSourceFilesCapacity(data.files)
+        }
+      });
     }
 
     // P1-89 D1 — 零文件预览短路：不写盘，不创建版本快照，不登记 changedSources，
@@ -1879,7 +1908,8 @@ export function buildServer(options: {
           writtenFiles: [],
           validation,
           changedFiles: files,
-          warnings: pending.warnings ?? []
+          warnings: pending.warnings ?? [],
+          capacity: await assessSourceFilesCapacity([])
         }
       });
     }
@@ -1946,7 +1976,8 @@ export function buildServer(options: {
         validation,
         changedFiles: files,
         version,
-        warnings: preview.warnings ?? []
+        warnings: preview.warnings ?? [],
+        capacity: await assessSourceFilesCapacity(preview.files)
       }
     });
   });
@@ -2041,6 +2072,7 @@ export function buildServer(options: {
     const projectRoot = await resolveProjectRoot();
     const { conn, schema } = request.params;
     const plan = await planSchemaManifestAppend(projectRoot, conn, schema, table, yaml);
+    const capacity = await assessCapacity("semantic_yaml", plan.proposedYaml);
     if (dryRun) {
       return reply.send({
         ok: true,
@@ -2049,7 +2081,8 @@ export function buildServer(options: {
           proposedYaml: plan.proposedYaml,
           files: [{ filePath: plan.relPath, diff: plan.diff, proposedYaml: plan.proposedYaml }],
           noChanges: false,
-          warnings: plan.warnings
+          warnings: plan.warnings,
+          capacity
         }
       });
     }
@@ -2073,6 +2106,7 @@ export function buildServer(options: {
         validation,
         changedFiles: files,
         warnings: plan.warnings,
+        capacity,
         nextSteps: [`PUT /api/connections/${conn}/enabled-tables`, "POST /api/semantic-assets/reindex"]
       }
     });
@@ -2508,9 +2542,13 @@ export function buildServer(options: {
     Body: WikiUploadInput;
   }>("/api/wiki/upload/preview", async (request) => {
     const projectRoot = await resolveProjectRoot();
+    const preview = await previewWikiUpload(projectRoot, request.body);
     return {
       ok: true,
-      data: await previewWikiUpload(projectRoot, request.body)
+      data: {
+        ...preview,
+        capacity: await assessCapacity("wiki", preview.proposedMarkdown)
+      }
     };
   });
 
@@ -2523,7 +2561,10 @@ export function buildServer(options: {
     writtenFiles.push({ filePath: "wiki/.lucy-history/index.json" });
     return {
       ok: true,
-      data: preview
+      data: {
+        ...preview,
+        capacity: await assessCapacity("wiki", preview.proposedMarkdown)
+      }
     };
   });
 
@@ -2720,7 +2761,10 @@ export function buildServer(options: {
     }
     return {
       ok: true,
-      data: preview
+      data: {
+        ...preview,
+        capacity: await assessCapacity("wiki", preview.proposedMarkdown)
+      }
     };
   });
 
@@ -4160,6 +4204,15 @@ export function buildServer(options: {
             diff: staged.diff,
             warnings: staged.warnings,
             errors: [],
+            capacity:
+              staged.status === "no_change"
+                ? await assessMultiYaml([])
+                : await assessMultiYaml(
+                    staged.candidates.map((candidate) => ({
+                      path: candidate.targetPath,
+                      text: candidate.content
+                    }))
+                  ),
             ...(batchQueryBind.queryBindRisks.length > 0
               ? {
                   queryBindRisks: batchQueryBind.queryBindRisks,
