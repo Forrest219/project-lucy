@@ -12,8 +12,8 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AUTH-03 · AUTH-06 · ADJ-004 · ADJ-005 · AR-02 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S2｜终稿已确权（v0.3），未获开发授权，UAT NOT RUN |
-| 授权边界 | 2027-01-01 委托人明示推进至 S2。仅冻结文档，未授权开发、环境写入、UAT 或发布。 |
+| 状态 | S3｜开发授权已获得（v0.3），Claude Code 实施中，UAT NOT RUN |
+| 授权边界 | 2027-01-01 委托人明示推进至 S2。同日委托人授权 Claude Code 开发、独立 CR、本地验收及提交至 S5，不合并 main，不发布。 |
 | 终稿确权 | [终审记录](../reviews/2027-01-01-req0389-0397-s2.md#req-0389) |
 | 验收 | SC-01～SC-04，未执行（NOT RUN）。 |
 | 配对 Spec | [功能合同](../specs/lucy-20270101-role-save-lossless-authorization-intent-spec.md) |
@@ -33,8 +33,8 @@
 
 ## 开工前置
 
-1. 问题验证（`4b583cec1`）已完成，结论为转向收窄（见需求正文）。已完成 S2，进入开发须另获委托人授权。
-2. 未授权不改代码、配置、库表或线上数据。获授权后先写 TDD 失败用例复现 389-A、389-B2b、389-B3、389-C，再最小修复。
+1. 问题验证（`4b583cec1`）已完成，结论为转向收窄（见需求正文）。已完成 S2，委托人已授权开发。
+2. 仅限隔离环境，先写 TDD 失败用例复现 389-A、389-B2b、389-B3、389-C，再最小修复。
 
 ## 源码依据与实施顺序
 
@@ -67,7 +67,7 @@ SC-01～04 见配对 Spec。普通、全量 WAL 与专用 WAL 备注（`splitWal
 
 ## 完成定义
 
-本次止于 S2。获另行授权后，先记录失败回归，再实现并核验全部 SC。真实前台浏览器逐步即时计时，API 耗时分列，执行设计系统 lint，交互六问逐条留证。当前未评，UAT NOT RUN。
+本次获授权推进至 S5。先记录失败回归，再实现并核验全部 SC。真实前台浏览器逐步即时计时，API 耗时分列，执行设计系统 lint，交互六问逐条留证。设计六问已评，运行表现待验，UAT NOT RUN。
 
 ## 修订记录
 

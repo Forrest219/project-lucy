@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v0.3（终稿） |
-| 阶段 | S2 |
+| 阶段 | S3 |
 | 稳定 ID | REQ-0397 |
 | 台账号 | 无 |
 | 日期 | 2027-01-01 |
@@ -13,8 +13,8 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AR-05 · 治理面 §2 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [14 筛选](../../webui/docs/design-system/14-components-filter-input.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S2｜终稿已确权（v0.3），未获开发授权，UAT NOT RUN |
-| 授权边界 | 2027-01-01 委托人明示推进至 S2。仅冻结文档，未授权开发、环境写入、UAT 或发布。 |
+| 状态 | S3｜开发授权已获得（v0.3），Claude Code 实施中，UAT NOT RUN |
+| 授权边界 | 2027-01-01 委托人明示推进至 S2。同日委托人授权 Claude Code 开发、独立 CR、本地验收及提交至 S5，不合并 main，不发布。 |
 | 终稿确权 | [终审记录](../reviews/2027-01-01-req0389-0397-s2.md#req-0397) |
 | 验收 | SC-01～SC-02，未执行（NOT RUN）。 |
 | 配对 Plan | [实施与验收计划](../plans/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) |
@@ -98,12 +98,16 @@
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
+
+## 设计审阅依据
+
+S3 设计审阅依据（Q1～Q6）：排行链接进入调用流水，页头维持既有刷新及导出动作预算，重查放在快照面板内。无数据、零匹配、失效与权限拒绝分别解释。保留时间精度及原统计范围，沿用数据网格、筛选和状态面板，失效不替换为空表。沿用已登记术语，标识符按下节防翻译。以上结论限于交互设计，运行效果待验。
 
 ## Terminology Compliance
 
@@ -123,7 +127,7 @@ New terms: 无（复用既有调用监控、访问日志与鉴权失败术语）
 - 无。
 
 ### Follow-up Needed
-- 获授权实施时补齐交互六问与前台浏览器实测证据。当前未评。
+- S3 已完成设计审阅。前台浏览器实测与 API 计时待验。
 
 ## 修订记录
 
