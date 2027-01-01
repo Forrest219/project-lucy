@@ -96,6 +96,7 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 
 | 原列车 | 需求 | 处理 | 目标版本 | 依据与边界 |
 |---|---|---|---|---|
+| v0.46.0 | REQ-0391 | 补列 | v0.46.0 | 2027-01-01 委托人批准保留并挂 `v0.46.0`（同列车非核心缺陷修复，预估 ≤ 0.5 人周；列车独立 Spec 增至 8 项，超出 5 项容量提示线但不改核心分母与 `REQ-0198` 唯一功能阻断项地位）；同日明示终稿确权（S2｜v1.0）并授予 S3 开发授权推进至 S5（见[评审与确权记录](../reviews/2027-01-01-req0391-codex-independent-review.md)） |
 | v0.46.0 | REQ-0376 | 补列 | v0.46.0 | 2026-12-31 委托人指定与 REQ-0179 统筹。[当前身份自查](entries/REQ-0376-self-identity.md)已完成四轮独立终审定稿（v1.1），同日获开发授权，2027-01-01 功能合同收口（S5），不改变核心分母及 0.46.0 Preview 开发周期 |
 | v0.45.0 | REQ-030-099 | 补列 | v0.45.0 | 从 v0.41.0 顺延，A 类工程修复和 B 类升级复验归入同列车非核心，C 类仅归档。保留正式性能验收阻断，见[续办范围](#mip-045) |
 | v0.45.0 | REQ-0230 | 补列 | v0.45.0 | 原范围单遗漏。保留[已合入的治理统计修复](entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md)，专项 UAT 独立跟进 |
@@ -148,6 +149,7 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0391 | — | 缺陷 | P1（不入既有核心分母） | 访问日志 Trace 路径按调用维度筛选泄漏鉴权失败（含 401）记录修复 | S3｜ | v0.46.0 | [正文](entries/REQ-0391-trace-calls-auth-failure-filter-parity.md) · [Spec](../specs/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-spec.md) · [Plan](../plans/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-plan.md) · [终审与确权](../reviews/2027-01-01-req0391-codex-independent-review.md) · [UAT](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/suite.md) |
 | REQ-0388 | — | 体验观察 | 待评估，不入既有核心分母 | 区域追问中 Agent 生成未声明的聚合排序短名 | S0｜ | — | [正文](entries/REQ-0388-region-followup-aggregate-sort-key.md)（2027-01-01 PR #355 补齐既有问数指导与工具说明文案后反序对照 6/6 PASS，暂不独立立项） · [主干与候选对照](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md) · [受控负载复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-controlled.md) · [配对 60 轮与存量归因](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-paired60.md) |
 | REQ-0386 | — | 需求 | 待 F6 资格确认后决定优先级和版本 | 受控明细分页与批量对账 | S1｜ | — | [正文](entries/REQ-0386-rest-semantic-paging.md) · [Spec](../specs/lucy-20261231-rest-semantic-paging-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-paging-plan.md) · [UAT](../qa/uat/suites/rest-semantic-paging/suite.md) · [拆分裁定](#req0198-split) · v0.1 待复审，NOT RUN |
 | REQ-0385 | — | 需求 | P1，下一独立交付候选，尚未挂车 | 受治理原始明细单次查询 | S1｜ | — | [正文](entries/REQ-0385-rest-semantic-detail.md) · [Spec](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-detail-plan.md) · [UAT](../qa/uat/suites/rest-semantic-detail/suite.md) · [拆分裁定](#req0198-split) · v0.1 待复审，NOT RUN |

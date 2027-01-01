@@ -51,6 +51,7 @@ import { redactAuditSummary } from "../security/redaction.js";
 import { hydrateTimeoutDiagnostics } from "../proxy/timeout-diagnostics.js";
 import { canonicalAuditJson } from "../proxy/audit-privacy.js";
 import { INGRESS_SETTLE_GRACE_MS, resolveIngressDeliveryTerminal } from "../proxy/ingress-reconcile.js";
+import { shouldIncludeAuthFailures } from "./audit-auth-failure-filter.js";
 import { readMembershipGeneration } from "./audit-inquiry-serial.js";
 import { inquiryKindMatches, inquiryKindOfTurn, parseInquiryKindFilter } from "./audit-inquiry-kind.js";
 import {
@@ -1848,6 +1849,10 @@ function buildAuthFailureWhere(
     conditions.push("IFNULL(client_ip, '') LIKE @clientIp");
     params.clientIp = `%${filters.clientIp}%`;
   }
+  if (typeof filters.tokenHashPrefix === "string" && filters.tokenHashPrefix.length > 0) {
+    conditions.push("token_hash_prefix = @tokenHashPrefix");
+    params.tokenHashPrefix = filters.tokenHashPrefix;
+  }
   return { conditions, params };
 }
 
@@ -3640,10 +3645,10 @@ function mergeCallsWithAuthFailures(
   limit: number,
   offset: number
 ): { authFailureCount: number; entries: AnyRow[] } {
-  const includeAuthFailures = filters.includeAuthFailures !== "0" && filters.includeAuthFailures !== "false";
-  const auth = includeAuthFailures
-    ? loadAuthFailuresPaged(database, filters, watermark, limit, offset)
-    : { count: 0, entries: [] };
+  if (!shouldIncludeAuthFailures(filters, { mode: "trace" })) {
+    return { authFailureCount: 0, entries: callEntries };
+  }
+  const auth = loadAuthFailuresPaged(database, filters, watermark, limit, offset);
   const merged = [...callEntries, ...auth.entries].sort((a, b) =>
     a.ts === b.ts ? 0 : a.ts < b.ts ? 1 : -1
   );
