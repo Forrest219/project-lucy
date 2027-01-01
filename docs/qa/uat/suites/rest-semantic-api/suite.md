@@ -7,7 +7,7 @@
 | 用户任务 | [LUS-003](../../../../stories/LUS-003-programmatic-data-consumption.md) · [用例](cases.md) · [夹具](fixtures.md) |
 | 验证面 | api、webui、mcp，`mip local`（`mcp-proxy.ts` 仅增隔离 `/api/v1/data/*` 分支且未改 `/mcp` 热路径；完整 `UAT-MIP` 归版本候选 Release Gate） |
 | 资源 | 隔离 Docker 最低配置 `2C/4Gi`、`lean`（显式 `split+WAL` + 真实 MySQL `DECIMAL(18,2)` 业务表与语义资产发布）；`target-3m` 混压与整套 `UAT-MIP` 归版本候选 Release Gate。 |
-| 状态 | **执行中（v1.8）**，已按 2027-01-01 委托人裁定校准至最新最小充分验收口径，详见 `runs/` 跑次证据。 |
+| 状态 | **PASS（v1.8）**（2027-01-01 候选 `337597dbd` 全真 `2C/4Gi` `lean` `C01–C09` + 前台 Chrome `1920×1080` `E1–E36` + `mip local` 全部通过，详见 [2027-01-01 v1.8 收口报告](runs/2027-01-01-v18-lean-closure/report.md)；≠ 可上线） |
 
 ## 执行与判定
 
