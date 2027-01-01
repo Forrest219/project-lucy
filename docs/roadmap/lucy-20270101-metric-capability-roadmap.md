@@ -27,22 +27,22 @@
 
 | 窗口 | 条目 | 类型 | 说明 |
 |---|---|---|---|
-| 0.46 | [REQ-0375](../backlog/entries/REQ-0375-metric-discovery-match-and-failure-hints.md) | 缺陷（P1） | 搜索匹配、规范来源失败提示、仅表达式绑定可查性。先复现与取基线 |
+| 0.46 | [REQ-0375](../backlog/entries/REQ-0375-metric-discovery-match-and-failure-hints.md) | 缺陷（P1） | 搜索匹配、规范来源失败提示、仅表达式绑定可查性。先复现与取基线，并将基线用例沉淀进 `config/evals/` 登记 ID |
 | 0.47 核心 | [REQ-0207](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md) | 需求（P1） | 上游只读 API 直连，按既有候选验收 |
 | 0.47 迭代优化 | [REQ-0394](../backlog/entries/REQ-0394-metric-multi-binding-and-components.md) | 概念（P1） | 多绑定与组件指标。不入核心分母，容量不足顺延 0.48 |
 | 0.47 迭代优化 | [REQ-0395](../backlog/entries/REQ-0395-metric-query-connectivity.md) | 概念（P1） | 搜索合并读取、`lucy_query` 反向提示、歧义标记。2027-01-01 委托人裁定放入 0.47。不入核心分母，以 REQ-0375 基线为前提 |
 | 0.48 | [REQ-0396](../backlog/entries/REQ-0396-metric-type-grain-validation-and-rest-catalog.md) | 概念（P2） | 类型粒度校验、REST 目录按指标 ID 对齐。依赖 REQ-0198 收口 |
-| 0.50 | [REQ-0243](../backlog/entries/REQ-0243-metric-flywheel-evals-and-feedback.md) | 需求（P1，S1） | evals 联动、审计回流、OSI 导出。回流只产出 draft，严禁自动认证。可先拉前一个只读校验薄切片 |
+| 0.50 | [REQ-0243](../backlog/entries/REQ-0243-metric-flywheel-evals-and-feedback.md) | 需求（P1，S1） | evals 联动、审计回流、OSI 导出。回流只产出 draft，严禁自动认证。**保持 0.50，不拉前**（2027-01-01 决定：0.47 容量已满且缺前置基线；前置基线用例改由 REQ-0375 沉淀进 `config/evals/` 并登记 ID 供后续复用；仅当 0.47 提前收口有余量或现网出现口径漂移事故时再评估拉至 0.48） |
 
 ## 依赖与门禁
 
 - REQ-0395 依赖 REQ-0375 的基线与修复结果。
 - REQ-0396 的 REST 对齐依赖 REQ-0198 Phase 1。
+- REQ-0243 的 `verified_queries` 只读校验直接复用 REQ-0375 沉淀进 `config/evals/` 的基线用例 ID。
 - 多表场景 C（并集求和）不在指标层做，归语义层视图。
 - 指标页若新增 Tab 或菜单，属导航 IA 变更，须委托人独立确认。
 - 每条进入实现前：独立 Spec、配对 Plan、四画像判定、终稿确权（S2）、委托人开发授权。
 
 ## 待委托人确认
 
-1. 是否认同上述排期与归属。
-2. REQ-0243 是否拉前只读校验薄切片。
+1. 是否认同上述整体排期与归属（`REQ-0243` 已按 2027-01-01 建议保持 `v0.50.0` 不拉前）。

@@ -34,7 +34,7 @@
 - A：匹配改为双向包含并加入简单中文分词，同义词精确命中优先，不改变已有高分结果的相对顺序。
 - B：规范来源无法唯一解析时，响应显式标注原因与修复提示，不静默缺字段。
 - C：仅表达式绑定返回明确的不可查标记与原因，不引导自写 SQL。
-- 验收：1、2、3 轮命中率不低于基线，平均往返数不增加，`metric_search` 热读耗时与响应字节不劣化，无指标目录或纯 MCP 路径零影响。
+- 验收：1、2、3 轮命中率不低于基线，平均往返数不增加，`metric_search` 热读耗时与响应字节不劣化，无指标目录或纯 MCP 路径零影响；将指标类问答基线用例沉淀进 `config/evals/` 并登记用例 ID，供 `v0.50.0` 的 [REQ-0243](REQ-0243-metric-flywheel-evals-and-feedback.md)（`verified_queries` 只读校验）直接复用，不另占功能 Spec 容量。
 
 ## 非目标与边界
 
@@ -46,4 +46,5 @@
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
+- [指标能力路线图](../../roadmap/lucy-20270101-metric-capability-roadmap.md) · 后续复用 [REQ-0243](REQ-0243-metric-flywheel-evals-and-feedback.md)
 - 配对 Spec / Plan：待立项
