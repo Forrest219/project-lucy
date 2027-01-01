@@ -1,0 +1,155 @@
+[
+  {
+    "mode": "confirmed",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=43",
+    "nav": {
+      "svgMs": 321,
+      "detailMs": null,
+      "totalMs": 1243
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=43",
+        "status": 200,
+        "ms": 56
+      }
+    ],
+    "svg": "访问关系图：原边总数 4 条；可见带 4 条；无异常信号 1 条；需复核 0 条；确凿越权 3 条；快照覆盖率：2/2（100%，按访问路径去重）。",
+    "titles": [
+      "Demo Agent → demo_readonly：授权路径 1 条 · 调用 2 次 · 确凿越权（调用当时授权亦不覆盖） · 当前差异：访问路径多于当前授权",
+      "demo_readonly → demo-mysql：授权路径 1 条 · 调用 2 次 · 确凿越权（调用当时授权亦不覆盖） · 当前差异：访问路径多于当前授权",
+      "demo-mysql → superstore_orders：授权路径 1 条 · 调用 1 次 · 正常",
+      "demo-mysql → superstore_returns：授权路径 0 条 · 调用 1 次 · 确凿越权（调用当时授权亦不覆盖） · 当前差异：当前无对应授权"
+    ],
+    "mouse": [
+      {
+        "testid": "access-map-hit-e|agent:demo_agent|role:demo_readonly-0",
+        "rect": {
+          "x": 398.0214538574219,
+          "y": 791.4513549804688,
+          "width": 283.9859924316406,
+          "height": 65.29681396484375
+        },
+        "hover": "Demo Agent → demo_readonly\n窗口内有调用，且超出当前授权（确凿越权：调用当时授权亦不覆盖）\n授权路径 1 条 · 调用 2 次",
+        "openMs": 73,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写，并与图、图例和摘要共用同一证据判定。\n\n关闭\n\n统计窗口：2026-12-25T11:15:38.461Z ~ 2027-01-01T11:15:38.461Z\n\nagent:demo_agent → role:demo_readonly\n授权路径 1 条 · 去重 Agent 1 个\n访问路径 2 条 · 去重 Agent 1 个 · 调用 2 次\n证据结论：确凿越权（调用当时授权亦不覆盖）\n当前差异：访问路径多于当前授权\n本边快照：快照覆盖率：2/2（100%，按访问路径去重）\ndemo_agent / demo_readonly / dataforai.superstore_orders：1 次调用 · 调用当时授权已覆盖（当时有授权）\n调用依据 1965：调用当时授权已覆盖（当时有授权）\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 确凿越权（调用当时授权亦不覆盖）\n调用依据 1966：确凿越权（调用当时授权亦不覆盖）",
+        "error": null
+      },
+      {
+        "testid": "access-map-hit-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns-0",
+        "rect": {
+          "x": 997.991943359375,
+          "y": 831.4494018554688,
+          "width": 283.986083984375,
+          "height": 25.29876708984375
+        },
+        "hover": "demo-mysql → superstore_returns\n窗口内有调用，当前授权对不上（确凿越权：调用当时授权亦不覆盖）\n授权路径 0 条 · 调用 1 次",
+        "openMs": 38,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写，并与图、图例和摘要共用同一证据判定。\n\n关闭\n\n统计窗口：2026-12-25T11:15:38.461Z ~ 2027-01-01T11:15:38.461Z\n\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns\n授权路径 0 条 · 去重 Agent 0 个\n访问路径 1 条 · 去重 Agent 1 个 · 调用 1 次\n证据结论：确凿越权（调用当时授权亦不覆盖）\n当前差异：当前无对应授权\n本边快照：快照覆盖率：1/1（100%，按访问路径去重）\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 确凿越权（调用当时授权亦不覆盖）\n调用依据 1966：确凿越权（调用当时授权亦不覆盖）",
+        "error": null
+      }
+    ]
+  },
+  {
+    "mode": "covered",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=42",
+    "nav": {
+      "svgMs": 151,
+      "detailMs": null,
+      "totalMs": 1245
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=42",
+        "status": 200,
+        "ms": 4
+      }
+    ],
+    "svg": "访问关系图：原边总数 4 条；可见带 4 条；无异常信号 1 条；需复核 3 条；确凿越权 0 条；快照覆盖率：2/2（100%，按访问路径去重）。",
+    "titles": [
+      "Demo Agent → demo_readonly：授权路径 1 条 · 调用 2 次 · 访问路径多于当前授权（需复核） · 需复核",
+      "demo_readonly → demo-mysql：授权路径 1 条 · 调用 2 次 · 访问路径多于当前授权（需复核） · 需复核",
+      "demo-mysql → superstore_orders：授权路径 1 条 · 调用 1 次 · 正常",
+      "demo-mysql → superstore_returns：授权路径 0 条 · 调用 1 次 · 需复核 · 需复核"
+    ],
+    "mouse": [
+      {
+        "testid": "access-map-hit-e|agent:demo_agent|role:demo_readonly-0",
+        "rect": {
+          "x": 398.0214538574219,
+          "y": 791.4513549804688,
+          "width": 283.9859924316406,
+          "height": 65.29681396484375
+        },
+        "hover": "Demo Agent → demo_readonly\n窗口内有调用，且超出当前授权（需复核）\n授权路径 1 条 · 调用 2 次",
+        "openMs": 43,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写，并与图、图例和摘要共用同一证据判定。\n\n关闭\n\n统计窗口：2026-12-25T11:15:51.932Z ~ 2027-01-01T11:15:51.932Z\n\nagent:demo_agent → role:demo_readonly\n授权路径 1 条 · 去重 Agent 1 个\n访问路径 2 条 · 去重 Agent 1 个 · 调用 2 次\n状态：访问路径多于当前授权（需复核）\n证据结论：需复核\n当前差异：访问路径多于当前授权\n本边快照：快照覆盖率：2/2（100%，按访问路径去重）\ndemo_agent / demo_readonly / dataforai.superstore_orders：1 次调用 · 调用当时授权已覆盖（当时有授权）\n调用依据 1967：调用当时授权已覆盖（当时有授权）\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 调用当时授权已覆盖（当时有授权）\n调用依据 1968：调用当时授权已覆盖（当时有授权）",
+        "error": null
+      },
+      {
+        "testid": "access-map-hit-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns-0",
+        "rect": {
+          "x": 997.991943359375,
+          "y": 831.4494018554688,
+          "width": 283.986083984375,
+          "height": 25.29876708984375
+        },
+        "hover": "demo-mysql → superstore_returns\n窗口内有调用，当前授权对不上（需复核）\n授权路径 0 条 · 调用 1 次",
+        "openMs": 33,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写，并与图、图例和摘要共用同一证据判定。\n\n关闭\n\n统计窗口：2026-12-25T11:15:51.932Z ~ 2027-01-01T11:15:51.932Z\n\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns\n授权路径 0 条 · 去重 Agent 0 个\n访问路径 1 条 · 去重 Agent 1 个 · 调用 1 次\n状态：需复核\n证据结论：需复核\n当前差异：当前无对应授权\n本边快照：快照覆盖率：1/1（100%，按访问路径去重）\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 调用当时授权已覆盖（当时有授权）\n调用依据 1968：调用当时授权已覆盖（当时有授权）",
+        "error": null
+      }
+    ]
+  },
+  {
+    "mode": "mixed",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=47",
+    "nav": {
+      "svgMs": 240,
+      "detailMs": null,
+      "totalMs": 1227
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=47",
+        "status": 200,
+        "ms": 14
+      }
+    ],
+    "svg": "访问关系图：原边总数 4 条；可见带 4 条；无异常信号 1 条；需复核 0 条；确凿越权 3 条；快照覆盖率：2/2（100%，按访问路径去重）。",
+    "titles": [
+      "Demo Agent → demo_readonly：授权路径 1 条 · 调用 3 次 · 确凿越权（调用当时授权亦不覆盖） · 当前差异：访问路径多于当前授权",
+      "demo_readonly → demo-mysql：授权路径 1 条 · 调用 3 次 · 确凿越权（调用当时授权亦不覆盖） · 当前差异：访问路径多于当前授权",
+      "demo-mysql → superstore_orders：授权路径 1 条 · 调用 1 次 · 正常",
+      "demo-mysql → superstore_returns：授权路径 0 条 · 调用 2 次 · 确凿越权（调用当时授权亦不覆盖） · 当前差异：当前无对应授权"
+    ],
+    "mouse": [
+      {
+        "testid": "access-map-hit-e|agent:demo_agent|role:demo_readonly-0",
+        "rect": {
+          "x": 398.0214538574219,
+          "y": 791.4513549804688,
+          "width": 283.9859924316406,
+          "height": 65.29681396484375
+        },
+        "hover": "Demo Agent → demo_readonly\n窗口内有调用，且超出当前授权（确凿越权：调用当时授权亦不覆盖）\n授权路径 1 条 · 调用 3 次",
+        "openMs": 46,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写，并与图、图例和摘要共用同一证据判定。\n\n关闭\n\n统计窗口：2026-12-25T11:16:13.248Z ~ 2027-01-01T11:16:13.248Z\n\nagent:demo_agent → role:demo_readonly\n授权路径 1 条 · 去重 Agent 1 个\n访问路径 2 条 · 去重 Agent 1 个 · 调用 3 次\n证据结论：确凿越权（调用当时授权亦不覆盖）\n当前差异：访问路径多于当前授权\n本边快照：快照覆盖率：2/2（100%，按访问路径去重）\n混合调用：仅已确认部分计为确证，另有 1 次调用证据未知，仍为未知。\ndemo_agent / demo_readonly / dataforai.superstore_orders：1 次调用 · 调用当时授权已覆盖（当时有授权）\n调用依据 1977：调用当时授权已覆盖（当时有授权）\ndemo_agent / demo_readonly / dataforai.superstore_returns：2 次调用 · 确凿越权（调用当时授权亦不覆盖）；仅已确认部分计为确证，另有 1 次调用未知仍为未知\n调用依据 1978：确凿越权（调用当时授权亦不覆盖）\n调用依据 1979：未知（快照缺失）",
+        "error": null
+      },
+      {
+        "testid": "access-map-hit-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns-0",
+        "rect": {
+          "x": 997.991943359375,
+          "y": 831.4494018554688,
+          "width": 283.986083984375,
+          "height": 25.29876708984375
+        },
+        "hover": "demo-mysql → superstore_returns\n窗口内有调用，当前授权对不上（确凿越权：调用当时授权亦不覆盖）\n授权路径 0 条 · 调用 2 次",
+        "openMs": 42,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写，并与图、图例和摘要共用同一证据判定。\n\n关闭\n\n统计窗口：2026-12-25T11:16:13.248Z ~ 2027-01-01T11:16:13.248Z\n\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns\n授权路径 0 条 · 去重 Agent 0 个\n访问路径 1 条 · 去重 Agent 1 个 · 调用 2 次\n证据结论：确凿越权（调用当时授权亦不覆盖）\n当前差异：当前无对应授权\n本边快照：快照覆盖率：1/1（100%，按访问路径去重）\n混合调用：仅已确认部分计为确证，另有 1 次调用证据未知，仍为未知。\ndemo_agent / demo_readonly / dataforai.superstore_returns：2 次调用 · 确凿越权（调用当时授权亦不覆盖）；仅已确认部分计为确证，另有 1 次调用未知仍为未知\n调用依据 1978：确凿越权（调用当时授权亦不覆盖）\n调用依据 1979：未知（快照缺失）",
+        "error": null
+      }
+    ]
+  }
+]

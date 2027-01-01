@@ -1,0 +1,71 @@
+{
+  "suite": "REQ-0400-empty",
+  "base": {
+    "status": 200,
+    "nodes": 23
+  },
+  "steps": [
+    {
+      "name": "E3-loading",
+      "ok": true,
+      "readyMs": 1529,
+      "stableMs": 1569,
+      "apiAfter": [],
+      "url": "http://127.0.0.1:55400/admin/access-map?window=168h&inquiryKind=all&accessGrade=all&detailLimit=91",
+      "pageText": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候选\n访问治理\nAgent\nToken 凭据\n角色权限\n行权限视图\n访问关系图\n访问日志\nMCP 调试台\n配置审计\n系统设置\n品牌外观\n登录账户\n版本信息\namevadmin\n访问关系图\n授权路径与窗口内实际访问对照。\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n对照访问日志\n正在读取访问关系图…等待期间不显示零值、旧结论或假空态。",
+      "screenshot": "inbox/amev0400/c1/empty-E3-loading.png",
+      "error": null
+    },
+    {
+      "name": "E2-empty",
+      "ok": true,
+      "readyMs": 1631,
+      "stableMs": 1651,
+      "apiAfter": [
+        {
+          "url": "/api/admin/access-map?window=168h&inquiryKind=all&accessGrade=all&detailLimit=91",
+          "status": 200,
+          "ms": 1512
+        }
+      ],
+      "url": "http://127.0.0.1:55400/admin/access-map?window=168h&inquiryKind=all&accessGrade=all&detailLimit=91",
+      "pageText": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候选\n访问治理\nAgent\nToken 凭据\n角色权限\n行权限视图\n访问关系图\n访问日志\nMCP 调试台\n配置审计\n系统设置\n品牌外观\n登录账户\n版本信息\namevadmin\n访问关系图\n授权路径与窗口内实际访问对照。\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n对照访问日志\n关系图\n数据表\n进入允许调用 0\n\n尚无 Agent 授权关系。\n\n当前窗口内无授权且无访问；请到授权配置入口添加 Agent 授权。\n\n前往 Agent 凭据\n\n关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部\n\n窗口起止：2026-12-25T11:05:12.382Z ~ 2027-01-01T11:05:12.382Z\n\n快照：不适用（无可评估路径） · 按访问路径去重低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig dfbf4cf4fd410ed1 · policy 452471524372d1b3b9def10bfc513bd18774efcf4a1e71f73286e93a6ace151c",
+      "screenshot": "inbox/amev0400/c1/empty-E2-empty.png",
+      "error": null
+    },
+    {
+      "name": "E5-empty-filtered",
+      "ok": true,
+      "readyMs": 99,
+      "stableMs": 112,
+      "apiAfter": [
+        {
+          "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=92",
+          "status": 200,
+          "ms": 3
+        }
+      ],
+      "url": "http://127.0.0.1:55400/admin/access-map?window=168h&inquiryKind=all&accessGrade=all&detailLimit=92&agent=demo_agent",
+      "pageText": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候选\n访问治理\nAgent\nToken 凭据\n角色权限\n行权限视图\n访问关系图\n访问日志\nMCP 调试台\n配置审计\n系统设置\n品牌外观\n登录账户\n版本信息\namevadmin\n访问关系图\n授权路径与窗口内实际访问对照。\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n关系图\n数据表\n进入允许调用 0\n\n当前筛选范围内没有匹配的关系。\n\n清除筛选\n\n关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部\n\n窗口起止：2026-12-25T11:05:12.382Z ~ 2027-01-01T11:05:12.382Z\n\n快照：不适用（无可评估路径） · 按访问路径去重低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig dfbf4cf4fd410ed1 · policy 452471524372d1b3b9def10bfc513bd18774efcf4a1e71f73286e93a6ace151c",
+      "screenshot": "inbox/amev0400/c1/empty-E5-empty-filtered.png",
+      "error": null
+    },
+    {
+      "name": "E5-recover",
+      "ok": true,
+      "readyMs": 124,
+      "stableMs": 129,
+      "apiAfter": [
+        {
+          "url": "/api/admin/access-map?window=168h&inquiryKind=all&accessGrade=all&detailLimit=92",
+          "status": 200,
+          "ms": 16
+        }
+      ],
+      "url": "http://127.0.0.1:55400/admin/access-map?window=168h&inquiryKind=all&accessGrade=all&detailLimit=92",
+      "pageText": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候选\n访问治理\nAgent\nToken 凭据\n角色权限\n行权限视图\n访问关系图\n访问日志\nMCP 调试台\n配置审计\n系统设置\n品牌外观\n登录账户\n版本信息\namevadmin\n访问关系图\n授权路径与窗口内实际访问对照。\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n对照访问日志\n\n尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。\n\n关系图\n数据表\n进入允许调用 2\n流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权\n关联口径：已确认关联\n统计窗口：2026-12-25T11:05:14.433Z ~ 2027-01-01T11:05:14.433Z\n\n访问关系图：原边总数 18 条；可见带 4 条；无异常信号 15 条；需复核 0 条；确凿越权 3 条；快照覆盖率：2/2（100%，按访问路径去重）。\n\n点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。\nAgent\n①\n2\n有授权 2 · 有问询 1\n闲置授权 1\n角色\n②\n2\n有授权 2 · 有问询 1\n闲置授权 1\n连接\n③\n2\n有授权 2 · 有问询 1\n闲置授权 1\n表\n④\n14\n有授权 13 · 有问询 2\n闲置授权 12\nDemo Agent\n演示运维问数\ndemo_readonly\nlucy_ops_reader\ndemo-mysql\nlucy-ops\nsuperstore_orders\nsuperstore_returns\n闲置授权 · 12 张表\nDemo Agent\n1 个 Agent · 访问路径 2 条\n演示运维问数\n1 个 Agent · 12 条路径\ndemo_readonly\n1 个 Agent · 访问路径 2 条\nlucy_ops_reader\n1 个 Agent · 12 条路径\ndemo-mysql\n1 个 Agent · 访问路径 2 条\nlucy-ops\n1 个 Agent · 12 条路径\nsuperstore_orders\n1 个 Agent · 访问路径 1 条\nsuperstore_returns\n0 个 Agent · 访问路径 1 条\n闲置授权 · 12 张表\n授权路径 12 条\nagent:demo_agent → role:demo_readonly：确凿越权（调用当时授权亦不覆盖）\nrole:demo_readonly → conn:demo-mysql：确凿越权（调用当时授权亦不覆盖）\nagent:demo_ops → role:lucy_ops_reader：闲置授权\nrole:lucy_ops_reader → conn:lucy-ops：闲置授权\nconn:lucy-ops → table:lucy-ops::main::ops_calls：闲置授权\nconn:lucy-ops → table:lucy-ops::m",
+      "screenshot": "inbox/amev0400/c1/empty-E5-recover.png",
+      "error": null
+    }
+  ]
+}

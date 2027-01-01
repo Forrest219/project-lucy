@@ -285,14 +285,26 @@ describe("D0＝C — 图例与交互（SC-B4／B5／B6）", () => {
     expect(screen.getByTestId("access-map-edge-detail").textContent).toContain("table:idle_000");
   });
 
-  it("SC-B6 幽灵带悬停：写「调用 0 次」，不写使用带的调用次数", () => {
+  it("SC-B6 幽灵带悬停：部分使用的余量不写「调用 0 次」，纯闲置对照才写", () => {
     renderCanvas(3);
-    // agent→role 边有 1 次使用，幽灵带是它的授权余量
+    // agent→role 边有 1 次使用，幽灵带是它的授权余量（部分使用，非纯闲置）。
     const ghost = screen.getByTestId("access-map-ghost-e|agent:a|role:r");
     fireEvent.mouseEnter(ghost.closest("g")!);
     const tip = screen.getByTestId("access-map-hover-tip");
-    expect(tip.textContent).toContain("调用 0 次");
+    expect(tip.textContent).toContain("部分使用");
+    expect(tip.textContent).toContain("余量");
+    expect(tip.textContent).not.toContain("调用 0 次");
+    expect(tip.textContent).not.toContain("窗口内未调用");
     expect(tip.textContent).not.toMatch(/调用 [1-9]\d* 次/);
+    fireEvent.mouseLeave(ghost.closest("g")!);
+
+    // 纯闲置对照：聚合幽灵带（整条边无已确认访问）才可写「调用 0 次」。
+    const idleGhostLink = screen.getByTestId("access-map-ghost-link-e|conn:c|idle-agg:conn:c");
+    fireEvent.mouseEnter(idleGhostLink);
+    const idleTip = screen.getByTestId("access-map-hover-tip");
+    expect(idleTip.textContent).toContain("闲置授权");
+    expect(idleTip.textContent).toContain("调用 0 次");
+    expect(idleTip.textContent).not.toContain("部分使用");
   });
 
   it("聚合节点悬浮标题不冒充 Agent 计数", () => {

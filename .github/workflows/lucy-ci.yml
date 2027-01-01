@@ -175,7 +175,16 @@ jobs:
           if [ ! -f webui/config/access.yaml ]; then
             cp webui/config/access.yaml.example webui/config/access.yaml
           fi
-      - run: npm run lint:spec-suite
+      - name: Spec 门禁与设计系统临时决策正式检查
+        env:
+          # REQ-0401：正式模式必须由 CI 明传不可变基线、事件类型和候选 SHA，不得降级到静态检查。
+          # PR：事件 base 为目标、事件 head 为候选来源，检出提交是待合入合成树；
+          # push：比较 before 与实际提交；定时／手动：base 为空，由检查函数以检出提交和第一父提交单步回归。
+          LUCY_TD_MODE: formal
+          LUCY_TD_EVENT: ${{ github.event_name }}
+          LUCY_TD_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          LUCY_TD_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: npm run lint:spec-suite
       - name: Core standards regression (including documentation-only PRs)
         run: node --test --test-name-pattern=REQ-0334 scripts/lint-spec-docs.test.mjs
       - run: npm run security:baseline

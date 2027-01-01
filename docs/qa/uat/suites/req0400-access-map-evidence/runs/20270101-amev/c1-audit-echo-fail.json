@@ -1,0 +1,56 @@
+{
+  "mode": "downgrade",
+  "environment": {
+    "loginMethod": "form-login",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "channel": "chrome",
+    "headless": false,
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "screen": {
+      "width": 1440,
+      "height": 900,
+      "availWidth": 1440,
+      "availHeight": 900
+    }
+  },
+  "check": {
+    "id": "downgrade-access-unavailable",
+    "area": "UAT-AMEV-04",
+    "description": "审计不可用：图例/详情同步变更、说明原因、不出现假闲置和假零调用",
+    "expected": "notice + reason; no usage ribbons; ghost tooltip says 调用情况暂不可用; no 调用 0 次",
+    "observed": {
+      "simulated": true,
+      "notice": {
+        "visible": true,
+        "text": "审计数据不可用，访问层已降级为授权面：授权仅示意，不判定访问差异、风险或余量。模拟：审计库不可用（route override）",
+        "linkHrefs": []
+      },
+      "legend": {
+        "present": true,
+        "text": "授权仅示意（示意宽度，封顶，不与实心带同尺度） 审计数据不可用：访问情况未知，不呈现风险或余量结论",
+        "items": [
+          {
+            "text": "授权仅示意（示意宽度，封顶，不与实心带同尺度）",
+            "classTokens": "flex items-center gap-1"
+          },
+          {
+            "text": "审计数据不可用：访问情况未知，不呈现风险或余量结论",
+            "classTokens": "flex items-center gap-1"
+          }
+        ],
+        "trust": "关联口径：已确认关联",
+        "window": "统计窗口：2026-12-25T11:05:13.553Z ~ 2027-01-01T11:05:13.553Z"
+      },
+      "usageRibbonCount": 0,
+      "ghostLinkCount": 2,
+      "ghostHoverTip": "demo_readonly 1 个 Agent · 授权路径 1 条 · 访问情况暂不可用 类型：角色",
+      "idleAggregateNodes": 0,
+      "falseZeroWording": true,
+      "legendMentionsIdle": false
+    },
+    "status": "FAIL"
+  }
+}

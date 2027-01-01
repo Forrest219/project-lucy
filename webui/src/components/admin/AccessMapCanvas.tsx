@@ -34,20 +34,53 @@
  * （需复核为虚线中线、确凿越权为 danger 实线轮廓，并带文字状态行）。
  */
 import * as Dialog from "@radix-ui/react-dialog";
-import { useEffect, useMemo, useRef, useState, type SVGProps } from "react";
 import {
-  ACCESS_MAP_CONFIRMED_UNAUTHORIZED_HOVER_NOTE,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+  type SVGProps
+} from "react";
+import {
   ACCESS_MAP_HOVER_ACCESS_UNAVAILABLE_CALLS,
   ACCESS_MAP_HOVER_ACCESS_UNAVAILABLE_CONCLUSION,
-  accessMapEdgeHoverConclusion,
   accessMapEdgeStateLabel,
   accessMapNodeKindLabel,
   accessMapNodeSubtitle,
   type AccessMapEdge,
   type AccessMapEdgeState,
+  type AccessMapMeta,
   type AccessMapNode,
   type AccessMapNodeKind
 } from "./AccessMapTypes";
+import {
+  accessMapCallEvidenceLabel,
+  accessMapContradictionLabel,
+  accessMapCurrentDiffLabel,
+  accessMapEdgeStateLabelForMode,
+  accessMapEvaluationResultLabel,
+  accessMapEvidenceCoverageText,
+  accessMapEvidenceHoverConclusion,
+  accessMapEvidenceOptions,
+  accessMapEvidenceOptionsForAccessOk,
+  accessMapGhostPaths,
+  accessMapSignalLabel,
+  accessMapUncoveredRangeNote,
+  aggregateAccessMapEvidence,
+  deriveAccessMapIdleGroups,
+  evaluateAccessMapEdgeEvidence,
+  type AccessMapEdgeEvidence,
+  type AccessMapEvidenceMode,
+  type AccessMapEvidenceOptions,
+  type AccessMapEvidenceSignal,
+  type AccessMapFoldedEvidence,
+  type AccessMapRenderEdgeEvidence
+} from "./accessMapEvidence";
+
+/** 查询切换／刷新期间：旧风险读数、旧详情与旧计数一律停用，不冒充当前结果。 */
+const UPDATING_READING_TEXT = "更新中，旧风险读数已停用";
 
 /** 边悬停／title 的调用段：访问面可用才写真实次数。 */
 function accessMapEdgeHoverCallsText(edge: AccessMapEdge, accessOk: boolean): string {
@@ -55,24 +88,213 @@ function accessMapEdgeHoverCallsText(edge: AccessMapEdge, accessOk: boolean): st
   return `调用 ${edge.accessCalls} 次`;
 }
 
-function accessMapEdgeHoverConclusionText(edge: AccessMapEdge, accessOk: boolean): string {
-  if (!accessOk) return ACCESS_MAP_HOVER_ACCESS_UNAVAILABLE_CONCLUSION;
-  const base = accessMapEdgeHoverConclusion(edge.state);
-  if (edge.confirmedUnauthorized) {
-    return `${base}${ACCESS_MAP_CONFIRMED_UNAUTHORIZED_HOVER_NOTE}`;
-  }
+function accessMapEdgeHoverConclusionText(
+  evidence: AccessMapEdgeEvidence,
+  options: AccessMapEvidenceOptions
+): string {
+  if (!options.accessOk) return ACCESS_MAP_HOVER_ACCESS_UNAVAILABLE_CONCLUSION;
+  const base = accessMapEvidenceHoverConclusion(evidence, options);
   return base;
 }
 
 function accessMapEdgeTitleText(
   edge: AccessMapEdge,
-  accessOk: boolean,
+  evidence: AccessMapEdgeEvidence,
+  options: AccessMapEvidenceOptions,
   labelOf: (id: string) => string
 ): string {
   const relation = `${labelOf(edge.source)} → ${labelOf(edge.target)}`;
-  const state = accessMapEdgeStateLabel(edge.state);
-  const calls = accessMapEdgeHoverCallsText(edge, accessOk);
-  return `${relation}：授权路径 ${edge.grantPaths} 条 · ${calls} · ${state}`;
+  const calls = accessMapEdgeHoverCallsText(edge, options.accessOk);
+  if (options.accessOk && evidence.signal === "confirmed_unauthorized") {
+    // 确证时不拼原始 state（可能含「需复核」），只拼确证结论与可用当前差异。
+    const diff = evidence.currentDiff
+      ? ` · 当前差异：${accessMapCurrentDiffLabel(evidence.currentDiff)}`
+      : "";
+    return `${relation}：授权路径 ${edge.grantPaths} 条 · ${calls} · ${accessMapSignalLabel(evidence.signal)}${diff}`;
+  }
+  const state = accessMapEdgeStateLabelForMode(edge.state, options);
+  const signal =
+    options.accessOk && evidence.signal !== "none"
+      ? ` · ${accessMapSignalLabel(evidence.signal)}`
+      : "";
+  return `${relation}：授权路径 ${edge.grantPaths} 条 · ${calls} · ${state}${signal}`;
+}
+
+/** 幽灵带是否「整条边无已确认访问」的纯闲置余量（区别于部分使用的余量）。 */
+function isPureIdleRemainder(edge: AccessMapEdge): boolean {
+  return (edge.grantPaths ?? 0) > 0 && (edge.accessPaths ?? 0) === 0;
+}
+
+/** 幽灵带模式感知标签：审计未知只称「授权示意」，不称闲置。 */
+function ghostBandTitleText(
+  edge: AccessMapEdge,
+  options: AccessMapEvidenceOptions,
+  labelOf: (id: string) => string
+): string {
+  if (!options.accessOk) {
+    return `${labelOf(edge.source)} → 授权示意（示意宽度，不与实心带同尺度）`;
+  }
+  if (options.grantPartial) {
+    return `${labelOf(edge.source)} → 授权余量（授权部分缺失，暂停判定）`;
+  }
+  if (edge.target.startsWith(IDLE_AGGREGATE_PREFIX)) {
+    return `${labelOf(edge.source)} → 闲置授权（示意宽度，不与实心带同尺度）`;
+  }
+  if (!isPureIdleRemainder(edge)) {
+    return `${labelOf(edge.source)} → 授权余量（部分使用，仅数量差，示意宽度）`;
+  }
+  return `${labelOf(edge.source)} → 闲置授权（示意宽度，不与实心带同尺度）`;
+}
+
+/** 单条原始边的证据详情（成员分列；不把混合成员当作整组同一结论）。 */
+function AccessMapEdgeDetailBlock({
+  evidence,
+  options,
+  highlight,
+  asListItem = false
+}: {
+  evidence: AccessMapEdgeEvidence;
+  options: AccessMapEvidenceOptions;
+  highlight?: boolean;
+  /** 合并边详情里每个成员独立成为列表项；单边抽屉仍用 section。 */
+  asListItem?: boolean;
+}) {
+  const edge = evidence.edge;
+  const suppressConfirmed = evidence.evidenceInconsistent;
+  const stateLabel = accessMapEdgeStateLabelForMode(edge.state, options);
+  const signalLabel = !options.accessOk
+    ? "访问情况暂不可用"
+    : evidence.signal === "evidence_inconsistent"
+      ? "证据不一致，待复核（已停用该项确证判定）"
+      : accessMapSignalLabel(evidence.signal);
+
+  const Wrapper = asListItem ? "li" : "section";
+  return (
+    <Wrapper
+      className={`rounded-md border p-2 text-xs ${
+        highlight ? "border-brand" : "border-border-default"
+      }`}
+      data-testid={`access-map-edge-member-${edge.id}`}
+      data-member-edge-id={edge.id}
+      data-member-source={edge.source}
+      data-member-target={edge.target}
+      data-signal={evidence.signal}
+      data-evidence-inconsistent={evidence.evidenceInconsistent ? "true" : undefined}
+    >
+      <h4 className="mb-1 font-semibold text-fg-body notranslate" translate="no">
+        {edge.source} → {edge.target}
+      </h4>
+      <ul className="flex flex-col gap-1 text-fg-muted">
+        <li className="notranslate" translate="no">
+          授权路径 {edge.grantPaths} 条 · 去重 Agent {edge.grantUsers} 个
+        </li>
+        {!options.accessOk ? (
+          <li>审计数据不可用：访问情况暂不可用，不给出风险或余量结论。</li>
+        ) : (
+          <li className="notranslate" translate="no">
+            访问路径 {edge.accessPaths} 条 · 去重 Agent {edge.accessUsers} 个 · 调用{" "}
+            {edge.accessCalls} 次
+          </li>
+        )}
+        {evidence.signal !== "confirmed_unauthorized" ? (
+          <li className="notranslate" translate="no">
+            状态：{stateLabel}
+          </li>
+        ) : null}
+        {options.accessOk ? (
+          <>
+            <li data-testid={`access-map-edge-signal-${edge.id}`}>证据结论：{signalLabel}</li>
+            {evidence.currentDiff ? (
+              <li data-testid={`access-map-edge-current-diff-${edge.id}`}>
+                当前差异：{accessMapCurrentDiffLabel(evidence.currentDiff)}
+              </li>
+            ) : null}
+            {evidence.remainderKnown && evidence.remainderPaths !== null ? (
+              evidence.remainderPaths > 0 ? (
+                <li data-testid={`access-map-edge-remainder-${edge.id}`}>
+                  {evidence.usagePaths > 0
+                    ? `授权余量 ${evidence.remainderPaths} 条（数量差；仅标明未使用余量，不代表整条边未调用，也不证明具体哪张表闲置）`
+                    : `授权余量 ${evidence.remainderPaths} 条（窗口内未见已确认访问）`}
+                </li>
+              ) : null
+            ) : (
+              <li data-testid={`access-map-edge-remainder-${edge.id}`}>
+                {options.grantPartial
+                  ? "授权部分缺失：授权余量与闲置判定暂停，缺失的当前授权需核查。"
+                  : "访问未知：余量未知，不判定余量结论。"}
+              </li>
+            )}
+          </>
+        ) : null}
+        <li>
+          本边快照：
+          {options.accessOk
+            ? accessMapEvidenceCoverageText(edge.snapshotCoverage)
+            : "暂不可用（审计数据不可用）"}
+        </li>
+        {evidence.contradictions.length > 0 && options.accessOk ? (
+          <li
+            className="text-warning-strong"
+            data-testid={`access-map-edge-contradictions-${edge.id}`}
+          >
+            证据不一致原因：
+            <ul className="ml-3 list-disc">
+              {evidence.contradictions.map((contradiction) => (
+                <li key={contradiction}>{accessMapContradictionLabel(contradiction)}</li>
+              ))}
+            </ul>
+          </li>
+        ) : null}
+        {evidence.signal === "confirmed_unauthorized" &&
+        evidence.unknownCallEvidenceCount > 0 ? (
+          <li>
+            混合调用：仅已确认部分计为确证，另有 {evidence.unknownCallEvidenceCount} 次调用证据未知，仍为未知。
+          </li>
+        ) : null}
+      </ul>
+      {options.accessOk && evidence.allPaths.length > 0 ? (
+        <ul className="mt-2 flex flex-col gap-2">
+          {evidence.allPaths.map((evaluation) => {
+            const callEvidence = evaluation.evidence ?? [];
+            return (
+              <li
+                key={evaluation.pathKey}
+                className="notranslate"
+                translate="no"
+                data-testid={`access-map-edge-detail-path-${evaluation.pathKey}`}
+              >
+                <div>
+                  {evaluation.agentId} / {evaluation.roleId} / {evaluation.schema}.
+                  {evaluation.sourceName}：{evaluation.calls} 次调用 ·{" "}
+                  {accessMapEvaluationResultLabel(evaluation, suppressConfirmed)}
+                </div>
+                {callEvidence.length > 0 ? (
+                  <ul
+                    className="ml-3 mt-1 flex flex-col gap-0.5 text-fg-muted"
+                    data-testid={`access-map-edge-call-evidence-${evaluation.pathKey}`}
+                  >
+                    {callEvidence.map((item, index) => (
+                      <li
+                        key={`${item.callId}-${index}`}
+                        data-testid={`access-map-edge-call-${evaluation.pathKey}-${item.callId}`}
+                      >
+                        调用依据 {item.callId}：
+                        {accessMapCallEvidenceLabel(item.result, item.reason, suppressConfirmed)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (evaluation.calls ?? 0) > 0 ? (
+                  <div className="ml-3 mt-1 text-warning-strong">缺少对应的逐次调用依据</div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : options.accessOk ? (
+        <p className="mt-2 text-fg-muted">本边无可评估路径，快照覆盖率不适用。</p>
+      ) : null}
+    </Wrapper>
+  );
 }
 
 /** 细柱宽度：取代旧的 168px 定宽卡片。 */
@@ -298,61 +520,48 @@ export function isIdleAggregateId(id: string): boolean {
   return id.startsWith(IDLE_AGGREGATE_PREFIX);
 }
 
-/** 授权余量（路径数）：访问面不可用时全部授权都算余量，且不称「闲置」。 */
-function ghostPathsOf(edge: AccessMapEdge, accessOk: boolean): number {
-  if (!accessOk) return Math.max(0, edge.grantPaths);
-  return Math.max(0, edge.grantPaths - edge.accessPaths);
-}
-
 /** 幽灵带示意厚度：与 unitPx 无关，封顶。 */
 export function ghostThickness(idlePaths: number): number {
   return Math.min(GHOST_MAX, Math.max(GHOST_MIN, idlePaths * GHOST_UNIT));
 }
 
 /**
- * 闲置授权聚合：每个父节点（连接／schema）一个，收纳其下**零访问**的表。
- * 数表按未折叠全量图（census）；缺省退回传入图，此时「其他（n）」折叠节点按成员数计。
+ * 闲置授权聚合：每个父节点（连接／schema）一个，收纳其下**无已确认访问**的表。
+ * 正常态才判定；授权部分缺失／审计未知时不产生聚合（不把缺数读成闲置）。
  */
 function deriveIdleAggregates(
-  census: { nodes: AccessMapNode[]; edges: AccessMapEdge[] }
+  census: { nodes: AccessMapNode[]; edges: AccessMapEdge[] },
+  options: AccessMapEvidenceOptions
 ): Array<{ node: AccessMapNode; edge: AccessMapEdge; aggregate: AccessMapIdleAggregate }> {
   const byId = new Map(census.nodes.map((node) => [node.id, node]));
-  const groups = new Map<string, { tableIds: string[]; edges: AccessMapEdge[] }>();
-  // 「零访问」按入边判定：任一入边有访问路径，该表就是使用表。
-  const usedTargets = new Set(
-    census.edges.filter((edge) => edge.accessPaths > 0).map((edge) => edge.target)
-  );
-  for (const edge of census.edges) {
-    if (edge.grantPaths <= 0) continue;
-    const table = byId.get(edge.target);
-    const parent = byId.get(edge.source);
-    if (!table || table.kind !== "table" || !parent) continue;
-    if (parent.kind === "table" || parent.kind === "token") continue;
-    if (usedTargets.has(table.id)) continue;
-    const group = groups.get(parent.id) ?? { tableIds: [], edges: [] };
-    group.tableIds.push(...(table.meta.foldedMemberIds ?? [table.id]));
-    group.edges.push(edge);
-    groups.set(parent.id, group);
-  }
+  const groups = deriveAccessMapIdleGroups({
+    censusNodes: census.nodes,
+    censusEdges: census.edges,
+    options
+  });
   const out: Array<{ node: AccessMapNode; edge: AccessMapEdge; aggregate: AccessMapIdleAggregate }> = [];
-  for (const [parentId, group] of groups) {
-    const parent = byId.get(parentId) as AccessMapNode;
-    const nodeId = `${IDLE_AGGREGATE_PREFIX}${parentId}`;
-    const grantPaths = group.edges.reduce((sum, edge) => sum + edge.grantPaths, 0);
+  for (const group of groups) {
+    const parent = byId.get(group.parentId);
+    if (!parent) continue;
+    const nodeId = group.nodeId;
+    const grantPaths = group.tableEdges.reduce((sum, edge) => sum + edge.grantPaths, 0);
     const node: AccessMapNode = {
       id: nodeId,
       kind: "table",
       label: `闲置授权 · ${group.tableIds.length} 张表`,
       depth: parent.depth + 1,
-      parentId,
+      parentId: group.parentId,
       meta: { grantPaths, accessPaths: 0, accessUsers: 0, idleTableIds: group.tableIds }
     };
     const edge: AccessMapEdge = {
-      id: `e|${parentId}|${nodeId}`,
-      source: parentId,
+      id: `e|${group.parentId}|${nodeId}`,
+      source: group.parentId,
       target: nodeId,
       grantPaths,
-      grantUsers: Math.max(...group.edges.map((item) => item.grantUsers)),
+      grantUsers:
+        group.tableEdges.length > 0
+          ? Math.max(...group.tableEdges.map((item) => item.grantUsers))
+          : 0,
       accessPaths: 0,
       accessUsers: 0,
       accessCalls: 0,
@@ -364,7 +573,12 @@ function deriveIdleAggregates(
     out.push({
       node,
       edge,
-      aggregate: { nodeId, parentId, tableIds: group.tableIds, tableEdges: group.edges }
+      aggregate: {
+        nodeId,
+        parentId: group.parentId,
+        tableIds: group.tableIds,
+        tableEdges: group.tableEdges
+      }
     });
   }
   return out.sort((a, b) => a.node.id.localeCompare(b.node.id));
@@ -372,11 +586,13 @@ function deriveIdleAggregates(
 
 /**
  * 画布节点集（Spec §5.1）：使用活跃 ∪ 闲置端点；闲置表永不进列。
+ * 授权部分缺失时暂停闲置判定，只保留使用活跃节点。
  */
 export function selectAccessMapCanvasNodes(
   nodes: AccessMapNode[],
   edges: AccessMapEdge[],
-  accessOk: boolean
+  accessOk: boolean,
+  grantPartial = false
 ): AccessMapNode[] {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const usageNodes = nodes.filter(
@@ -384,11 +600,14 @@ export function selectAccessMapCanvasNodes(
   );
 
   if (!accessOk) {
-    // §5.6：访问面不可用时按闲置端点示意；仍禁止闲置表进列。
+    // §5.6：访问面不可用时按授权端点示意；仍禁止闲置表进列。
     return nodes.filter((node) => {
       if (node.kind === "token" || node.kind === "table") return false;
       return (node.meta.grantPaths ?? 0) > 0;
     });
+  }
+  if (grantPartial) {
+    return usageNodes;
   }
 
   const idleEndpointIds = new Set<string>();
@@ -522,8 +741,12 @@ function measureLabel(node: AccessMapNode, statusState: AccessMapEdgeState | nul
 /** 布局可选项。`maxPxPerPath` 只用于「刻度封顶」的对照实验与测试。 */
 export type AccessMapLayoutOptions = {
   maxPxPerPath?: number;
-  /** 访问面是否可用；false 时只画授权余量，不声称「闲置」。 */
+  /** 访问面是否可用；false 时只画授权示意，不声称「闲置」。 */
   accessOk?: boolean;
+  /** 授权部分缺失：暂停余量与闲置判定（REQ-0400）。 */
+  grantPartial?: boolean;
+  /** 显式整体证据模式（优先于 accessOk／grantPartial）。 */
+  mode?: AccessMapEvidenceMode;
   /**
    * 未折叠的全量图。闲置授权聚合按它计数；缺省退回传入的节点与边。
    * 渲染图里闲置表可能已并入「其他（n）」，不能用它数表。
@@ -563,10 +786,21 @@ export function layoutAccessMap(
 ): AccessMapLayout {
   const maxPxPerPath = options?.maxPxPerPath ?? MAX_PX_PER_PATH;
   const accessOk = options?.accessOk ?? true;
-  const selected = selectAccessMapCanvasNodes(nodes, edges, accessOk);
-  const derived = accessOk
-    ? deriveIdleAggregates(options?.census ?? { nodes, edges })
-    : [];
+  const layoutEvidence = accessMapEvidenceOptionsForAccessOk(
+    accessOk,
+    options?.grantPartial ?? false,
+    options?.mode
+  );
+  const selected = selectAccessMapCanvasNodes(
+    nodes,
+    edges,
+    layoutEvidence.accessOk,
+    layoutEvidence.grantPartial
+  );
+  const derived = deriveIdleAggregates(
+    options?.census ?? { nodes, edges },
+    layoutEvidence
+  );
   // 父节点若因零使用未被选中（其下闲置表在渲染图里已折叠），补上作为闲置端点。
   const renderById = new Map(nodes.map((node) => [node.id, node]));
   const selectedIds = new Set(selected.map((node) => node.id));
@@ -601,14 +835,17 @@ export function layoutAccessMap(
   const contentTop = PADDING + COLUMN_HEADER_HEIGHT;
   const usableForUnit = DENSE_BUDGET_H - PADDING * 2 - COLUMN_HEADER_HEIGHT;
 
-  // 状态标记：取该节点相邻边上出现过的非正常状态。
+  // 状态标记：取该节点相邻边上出现过的非正常状态；访问未知不残留风险标记。
   const markerStates = new Map<string, Set<AccessMapEdgeState>>();
-  for (const edge of edges) {
-    if (edge.state === "normal") continue;
-    for (const nodeId of [edge.source, edge.target]) {
-      const states = markerStates.get(nodeId) ?? new Set<AccessMapEdgeState>();
-      states.add(edge.state);
-      markerStates.set(nodeId, states);
+  if (layoutEvidence.accessOk) {
+    for (const edge of edges) {
+      if (edge.state === "normal") continue;
+      if (layoutEvidence.grantPartial && edge.state === "dormant") continue;
+      for (const nodeId of [edge.source, edge.target]) {
+        const states = markerStates.get(nodeId) ?? new Set<AccessMapEdgeState>();
+        states.add(edge.state);
+        markerStates.set(nodeId, states);
+      }
     }
   }
 
@@ -626,11 +863,16 @@ export function layoutAccessMap(
   const activeEdges = allEdges.filter(
     (edge) => placedIds.has(edge.source) && placedIds.has(edge.target)
   );
-  const usageEdges = accessOk ? activeEdges.filter(isUsageEdge) : [];
-  // 幽灵层：授权余量（示意厚度），每条边一条带；不进 unitPx。
-  const ghostEdges = activeEdges.filter((edge) => ghostPathsOf(edge, accessOk) > 0);
+  const usageEdges = layoutEvidence.accessOk ? activeEdges.filter(isUsageEdge) : [];
+  // 幽灵层：授权余量（示意厚度），每条边一条带；不进 unitPx。授权部分缺失时不画。
+  const ghostEdges = activeEdges.filter(
+    (edge) => accessMapGhostPaths(edge, layoutEvidence) > 0
+  );
   const ghostPx = new Map(
-    ghostEdges.map((edge) => [edge.id, ghostThickness(ghostPathsOf(edge, accessOk))])
+    ghostEdges.map((edge) => [
+      edge.id,
+      ghostThickness(accessMapGhostPaths(edge, layoutEvidence))
+    ])
   );
   const ghostOut = new Map<string, number>();
   const ghostIn = new Map<string, number>();
@@ -651,7 +893,7 @@ export function layoutAccessMap(
     inSum.set(edge.target, (inSum.get(edge.target) ?? 0) + weight);
   }
   const flowOfNode = (node: AccessMapNode): number => {
-    if (!accessOk) return 0;
+    if (!layoutEvidence.accessOk) return 0;
     return Math.max(outSum.get(node.id) ?? 0, inSum.get(node.id) ?? 0);
   };
 
@@ -1009,9 +1251,12 @@ export function layoutAccessMap(
       };
 
       const band = makeBand(isReview ? "review" : "grant", curve, bandThickness);
-      const midlinePath = isReview ? cubicPath(curve) : null;
-      const outlinePath =
-        edge.state === "overflow" || edge.confirmedUnauthorized ? band.path : null;
+      const edgeEvidence = evaluateAccessMapEdgeEvidence(edge, layoutEvidence);
+      const midlinePath =
+        edgeEvidence.signal === "needs_review" || edgeEvidence.signal === "evidence_inconsistent"
+          ? cubicPath(curve)
+          : null;
+      const outlinePath = edgeEvidence.signal === "confirmed_unauthorized" ? band.path : null;
 
       const hitPaths: string[] = [];
       const hitThickness = Math.max(band.thickness, MIN_HIT_PX);
@@ -1201,17 +1446,8 @@ function nodeFillClass(node: AccessMapNode): string {
 }
 
 /**
- * usage-first §5.3 四态主填充：使用带（无授权外带）。
- * 确凿越权 danger；需复核 warning；overflow／normal 用 access（accent）。
+ * @deprecated usage-first 不再画深色内核；REQ-0400 的风险线只由证据判定叠加在实心带上。
  */
-function bandFillClass(edge: AccessMapEdge): string {
-  if (edge.confirmedUnauthorized) return "fill-danger-strong";
-  if (edge.state === "needs_review") return "fill-warning";
-  if (edge.state === "overflow") return "fill-accent";
-  return "fill-accent";
-}
-
-/** @deprecated usage-first 不再画深色内核；保留供旧测试引用。 */
 function kernelFillClass(edge: AccessMapEdge): string {
   if (edge.confirmedUnauthorized) return "fill-danger-strong";
   if (edge.state === "overflow") return "fill-danger-strong";
@@ -1477,6 +1713,10 @@ export type AccessMapCanvasProps = {
    * false 时悬停不得用「有／未调用」或「调用 0 次」冒充真实结果。
    */
   accessOk?: boolean;
+  /** 响应 meta：证据判定、授权 partial、覆盖率与未确认调用披露共用。 */
+  meta?: AccessMapMeta | null;
+  /** 查询切换／刷新中：保留上一帧布局，停用旧详情与风险读数。 */
+  updating?: boolean;
 };
 
 /**
@@ -1491,11 +1731,23 @@ type AccessMapIdleTip = {
   nodeLabel: string;
   idleCount: number;
   grantPaths: number;
+  partialUse: boolean;
+  pureIdle: boolean;
+  unconfirmedCalls: number;
+  accessUnknown: boolean;
+  grantPartial: boolean;
 };
 
 type AccessMapHoverTip =
   | { kind: "node"; node: AccessMapNode; x: number; y: number }
-  | { kind: "edge"; edge: AccessMapEdge; x: number; y: number }
+  | {
+      kind: "edge";
+      edge: AccessMapEdge;
+      evidence: AccessMapEdgeEvidence;
+      aggregate: AccessMapRenderEdgeEvidence | null;
+      x: number;
+      y: number;
+    }
   | (AccessMapIdleTip & { x: number; y: number });
 
 export function AccessMapCanvas({
@@ -1507,17 +1759,107 @@ export function AccessMapCanvas({
   onClearFocus,
   onPersistStructureFilter,
   summary,
-  accessOk = true
+  accessOk = true,
+  meta,
+  updating = false
 }: AccessMapCanvasProps) {
   const populationNodes = censusNodes ?? nodes;
   const populationEdges = censusEdges ?? edges;
+  const evidenceOptions = useMemo(
+    () =>
+      meta
+        ? accessMapEvidenceOptions(meta)
+        : accessMapEvidenceOptionsForAccessOk(accessOk),
+    [meta, accessOk]
+  );
+  const evidenceMode: AccessMapEvidenceMode = evidenceOptions.mode;
+  /**
+   * 节点副标题按模式呈现：访问未知／授权不可用时不得用访问路径或调用数冒充真实结果，
+   * 只展示仍可读的授权信息并注明访问情况暂不可用。
+   */
+  const nodeSubtitleText = (node: AccessMapNode): string => {
+    if (updating) return UPDATING_READING_TEXT;
+    return evidenceOptions.accessOk
+      ? accessMapNodeSubtitle(node)
+      : `${node.meta.grantUsers ?? 0} 个 Agent · 授权路径 ${node.meta.grantPaths ?? 0} 条 · 访问情况暂不可用`;
+  };
   const layout = useMemo(
     () =>
       layoutAccessMap(nodes, edges, {
-        accessOk,
+        accessOk: evidenceOptions.accessOk,
+        grantPartial: evidenceOptions.grantPartial,
+        mode: evidenceOptions.mode,
         census: { nodes: populationNodes, edges: populationEdges }
       }),
-    [nodes, edges, accessOk, populationNodes, populationEdges]
+    [nodes, edges, evidenceOptions, populationNodes, populationEdges]
+  );
+  const foldedEvidence: AccessMapFoldedEvidence = useMemo(
+    () =>
+      aggregateAccessMapEvidence({
+        renderNodes: nodes,
+        renderEdges: edges,
+        scopeEdges: populationEdges,
+        options: evidenceOptions
+      }),
+    [nodes, edges, populationEdges, evidenceOptions]
+  );
+  const evidenceForRenderEdge = useCallback(
+    (renderEdge: AccessMapEdge): AccessMapEdgeEvidence => {
+      const aggregate = foldedEvidence.renderEdges.get(renderEdge.id);
+      if (aggregate && aggregate.members.length > 0) {
+        // 单边显示沿用成员判定；合并显示用最高等级并在抽屉分列成员。
+        return aggregate.members.length === 1
+          ? aggregate.members[0]!
+          : {
+              ...aggregate.members[0]!,
+              edgeId: renderEdge.id,
+              edge: renderEdge,
+              signal: aggregate.signal,
+              currentDiff: aggregate.currentDiff,
+              contradictions: aggregate.contradictions,
+              evidenceInconsistent: aggregate.contradictions.length > 0 && evidenceOptions.accessOk
+            };
+      }
+      if (aggregate && aggregate.members.length === 0) {
+        // 缺折叠映射无法对应原边：不猜成员、也不以渲染边自身字段冒充结论。
+        const usagePaths = Math.max(0, Number(renderEdge.accessPaths) || 0);
+        const grantPaths = Math.max(0, Number(renderEdge.grantPaths) || 0);
+        const remainderPaths =
+          evidenceOptions.mode === "ok" ? Math.max(0, grantPaths - usagePaths) : null;
+        return {
+          edgeId: renderEdge.id,
+          edge: renderEdge,
+          signal: "none",
+          currentDiff: null,
+          riskApplicable: evidenceOptions.accessOk,
+          usagePaths,
+          remainderPaths,
+          remainderKnown: remainderPaths !== null,
+          hasUsage: usagePaths > 0,
+          hasIdleRemainder:
+            evidenceOptions.mode === "ok" && remainderPaths !== null && remainderPaths > 0,
+          allPaths: [],
+          confirmedPaths: [],
+          coveredPaths: [],
+          unknownPaths: [],
+          contradictions: [],
+          evidenceInconsistent: false,
+          confirmedCallEvidenceCount: 0,
+          unknownCallEvidenceCount: 0,
+          coveredCallEvidenceCount: 0
+        };
+      }
+      return (
+        foldedEvidence.original.get(renderEdge.id) ??
+        evaluateAccessMapEdgeEvidence(renderEdge, evidenceOptions)
+      );
+    },
+    [foldedEvidence, evidenceOptions]
+  );
+  const aggregateForRenderEdge = useCallback(
+    (renderEdgeId: string): AccessMapRenderEdgeEvidence | null =>
+      foldedEvidence.renderEdges.get(renderEdgeId) ?? null,
+    [foldedEvidence]
   );
   /** 绘制顺序：幽灵带在下，使用带在上（layout.links 里使用带在前，便于按 id 先命中使用带）。 */
   const paintOrderedLinks = useMemo(
@@ -1541,6 +1883,11 @@ export function AccessMapCanvas({
     nodeLabel: string;
     edges: AccessMapEdge[];
   } | null>(null);
+  /** 抽屉／闲置清单关闭后焦点归还原始触发入口。 */
+  const drawerTriggerRef = useRef<HTMLElement | null>(null);
+  const idleTriggerRef = useRef<HTMLElement | null>(null);
+  const drawerWasOpenRef = useRef(false);
+  const idleListWasOpenRef = useRef(false);
 
   /** 边的两端用**节点名**呈现；找不到就退回原始 id，不出现空白。 */
   const labelOfNode = useMemo(() => {
@@ -1550,22 +1897,104 @@ export function AccessMapCanvas({
     for (const item of layout.nodes) byId.set(item.node.id, item.node.label);
     return (nodeId: string): string => byId.get(nodeId) ?? nodeId;
   }, [nodes, populationNodes, layout.nodes]);
-  /** 打开某个闲置授权聚合节点的表清单。 */
-  const openIdleList = (nodeId: string): void => {
+
+  const rememberTrigger = (
+    ref: MutableRefObject<HTMLElement | null>,
+    trigger?: HTMLElement | null
+  ): void => {
+    const active =
+      trigger ??
+      (typeof document !== "undefined" && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null);
+    if (active && active !== document.body) ref.current = active;
+  };
+
+  const openEdgeDrawer = useCallback(
+    (edgeId: string, trigger?: HTMLElement | null): void => {
+      if (updating) return;
+      rememberTrigger(drawerTriggerRef, trigger);
+      setSelectedEdgeId(edgeId);
+    },
+    [updating]
+  );
+
+  const closeEdgeDrawer = useCallback((): void => {
+    setSelectedEdgeId(null);
+  }, []);
+
+  /** 打开某个闲置授权聚合节点的表清单（键盘／点击共用，关闭回原焦点）。 */
+  const openIdleList = (nodeId: string, trigger?: HTMLElement | null): void => {
+    if (updating) return;
     const aggregate = aggregateByNodeId.get(nodeId);
     if (!aggregate) return;
+    rememberTrigger(idleTriggerRef, trigger);
     setIdleList({ nodeLabel: labelOfNode(aggregate.parentId), edges: aggregate.tableEdges });
   };
-  /** 幽灵带悬停：「N 条」＝余量路径数；聚合边则是闲置表数。 */
+  const closeIdleList = (): void => {
+    setIdleList(null);
+  };
+  /** 幽灵带悬停：「N 条」＝余量路径数；聚合边则是闲置表数；不把部分使用写成整边零调用。 */
   const ghostTipOf = (edge: AccessMapEdge): AccessMapIdleTip => {
     const aggregate = aggregateByNodeId.get(edge.target);
+    const pureIdle = aggregate ? true : isPureIdleRemainder(edge);
     return {
       kind: "idle-stub",
       nodeLabel: labelOfNode(edge.source),
-      idleCount: aggregate ? aggregate.tableIds.length : ghostPathsOf(edge, accessOk),
-      grantPaths: edge.grantPaths
+      idleCount: aggregate
+        ? aggregate.tableIds.length
+        : accessMapGhostPaths(edge, evidenceOptions),
+      grantPaths: edge.grantPaths,
+      partialUse: !pureIdle,
+      pureIdle,
+      unconfirmedCalls: meta?.access?.unconfirmedCalls ?? 0,
+      accessUnknown: !evidenceOptions.accessOk,
+      grantPartial: evidenceOptions.grantPartial
     };
   };
+
+  /** 更新中：停用旧详情／闲置清单／悬停读数。 */
+  useEffect(() => {
+    if (!updating) return;
+    setSelectedEdgeId(null);
+    setIdleList(null);
+    setHoverTip(null);
+    setHoveredNodeId(null);
+    setHoverSuppressed(false);
+  }, [updating]);
+
+  /** 抽屉关闭后把焦点还给原始触发按钮。 */
+  useEffect(() => {
+    if (selectedEdgeId) {
+      drawerWasOpenRef.current = true;
+      return;
+    }
+    if (!drawerWasOpenRef.current) return;
+    drawerWasOpenRef.current = false;
+    const target = drawerTriggerRef.current;
+    if (target && target.isConnected) {
+      const handle = setTimeout(() => target.focus(), 0);
+      return () => clearTimeout(handle);
+    }
+    return;
+  }, [selectedEdgeId]);
+
+  /** 闲置清单关闭后把焦点还给原始触发入口。 */
+  useEffect(() => {
+    if (idleList) {
+      idleListWasOpenRef.current = true;
+      return;
+    }
+    if (!idleListWasOpenRef.current) return;
+    if (selectedEdgeId) return;
+    idleListWasOpenRef.current = false;
+    const target = idleTriggerRef.current;
+    if (target && target.isConnected) {
+      const handle = setTimeout(() => target.focus(), 0);
+      return () => clearTimeout(handle);
+    }
+    return;
+  }, [idleList, selectedEdgeId]);
 
   const pinnedNode = useMemo(
     () => nodes.find((node) => node.id === pinnedNodeId) ?? null,
@@ -1625,10 +2054,81 @@ export function AccessMapCanvas({
     setHoverTip(null);
   };
 
-  const selectedEdge =
-    edges.find((edge) => edge.id === selectedEdgeId) ??
-    populationEdges.find((edge) => edge.id === selectedEdgeId) ??
-    null;
+  type DrawerTarget =
+    | {
+        kind: "single";
+        evidence: AccessMapEdgeEvidence;
+        aggregate: AccessMapRenderEdgeEvidence | null;
+        focusMemberId: null;
+      }
+    | {
+        kind: "aggregate";
+        members: AccessMapEdgeEvidence[];
+        aggregate: AccessMapRenderEdgeEvidence;
+        focusMemberId: string | null;
+      };
+
+  const drawerTarget = useMemo<DrawerTarget | null>(() => {
+    if (!selectedEdgeId || updating) return null;
+    const renderAggregate = foldedEvidence.renderEdges.get(selectedEdgeId);
+    if (renderAggregate) {
+      if (renderAggregate.members.length === 0) {
+        const fallbackEvidence =
+          foldedEvidence.original.get(renderAggregate.renderEdge.id) ??
+          evaluateAccessMapEdgeEvidence(renderAggregate.renderEdge, evidenceOptions);
+        return {
+          kind: "single",
+          evidence: fallbackEvidence,
+          aggregate: renderAggregate,
+          focusMemberId: null
+        };
+      }
+      if (renderAggregate.members.length === 1) {
+        return {
+          kind: "single",
+          evidence: renderAggregate.members[0]!,
+          aggregate: renderAggregate,
+          focusMemberId: null
+        };
+      }
+      return {
+        kind: "aggregate",
+        members: renderAggregate.members,
+        aggregate: renderAggregate,
+        focusMemberId: null
+      };
+    }
+    const original = foldedEvidence.original.get(selectedEdgeId);
+    if (original) {
+      const parentRenderId = foldedEvidence.memberToRenderEdgeId.get(selectedEdgeId);
+      const parent = parentRenderId ? foldedEvidence.renderEdges.get(parentRenderId) : null;
+      if (parent && parent.renderEdge.id !== selectedEdgeId && parent.members.length > 1) {
+        return {
+          kind: "aggregate",
+          members: parent.members,
+          aggregate: parent,
+          focusMemberId: selectedEdgeId
+        };
+      }
+      return {
+        kind: "single",
+        evidence: original,
+        aggregate: parent ?? null,
+        focusMemberId: null
+      };
+    }
+    const fallbackEdge =
+      edges.find((edge) => edge.id === selectedEdgeId) ??
+      populationEdges.find((edge) => edge.id === selectedEdgeId) ??
+      null;
+    if (!fallbackEdge) return null;
+    return {
+      kind: "single",
+      evidence: evaluateAccessMapEdgeEvidence(fallbackEdge, evidenceOptions),
+      aggregate: null,
+      focusMemberId: null
+    };
+  }, [selectedEdgeId, updating, foldedEvidence, evidenceOptions, edges, populationEdges]);
 
   /**
    * 浮层定位：把鼠标的**视口坐标**换算成浮层所在容器（根节点，`position: relative`）内的坐标。
@@ -1647,12 +2147,16 @@ export function AccessMapCanvas({
 
   /**
    * Esc 分两段（呈现修订 §5.5）：抽屉开着 → 只关抽屉；抽屉关着且有聚焦 → 清聚焦。
-   * 筛选状态任何时候都不受 Esc 影响。
+   * 闲置清单打开时先关清单并归还焦点；筛选状态任何时候都不受 Esc 影响。
    */
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== "Escape") return;
       if (selectedEdgeId) return;
+      if (idleList) {
+        setIdleList(null);
+        return;
+      }
       const highlightActive = Boolean(pinnedNodeId || (hoveredNodeId && !hoverSuppressed));
       if (highlightActive) {
         setPinnedNodeId(null);
@@ -1664,13 +2168,16 @@ export function AccessMapCanvas({
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [selectedEdgeId, pinnedNodeId, hoveredNodeId, hoverSuppressed, onClearFocus]);
+  }, [selectedEdgeId, idleList, pinnedNodeId, hoveredNodeId, hoverSuppressed, onClearFocus]);
 
   return (
     <div
       className="relative flex flex-col justify-center gap-3"
       data-testid="access-map-canvas"
       data-layout-mode={layout.sparse ? "sparse-centered" : "dense"}
+      data-evidence-mode={evidenceMode}
+      data-updating={updating ? "true" : "false"}
+      aria-busy={updating ? true : undefined}
       ref={rootRef}
       style={{ minHeight: ACCESS_MAP_CANVAS_MIN_HEIGHT }}
     >
@@ -1695,6 +2202,11 @@ export function AccessMapCanvas({
         ) : (
           <span>点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。</span>
         )}
+        {updating ? (
+          <span role="status" data-testid="access-map-canvas-updating">
+            正在更新统计范围：保留上一帧布局，旧风险读数与详情已停用。
+          </span>
+        ) : null}
       </div>
 
       {/*
@@ -1738,10 +2250,22 @@ export function AccessMapCanvas({
                   {summaryCard.nodeCount}
                 </div>
                 <div className="mt-2 text-[11px] leading-snug text-fg-muted">
-                  有授权 {summaryCard.granted} · 有问询 {summaryCard.queried}
+                  {evidenceOptions.grantUnavailable
+                    ? "授权不可用"
+                    : updating
+                      ? `有授权 ${summaryCard.granted} · 访问更新中`
+                      : evidenceOptions.accessOk
+                        ? `有授权 ${summaryCard.granted} · 有问询 ${summaryCard.queried}`
+                        : `有授权 ${summaryCard.granted} · 访问未知`}
                 </div>
                 <div className="text-[11px] leading-snug text-fg-muted">
-                  闲置授权 {summaryCard.dormant}
+                  {updating
+                    ? "更新中，旧风险与闲置读数已停用"
+                    : evidenceMode === "access_unknown"
+                      ? "访问未知，不判定余量"
+                      : evidenceMode === "grant_partial"
+                        ? "授权部分缺失，闲置判定暂停"
+                        : `闲置授权 ${summaryCard.dormant}`}
                 </div>
             </div>
           );
@@ -1756,12 +2280,13 @@ export function AccessMapCanvas({
       >
         <svg
           role="img"
-          aria-label={summary}
+          aria-label={updating ? "访问关系图正在更新，旧读数与详情已停用。" : summary}
           data-testid="access-map-svg"
+          data-updating={updating ? "true" : "false"}
           viewBox={`0 0 ${layout.width} ${layout.height}`}
           width={layout.width}
           height={layout.height}
-          className="block"
+          className={`block ${updating ? "opacity-60" : ""}`}
           onClick={() => setPinnedNodeId(null)}
         >
           {paintOrderedLinks.map((link) => {
@@ -1769,6 +2294,51 @@ export function AccessMapCanvas({
             const faded = Boolean(chain) && !onChain;
             const isGhost = link.layer === "ghost";
             const isAggregateEdge = isIdleAggregateId(link.edge.target);
+            const aggregate = isGhost ? null : aggregateForRenderEdge(link.edge.id);
+            const evidence = isGhost
+              ? null
+              : evidenceForRenderEdge(link.edge);
+            const signal: AccessMapEvidenceSignal = evidence?.signal ?? "none";
+            const showRisk = evidenceOptions.accessOk && !updating && !isGhost;
+            const signalMidline =
+              showRisk && (signal === "needs_review" || signal === "evidence_inconsistent");
+            const signalOutline = showRisk && signal === "confirmed_unauthorized";
+            // 折叠后的渲染边（如 normal 成员并入复核组）在布局时按单边证据可能没有线；
+            // 以折叠聚合判定为准，必要时从流带几何补出中线／轮廓。幽灵带不画风险线。
+            const midlineD =
+              signalMidline && !isGhost
+                ? link.midlinePath ?? (link.band ? cubicPath(link.band.curve) : null)
+                : null;
+            const outlineD =
+              signalOutline && !isGhost
+                ? link.outlinePath ?? link.band?.path ?? null
+                : null;
+            const midlineDash =
+              evidence?.currentDiff === "access_exceeds_grant" ? "2 3" : "6 4";
+            const frontFill = !showRisk
+              ? "fill-accent"
+              : signal === "confirmed_unauthorized"
+                ? "fill-danger-strong"
+                : signal === "needs_review" || signal === "evidence_inconsistent"
+                  ? "fill-warning"
+                  : "fill-accent";
+            // 对比度（白底，alpha 先合成）：accent 失焦用 opacity-75；
+            // warning 改用 fillOpacity（.3/.1）并加 1px 中性边界（strokeOpacity=1），
+            // 保留 warning-strong 虚线中线；danger 保留浅带 opacity-30/.10 与实线轮廓。
+            const isWarningBand = frontFill === "fill-warning";
+            const isStatusBand = frontFill !== "fill-accent";
+            const bandOpacity = isStatusBand
+              ? faded
+                ? "opacity-10"
+                : "opacity-30"
+              : faded
+                ? "opacity-75"
+                : "";
+            const activate = (): void => {
+              if (updating) return;
+              if (isAggregateEdge) openIdleList(link.edge.target);
+              else openEdgeDrawer(link.edge.id);
+            };
             return (
               <g
                 key={`${link.layer ?? "usage"}|${link.edge.id}`}
@@ -1778,83 +2348,108 @@ export function AccessMapCanvas({
                     : `access-map-link-${link.edge.id}`
                 }
                 data-layer={link.layer ?? "usage"}
+                data-signal={updating || isGhost ? undefined : signal}
+                data-current-diff={updating ? undefined : evidence?.currentDiff ?? undefined}
                 data-chain={chain ? (onChain ? "on" : "off") : undefined}
                 onClick={(event) => {
                   event.stopPropagation();
-                  if (isAggregateEdge) openIdleList(link.edge.target);
-                  else setSelectedEdgeId(link.edge.id);
+                  activate();
                 }}
-                onMouseEnter={(event) =>
-                  setHoverTip(
-                    isGhost
-                      ? { ...ghostTipOf(link.edge), ...tipPosition(event.clientX, event.clientY) }
-                      : {
-                          kind: "edge",
-                          edge: link.edge,
-                          ...tipPosition(event.clientX, event.clientY)
-                        }
-                  )
-                }
+                onMouseEnter={(event) => {
+                  if (updating) {
+                    setHoverTip(null);
+                    return;
+                  }
+                  if (isGhost) {
+                    setHoverTip({
+                      ...ghostTipOf(link.edge),
+                      ...tipPosition(event.clientX, event.clientY)
+                    });
+                  } else if (evidence) {
+                    setHoverTip({
+                      kind: "edge",
+                      edge: link.edge,
+                      evidence,
+                      aggregate,
+                      ...tipPosition(event.clientX, event.clientY)
+                    });
+                  }
+                }}
                 onMouseLeave={() => setHoverTip(null)}
               >
                 {/*
-                  主视觉：**填充面积**（授权面积，或需复核的独立警示面积）。
-                  幽灵带（授权余量）：虚线轮廓＋极淡填充，示意厚度，不与实心带同尺度。
+                  主视觉：**填充面积**（访问路径数）；风险判定只叠加在实心使用带上。
+                  幽灵带（授权余量）：虚线轮廓＋淡填充，示意厚度，不与实心带同尺度；
+                  不得重复画风险线。
                 */}
                 {link.band ? (
                   <path
                     d={link.band.path}
                     className={
                       isGhost
-                        ? `fill-fg-muted stroke-fg-muted ${faded ? "opacity-30" : ""}`
-                        : `${bandFillClass(link.edge)} ${faded ? "opacity-10" : onChain ? "opacity-60" : "opacity-30"}`
+                        ? `fill-fg-muted stroke-fg-muted ${faded ? "opacity-75" : ""}`
+                        : isWarningBand
+                          ? "fill-warning stroke-fg-default"
+                          : `${frontFill} ${bandOpacity}`.trim()
                     }
-                    fillOpacity={isGhost ? 0.1 : undefined}
-                    strokeOpacity={isGhost ? 0.55 : undefined}
-                    strokeWidth={isGhost ? 1 : undefined}
+                    fillOpacity={isGhost ? 0.1 : isWarningBand ? (faded ? 0.1 : 0.3) : undefined}
+                    strokeOpacity={isGhost || isWarningBand ? 1 : undefined}
+                    strokeWidth={isGhost ? 1.5 : isWarningBand ? 1 : undefined}
                     strokeDasharray={isGhost ? "4 3" : undefined}
+                    data-signal={updating ? undefined : isGhost ? "grant_schematic" : signal}
                     data-testid={
                       isGhost
                         ? `access-map-ghost-${link.edge.id}`
                         : `access-map-ribbon-${link.edge.id}`
                     }
-                    onClick={() => {
-                      if (isAggregateEdge) openIdleList(link.edge.target);
-                      else setSelectedEdgeId(link.edge.id);
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      activate();
                     }}
-                    style={{ cursor: "pointer" }}
+                    style={{ cursor: updating ? "default" : "pointer" }}
                   >
                     <title>
-                      {isGhost
-                        ? `${labelOfNode(link.edge.source)} → ${accessOk ? "闲置授权" : "授权"}（示意宽度）`
-                        : accessMapEdgeTitleText(link.edge, accessOk, labelOfNode)}
+                      {updating
+                        ? `${labelOfNode(link.edge.source)} → ${labelOfNode(link.edge.target)} · ${UPDATING_READING_TEXT}`
+                        : isGhost
+                          ? ghostBandTitleText(link.edge, evidenceOptions, labelOfNode)
+                          : evidence
+                            ? accessMapEdgeTitleText(
+                                link.edge,
+                                evidence,
+                                evidenceOptions,
+                                labelOfNode
+                              )
+                            : `${labelOfNode(link.edge.source)} → ${labelOfNode(link.edge.target)}`}
                     </title>
                   </path>
                 ) : null}
-                {/* 需复核：虚线中线（状态不只靠颜色区分）。 */}
-                {link.midlinePath ? (
+                {/* 需复核／证据不一致：warning 虚线中线（不靠颜色区分，也不叠加确证线）。 */}
+                {signalMidline && midlineD ? (
                   <path
-                    d={link.midlinePath}
+                    d={midlineD}
                     fill="none"
                     strokeWidth={2}
-                    strokeDasharray="6 4"
+                    strokeDasharray={midlineDash}
                     className="stroke-warning-strong"
+                    data-signal={signal}
                     data-testid={`access-map-midline-${link.edge.id}`}
                   />
                 ) : null}
-                {/* 越权：danger 实线轮廓（不靠加粗表达）。 */}
-                {link.outlinePath ? (
+                {/* 至少一项确证：danger 实线轮廓；优先于复核，同一条边不叠加中线。 */}
+                {signalOutline && outlineD ? (
                   <path
-                    d={link.outlinePath}
+                    d={outlineD}
                     fill="none"
-                    strokeWidth={1.5}
+                    strokeWidth={2}
                     className="stroke-danger-strong"
+                    data-signal={signal}
                     data-testid={`access-map-outline-${link.edge.id}`}
                   />
                 ) : null}
                 {/*
                   透明命中层：厚度至少 `MIN_HIT_PX`，**不参与计量**。
-                  让「很细但仍然可见」的流带（僵尸授权、无内核）也能悬停与点击。
+                  让「很细但仍然可见」的流带也能悬停与点击；更新中停用。
                 */}
                 {link.hitPaths.map((d, index) => (
                   <path
@@ -1863,13 +2458,13 @@ export function AccessMapCanvas({
                     fill="transparent"
                     stroke="transparent"
                     strokeWidth={0}
-                    pointerEvents="all"
+                    pointerEvents={updating ? "none" : "all"}
                     data-testid={`access-map-${isGhost ? "ghost-" : ""}hit-${link.edge.id}-${index}`}
-                    onClick={() => {
-                      if (isAggregateEdge) openIdleList(link.edge.target);
-                      else setSelectedEdgeId(link.edge.id);
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      activate();
                     }}
-                    style={{ cursor: "pointer" }}
+                    style={{ cursor: updating ? "default" : "pointer" }}
                   />
                 ))}
               </g>
@@ -1898,17 +2493,26 @@ export function AccessMapCanvas({
                 className={dimmed ? "opacity-20" : undefined}
                 onClick={(event) => {
                   event.stopPropagation();
-                  if (!clickable) return;
-                  if (aggregate) openIdleList(node.id);
-                  else pinNode(node.id);
+                  if (updating || !clickable) return;
+                  if (aggregate) {
+                    openIdleList(node.id);
+                  } else {
+                    pinNode(node.id);
+                  }
                 }}
                 onMouseEnter={(event) => {
+                  if (updating) return;
                   if (aggregate) {
                     setHoverTip({
                       kind: "idle-stub",
                       nodeLabel: labelOfNode(aggregate.parentId),
                       idleCount: aggregate.tableIds.length,
                       grantPaths: node.meta.grantPaths ?? 0,
+                      partialUse: false,
+                      pureIdle: true,
+                      unconfirmedCalls: meta?.access?.unconfirmedCalls ?? 0,
+                      accessUnknown: false,
+                      grantPartial: false,
                       ...tipPosition(event.clientX, event.clientY)
                     });
                     return;
@@ -1916,14 +2520,16 @@ export function AccessMapCanvas({
                   if (clickable) previewNode(node.id);
                   setHoverTip({ kind: "node", node, ...tipPosition(event.clientX, event.clientY) });
                 }}
-                onMouseLeave={leaveNode}
-                style={{ cursor: clickable ? "pointer" : "default" }}
+                onMouseLeave={updating ? undefined : leaveNode}
+                style={{ cursor: clickable && !updating ? "pointer" : "default" }}
               >
                 {/* 全名留在 `<title>`：外标里的名称过长时会省略。 */}
                 <title>
-                  {aggregate
-                    ? `${node.label} · 授权路径 ${node.meta.grantPaths ?? 0} 条（示意，点击查看清单）`
-                    : `${node.label} · ${accessMapNodeSubtitle(node)}`}
+                  {updating
+                    ? `${node.label} · ${UPDATING_READING_TEXT}`
+                    : aggregate
+                      ? `${node.label} · 授权路径 ${node.meta.grantPaths ?? 0} 条（示意，点击查看清单）`
+                      : `${node.label} · ${nodeSubtitleText(node)}`}
                 </title>
                 {item.height > 0 ? (
                   <rect
@@ -1948,8 +2554,8 @@ export function AccessMapCanvas({
                     rx={3}
                     className="fill-fg-muted stroke-fg-muted"
                     fillOpacity={0.08}
-                    strokeOpacity={0.55}
-                    strokeWidth={1}
+                    strokeOpacity={1}
+                    strokeWidth={1.5}
                     strokeDasharray="3 2"
                     data-testid={`access-map-ghost-zone-${node.id}`}
                   />
@@ -1986,7 +2592,7 @@ export function AccessMapCanvas({
         （点边开抽屉、点节点钉住链路都不受影响）。
         位置跟随鼠标偏移一小段，避免盖住被指的东西本身。
       */}
-      {hoverTip ? (
+      {hoverTip && !updating ? (
         <div
           className="pointer-events-none absolute z-50 max-w-xs rounded-md border border-border-default bg-bg-elevated px-3 py-2 text-xs leading-relaxed text-fg-default shadow-lg"
           data-testid="access-map-hover-tip"
@@ -1997,21 +2603,60 @@ export function AccessMapCanvas({
               <div className="font-medium notranslate" translate="no">
                 {hoverTip.node.label}
               </div>
-              <div className="text-fg-muted">{accessMapNodeSubtitle(hoverTip.node)}</div>
+              <div className="text-fg-muted">{nodeSubtitleText(hoverTip.node)}</div>
               <div className="text-fg-muted">类型：{accessMapNodeKindLabel(hoverTip.node.kind)}</div>
             </>
           ) : hoverTip.kind === "idle-stub" ? (
             <>
               <div className="font-medium notranslate" translate="no">
-                {hoverTip.nodeLabel} → {accessOk ? "闲置授权" : "授权"} {hoverTip.idleCount} 条
+                {hoverTip.nodeLabel} →{" "}
+                {hoverTip.accessUnknown
+                  ? "授权示意"
+                  : hoverTip.grantPartial
+                    ? "授权余量未知"
+                    : hoverTip.pureIdle
+                      ? "闲置授权"
+                      : "授权余量"}{" "}
+                {hoverTip.idleCount} 条
               </div>
-              <div className="text-fg-muted">
-                {accessOk ? "有授权，窗口内未调用" : ACCESS_MAP_HOVER_ACCESS_UNAVAILABLE_CONCLUSION}
-              </div>
-              <div className="text-fg-muted">
-                授权路径 {hoverTip.grantPaths} 条 ·{" "}
-                {accessOk ? "调用 0 次" : ACCESS_MAP_HOVER_ACCESS_UNAVAILABLE_CALLS}
-              </div>
+              {hoverTip.accessUnknown ? (
+                <>
+                  <div className="text-fg-muted">{ACCESS_MAP_HOVER_ACCESS_UNAVAILABLE_CONCLUSION}</div>
+                  <div className="text-fg-muted">
+                    授权路径 {hoverTip.grantPaths} 条 · {ACCESS_MAP_HOVER_ACCESS_UNAVAILABLE_CALLS}
+                  </div>
+                </>
+              ) : hoverTip.grantPartial ? (
+                <>
+                  <div className="text-fg-muted">
+                    授权部分缺失：授权余量与闲置判定暂停，缺失的当前授权需核查。
+                  </div>
+                  <div className="text-fg-muted">授权路径 {hoverTip.grantPaths} 条 · 不判定调用余量</div>
+                </>
+              ) : hoverTip.partialUse ? (
+                <>
+                  <div className="text-fg-muted">
+                    部分使用：仅标明授权余量（数量差），不代表整条边没有已确认访问，也不证明具体哪张表闲置。
+                  </div>
+                  <div className="text-fg-muted">
+                    授权路径 {hoverTip.grantPaths} 条 · 余量 {hoverTip.idleCount} 条（示意宽度，封顶，不与实心带同尺度）
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-fg-muted">
+                    {hoverTip.unconfirmedCalls > 0
+                      ? `窗口内未见已确认访问；另有 ${hoverTip.unconfirmedCalls} 次未确认关联调用未计入（候选不计入访问路径）。`
+                      : "有授权，窗口内未调用已确认访问（即窗口内未见已确认访问）"}
+                  </div>
+                  <div className="text-fg-muted">
+                    授权路径 {hoverTip.grantPaths} 条 ·{" "}
+                    {hoverTip.unconfirmedCalls > 0
+                      ? "候选未计入已确认调用（未确认关联调用亦未计入）"
+                      : "调用 0 次"}
+                  </div>
+                </>
+              )}
             </>
           ) : (
             <>
@@ -2019,17 +2664,28 @@ export function AccessMapCanvas({
                 {labelOfNode(hoverTip.edge.source)} → {labelOfNode(hoverTip.edge.target)}
               </div>
               <div className="text-fg-muted">
-                {accessMapEdgeHoverConclusionText(hoverTip.edge, accessOk)}
+                {accessMapEdgeHoverConclusionText(hoverTip.evidence, evidenceOptions)}
               </div>
+              {hoverTip.aggregate && hoverTip.aggregate.members.length > 1 ? (
+                <div className="text-fg-muted">
+                  合并边：含 {hoverTip.aggregate.members.length} 条原始边，以上为最高等级信号；成员依据见详情。
+                </div>
+              ) : null}
+              {evidenceOptions.accessOk && hoverTip.evidence.signal === "evidence_inconsistent" ? (
+                <div className="text-fg-muted">
+                  证据不一致：已计入复核，停用该项确证判定。
+                </div>
+              ) : null}
               <div className="text-fg-muted">
-                授权路径 {hoverTip.edge.grantPaths} 条 · {accessMapEdgeHoverCallsText(hoverTip.edge, accessOk)}
+                授权路径 {hoverTip.edge.grantPaths} 条 ·{" "}
+                {accessMapEdgeHoverCallsText(hoverTip.edge, evidenceOptions.accessOk)}
               </div>
             </>
           )}
         </div>
       ) : null}
 
-      {idleList ? (
+      {idleList && !updating ? (
         <div
           className="absolute right-3 top-3 z-40 w-72 rounded-md border border-border-default bg-bg-elevated p-3 shadow-lg"
           data-testid="access-map-idle-grant-list"
@@ -2041,7 +2697,8 @@ export function AccessMapCanvas({
             <button
               type="button"
               className="pl-btn pl-btn--ghost text-xs"
-              onClick={() => setIdleList(null)}
+              data-testid="access-map-idle-grant-close"
+              onClick={closeIdleList}
             >
               关闭
             </button>
@@ -2051,11 +2708,11 @@ export function AccessMapCanvas({
               <li key={edge.id}>
                 <button
                   type="button"
-                  className="w-full rounded px-2 py-1 text-left text-fg-muted hover:bg-bg-subtle notranslate"
+                  className="w-full rounded px-2 py-1 text-left text-fg-muted hover:bg-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary notranslate"
                   translate="no"
                   data-testid={`access-map-idle-grant-row-${edge.id}`}
-                  onClick={() => {
-                    setSelectedEdgeId(edge.id);
+                  onClick={(event) => {
+                    openEdgeDrawer(edge.id, idleTriggerRef.current ?? event.currentTarget);
                     setIdleList(null);
                   }}
                 >
@@ -2064,6 +2721,9 @@ export function AccessMapCanvas({
               </li>
             ))}
           </ul>
+          <p className="mt-2 text-[11px] text-fg-muted">
+            清单只列原始集合中有授权且所有入边均无已确认访问的表，按表 ID 去重；余量只表示数量差，不证明具体哪张表闲置。
+          </p>
         </div>
       ) : null}
 
@@ -2082,13 +2742,20 @@ export function AccessMapCanvas({
               type="button"
               className="pl-btn pl-btn--ghost text-xs notranslate"
               translate="no"
-              disabled={Boolean(item.node.meta.unresolved)}
-              onClick={() => {
-                if (item.node.meta.unresolved) return;
-                if (aggregateByNodeId.has(item.node.id)) openIdleList(item.node.id);
-                else pinNode(item.node.id);
+              disabled={Boolean(item.node.meta.unresolved) || updating}
+              aria-expanded={
+                aggregateByNodeId.has(item.node.id) ? Boolean(idleList) : undefined
+              }
+              onClick={(event) => {
+                if (updating || item.node.meta.unresolved) return;
+                if (aggregateByNodeId.has(item.node.id)) {
+                  openIdleList(item.node.id, event.currentTarget);
+                } else {
+                  pinNode(item.node.id);
+                }
               }}
               onMouseEnter={() => {
+                if (updating) return;
                 if (!aggregateByNodeId.has(item.node.id)) previewNode(item.node.id);
               }}
               onMouseLeave={leaveNode}
@@ -2096,9 +2763,11 @@ export function AccessMapCanvas({
             >
               {item.node.label}
               <span className="ml-1 text-fg-muted">
-                {aggregateByNodeId.has(item.node.id)
-                  ? `授权路径 ${item.node.meta.grantPaths ?? 0} 条`
-                  : accessMapNodeSubtitle(item.node)}
+                {updating
+                  ? UPDATING_READING_TEXT
+                  : aggregateByNodeId.has(item.node.id)
+                    ? `授权路径 ${item.node.meta.grantPaths ?? 0} 条`
+                    : nodeSubtitleText(item.node)}
               </span>
             </button>
           </li>
@@ -2106,44 +2775,164 @@ export function AccessMapCanvas({
       </ul>
 
       {/*
+        折叠映射无法对应的范围披露：不猜成员，保留原边清单供阅读。
+      */}
+      {evidenceMode !== "grant_unavailable" &&
+      foldedEvidence.unmappedOriginalEdges.length > 0 ? (
+        <div
+          className="pl-notice text-xs"
+          role="status"
+          data-testid="access-map-unmapped-edges"
+        >
+          <p>{accessMapUncoveredRangeNote(foldedEvidence.unmappedOriginalEdges.length, foldedEvidence.totalOriginalEdges)}</p>
+          <ul className="mt-1 flex flex-wrap gap-2">
+            {foldedEvidence.unmappedOriginalEdges.map((evidence) => {
+              const edge = evidence.edge;
+              const label = updating
+                ? UPDATING_READING_TEXT
+                : !evidenceOptions.accessOk
+                  ? "访问情况暂不可用"
+                  : evidence.signal === "none" && evidenceMode === "ok"
+                    ? accessMapEdgeStateLabelForMode(edge.state, evidenceOptions)
+                    : accessMapSignalLabel(evidence.signal);
+              return (
+                <li key={`unmapped-${edge.id}`} data-testid={`access-map-unmapped-edge-${edge.id}`}>
+                  <button
+                    type="button"
+                    className="underline notranslate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+                    translate="no"
+                    disabled={updating}
+                    onClick={(event) => openEdgeDrawer(edge.id, event.currentTarget)}
+                  >
+                    {edge.source} → {edge.target}：{label}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+
+      {/*
         边明细面板的**键盘可达入口**（SC-09）。
-        SVG `<path onClick>` 只能靠鼠标触发，所以这里给每条非 normal 边一个可聚焦的
-        按钮：徽标列表本身就是逐边说明，把它变成按钮即可打开同一个明细面板，
-        不需要第二套 UI。
+        SVG `<path onClick>` 只能靠鼠标触发，所以这里给每条有风险或非普通状态的边
+        一个可聚焦按钮；合并边同时保留成员入口。激活进入同一抽屉，关闭回原焦点。
       */}
       {(() => {
-        const badgeEdges = [
-          ...layout.links
-            .filter((link) => link.edge.state !== "normal" && !isIdleAggregateId(link.edge.target))
-            .map((link) => link.edge),
-          ...layout.idleAggregates.flatMap((item) => item.tableEdges)
-        ];
+        if (evidenceMode === "access_unknown" || evidenceMode === "grant_unavailable") return null;
+        const entries: Array<{ edgeId: string; text: string; updatingText: string }> = [];
         const seen = new Set<string>();
-        const unique = badgeEdges.filter((edge) => {
-          if (seen.has(edge.id)) return false;
-          seen.add(edge.id);
-          return true;
-        });
-        if (unique.length === 0) return null;
+        const updatingTextOf = (source: string, target: string): string =>
+          `${source} → ${target}：${UPDATING_READING_TEXT}`;
+        const push = (
+          edgeId: string,
+          text: string,
+          updatingText: string = UPDATING_READING_TEXT
+        ): void => {
+          if (seen.has(edgeId)) return;
+          seen.add(edgeId);
+          entries.push({ edgeId, text, updatingText });
+        };
+        const singleLabel = (evidence: AccessMapEdgeEvidence): string => {
+          const edge = evidence.edge;
+          if (evidence.signal === "confirmed_unauthorized") {
+            return "确凿越权（调用当时授权亦不覆盖）";
+          }
+          if (evidence.signal === "evidence_inconsistent") {
+            return "证据不一致，待复核";
+          }
+          if (evidence.signal === "needs_review") {
+            return evidence.currentDiff === "access_exceeds_grant"
+              ? "需复核（访问路径多于当前授权）"
+              : "需复核（当前无对应授权）";
+          }
+          if (edge.state === "dormant") {
+            return evidenceMode === "ok" ? "闲置授权" : "授权余量未知（需核查）";
+          }
+          return accessMapEdgeStateLabelForMode(edge.state, evidenceOptions);
+        };
+        const singleText = (evidence: AccessMapEdgeEvidence): string =>
+          `${evidence.edge.source} → ${evidence.edge.target}：${singleLabel(evidence)}`;
+
+        for (const renderEdge of edges) {
+          const aggregate = foldedEvidence.renderEdges.get(renderEdge.id);
+          if (aggregate?.unmapped) continue;
+          const members = aggregate?.members ?? [];
+          const include =
+            (aggregate && aggregate.signal !== "none") ||
+            renderEdge.state !== "normal" ||
+            members.some((member) => member.signal !== "none" || member.edge.state !== "normal");
+          if (!include) continue;
+          if (members.length > 1) {
+            const signalText =
+              aggregate!.signal === "confirmed_unauthorized"
+                ? "含确凿越权成员（调用当时授权亦不覆盖）"
+                : aggregate!.signal === "evidence_inconsistent"
+                  ? "证据不一致，待复核"
+                  : aggregate!.signal === "needs_review"
+                    ? "需复核（按原始边分列）"
+                    : "成员无异常信号";
+            push(
+              renderEdge.id,
+              `${renderEdge.source} → ${renderEdge.target}：合并边（${members.length} 条原始边）：${signalText}`,
+              updatingTextOf(renderEdge.source, renderEdge.target)
+            );
+            for (const member of members) {
+              if (member.edgeId === renderEdge.id) continue;
+              if (member.signal === "none" && member.edge.state === "normal") continue;
+              push(
+                member.edgeId,
+                singleText(member),
+                updatingTextOf(member.edge.source, member.edge.target)
+              );
+            }
+          } else {
+            const evidence =
+              members[0] ??
+              foldedEvidence.original.get(renderEdge.id) ??
+              evaluateAccessMapEdgeEvidence(renderEdge, evidenceOptions);
+            push(
+              renderEdge.id,
+              singleText(evidence),
+              updatingTextOf(evidence.edge.source, evidence.edge.target)
+            );
+          }
+        }
+        for (const evidence of foldedEvidence.unmappedOriginalEdges) {
+          if (evidence.signal === "none" && evidence.edge.state === "normal") continue;
+          push(
+            evidence.edgeId,
+            singleText(evidence),
+            updatingTextOf(evidence.edge.source, evidence.edge.target)
+          );
+        }
+        for (const item of layout.idleAggregates) {
+          for (const edge of item.tableEdges) {
+            if (seen.has(edge.id)) continue;
+            const evidence =
+              foldedEvidence.original.get(edge.id) ??
+              evaluateAccessMapEdgeEvidence(edge, evidenceOptions);
+            push(edge.id, singleText(evidence), updatingTextOf(edge.source, edge.target));
+          }
+        }
+        if (entries.length === 0) return null;
         return (
           <ul
             className="sr-only focus-within:not-sr-only flex flex-wrap gap-3 text-xs text-fg-muted"
             data-testid="access-map-edge-badges"
           >
-            {unique.map((edge) => (
-              <li key={`badge-${edge.id}`} data-testid={`access-map-edge-badge-${edge.id}`}>
+            {entries.map((entry) => (
+              <li key={`badge-${entry.edgeId}`} data-testid={`access-map-edge-badge-${entry.edgeId}`}>
                 <button
                   type="button"
-                  className="underline notranslate"
+                  className="underline notranslate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
                   translate="no"
-                  onClick={() => setSelectedEdgeId(edge.id)}
-                  aria-expanded={selectedEdgeId === edge.id}
-                  data-testid={`access-map-edge-badge-button-${edge.id}`}
+                  disabled={updating}
+                  onClick={(event) => openEdgeDrawer(entry.edgeId, event.currentTarget)}
+                  aria-expanded={!updating && selectedEdgeId === entry.edgeId}
+                  data-testid={`access-map-edge-badge-button-${entry.edgeId}`}
                 >
-                  {edge.source} → {edge.target}：{accessMapEdgeStateLabel(edge.state)}
-                  {edge.confirmedUnauthorized && accessOk
-                    ? "（确凿越权：调用当时授权亦不覆盖）"
-                    : ""}
+                  {updating ? entry.updatingText : entry.text}
                 </button>
               </li>
             ))}
@@ -2152,12 +2941,13 @@ export function AccessMapCanvas({
       })()}
 
       {/*
-        边明细进右侧抽屉（呈现修订 D6）：明细内容不变，只是不再占据图下方的文档流。
+        边明细进右侧抽屉（呈现修订 D6）：单边或折叠合并边共用同一抽屉；
+        合并边分列成员与逐调用依据，不对混合成员作整组指控。
       */}
       <Dialog.Root
-        open={Boolean(selectedEdge)}
+        open={Boolean(drawerTarget)}
         onOpenChange={(next) => {
-          if (!next) setSelectedEdgeId(null);
+          if (!next) closeEdgeDrawer();
         }}
       >
         <Dialog.Portal>
@@ -2174,7 +2964,7 @@ export function AccessMapCanvas({
                   id="access-map-edge-drawer-description"
                   className="mt-1 text-sm text-fg-muted"
                 >
-                  一条授权路径在每一跳上各贡献 1；下面按边拆开写。
+                  一条授权路径在每一跳上各贡献 1；下面按边拆开写，并与图、图例和摘要共用同一证据判定。
                 </Dialog.Description>
               </div>
               <Dialog.Close className="pl-btn pl-btn--ghost pl-drawer-close pl-drawer-close--prominent">
@@ -2182,53 +2972,70 @@ export function AccessMapCanvas({
               </Dialog.Close>
             </header>
             <div className="pl-drawer-body min-h-0 flex-1 content-start overflow-auto">
-              {selectedEdge ? (
+              {drawerTarget ? (
                 <section
                   className="rounded-md border border-border-default p-2 text-xs"
                   data-testid="access-map-edge-detail"
+                  data-drawer-kind={drawerTarget.kind}
+                  data-signal={
+                    drawerTarget.kind === "aggregate"
+                      ? drawerTarget.aggregate.signal
+                      : drawerTarget.evidence.signal
+                  }
                 >
-                  <h3 className="mb-1 font-semibold text-fg-body notranslate" translate="no">
-                    {selectedEdge.source} → {selectedEdge.target}
-                  </h3>
-                  <ul className="flex flex-col gap-1 text-fg-muted">
-                    <li className="notranslate" translate="no">
-                      授权路径 {selectedEdge.grantPaths} 条 · 去重 Agent {selectedEdge.grantUsers} 个
-                    </li>
-                    <li className="notranslate" translate="no">
-                      {accessOk ? (
-                        <>
-                          访问路径 {selectedEdge.accessPaths} 条 · 去重 Agent {selectedEdge.accessUsers}{" "}
-                          个 · 调用 {selectedEdge.accessCalls} 次
-                        </>
-                      ) : (
-                        ACCESS_MAP_HOVER_ACCESS_UNAVAILABLE_CALLS
-                      )}
-                    </li>
-                    <li className="notranslate" translate="no">
-                      状态：{accessMapEdgeStateLabel(selectedEdge.state)}
-                      {accessOk && selectedEdge.confirmedUnauthorized
-                        ? "（确凿越权：调用当时授权亦不覆盖）"
-                        : ""}
-                    </li>
-                    {accessOk
-                      ? selectedEdge.reviewEvaluations.map((evaluation) => (
-                          <li
-                            key={evaluation.pathKey}
-                            className="notranslate"
-                            translate="no"
-                            data-testid={`access-map-edge-detail-path-${evaluation.pathKey}`}
-                          >
-                            {evaluation.agentId} / {evaluation.roleId} / {evaluation.schema}.
-                            {evaluation.sourceName}：{evaluation.calls} 次调用 ·{" "}
-                            {evaluation.result === "confirmed_unauthorized"
-                              ? "确凿越权（调用当时授权亦不覆盖）"
-                              : evaluation.result === "covered_at_call_time"
-                                ? "调用当时授权已覆盖"
-                                : `需复核（${evaluation.reason ?? "证据不足"}）`}
-                          </li>
-                        ))
-                      : null}
-                  </ul>
+                  {meta?.window ? (
+                    <p
+                      className="mb-1 text-fg-muted notranslate"
+                      translate="no"
+                      data-testid="access-map-edge-detail-window"
+                    >
+                      统计窗口：{meta.window.startIso} ~ {meta.window.endIso}
+                    </p>
+                  ) : null}
+                  {drawerTarget.kind === "aggregate" ? (
+                    <>
+                      <div
+                        className="mb-2 text-fg-muted"
+                        data-testid="access-map-edge-detail-aggregate-note"
+                      >
+                        合并边：由 {drawerTarget.members.length} 条原始边合并，合并信号取最高等级（
+                        {accessMapSignalLabel(drawerTarget.aggregate.signal, { aggregate: true })}）；
+                        以下按原始边分列成员结论与逐调用依据，不对混合成员作整组指控，也不能由合并边反推全部成员。
+                      </div>
+                      <ul
+                        className="flex list-none flex-col gap-2 pl-0"
+                        data-testid="access-map-edge-members"
+                      >
+                        {drawerTarget.members.map((member) => (
+                          <AccessMapEdgeDetailBlock
+                            key={member.edgeId}
+                            evidence={member}
+                            options={evidenceOptions}
+                            highlight={member.edgeId === drawerTarget.focusMemberId}
+                            asListItem
+                          />
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <>
+                      {drawerTarget.aggregate?.unmapped ? (
+                        <p
+                          className="mb-2 text-warning-strong"
+                          data-testid="access-map-edge-detail-scope-note"
+                        >
+                          {accessMapUncoveredRangeNote(
+                            foldedEvidence.unmappedOriginalEdges.length,
+                            foldedEvidence.totalOriginalEdges
+                          )}
+                        </p>
+                      ) : null}
+                      <AccessMapEdgeDetailBlock
+                        evidence={drawerTarget.evidence}
+                        options={evidenceOptions}
+                      />
+                    </>
+                  )}
                 </section>
               ) : null}
             </div>

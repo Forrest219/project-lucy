@@ -1,0 +1,475 @@
+[
+  {
+    "mode": "idle",
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=57",
+        "method": "GET",
+        "status": 200,
+        "ms": 36,
+        "atMs": 1407
+      },
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&layer=schema&inquiryKind=all&accessGrade=all&detailLimit=57",
+        "method": "GET",
+        "status": 200,
+        "ms": 24,
+        "atMs": 2439
+      },
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&layer=flat&inquiryKind=all&accessGrade=all&detailLimit=57",
+        "method": "GET",
+        "status": 200,
+        "ms": 7,
+        "atMs": 2759
+      },
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=24h&layer=flat&inquiryKind=all&accessGrade=all&detailLimit=57",
+        "method": "GET",
+        "status": 200,
+        "ms": 35,
+        "atMs": 7098
+      }
+    ],
+    "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "steps": [
+      {
+        "name": "idle-load",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=57",
+        "primaryReadyMs": 290,
+        "stableMs": 1155,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": null
+      },
+      {
+        "name": "schema-expand",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=57&layer=schema",
+        "primaryReadyMs": 98,
+        "stableMs": 284,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=57&layer=schema",
+          "schemaNodes": 1,
+          "nodes": [
+            "access-map-node-button-agent:demo_agent",
+            "access-map-node-button-role:demo_readonly",
+            "access-map-node-button-conn:demo-mysql",
+            "access-map-node-button-schema:demo-mysql::dataforai",
+            "access-map-node-button-table:demo-mysql::dataforai::superstore_orders",
+            "access-map-node-button-idle-agg:schema:demo-mysql::dataforai"
+          ]
+        }
+      },
+      {
+        "name": "schema-collapse",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=57&layer=flat",
+        "primaryReadyMs": 9,
+        "stableMs": 194,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=57&layer=flat",
+          "schemaNodes": 1,
+          "nodes": [
+            "access-map-node-button-agent:demo_agent",
+            "access-map-node-button-role:demo_readonly",
+            "access-map-node-button-conn:demo-mysql",
+            "access-map-node-button-schema:demo-mysql::dataforai",
+            "access-map-node-button-table:demo-mysql::dataforai::superstore_orders",
+            "access-map-node-button-idle-agg:schema:demo-mysql::dataforai"
+          ]
+        }
+      },
+      {
+        "name": "idle-tab-walk",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=57&layer=flat",
+        "primaryReadyMs": null,
+        "stableMs": 432,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "from": "[data-testid=\"access-map-view-table\"]",
+          "seq": [
+            "access-map-view-table",
+            "access-map-plot-scroll",
+            "access-map-node-button-agent:demo_agent",
+            "access-map-node-button-role:demo_readonly",
+            "access-map-node-button-conn:demo-mysql",
+            "access-map-node-button-table:demo-mysql::dataforai::superstore_orders",
+            "access-map-node-button-idle-agg:conn:demo-mysql"
+          ],
+          "steps": 7,
+          "hit": {
+            "tag": "BUTTON",
+            "testid": "access-map-node-button-idle-agg:conn:demo-mysql",
+            "text": "闲置授权 · 1 张表\n授权路径 1 条"
+          },
+          "ms": 247,
+          "error": null
+        }
+      },
+      {
+        "name": "idle-list-open",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=57&layer=flat",
+        "primaryReadyMs": 6,
+        "stableMs": 192,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "trigger": "access-map-node-button-idle-agg:conn:demo-mysql",
+          "openMs": 3,
+          "openText": "demo-mysql · 闲置授权 1 条\n关闭\nsuperstore_returns · 授权路径 1 条",
+          "openError": null
+        }
+      },
+      {
+        "name": "idle-list-close",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=57&layer=flat",
+        "primaryReadyMs": null,
+        "stableMs": 3187,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "closeMs": 3002,
+          "focusAfterEscape": null,
+          "focusRestored": false,
+          "closeError": "locator.waitFor: Timeout 3000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"access-map-idle-grant-list\"]').first() to be hidden\u001b[22m\n\u001b[2m    10 × locator resolved to visible <div data-testid=\"access-map-idle-grant-list\" c"
+        }
+      },
+      {
+        "name": "idle-switch-24h",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=57&layer=flat",
+        "primaryReadyMs": 125,
+        "stableMs": 309,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=57&layer=flat",
+          "rangeBefore": "窗口起止：2026-12-25T11:02:17.229Z ~ 2027-01-01T11:02:17.229Z",
+          "selected": "近 24 小时",
+          "range": "窗口起止：2026-12-31T11:02:22.926Z ~ 2027-01-01T11:02:22.926Z",
+          "filterStatus": "关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部"
+        }
+      }
+    ]
+  },
+  {
+    "mode": "deep",
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent",
+        "method": "GET",
+        "status": 200,
+        "ms": 23,
+        "atMs": 3075
+      },
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=48h&inquiryKind=all&accessGrade=all&detailLimit=59",
+        "method": "GET",
+        "status": 400,
+        "ms": 4,
+        "atMs": 3385
+      },
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=59",
+        "method": "GET",
+        "status": 200,
+        "ms": 17,
+        "atMs": 4467
+      },
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=59",
+        "method": "GET",
+        "status": 200,
+        "ms": 24,
+        "atMs": 5065
+      }
+    ],
+    "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "steps": [
+      {
+        "name": "anon-page",
+        "url": "http://127.0.0.1:55400/login",
+        "primaryReadyMs": null,
+        "stableMs": 781,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": {
+          "status": 401,
+          "ms": 8,
+          "error": null
+        },
+        "result": {
+          "httpStatus": 200
+        }
+      },
+      {
+        "name": "agent-load",
+        "url": "http://127.0.0.1:55400/admin/agents/demo_agent",
+        "primaryReadyMs": 220,
+        "stableMs": 1101,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": null
+      },
+      {
+        "name": "permissions-tab",
+        "url": "http://127.0.0.1:55400/admin/agents/demo_agent?tab=permissions",
+        "primaryReadyMs": 121,
+        "stableMs": 307,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "clicked": "权限预览"
+        }
+      },
+      {
+        "name": "access-map-link",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent",
+        "primaryReadyMs": 125,
+        "stableMs": 310,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "href": "/admin/access-map?agent=demo_agent",
+          "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent"
+        }
+      },
+      {
+        "name": "window-48h-invalid",
+        "url": "http://127.0.0.1:55400/admin/access-map?window=48h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=59",
+        "primaryReadyMs": 67,
+        "stableMs": 1019,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "url": "http://127.0.0.1:55400/admin/access-map?window=48h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=59",
+          "errorText": "统计窗口只能是 24h、168h 或 720h\n\nURL 参数非法时不会静默纠正；请修正参数后重试。\n\n重试",
+          "windowTabs": [
+            {
+              "text": "近 24 小时",
+              "selected": "false"
+            },
+            {
+              "text": "近 7 天",
+              "selected": "false"
+            },
+            {
+              "text": "近 30 天",
+              "selected": "false"
+            }
+          ]
+        }
+      },
+      {
+        "name": "window-48h-correct",
+        "url": "http://127.0.0.1:55400/admin/access-map?window=24h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=59",
+        "primaryReadyMs": 113,
+        "stableMs": 298,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "url": "http://127.0.0.1:55400/admin/access-map?window=24h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=59"
+        }
+      },
+      {
+        "name": "select-object-hint",
+        "url": "http://127.0.0.1:55400/admin/access-map?window=24h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=59",
+        "primaryReadyMs": 3,
+        "stableMs": 187,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "url": "http://127.0.0.1:55400/admin/access-map?window=24h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=59",
+          "hint": "尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。",
+          "errorCount": 0,
+          "backToFullCount": 0
+        }
+      },
+      {
+        "name": "confirmed-load",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=59",
+        "primaryReadyMs": 108,
+        "stableMs": 1013,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": null
+      },
+      {
+        "name": "edge-tab-walk",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=59",
+        "primaryReadyMs": null,
+        "stableMs": 459,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "from": "[data-testid=\"access-map-view-table\"]",
+          "seq": [
+            "access-map-view-table",
+            "access-map-plot-scroll",
+            "access-map-node-button-agent:demo_agent",
+            "access-map-node-button-role:demo_readonly",
+            "access-map-node-button-conn:demo-mysql",
+            "access-map-node-button-table:demo-mysql::dataforai::superstore_orders",
+            "access-map-node-button-idle-agg:conn:demo-mysql",
+            "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns"
+          ],
+          "steps": 8,
+          "hit": {
+            "tag": "BUTTON",
+            "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+            "text": "conn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：闲置授权"
+          },
+          "ms": 272,
+          "error": null
+        }
+      },
+      {
+        "name": "edge-drawer-open",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=59",
+        "primaryReadyMs": 19,
+        "stableMs": 202,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "trigger": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+          "openMs": 17,
+          "openText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns\n授权路径 1 条 · 去重 Agent 1 个\n访问路径 0 条 · 去重 Agent 0 个 · 调用 0 次\n状态：闲置授权",
+          "openError": null
+        }
+      },
+      {
+        "name": "edge-drawer-close",
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=59",
+        "primaryReadyMs": null,
+        "stableMs": 412,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "closeMs": 230,
+          "focusAfterEscape": {
+            "tag": "BODY",
+            "testid": null,
+            "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围"
+          },
+          "focusRestored": false
+        }
+      }
+    ]
+  },
+  {
+    "mode": "deep",
+    "api": [
+      {
+        "url": "/api/admin/access-map?role=demo_readonly",
+        "method": "GET",
+        "status": 200,
+        "ms": 21,
+        "atMs": 2677
+      }
+    ],
+    "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "steps": [
+      {
+        "name": "anon-page",
+        "url": "http://127.0.0.1:55400/login",
+        "primaryReadyMs": null,
+        "stableMs": 772,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": {
+          "status": 401,
+          "ms": 7,
+          "error": null
+        },
+        "result": {
+          "httpStatus": 200
+        }
+      },
+      {
+        "name": "agent-load",
+        "url": "http://127.0.0.1:55400/admin/roles/demo_readonly?tab=overview",
+        "primaryReadyMs": 224,
+        "stableMs": 1107,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": null
+      },
+      {
+        "name": "access-map-link",
+        "url": "http://127.0.0.1:55400/admin/access-map?role=demo_readonly",
+        "primaryReadyMs": 120,
+        "stableMs": 305,
+        "error": null,
+        "readyError": null,
+        "visible": "visible",
+        "hasFocus": true,
+        "api": null,
+        "result": {
+          "href": "/admin/access-map?role=demo_readonly",
+          "url": "http://127.0.0.1:55400/admin/access-map?role=demo_readonly"
+        }
+      }
+    ]
+  }
+]
