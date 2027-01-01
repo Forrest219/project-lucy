@@ -1793,6 +1793,10 @@ export function AgentDetail() {
               testId="agent-authorization-summary"
               toolIndex={toolIndex}
             />
+            <p className="text-xs text-fg-muted" data-testid="permission-scope-notice">
+              下方权限仅表示配置范围，不是实际会话的{" "}
+              <span className="notranslate" translate="no">tools/list</span> 清单；本次会话未核验。
+            </p>
             <div className="pl-card">
               <div className="text-sm font-medium">当前角色</div>
               <div className="text-sm text-fg-muted mt-1">

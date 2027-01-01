@@ -6,9 +6,12 @@
  * browser's own download bar — the page says nothing (P1-42). This helper fetches
  * once, reads the status, and only then hands the bytes to the browser.
  *
- * Main-path escape: a file larger than LARGE_DOWNLOAD_BYTES is not buffered in
- * memory; the response is cancelled and the browser's native download takes over
- * (no failure feedback for that rare case, same as before).
+ * Main-path escape: an unguarded file larger than LARGE_DOWNLOAD_BYTES is not
+ * buffered in memory; the response is cancelled and the browser's native
+ * download takes over (no failure feedback for that rare case, same as before).
+ * A guarded download (`validateHeaders`) cannot hand off natively because that
+ * second request would not be header-validated, so oversized files are rejected
+ * explicitly with a hint to narrow the window.
  */
 
 export const LARGE_DOWNLOAD_BYTES = 100 * 1024 * 1024;
@@ -20,12 +23,26 @@ export type DownloadApiFileHeaders = {
   nextCursor: string | null;
   /** `X-Export-Max-Id`, the frozen snapshot upper edge. */
   maxId: string | null;
+  /** REQ-0378 — filtered CSV must echo the tool filter contract headers. */
+  toolMode: string | null;
+  toolMappingVersion: string | null;
+  toolChannel: string | null;
+  /** Percent-encoded with `encodeURIComponent` by the server. */
+  toolInput: string | null;
+};
+
+export type DownloadApiFileOptions = {
+  /**
+   * Inspect response headers before the file is handed to the browser.
+   * Return a refusal message to reject the download; return null to proceed.
+   */
+  validateHeaders?: (headers: DownloadApiFileHeaders | undefined) => string | null;
 };
 
 export type DownloadApiFileResult =
   | { ok: true; filename: string; size: number; native?: undefined; headers?: DownloadApiFileHeaders; href?: string }
   | { ok: true; native: true; filename: string; size?: undefined; headers?: DownloadApiFileHeaders; href?: string }
-  | { ok: false; message: string; status?: number };
+  | { ok: false; message: string; status?: number; headerRejected?: true };
 
 function readHeaderWithFallback(headers: Headers, canonical: string, legacy: string): string | null {
   for (const name of [canonical, legacy]) {
@@ -35,17 +52,43 @@ function readHeaderWithFallback(headers: Headers, canonical: string, legacy: str
   return null;
 }
 
+function normalizedHeader(headers: Headers, name: string): string | null {
+  const value = headers.get(name);
+  if (value === null) return null;
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  return name === "x-mcp-tool-input" ? value.trim() : trimmed;
+}
+
 function readExportHeaders(response: Response): DownloadApiFileHeaders | undefined {
   // REQ-0262 SC-02: canonical X-Audit-* first, legacy X-Lucy-* fallback.
   const rowCountRaw = readHeaderWithFallback(response.headers, "x-audit-export-row-count", "x-lucy-export-row-count");
   const nextCursor = readHeaderWithFallback(response.headers, "x-audit-export-next-cursor", "x-lucy-export-next-cursor");
   const maxId = response.headers.get("x-export-max-id");
   const rowCount = rowCountRaw !== null && /^\d+$/.test(rowCountRaw.trim()) ? Number(rowCountRaw.trim()) : null;
-  if (rowCount === null && !nextCursor && !maxId) return undefined;
+  const toolMode = normalizedHeader(response.headers, "x-mcp-tool-mode");
+  const toolMappingVersion = normalizedHeader(response.headers, "x-mcp-tool-mapping-version");
+  const toolChannel = normalizedHeader(response.headers, "x-mcp-tool-channel");
+  const toolInput = normalizedHeader(response.headers, "x-mcp-tool-input");
+  if (
+    rowCount === null
+    && !nextCursor
+    && !maxId
+    && toolMode === null
+    && toolMappingVersion === null
+    && toolChannel === null
+    && toolInput === null
+  ) {
+    return undefined;
+  }
   return {
     rowCount,
     nextCursor: nextCursor && nextCursor.trim() ? nextCursor.trim() : null,
-    maxId: maxId && maxId.trim() ? maxId.trim() : null
+    maxId: maxId && maxId.trim() ? maxId.trim() : null,
+    toolMode,
+    toolMappingVersion,
+    toolChannel,
+    toolInput
   };
 }
 
@@ -93,7 +136,12 @@ function clickAnchor(href: string, filename: string): void {
   anchor.remove();
 }
 
-export async function downloadApiFile(href: string, fallbackFilename: string, sourceFile = false): Promise<DownloadApiFileResult> {
+export async function downloadApiFile(
+  href: string,
+  fallbackFilename: string,
+  sourceFile = false,
+  options?: DownloadApiFileOptions
+): Promise<DownloadApiFileResult> {
   let response: Response;
   try {
     response = await fetch(href, { credentials: "same-origin" });
@@ -104,12 +152,18 @@ export async function downloadApiFile(href: string, fallbackFilename: string, so
     return { ok: false, message: await failureMessage(response), status: response.status };
   }
 
+  const headers = readExportHeaders(response);
+  const rejection = options?.validateHeaders?.(headers) ?? null;
+  if (rejection) {
+    void response.body?.cancel();
+    return { ok: false, message: rejection, status: response.status, headerRejected: true };
+  }
+
   const supplied = filenameFromContentDisposition(response.headers.get("content-disposition"));
   if (sourceFile && (response.status !== 200 || supplied !== fallbackFilename || !/^text\/plain(?:;|$)/i.test(response.headers.get("content-type") ?? ""))) {
     return { ok: false, message: "文件名或类型与示例源码不符，请重试" };
   }
   const filename = supplied ?? fallbackFilename;
-  const headers = readExportHeaders(response);
   // D11: the browser's second request (large-file hand-off) carries the same
   // frozen `maxId` bound; the first response headers are read before cancel.
   const finalHref = headers?.maxId ? withQueryParam(href, "maxId", headers.maxId) : href;
@@ -117,6 +171,13 @@ export async function downloadApiFile(href: string, fallbackFilename: string, so
   if (Number.isFinite(declared) && declared > LARGE_DOWNLOAD_BYTES) {
     void response.body?.cancel();
     if (sourceFile) return { ok: false, message: "示例文件过大，请重试" };
+    if (options?.validateHeaders) {
+      const limitMb = Math.round(LARGE_DOWNLOAD_BYTES / (1024 * 1024));
+      return {
+        ok: false,
+        message: `导出文件过大（超过 ${limitMb} MB），请缩小时间窗或筛选范围后重试`
+      };
+    }
     clickAnchor(finalHref, filename);
     return { ok: true, native: true, filename, ...(headers ? { headers, href: finalHref } : {}) };
   }

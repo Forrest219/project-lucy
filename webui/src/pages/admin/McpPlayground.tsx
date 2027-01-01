@@ -293,6 +293,11 @@ export function McpPlayground() {
   const enabledAgents = agentsQuery.isSuccess ? agentsQuery.data.agents.filter((agent) => agent.enabled) : [];
   const selectedAgent = enabledAgents.find((agent) => agent.id === agentId);
   const permissions = permissionsQuery.data;
+  const emptyTools =
+    permissionsQuery.isSuccess &&
+    permissions !== undefined &&
+    Array.isArray(permissions.tools) &&
+    permissions.tools.length === 0;
   const connections = useMemo(
     () => [...(permissions?.connections ?? [])].sort((a, b) => a.localeCompare(b)),
     [permissions]
@@ -620,6 +625,25 @@ export function McpPlayground() {
                   <p className="pl-error text-sm" data-testid="mcp-playground-preview-error">
                     {(permissionsQuery.error as Error).message}
                   </p>
+                ) : null}
+                {emptyTools ? (
+                  <div className="pl-notice" role="status" data-testid="mcp-playground-empty-tools">
+                    <p className="text-sm">
+                      当前身份 <AgentName agent={selectedAgent} />（角色{" "}
+                      <Identifier>{roleId || "未绑定角色"}</Identifier>）的工具清单为空，当前配置中没有列出工具，本次会话未核验。
+                    </p>
+                    <Link
+                      to={
+                        roleId
+                          ? `/admin/roles/${encodeURIComponent(roleId)}?tab=tools`
+                          : `/admin/agents/${encodeURIComponent(selectedAgent.id)}`
+                      }
+                      className="mt-2 inline-block underline"
+                      data-testid="mcp-playground-empty-tools-link"
+                    >
+                      {roleId ? "去编辑角色工具 ↗" : "去查看 Agent ↗"}
+                    </Link>
+                  </div>
                 ) : null}
                 {tableChoicesReady && permissionsQuery.isSuccess && connections.length === 0 ? (
                   <Link to={roleHref} className="pl-card-cta" data-testid="mcp-playground-role-link">

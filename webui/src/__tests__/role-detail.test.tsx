@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { RoleDetail } from "../pages/admin/RoleDetail";
-import { BUSINESS_QA_PRESET } from "../lib/rolePermissionDraft";
+import { BUSINESS_QA_PRESET, READONLY_QA_PRESET } from "../lib/rolePermissionDraft";
 import type { RoleDetail as RoleDetailType, RoleRowPolicyPredicate } from "../lib/types";
 
 vi.mock("sonner", () => ({
@@ -171,11 +171,23 @@ describe("RoleDetail Spec 150", () => {
     fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "superstore_orders" }));
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
-    fireEvent.click(screen.getByRole("button", { name: "只读问答" }));
+    // E48：候选加载期间预设按钮禁用，必须等其实际可用后再点击。
+    const readonlyPreset = await screen.findByRole("button", { name: "只读问答" });
+    await waitFor(() => expect(readonlyPreset).toBeEnabled());
+    fireEvent.click(readonlyPreset);
     fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
     expect(screen.getByRole("checkbox", { name: "superstore_orders" })).toBeChecked();
     // 只读问答预设现在含 7 个工具（新增 lucy_continue_question）。
-    expect(screen.getByTestId("role-boundary-summary")).toHaveTextContent("7");
+    const summary = screen.getByTestId("role-boundary-summary");
+    const toolsTerm = within(summary).getByText("MCP 工具");
+    expect(toolsTerm.parentElement?.querySelector("dd")).toHaveTextContent(/^7$/);
+    // 工具页选中的工具集合必须恰好等于只读问答预设的 7 项，不得多也不得少。
+    fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
+    expect(await screen.findByText("当前与只读问答一致")).toBeInTheDocument();
+    const chips = screen.getByRole("list", { name: "当前选择的 MCP 工具" });
+    const selectedTools = within(chips).getAllByRole("listitem").map((item) => item.textContent ?? "");
+    expect(selectedTools).toHaveLength(7);
+    expect([...selectedTools].sort()).toEqual([...READONLY_QA_PRESET].sort());
     expect(screen.getByTestId("role-dirty-bar")).toBeInTheDocument();
   });
 

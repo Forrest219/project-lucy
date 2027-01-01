@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v0.5 |
-| 阶段 | S3 |
+| 阶段 | S5 |
 | 稳定 ID | REQ-0378 |
 | 台账号 | 无 |
 | 日期 | 2027-01-01 |
@@ -13,8 +13,8 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AUTH-03 · 治理面 §2 · AR-02 · AR-05 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [14 筛选](../../webui/docs/design-system/14-components-filter-input.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) · [21 文档站](../../webui/docs/design-system/21-patterns-docs-site.md) |
-| 状态 | S3｜开发授权已获得（2027-01-01），实现完成，UAT PASS（候选 `b49260bc7` 隔离 Docker `lean` `2C/4Gi` + 纯 MCP + 前台 Chrome 14 路由全过，PR #368 待合入，≠ 功能合同收口，≠ 可上线） |
-| 授权边界 | 委托人 2027-01-01 授权开发 REQ-0378（PR 暂不合并，UAT 与发布另行推进）。 |
+| 状态 | S5｜2027-01-01 核心修复 `e17c811a7`，差异复验通过，功能合同收口 · [收口复核](../qa/uat/suites/req0378-webui-mcp-tool-names/runs/2027-01-01-req0378-s5-review.md) |
+| 授权边界 | 2027-01-01 委托人授权推进 REQ-0378 至 S5 并合入 main。未授权发布或部署。 |
 | 验收 | [UAT-SUITE-REQ0378-WEBUI-MCP-TOOL-NAMES](../qa/uat/suites/req0378-webui-mcp-tool-names/suite.md) · SC-01～SC-13，**PASS**（[2027-01-01 跑次](../qa/uat/suites/req0378-webui-mcp-tool-names/runs/2027-01-01-req0378-lean-docker-browser.md)）。 |
 | 配对 Plan | [实施与验收计划](../plans/lucy-20270101-webui-mcp-tool-names-plan.md) |
 | 拆出项 | [REQ-0389 角色保存与授权意图](lucy-20270101-role-save-lossless-authorization-intent-spec.md) · [REQ-0390 凭据最近 MCP 工具调用](lucy-20270101-credential-last-mcp-call-attribution-spec.md) · [REQ-0397 排行下钻快照与鉴权失败口径](lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-spec.md) |

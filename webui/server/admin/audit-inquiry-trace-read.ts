@@ -59,7 +59,7 @@ import {
 import { getSecurityStore, securityStoreExists, securityStorePath } from "../security/instance.js";
 import { projectionStatus, type ProjectionStatus } from "../security/projector.js";
 import type { SecurityStore } from "../security/store.js";
-import { trustedActorFromRequest } from "../security/request-actor.js";
+import { trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
 import {
   captureIngressLiveSnapshot,
   isTraceReadOwnerAdapterReady,
@@ -214,6 +214,21 @@ function stableStringify(value: unknown): string {
   return `{${keys.map((key) => `${JSON.stringify(key)}:${stableStringify(obj[key])}`).join(",")}}`;
 }
 
+// REQ-0378 F05 / S5 — SC-13 review: the observer binding is the whole trusted
+// actor identity that governs read permissions (account, role, auth mode and
+// admin id), not just the admin id. A role or account change invalidates
+// tokens and export cursors issued to the previous identity.
+type TraceObserverBinding = Pick<TrustedActor, "accountUid" | "role" | "authMode" | "actorId">;
+
+function observerBindingKeyOf(observer: TraceObserverBinding): string {
+  return stableStringify({
+    accountUid: observer.accountUid ?? null,
+    role: observer.role ?? null,
+    authMode: observer.authMode,
+    actorId: observer.actorId
+  });
+}
+
 // ─── Canonical filters ──────────────────────────────────────────────────────
 
 const FILTER_PASSTHROUGH_KEYS = [
@@ -273,8 +288,13 @@ function buildCanonicalFilters(
     accessClass: view === "turns" ? "interactive" : "all"
   };
 
-  // REQ-0378 F05 / R2-04 — validate tool / toolMode before anything else.
-  const parsedTool = parseToolModeQuery(query.tool, query.toolMode, query.includeAuthFailures);
+  // REQ-0378 F05 / S5 — validate tool / toolMode / channel before anything else.
+  const parsedTool = parseToolModeQuery(
+    query.tool,
+    query.toolMode,
+    query.includeAuthFailures,
+    query.channel
+  );
   if (!parsedTool.ok) return { ok: false };
 
   for (const key of FILTER_PASSTHROUGH_KEYS) {
@@ -298,6 +318,12 @@ function buildCanonicalFilters(
   } else {
     delete filters.tool;
     delete filters.toolMode;
+  }
+  // S5 — bind/echo the explicit channel only; omitting it keeps legacy hashes.
+  if (parsedTool.channel !== null) {
+    filters.channel = parsedTool.channel;
+  } else {
+    delete filters.channel;
   }
 
   const sinceParsed = parseIsoOrUndefined(readOptionalString(query, "since"));
@@ -387,7 +413,7 @@ function parsePositiveLimit(raw: unknown, fallback: number, max: number): number
 function resolveSubject(request: RequestLike): { ok: true; subjectId: string } | { ok: false } {
   try {
     const actor = trustedActorFromRequest(request as never);
-    return { ok: true, subjectId: actor.actorId };
+    return { ok: true, subjectId: observerBindingKeyOf(actor) };
   } catch {
     return { ok: false };
   }
@@ -710,6 +736,125 @@ async function prepareReadScope(args: {
       expiresMono: ctx.payload.e
     }
   };
+}
+
+/**
+ * REQ-0378 F05 / S5 — filtered CSV exports reuse the same readToken contract
+ * as list continuation pages: subject, boot/TTL, canonical filters (mode,
+ * input, mapping version and every other filter) and watermark are verified
+ * before any row is exported.
+ */
+export type TraceExportReadScope = ReadScope;
+
+export async function prepareTraceExportReadScope(args: {
+  view: TraceReadView;
+  query: Record<string, any>;
+  request: RequestLike;
+}): Promise<
+  | {
+      ok: true;
+      scope: TraceExportReadScope;
+      subjectId: string;
+      reader: ReadonlySecurityReader | null;
+    }
+  | { ok: false; result: TraceHandlerResult }
+> {
+  const subject = resolveSubject(args.request);
+  if (!subject.ok) return { ok: false, result: unauthorized() };
+  const rawToken = args.query.readToken;
+  if (rawToken === undefined || rawToken === null || String(rawToken).length === 0) {
+    return { ok: false, result: errorResult(400, TRACE_ERROR_CODES.TOKEN_INVALID) };
+  }
+  const prepared = await prepareReadScope({
+    view: args.view,
+    query: args.query,
+    subjectId: subject.subjectId,
+    hasToken: true
+  });
+  if (!prepared.ok) return prepared;
+  if (prepared.fresh) {
+    return { ok: false, result: errorResult(400, TRACE_ERROR_CODES.TOKEN_INVALID) };
+  }
+  const scope = prepared.scope;
+  const stateError = verifyTraceExportScopeState(scope);
+  if (stateError) return { ok: false, result: stateError };
+  return {
+    ok: true,
+    scope,
+    subjectId: subject.subjectId,
+    reader: readerFromStore(scope.store)
+  };
+}
+
+/** Re-check expiry / history floor / membership generation before each export read. */
+export function verifyTraceExportScopeState(
+  scope: Pick<TraceExportReadScope, "watermark" | "expiresMono" | "liveOperationIds">,
+  database?: Database.Database
+): TraceHandlerResult | null {
+  if (!liveFloorStillCovers(scope.watermark.liveReadSeq)) {
+    return errorResult(409, TRACE_ERROR_CODES.VIEW_INVALIDATED);
+  }
+  if (scope.expiresMono !== undefined && monoNow() >= scope.expiresMono) {
+    return errorResult(409, TRACE_ERROR_CODES.VIEW_EXPIRED);
+  }
+  if (database && readMembershipGeneration(database) !== scope.watermark.membershipGeneration) {
+    return errorResult(409, TRACE_ERROR_CODES.VIEW_INVALIDATED);
+  }
+  return null;
+}
+
+/**
+ * Subject hash for export cursor binding.
+ *
+ * Legacy exports (the original non-trace path) keep the old actor-id-only
+ * subject hash: pass the admin/actor id string. Trace reads and the trace
+ * export path bind the full observer identity (`accountUid`, `role`,
+ * `authMode`, `actorId`) via the prepared subject key or an actor object.
+ */
+export function traceSubjectHashOf(subject: string | TraceObserverBinding): string {
+  if (typeof subject === "string") return subjectHashOf(subject);
+  return subjectHashOf(observerBindingKeyOf(subject));
+}
+
+// Bound export continuation cursor envelope (HMAC-signed with the same
+// per-process secret as read tokens; distinct prefix so legacy base64url
+// position cursors remain distinguishable).
+const TRACE_EXPORT_ENVELOPE_PREFIX = "eur1.";
+const TRACE_EXPORT_ENVELOPE_MAX_BYTES = 8_192;
+
+export function signTraceExportEnvelope(payload: unknown): string {
+  const b64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  return `${TRACE_EXPORT_ENVELOPE_PREFIX}${b64}${TOKEN_SEPARATOR}${signPayload(b64)}`;
+}
+
+export function verifyTraceExportEnvelope(
+  raw: unknown
+): { ok: true; payload: any } | { ok: false } {
+  if (typeof raw !== "string" || raw.length === 0) return { ok: false };
+  if (
+    Buffer.byteLength(raw, "utf8") > TRACE_EXPORT_ENVELOPE_MAX_BYTES ||
+    /[^\x20-\x7e]/.test(raw)
+  ) {
+    return { ok: false };
+  }
+  if (!raw.startsWith(TRACE_EXPORT_ENVELOPE_PREFIX)) return { ok: false };
+  const rest = raw.slice(TRACE_EXPORT_ENVELOPE_PREFIX.length);
+  const sep = rest.lastIndexOf(TOKEN_SEPARATOR);
+  if (sep <= 0 || sep === rest.length - 1) return { ok: false };
+  const b64 = rest.slice(0, sep);
+  const sig = rest.slice(sep + 1);
+  const expected = signPayload(b64);
+  if (sig.length !== expected.length) return { ok: false };
+  try {
+    const a = Buffer.from(sig, "utf8");
+    const b = Buffer.from(expected, "utf8");
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return { ok: false };
+    const payload = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
+    if (!payload || typeof payload !== "object") return { ok: false };
+    return { ok: true, payload };
+  } catch {
+    return { ok: false };
+  }
 }
 
 // ─── Turns list handler ─────────────────────────────────────────────────────
