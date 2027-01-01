@@ -13,9 +13,9 @@
 | 阶段 | S5 |
 | 目标版本 | v0.46.0 |
 | 版本范围 | [v0.46.0 范围单](../../backlog/ops-authoring-0460-scope.md) · [版本决定](../README.md#ops-authoring-0460) |
-| 授权边界 | 委托人于 2027-01-01 批准 B5～B8，将 REQ-0402 从 v0.46.1 提前到 v0.46.0，保留 P1 核心及发版阻断定位，取消后版重复占位。仅授权集成分支开发、验收、提交和推送，不提 PR、不合入、不发布。 原授权见原 S5 记录。 |
+| 授权边界 | 委托人于 2027-01-01 批准 B5～B8，将 REQ-0402 从 v0.46.1 提前到 v0.46.0，保留 P1 核心及发版阻断定位，取消后版重复占位。B5～B8 限集成分支。后续另行批准 B9～B13，含 PR、合入 main 和合后验证，未授权发布。见[B13 合后复核](../../reviews/2027-01-01-req0402-b13.md)。 原授权见原 S5 记录。 |
 | v0.7 实现与验收 | [实现评审及异议裁决](../../reviews/2027-01-01-req0375-ops-authoring-v07-cr.md) · [原候选 BLOCKED](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v07/report.md) · 原登录补测已单列 |
-| v0.7 功能收口 | [独立终审](../../reviews/2027-01-01-req0375-ops-authoring-v07-final.md) · [复用签署](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/reuse.md) · [定向补验 PASS](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/report.md) · 原分支 S5，未合入 |
+| v0.7 功能收口 | [独立终审](../../reviews/2027-01-01-req0375-ops-authoring-v07-final.md) · [复用签署](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/reuse.md) · [定向补验 PASS](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/report.md) · 原分支 S5，保留当时未合入的验收记录 |
 | 复核依据 | [v0.6 交叉评审](../../reviews/2027-01-01-req0375-ops-authoring-v06-cross-review.md) · [原收口记录](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-close/report.md)仅作历史证据 |
 | v0.5 修订 | [对抗性评审](../../reviews/2026-12-31-req0375-adversarial-review.md) · [整改复核](../../reviews/2026-12-31-req0375-v05-cr.md) |
 | 合同复审 | [Codex 自审与 Kimi CLI 三轮复审](../../reviews/2026-12-31-req0375-contract-review.md) · v0.4 |

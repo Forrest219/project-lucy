@@ -2,7 +2,7 @@
 
 > [0.46.0 增量复验](runs/2027-01-01-0460/report.md) · [独立评审记录](../../../../reviews/2027-01-01-req0402-0460-review.md)
 
-> [本地集成复验](runs/2027-01-01-integration/report.md) · 主干同号避让后集成分支使用 REQ-0402。原 S5 验收保留，原集成树在 0.46.0 上不可用，本轮按真实版号复验，未合入。
+> [本地集成复验](runs/2027-01-01-integration/report.md) · 主干同号避让后集成分支使用 REQ-0402。保留原 S5 验收及首轮版本不兼容记录。0.46.0 增量复验后已合入 main，见[B13 合后复核](../../../../reviews/2027-01-01-req0402-b13.md)。
 
 REQ-0402 · [v0.46.0 核心功能及发版阻断项](../../../../backlog/ops-authoring-0460-scope.md) · v0.7 · **PASS** · [功能复验](runs/2027-01-01-final/report.md) · [复用签署](runs/2027-01-01-final/reuse.md) · [原候选 BLOCKED](runs/2027-01-01-v07/report.md) · [UAT-MIP](runs/2027-01-01-v07/mip.md) · 原登录补测、独立终审及定向复验完成，仅分支功能收口。历史 [v0.6 收口](runs/2027-01-01-close/report.md)不代判。
 
