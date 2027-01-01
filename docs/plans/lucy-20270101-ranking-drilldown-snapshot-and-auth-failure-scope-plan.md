@@ -12,7 +12,7 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AR-05 · 治理面 §2 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [14 筛选](../../webui/docs/design-system/14-components-filter-input.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S4.1｜开发授权已获得，候选验收中（v0.3） |
+| 状态 | S5｜功能合同已收口，版本待排（v0.3） |
 | 授权边界 | 2027-01-01 委托人明示推进至 S2。同日委托人授权 Claude Code 开发、独立 CR、本地验收及提交至 S5，不合并 main，不发布。 |
 | 终稿确权 | [终审记录](../reviews/2027-01-01-req0389-0397-s2.md#req-0397) |
 | 验收 | [SC-01～02](../qa/uat/suites/req0397-ranking-snapshot/suite.md) · [测试台](../qa/uat/INDEX.md) |
@@ -52,7 +52,7 @@ SC-01～02 见配对 Spec。最低配置 2C/4Gi，lean，小批量自建隔离�
 - 路由：/ops/calls、/admin/audit
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18
-- 证据：未执行
+- 证据：[实栈跑次](../qa/uat/suites/req0397-ranking-snapshot/runs/2027-01-01-candidate.md) · [独立 CR 与收口记录](../reviews/2027-01-01-req0397-s5-closure-record.md)
 
 ## 风险与回退
 
@@ -63,7 +63,7 @@ SC-01～02 见配对 Spec。最低配置 2C/4Gi，lean，小批量自建隔离�
 
 ## 完成定义
 
-本次获授权推进至 S5。先记录失败回归，再实现并核验全部 SC。真实前台浏览器逐步即时计时，API 耗时分列，执行设计系统 lint，交互六问逐条留证。设计六问已评，运行表现待验，UAT NOT RUN。
+本次获授权推进至 S5。先记录失败回归，再实现并核验全部 SC。真实前台浏览器逐步即时计时，API 耗时分列，执行设计系统 lint，交互六问逐条留证。设计六问和运行表现已核验，详见[独立 CR 与收口记录](../reviews/2027-01-01-req0397-s5-closure-record.md)。
 
 ## 修订记录
 

@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v0.3（终稿） |
-| 阶段 | S4.1 |
+| 阶段 | S5 |
 | 稳定 ID | REQ-0397 |
 | 台账号 | 无 |
 | 日期 | 2027-01-01 |
@@ -13,10 +13,11 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AR-05 · 治理面 §2 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [14 筛选](../../webui/docs/design-system/14-components-filter-input.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S4.1｜开发授权已获得，候选验收中（v0.3） |
+| 状态 | S5｜功能合同已收口，版本待排（v0.3） |
 | 授权边界 | 2027-01-01 委托人明示推进至 S2。同日委托人授权 Claude Code 开发、独立 CR、本地验收及提交至 S5，不合并 main，不发布。 |
 | 终稿确权 | [终审记录](../reviews/2027-01-01-req0389-0397-s2.md#req-0397) |
 | 验收 | [SC-01～02](../qa/uat/suites/req0397-ranking-snapshot/suite.md) · [测试台](../qa/uat/INDEX.md) |
+| 收口范围 | SC-01～02，调用筛选、排行下钻与可比导出 · [独立 CR 与收口记录](../reviews/2027-01-01-req0397-s5-closure-record.md) |
 | 配对 Plan | [实施与验收计划](../plans/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) |
 | 关联 | [REQ-0378 Spec v0.5](lucy-20270101-webui-mcp-tool-names-spec.md) · [REQ-0328 调用监控](lucy-20261227-req0328-call-monitor-spec.md) |
 
@@ -107,7 +108,7 @@
 
 ## 设计审阅依据
 
-S3 设计审阅依据（Q1～Q6）：排行链接进入调用流水，页头维持既有刷新及导出动作预算，重查放在快照面板内。无数据、零匹配、失效与权限拒绝分别解释。保留时间精度及原统计范围，沿用数据网格、筛选和状态面板，失效不替换为空表。沿用已登记术语，标识符按下节防翻译。以上结论限于交互设计，运行效果待验。
+S3 设计审阅依据（Q1～Q6）：排行链接进入调用流水，页头维持既有刷新及导出动作预算，重查放在快照面板内。无数据、零匹配、失效与权限拒绝分别解释。保留时间精度及原统计范围，沿用数据网格、筛选和状态面板，失效不替换为空表。沿用已登记术语，标识符按下节防翻译。运行证据见[实栈跑次](../qa/uat/suites/req0397-ranking-snapshot/runs/2027-01-01-candidate.md)。
 
 ## Terminology Compliance
 
@@ -127,7 +128,7 @@ New terms: 无（复用既有调用监控、访问日志与鉴权失败术语）
 - 无。
 
 ### Follow-up Needed
-- S3 已完成设计审阅。前台浏览器实测与 API 计时待验。
+- S3 已完成设计审阅。前台浏览器实测与 API 计时见[实栈跑次](../qa/uat/suites/req0397-ranking-snapshot/runs/2027-01-01-candidate.md)。
 
 ## 修订记录
 
