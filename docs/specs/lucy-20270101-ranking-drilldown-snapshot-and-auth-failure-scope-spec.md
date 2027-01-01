@@ -1,9 +1,9 @@
-# 调用监控下钻快照一致与 Trace 鉴权失败过滤对齐 Spec
+# 调用监控排行与访问日志下钻一致性 Spec
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能合同 Spec / v0.2（问题验证通过，聚焦两项已证实缺陷） |
-| 阶段 | S1 |
+| 文档类型 / 版本 | 功能合同 Spec / v0.3（终稿） |
+| 阶段 | S2 |
 | 稳定 ID | REQ-0397 |
 | 台账号 | 无 |
 | 日期 | 2027-01-01 |
@@ -13,8 +13,9 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AR-05 · 治理面 §2 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [14 筛选](../../webui/docs/design-system/14-components-filter-input.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S1｜问题验证通过（v0.2），待独立复审，未确权，未获开发授权 |
-| 授权边界 | 委托人 2027-01-01 授权主理人跟进并完成问题验证与套件优化。仅文档修订，未授权开发、环境写入、UAT 或发布。 |
+| 状态 | S2｜终稿已确权（v0.3），未获开发授权，UAT NOT RUN |
+| 授权边界 | 2027-01-01 委托人明示推进至 S2。仅冻结文档，未授权开发、环境写入、UAT 或发布。 |
+| 终稿确权 | [终审记录](../reviews/2027-01-01-req0389-0397-s2.md#req-0397) |
 | 验收 | SC-01～SC-02，未执行（NOT RUN）。 |
 | 配对 Plan | [实施与验收计划](../plans/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) |
 | 关联 | [REQ-0378 Spec v0.5](lucy-20270101-webui-mcp-tool-names-spec.md) · [REQ-0328 调用监控](lucy-20261227-req0328-call-monitor-spec.md) |
@@ -22,39 +23,25 @@
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：运维方在访问日志 Trace 路径按调用专属条件筛选时，不再混入无关 401 鉴权失败行；从调用监控排行下钻至访问日志时，使用与排行一致的起止时间、水印上界与用量口径，计数与明细集合可逐 ID 对平。未新增导航分组、二级菜单或分页 Tab，未触发导航 IA 独立确认。
-- 本条出口：Trace 路径默认鉴权失败排除对齐及同号区分（SC-01）、调用监控快照下钻与失效回退（SC-02）。
-- 不在本条出口：工具名称统一与历史检索（REQ-0378）、角色保存（REQ-0389）、凭据统计（REQ-0390）、REQ-0314/0328 长窗压测门禁。
+- 本条承诺：运维方从工具调用排行进入访问日志，能逐条核对生成该项计数的调用，迟到写入不改变原结果。
+- 本条出口：SC-01 既有筛选回归，SC-02 排行下钻、分页、可比导出与失效重查。
+- 不在本条出口：重做 REQ-0391 鉴权过滤、REQ-0378 名称解析或现有时间传参，改造对账页、其他监控卡片、独立事件测试标识或长窗压测。导航及 Tab 不变。
 - 上线关系：本条收口不表示可上线。
 
 ## 产品取舍
 
-任务：运维方从调用监控排行点击工具下钻至访问日志核对明细，或在访问日志调用流水按工具/状态筛选时，需要列表结果与监控数字及既有筛选口径一致。
+任务：从排行进入访问日志复核相同的业务调用，允许显式重查最新数据。
 
-取舍：2027-01-01 问题验证（`4b583cec1`）实测证实两项直接缺陷：① Trace 路径（`audit-inquiry-trace-query-core.ts:3643`）未复用 `shouldIncludeAuthFailures`，按 `tool` 等调用专属维度筛选时混入独立 401；② `CallMonitor.tsx:133–146` 下钻传相对 `range=24h`，与 `Audit.tsx:725–750` `sinceForRange` 存在 1 小时起算差、开放 `until`、缺 `default_usage` 口径与缺水印。本条聚焦精准修补这两处，不重写调用监控或审计架构。
+取舍：旧基线 391-A 证明同窗迟到写入会改变结果。`551a4ee47` 已传精确起止时间与 MCP 通道，但排行没有传记录上界。沿用 [REQ-0391 收口记录](../reviews/2027-01-01-req0391-s5-closure-record.md) 与 REQ-0378 工具模式，仅补齐集合一致性。
 
-可验证结果：Trace 与旧路径对同一调用专属筛选返回相同的 `authFailureCount = 0`；CallMonitor 排行计数与下钻明细集合在存在同窗迟到写入时仍逐 ID 相等，点击「重新查询」后才纳入新事件。
+可验证结果：独立夹具给出预期调用 ID 集合，跨页并集及可比导出均与其相等，重复、漏行或错行均失败。
 
 ## 核心流程（伪代码）
 
-1. Trace 调用列表入口（`audit-inquiry-trace-read.ts` / `audit-inquiry-trace-query-core.ts`）共用 `shouldIncludeAuthFailures` 判定：未显式传 `includeAuthFailures=1` 且存在 `tool`/`outcome`/`primaryStatus`/`tableSearch` 等调用专属条件时，默认排除 `auth_failure_log`；合并列表与 UI `data-testid` 均以 `(eventType, id)` 区分。（SC-01）
-2. `aggregateCalls`（`call-monitor-aggregate.ts`）在遍历窗口前冻结 `maxAccessLogId` 水印并写入快照响应的 `window.maxAccessLogId`（与 `window.since`、`window.until` 一并冻结）。（SC-02）
-3. `CallMonitor.tsx` `buildAuditCallsHref` 下钻链接传递精确 `since`、`until`、`maxAccessLogId`（或服务端校验的快照引用）与默认用量口径；`Audit.tsx` 识别并沿用该固定窗口与水印，分页与可比导出均复核同一水印。（SC-02）
-4. 若快照水印不可复原、失效或用户主动刷新，审计页保留提示并由用户明确触发「重新查询」（移除旧水印、采用新快照并标明差异），不得静默切换为实时开放窗口。（SC-02）
-
-## 一、合同细则（基于 4b583cec1 问题验证）
-
-### 1.1 Trace 路径鉴权失败过滤与同号区分
-
-- **对齐旧路径判据**：`audit-inquiry-trace-query-core.ts:3643`（`mergeCallsWithAuthFailures`）不再仅凭 `filters.includeAuthFailures !== "0"` 决定是否加载 401，而是复用 `audit.ts:4791` 的 `shouldIncludeAuthFailures` 规则：调用方显式传 `includeAuthFailures=1/true` 时包含；显式传 `0/false` 时排除；未显式指定时，只要存在任一调用专属过滤条件（`tool`、`outcome`、`primaryStatus`、`tableSearch`、`callSource`、`sessionId`、`turnId`、`eventId`、`key`、`platform`、`deviceName` 或调用级 `accessGrade`），默认排除 `auth_failure_log`。
-- **无工具/无调用专属条件时**：保持既有合并展示与各自计数口径（`authFailureCount` 单列，不计入 `total`）。
-- **复合事件键与 DOM 区分**：保留 `Audit.tsx:3990` 已有的复合 React key `${entry.eventType ?? "call"}-${entry.id}` 与 `auth_failure` 不可展开/不可跳工具详情行为；将 `Audit.tsx:1657–1680` 中与调用行重名的 `data-testid`（如 `audit-event-id-${id}`、`audit-primary-status-${id}`）按事件类型区分，对账逻辑按 `(eventType, id)` 分别比对调用与鉴权失败两集合。
-
-### 1.2 排行下钻快照一致
-
-- **窗口与口径对齐**：`CallMonitor.tsx` 点击排行项或失败行跳转 `/admin/audit` 时，不再仅传相对 `range`，而是传该次监控快照冻结的绝对 `since`、`until`、水印上界（`maxAccessLogId`）以及与 `classifyUsage === "default_usage"` 等价的用量筛选口径，消除 `callMonitorWindow` 与 `Audit.tsx` `sinceForRange` 之间的 1 小时边界差与开放上界。
-- **迟到写入隔离**：`access_log.id > maxAccessLogId` 的事件（即使 `ts` 落在 `[since, until]` 内）不计入该次精确下钻的首屏、续页与可比导出。
-- **失效与重新查询**：水印参数非法、权限不足时按既有拒绝路径处理；用户主动点击「重新查询」时，清除旧水印并重取新快照，界面标明已切换为最新查询结果，不把新结果冒充原排行明细。
+1. 在同一数据库读快照内取 access_log 最大 ID（空表为 0），按闭区间 since ≤ ts ≤ until 且 id ≤ maxAccessLogId 聚合。保留毫秒精度与原窗口分桶规则。
+2. 每个排行项随响应绑定服务端可验证的快照引用，关联窗口、水印、MCP 通道、default_usage、工具分组与模式、作用域、有效期及数据代次。链接沿用 since、until、channel、tool、toolMode，附快照引用。缓存和刷新以整份响应替换，禁止拼接不同批次。
+3. 每次读取、翻页和导出重新验证当前权限及引用，复用 isMcpAuditChannel、classifyUsage 和 projectAuditToolDisplay 对应的排行集合判定，先过滤再计数、排序和分页。保留 capability 聚合别名及 record 原名回退，按 ts、id 降序稳定翻页，游标绑定同一快照。SC-01 复用 0391 默认过滤，遵守 0378 显式工具模式冲突规则。
+4. SC-02 对已清理、变更或重建后无法还原的集合、过期引用、参数或游标不匹配，停止精确展示与导出，说明原因。仅凭条数相同不得认定集合可还原。权限撤销按现行规则拒绝。普通无快照链接维持原行为，快照入口缺引用不得降级。主动「重新查询」清除旧引用和游标，按原预设及工具获取新快照并标明已更新。
 
 ## 受影响画像
 
@@ -62,21 +49,23 @@
 
 | 画像 | 变更前体验 | 变更后体验 | 判定 | 依据 | 负向时的补偿路径 |
 |---|---|---|---|---|---|
-| P3 运维方 | 按工具筛选日志会混入无关 401；从监控排行下钻后窗口差 1 小时且数字对不上 | 筛选列表纯净，下钻明细与排行同一快照逐 ID 对平 | 观察↑ | SC-01、02 | 快照失效时明示原因并提供「重新查询」 |
+| P1 问数方 | 使用 MCP | 调用流程不变 | ＝ | SC-02 | — |
+| P2 治理方 | 按权限查日志 | 权限与可见范围不变 | ＝ | SC-02 | — |
+| P3 运维方 | 同窗迟到记录使明细多于排行 | 可逐条核对 | 观察↑ | SC-01、02 | 失效时显式重查 |
 | P4 管理层 | 监控排行数字与审计明细计数不一致，难以复核 | 口径与快照一致，便于解释 | 统计解释↑ | SC-02 | — |
 
 ## 验收标准
 
 | 编号 | 给定条件、动作与可证伪结果 |
 |---|---|
-| SC-01 | 库内构造同号 `access_log.id=7`（`tool='lucy_query'`）、`access_log.id=9`（`tool='lucy_query'`）与 `auth_failure_log.id=7`（`reason='invalid_token'`）。不传 `includeAuthFailures` 时，分别以 `tool=lucy_query`、`outcome=ok`、`tableSearch=...` 调用 Trace 列表接口，均返回 `authFailureCount=0` 且 `entries` 不含 `auth_failure#7`，与旧路径一致；无调用专属条件时返回 `auth_failure#7` 且单列计数、DOM `data-testid` 不与 `call#7` 重名、点击 `auth_failure#7` 不打开 `call#7` 详情；显式传 `includeAuthFailures=1` 沿用显式开关。 |
-| SC-02 | 在 `/ops/calls` 生成 `24h` 快照（记录 `topTools[lucy_query].calls = N` 及冻结 `[since, until, maxAccessLogId]`）。随后在同 `[since, until]` 窗口内写入新行 `id > maxAccessLogId`（并包含非 `default_usage` 干扰行）。点击排行项下钻 `/admin/audit`，确认 URL 携带精确 `[since, until]`、水印与用量口径，首屏、续页及可比导出逐 ID 等于原 `N` 条；主动点击「重新查询」后新写入事件才出现。 |
+| SC-01 | 回归 0391。调用与独立 401 同号时按事件类型和 ID 核对。按工具下钻仅见调用，authFailureCount 为 0。普通无调用筛选仍可见独立 401，单列计数且不打开同号调用。复用原测试，不要求改写 DOM 标识。 |
+| SC-02 | 24h 窗口构造跨页同时间、起止边界、别名和原名、窗外、非业务及 REST 干扰行。按夹具独立列出各排行项预期 ID。冻结后同窗追加更高 ID 的业务行，确认首屏及续页无重漏、全页并集和可比导出逐 ID 等于预期，计数等于排行。重查才纳入新行。过期、清理、错配游标、篡改窗口和撤权分别拒绝原快照读取及导出，不静默扩大范围。 |
 
 最低配置 2C/4Gi，[lean 档](../qa/uat/scale-baseline.md)小批量自建隔离夹具。
 
 ## 交互合同
 
-- 路由：/ops/calls、/admin/audit、/admin/audit-reconciliation
+- 路由：/ops/calls、/admin/audit
 - 基准页：/admin/agents
 - 一件事：从调用监控排行下钻到访问日志得到同一快照明细，调用筛选不混入无关鉴权失败
 - 状态：首访：排行与日志按各自快照加载；空：无数据说明窗口；加载：不展示假零；错误：快照不可用或权限不足说明原因；0 条：说明无匹配；成功：下钻条数与排行一致、筛选结果纯净；部分：主动重查后标明已脱离原快照
@@ -106,15 +95,6 @@
 - E16｜/admin/audit｜部分｜调用流水｜无专属筛选时独立鉴权失败单列计数且同号行标识可区分
 - E17｜/admin/audit｜主动作｜调用流水｜提供「重新查询」以显式脱离旧水印
 - E18｜/admin/audit｜决定信息｜调用流水｜当前快照状态与两类事件计数
-- E19｜/admin/audit-reconciliation｜首访｜对账记录｜按事件类型与原表 ID 展示
-- E20｜/admin/audit-reconciliation｜空｜对账记录｜无记录说明范围
-- E21｜/admin/audit-reconciliation｜加载｜对账记录｜等待不报零
-- E22｜/admin/audit-reconciliation｜错误｜对账记录｜失败可重查
-- E23｜/admin/audit-reconciliation｜0 条｜对账记录｜提示调整条件
-- E24｜/admin/audit-reconciliation｜成功｜对账记录｜分别比对调用与鉴权失败两集合
-- E25｜/admin/audit-reconciliation｜部分｜对账记录｜原接口不提供某类事件时标不适用
-- E26｜/admin/audit-reconciliation｜主动作｜对账记录｜查看对账结果
-- E27｜/admin/audit-reconciliation｜决定信息｜对账记录｜事件类型与原表 ID 复合定位
 
 ## 交互评审
 
@@ -146,6 +126,8 @@ New terms: 无（复用既有调用监控、访问日志与鉴权失败术语）
 - 获授权实施时补齐交互六问与前台浏览器实测证据。当前未评。
 
 ## 修订记录
+
+2027-01-01 · v0.3 委托人明示确权至 S2。复用 0391 过滤和 0378 固定时间窗，聚焦排行快照逐条核对与失效重查。
 
 2027-01-01 · v0.2 按主干 `4b583cec1` 问题验证精简并升为 P1：聚焦两项已证实缺陷（Trace 路径调用专属筛选泄漏 401；CallMonitor 下钻相对窗口偏差 1 小时且缺水印与用量口径），补齐逐路由元素清单。
 

@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能合同 Spec / v0.2（问题验证后精简，暂缓至 0198 合入） |
+| 文档类型 / 版本 | 功能合同 Spec / v0.2（问题验证后精简，0198 已合入，重评后继续暂缓） |
 | 阶段 | S1 |
 | 稳定 ID | REQ-0390 |
 | 台账号 | 无 |
@@ -13,7 +13,7 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AUTH-06 · 治理面 §2 · AR-05 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S1｜问题验证待证（v0.2，暂缓至 0198 合入），未确权，未获开发授权 |
+| 状态 | S1｜问题验证待证（v0.2，0198 已合入，重评后继续暂缓），未确权，未获开发授权 |
 | 授权边界 | 委托人 2027-01-01 授权主理人跟进并完成问题验证与套件优化。仅文档修订，未授权开发、环境写入、UAT 或发布。 |
 | 验收 | SC-01～SC-02，未执行（NOT RUN）。 |
 | 配对 Plan | [实施与验收计划](../plans/lucy-20270101-credential-last-mcp-call-attribution-plan.md) |
@@ -31,7 +31,7 @@
 
 任务：治理与运维方在 `/admin/agents/:userId` 与 `/admin/tokens` 核对凭据活跃度时，不因哈希前缀碰撞被误导，并能区分最近业务调用与最近协议握手。
 
-取舍：2027-01-01 问题验证（`4b583cec1`）证实两项代码级不一致（`agents.ts`/`tokens.ts` 凭据行未复用 `hasUserTokenPrefixCollision`；`AgentDetail.tsx` 缺已登记的「最近业务使用」），同时推翻了“协议更新 `last_used` 属缺陷”的误判（[术语规范 L621–622](../../webui/docs/00-product-terminology-standard.md) 已明确区分「最近 MCP 访问」与「最近业务使用」）。因随机 SHA-256 碰撞概率极低且 REST 通道属尚未合入主干的 REQ-0198，降级为 P2 并暂缓至 0198 合入后一并评估，不提前引入跨分支联验阻断。
+取舍：REQ-0198 已合入并承接协议标签和「最近访问」。按需求正文的主干复核记录，保留同用户碰撞归属和 Agent 详情补显两项草案。凭据页已可核查业务使用，暂无新增阻断证据，继续暂缓。
 
 可验证结果：同用户碰撞凭据不返回推断字段且显示“无法区分凭据”，异用户同前缀正常隔离；Agent 详情在仅发生后续 `tools/list` 协议请求时仍可看见此前「最近业务使用」时间。
 
@@ -45,7 +45,7 @@
 
 1. **前缀归属守卫**：`agents.ts:718–732`（`userToAgent`）与 `tokens.ts:144–175`（`projectTokenListRow`）在映射 `lastUsedMap` 与 `lastBusinessUseMap` 前，须按同用户权威凭据清单检查前缀唯一性。发生同用户碰撞时，与 `stats.credentialMetricsReason = "token_prefix_collision"` 保持同一口径：不把同一条 `access_log` 复制给多张凭据，前端显示“无法区分凭据”。跨用户同前缀继续按 `(user_id, token_hash_prefix)` 严格隔离。
 2. **复用既有「最近业务使用」**：沿用 `00-product-terminology-standard.md` L621–622 定义，不新造“最近 MCP 工具调用”新术语。`AgentDetail.tsx` 参照 `Tokens.tsx:365,465` 展示 `last_business_use`（默认用量业务调用）并保留原 `last_used`（协议握手亦更新）。
-3. **与 REQ-0198 的解耦**：本条不引入或依赖尚未合入主干的 `channel` 列。待 REQ-0198 D7 合入主干且完成其 E6、E30–32 协议标签与「最近访问」改造后，再重评是否需要在 `getLastBusinessUseMap` 中按通道细分或直接合入本条。
+3. **与 REQ-0198 的分工**：沿用既有通道字段和最近访问定义，复用默认业务用量口径，不新增分通道统计。
 
 ## 受影响画像
 
