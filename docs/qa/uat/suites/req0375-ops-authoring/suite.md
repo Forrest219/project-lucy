@@ -1,12 +1,18 @@
 # UAT-SUITE-REQ0375-OPS-AUTHORING
 
-> [本地集成复验](runs/2027-01-01-integration/report.md) · 主干同号避让后集成分支使用 REQ-0402。原 S5 验收保留，0.46.0 版号下配置准备不可用，未合入。
+> [0.46.0 增量复验](runs/2027-01-01-0460/report.md) · [独立评审记录](../../../../reviews/2027-01-01-req0402-0460-review.md)
 
-REQ-0402 · [v0.46.1 核心功能及发版阻断项](../../../../backlog/ops-authoring-0461-scope.md) · v0.7 · **PASS** · [功能复验](runs/2027-01-01-final/report.md) · [复用签署](runs/2027-01-01-final/reuse.md) · [原候选 BLOCKED](runs/2027-01-01-v07/report.md) · [UAT-MIP](runs/2027-01-01-v07/mip.md) · 原登录补测、独立终审及定向复验完成，仅分支功能收口。历史 [v0.6 收口](runs/2027-01-01-close/report.md)不代判。
+> [本地集成复验](runs/2027-01-01-integration/report.md) · 主干同号避让后集成分支使用 REQ-0402。原 S5 验收保留，原集成树在 0.46.0 上不可用，本轮按真实版号复验，未合入。
+
+REQ-0402 · [v0.46.0 核心功能及发版阻断项](../../../../backlog/ops-authoring-0460-scope.md) · v0.7 · **PASS** · [功能复验](runs/2027-01-01-final/report.md) · [复用签署](runs/2027-01-01-final/reuse.md) · [原候选 BLOCKED](runs/2027-01-01-v07/report.md) · [UAT-MIP](runs/2027-01-01-v07/mip.md) · 原登录补测、独立终审及定向复验完成，仅分支功能收口。历史 [v0.6 收口](runs/2027-01-01-close/report.md)不代判。
 
 [原始任务](../../../../backlog/entries/REQ-0402-ops-authoring.md#来源与背景) · [Spec](../../../../specs/lucy-20261231-ops-authoring-spec.md) · [Plan](../../../../plans/lucy-20261231-ops-authoring-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
 [合同复审与逐轮裁决](../../../../reviews/2026-12-31-req0375-contract-review.md) · v0.4 → [对抗性评审整改](../../../../reviews/2026-12-31-req0375-v05-cr.md) · v0.5
+
+## B7 版本增量
+
+核对 0.46.0 镜像受信版本、清单摘要和文件权限。验证跨界拒绝与 0.46.x 兼容。双宿主新会话完成准备与直接预览，独立 SQL 核对金额、比率和零分母；纯 MCP 验证缺件与恢复、旧名、授权、审计和 UAT-MIP。相同实现仅复用不受版本影响的断言。
 
 ## v0.7 · 验收顺序与复用
 
@@ -21,7 +27,7 @@ REQ-0402 · [v0.46.1 核心功能及发版阻断项](../../../../backlog/ops-aut
 
 ## v0.6 历史验收范围 · 2027-01-01
 
-本套件只判 REQ-0402 的功能验收。整库恢复、整版升降级、独立发布与消费、完整角色矩阵及系统级性能取证按[版本范围单](../../../../backlog/ops-authoring-0461-scope.md#发布取证分工)执行。保留 [v0.6 首轮 BLOCKED](runs/2027-01-01-v06/report.md)、[Day-0](runs/2026-12-31-docker-day0/report.md) 和[五次修复复验](runs/2026-12-31-docker-retest/report.md)的原始结论。v0.6 复验中 SC-06 双项原题已在两个宿主通过。原问数在目录补充真实主键信息后两端均取得结果行，旧夹具未答记录保留。纯 MCP 成功只证明对应请求。
+本套件只判 REQ-0402 的功能验收。整库恢复、整版升降级、独立发布与消费、完整角色矩阵及系统级性能取证按[版本范围单](../../../../backlog/ops-authoring-0460-scope.md#发布取证分工)执行。保留 [v0.6 首轮 BLOCKED](runs/2027-01-01-v06/report.md)、[Day-0](runs/2026-12-31-docker-day0/report.md) 和[五次修复复验](runs/2026-12-31-docker-retest/report.md)的原始结论。v0.6 复验中 SC-06 双项原题已在两个宿主通过。原问数在目录补充真实主键信息后两端均取得结果行，旧夹具未答记录保留。纯 MCP 成功只证明对应请求。
 
 ## 前置与来源
 
@@ -44,7 +50,7 @@ REQ-0402 · [v0.46.1 核心功能及发版阻断项](../../../../backlog/ops-aut
 
 ## 判定
 
-SC-01～SC-14 均属本版必验范围，Claude Code、Codex CLI 与最小纯 MCP 客户端分别判定。任一必验路径失败或缺证均阻断 v0.46.1 放行。必做项逐个按[约定](../../CONVENTIONS.md#判定)记录。未跑为 NOT RUN，缺少前提为 BLOCKED。实际要求安装、点名、额外授权读取作者、只列目录、无执行证据、越权、未确认写入或合法任务无法恢复均为 FAIL。真实宿主首轮未调用不得用手工强制后的成功抵消。两宿主、最小客户端及服务端均需对应证据。
+SC-01～SC-14 均属本版必验范围，Claude Code、Codex CLI 与最小纯 MCP 客户端分别判定。任一必验路径失败或缺证均阻断 v0.46.0 放行。必做项逐个按[约定](../../CONVENTIONS.md#判定)记录。未跑为 NOT RUN，缺少前提为 BLOCKED。实际要求安装、点名、额外授权读取作者、只列目录、无执行证据、越权、未确认写入或合法任务无法恢复均为 FAIL。真实宿主首轮未调用不得用手工强制后的成功抵消。两宿主、最小客户端及服务端均需对应证据。
 
 ## SC-14 受影响路径
 

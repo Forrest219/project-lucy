@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "source_revision": "20261229.8",
-  "compatible_range": ">=0.46.1 <0.47.0",
+  "compatible_range": ">=0.46.0 <0.47.0",
   "digest_algorithm": "sha256",
   "digest_scope": "canonical JSON of {format_version, source_revision, compatible_range, rules, templates}; computed at runtime by rulesDigest() and verified against .cursor/skills sources by scripts/gates/authoring-rules.mjs",
   "notes": "只读规则清单与固定模板。运行时只使用本清单；不含 assets/demo、示例答案、客户内容或脚本。source_excerpts 必须逐字出现在对应 source_file 中，template content 与源文件规范化后摘要等价。",
@@ -60,7 +60,8 @@
       "source_file": ".cursor/skills/lucy-semantic-reviewer/SKILL.md",
       "source_excerpts": [
         "退出 2 FAIL。先修输入、结构、未解析引用、候选权限或规则冲突。MISSING_TEXT / FORBIDDEN_TEXT 指出待核字段，核对原依据再改。",
-        "退出 1 REVIEW。WEAK_DESCRIPTION 标出缺失、照抄名称或占位文本。REPEATED_DESCRIPTION 标记同层至少三列去掉字段名前缀后相同的说明，需人工排除合理复用。NO_RULES / UNCONFIRMED 仅允许提出待核草稿。结构警告按原 lint 解释。",
+        "退出 1 REVIEW。WEAK_DESCRIPTION 标出缺失、照抄名称或占位文本。REPEATED_DESCRIPTION 标记同层至少三列去掉字段名前缀后相同的说明，需人工排除合理复用。",
+        "NO_RULES / UNCONFIRMED 仅允许提出待核草稿。结构警告按原 lint 解释。",
         "退出 0 PASS。只说明给定静态检查通过。新建 Wiki 使用 private 与空 allowed_roles，业务 Skill 使用 draft 与空 roles_allowed。",
         "单轮检查非空问题，多轮检查至少两轮、连续整数轮号与非空用户输入。只对当前规程引用的题核对声明的版本，缺版本转人工。"
       ],

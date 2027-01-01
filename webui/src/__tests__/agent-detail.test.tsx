@@ -601,6 +601,15 @@ describe("AgentDetail", () => {
     expect(tree).toHaveTextContent("lucy_query");
   });
 
+  it("REQ-0378 E79: 权限预览仅展示配置范围并标明本次会话未核验", async () => {
+    stubAgentEndpoints();
+    renderAgentDetail();
+    fireEvent.click(await screen.findByRole("tab", { name: "权限预览" }));
+    const notice = await screen.findByTestId("permission-scope-notice");
+    expect(notice).toHaveTextContent("配置范围");
+    expect(notice).toHaveTextContent("本次会话未核验");
+  });
+
   it("Data Capability Preview shows scoped digest from API rowGrant", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);

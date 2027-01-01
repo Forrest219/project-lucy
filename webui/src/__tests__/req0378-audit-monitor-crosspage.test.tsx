@@ -525,17 +525,23 @@ describe("REQ-0378 Batch E — CallMonitor", () => {
     expect(slowMark).toHaveTextContent("lucy_query");
 
     const mappedLink = screen.getByTestId("call-monitor-tool-data_query_run");
-    expect(mappedLink).toHaveAttribute(
-      "href",
-      "/admin/audit?view=calls&range=24h&tool=data_query_run&toolMode=capability"
-    );
+    const mappedUrl = new URL(mappedLink.getAttribute("href") ?? "", "http://localhost");
+    expect(mappedUrl.searchParams.get("view")).toBe("calls");
+    expect(mappedUrl.searchParams.get("range")).toBe("24h");
+    expect(mappedUrl.searchParams.get("since")).toBe("2026-12-30T10:00:00.000Z");
+    expect(mappedUrl.searchParams.get("until")).toBe("2026-12-31T10:00:00.000Z");
+    expect(mappedUrl.searchParams.get("channel")).toBe("mcp");
+    expect(mappedUrl.searchParams.get("tool")).toBe("data_query_run");
+    expect(mappedUrl.searchParams.get("toolMode")).toBe("capability");
     expect(screen.getByTestId("call-monitor-tool-recorded-data_query_run")).toHaveTextContent("lucy_query");
 
     const unmappedLink = screen.getByTestId("call-monitor-tool-custom_probe");
-    expect(unmappedLink).toHaveAttribute(
-      "href",
-      "/admin/audit?view=calls&range=24h&tool=custom_probe&toolMode=record"
-    );
+    const unmappedUrl = new URL(unmappedLink.getAttribute("href") ?? "", "http://localhost");
+    expect(unmappedUrl.searchParams.get("since")).toBe("2026-12-30T10:00:00.000Z");
+    expect(unmappedUrl.searchParams.get("until")).toBe("2026-12-31T10:00:00.000Z");
+    expect(unmappedUrl.searchParams.get("channel")).toBe("mcp");
+    expect(unmappedUrl.searchParams.get("tool")).toBe("custom_probe");
+    expect(unmappedUrl.searchParams.get("toolMode")).toBe("record");
 
     const verifiedFailure = screen.getByTestId("call-monitor-failure-tool-9");
     expect(verifiedFailure).toHaveTextContent("data_query_run");
@@ -548,10 +554,16 @@ describe("REQ-0378 Batch E — CallMonitor", () => {
     expect(legacyFailure).toHaveTextContent("记录值");
     expect(legacyFailure).toHaveTextContent("lucy_query");
 
-    expect(screen.getByTestId("call-monitor-failure-9")).toHaveAttribute(
-      "href",
-      "/admin/audit?view=calls&range=24h&outcome=error&tool=lucy_query&toolMode=record"
+    const failureUrl = new URL(
+      screen.getByTestId("call-monitor-failure-9").getAttribute("href") ?? "",
+      "http://localhost"
     );
+    expect(failureUrl.searchParams.get("since")).toBe("2026-12-30T10:00:00.000Z");
+    expect(failureUrl.searchParams.get("until")).toBe("2026-12-31T10:00:00.000Z");
+    expect(failureUrl.searchParams.get("channel")).toBe("mcp");
+    expect(failureUrl.searchParams.get("outcome")).toBe("error");
+    expect(failureUrl.searchParams.get("tool")).toBe("lucy_query");
+    expect(failureUrl.searchParams.get("toolMode")).toBe("record");
   });
 });
 
@@ -672,6 +684,31 @@ describe("REQ-0378 Batch E — AuditReconciliation", () => {
     expect(legacy).toHaveTextContent("data_query_run");
     expect(legacy).toHaveTextContent("原始请求名未记录");
     expect(legacy).toHaveTextContent("记录值");
+  });
+
+  it("E23: explains 0 rows and matches the actual control labels", async () => {
+    const payload = reconciliationPayload();
+    payload.calls = { ...payload.calls, items: [], nextCursor: null, complete: true, totalMatched: 0, returned: 0 };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith("/api/admin/audit/reconciliation/usage")) {
+        return jsonResponse(payload);
+      }
+      return jsonResponse({ inquiry: {} });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithRouter(
+      <AuditReconciliation />,
+      "/admin/audit-reconciliation?range=7d&tool=lucy_query&toolMode=capability"
+    );
+
+    const rows = await screen.findByTestId("reconciliation-usage-rows");
+    expect(rows).toHaveTextContent("本窗口没有可展示的使用明细");
+    expect(rows).toHaveTextContent("请调整时间范围或工具筛选条件后重试");
+    // 提示中的控件用词必须与页面实际控件一致。
+    expect(screen.getByRole("group", { name: "时间范围" })).toBeInTheDocument();
+    expect(screen.getByTestId("reconciliation-tool-filter")).toHaveTextContent("工具筛选");
   });
 });
 

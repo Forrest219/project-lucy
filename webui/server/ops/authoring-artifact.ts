@@ -8,12 +8,12 @@ const inImage = fileURLToPath(import.meta.url).startsWith("/app/");
 const imageRoot = "/usr/share/lucy/";
 export const AUTHOR_IMAGE_VERSION_PATH = "/usr/share/lucy/build/VERSION";
 // Development source evaluates the manifest against the frozen target release
-// instead of the preview branch's VERSION (0.45.1), without any env override.
-export const AUTHOR_SOURCE_TARGET_VERSION = "0.46.1";
+// without relying on environment overrides.
+export const AUTHOR_SOURCE_TARGET_VERSION = "0.46.0";
 const location = inImage
   ? imageRoot + directory
   : fileURLToPath(new URL("../../../deploy/" + directory, import.meta.url));
-const expected = "8af62bc7844a836706ce069b0b94c47098496144df9681e5118720747a12b895";
+const expected = "f5fb7ce9640ce06b7a8d4ab018158ac966740e440269559090a4607d34e5e4dc";
 
 interface ProductVersion {
   major: number;
@@ -47,7 +47,7 @@ function compareVersions(a: ProductVersion, b: ProductVersion): number {
   return 0;
 }
 
-/** Evaluate the manifest's semver comparator range (e.g. `>=0.46.1 <0.47.0`). */
+/** Evaluate the manifest's semver comparator range (e.g. `>=0.46.0 <0.47.0`). */
 export function satisfiesCompatibleRange(range: unknown, version: unknown): boolean {
   if (typeof range !== "string") return false;
   const current = parseProductVersion(version);

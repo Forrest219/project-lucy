@@ -149,9 +149,11 @@ export function fetchSkillDetail(
   return fetchSkillsJson(`/api/skills/${encodeURIComponent(domain)}/${encodeURIComponent(name)}`);
 }
 
+import type { CapacityAssessment } from "../../shared/context-capacity";
+
 export function previewCreateSkill(
   payload: SkillWritePayload
-): Promise<{ ok: true; preview: SkillWritePreview }> {
+): Promise<{ ok: true; preview: SkillWritePreview; capacity?: CapacityAssessment }> {
   return fetchSkillsJson("/api/skills/preview", {
     method: "POST",
     body: JSON.stringify(payload)
@@ -162,14 +164,16 @@ export function previewUpdateSkill(
   domain: string,
   name: string,
   payload: SkillWritePayload
-): Promise<{ ok: true; preview: SkillWritePreview }> {
+): Promise<{ ok: true; preview: SkillWritePreview; capacity?: CapacityAssessment }> {
   return fetchSkillsJson(`/api/skills/${encodeURIComponent(domain)}/${encodeURIComponent(name)}/preview`, {
     method: "POST",
     body: JSON.stringify(payload)
   });
 }
 
-export function createSkill(payload: SkillWritePayload): Promise<{ ok: true; skill: SkillAsset }> {
+export function createSkill(
+  payload: SkillWritePayload
+): Promise<{ ok: true; skill: SkillAsset; capacity?: CapacityAssessment }> {
   return fetchSkillsJson("/api/skills", {
     method: "POST",
     body: JSON.stringify(payload)
@@ -180,7 +184,7 @@ export function updateSkill(
   domain: string,
   name: string,
   payload: SkillWritePayload
-): Promise<{ ok: true; skill: SkillAsset }> {
+): Promise<{ ok: true; skill: SkillAsset; capacity?: CapacityAssessment }> {
   return fetchSkillsJson(`/api/skills/${encodeURIComponent(domain)}/${encodeURIComponent(name)}`, {
     method: "PUT",
     body: JSON.stringify(payload)

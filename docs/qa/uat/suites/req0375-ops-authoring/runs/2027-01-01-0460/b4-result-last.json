@@ -1,0 +1,47 @@
+{
+  "tag": "last",
+  "passed": 8,
+  "failed": 0,
+  "results": [
+    {
+      "name": "materials 64/256 KiB input boundaries",
+      "ok": true,
+      "detail": "materials per-target 64KiB exact ok / +1 reject; total 256KiB exact ok / +1 reject; hint present"
+    },
+    {
+      "name": "candidate+base_version 256 KiB input boundaries",
+      "ok": true,
+      "detail": "candidate+base_version 256KiB exact ok; +1 byte rejected candidate_total bytes=262145; splits ok"
+    },
+    {
+      "name": "findings limits 50/200 exact and +1 (real MCP)",
+      "ok": true,
+      "detail": "per-target 50 ok / 51 reject(max=50,count=51); total 200 ok / 201 reject(max=200,count=201); split 50+1 and 200+1 ok"
+    },
+    {
+      "name": "output candidate 64 KiB exact via review candidate input",
+      "ok": true,
+      "detail": "review candidate input/output 65536 bytes accepted, exact bytes preserved"
+    },
+    {
+      "name": "output candidate 64 KiB +1 (generated) rejected",
+      "ok": true,
+      "detail": "generated candidate exact 65537 rejected: candidate_bytes max=65536 bytes=65537 target_index=0"
+    },
+    {
+      "name": "output candidate 64 KiB exact (generated) + split after rejection",
+      "ok": true,
+      "detail": "generated candidate exact 65536 accepted (bytes=65536, findings=0); split into two requests ok bytes=[33160, 33164]"
+    },
+    {
+      "name": "full response 256 KiB +1 rejected (real MCP)",
+      "ok": true,
+      "detail": "response bytes exact 262145 rejected: response_bytes max=262144 bytes=262145 L=[65000, 65000, 65000, 56681]"
+    },
+    {
+      "name": "full response 256 KiB exact accepted + split after rejection",
+      "ok": true,
+      "detail": "response bytes exact 262144 accepted, candidates unchanged; split 2-target call accepted"
+    }
+  ]
+}

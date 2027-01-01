@@ -2081,6 +2081,7 @@ export function WikiEditor() {
       />
 
       <WikiSavePreflight
+        capacity={preview?.capacity}
         isSaving={saveMutation.isPending}
         onCancel={() => setPreflightOpen(false)}
         onConfirmSave={() => saveMutation.mutate()}

@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "source_revision": "20261229.8",
-  "compatible_range": ">=0.46.1 <0.47.0",
+  "compatible_range": ">=0.46.0 <0.47.0",
   "digest_algorithm": "sha256",
   "digest_scope": "SHA-256 of compact JSON excluding artifact_digest",
   "rules": [
@@ -52,7 +52,7 @@
           ]
         }
       ],
-      "source_sha256": "8686ca613b6c75e4c6662273fae3cb389ee552cb12771816b7537083841dcb0d"
+      "source_sha256": "99d44f313e9af73f7ef1b28afbad7dcb4b0ee90934c88217dc703dabedd88fce"
     },
     {
       "id": "semantic_author",
@@ -159,7 +159,7 @@
           ]
         }
       ],
-      "source_sha256": "7416daff44203c07e8d678be9f1041bd104dce255dac64feeedec2483bd5267b"
+      "source_sha256": "0c01116e2053d1b878f9cdaa121f338558bcc98f3a7ec38f98583d6b66c909f2"
     },
     {
       "id": "semantic_review",
@@ -168,7 +168,8 @@
       "source_file": ".cursor/skills/lucy-semantic-reviewer/SKILL.md",
       "source_excerpts": [
         "退出 2 FAIL。先修输入、结构、未解析引用、候选权限或规则冲突。MISSING_TEXT / FORBIDDEN_TEXT 指出待核字段，核对原依据再改。",
-        "退出 1 REVIEW。WEAK_DESCRIPTION 标出缺失、照抄名称或占位文本。REPEATED_DESCRIPTION 标记同层至少三列去掉字段名前缀后相同的说明，需人工排除合理复用。NO_RULES / UNCONFIRMED 仅允许提出待核草稿。结构警告按原 lint 解释。",
+        "退出 1 REVIEW。WEAK_DESCRIPTION 标出缺失、照抄名称或占位文本。REPEATED_DESCRIPTION 标记同层至少三列去掉字段名前缀后相同的说明，需人工排除合理复用。",
+        "NO_RULES / UNCONFIRMED 仅允许提出待核草稿。结构警告按原 lint 解释。",
         "退出 0 PASS。只说明给定静态检查通过。新建 Wiki 使用 private 与空 allowed_roles，业务 Skill 使用 draft 与空 roles_allowed。",
         "单轮检查非空问题，多轮检查至少两轮、连续整数轮号与非空用户输入。只对当前规程引用的题核对声明的版本，缺版本转人工。"
       ],
@@ -296,7 +297,7 @@
           ]
         }
       ],
-      "source_sha256": "7bb8e3e94a71b5b4673b150d306b6292b626c6fbaa981b0dc85d46f1e9f07366"
+      "source_sha256": "6c418fad93d4f610e91ed96b5a9cc26630212c79141712dd6e951b7f4323d01f"
     },
     {
       "id": "wiki_author",
@@ -372,7 +373,7 @@
           ]
         }
       ],
-      "source_sha256": "ac25392b52f4f5e13753cbe8c7113cc8c534b75c44e403791f645cb0bf392b3d"
+      "source_sha256": "21e7c09d32f9ca73be44304fc7fa62a2172c1c98ba1f4cffb458307bf87c9bd7"
     },
     {
       "id": "procedure_author",
@@ -443,7 +444,7 @@
           ]
         }
       ],
-      "source_sha256": "f873d5a8770770e31b0a10be214d357404cf4e8a4d296d31280cf681f57ede4c"
+      "source_sha256": "b0acd083487c96d85b5720169cd1af6be9f3586105a9a5f5128b803c8395eec4"
     },
     {
       "id": "eval_author",
@@ -565,7 +566,7 @@
           ]
         }
       ],
-      "source_sha256": "7bb8e3e94a71b5b4673b150d306b6292b626c6fbaa981b0dc85d46f1e9f07366"
+      "source_sha256": "6c418fad93d4f610e91ed96b5a9cc26630212c79141712dd6e951b7f4323d01f"
     },
     {
       "id": "dependency_check",
@@ -591,7 +592,7 @@
           ]
         }
       ],
-      "source_sha256": "7bb8e3e94a71b5b4673b150d306b6292b626c6fbaa981b0dc85d46f1e9f07366"
+      "source_sha256": "6c418fad93d4f610e91ed96b5a9cc26630212c79141712dd6e951b7f4323d01f"
     }
   ],
   "templates": [
@@ -612,5 +613,5 @@
       "source_sha256": "df95954f14b91659983cdc8afa3803a6be7f14fe3cdeccef9f562f0913b61290"
     }
   ],
-  "artifact_digest": "8af62bc7844a836706ce069b0b94c47098496144df9681e5118720747a12b895"
+  "artifact_digest": "f5fb7ce9640ce06b7a8d4ab018158ac966740e440269559090a4607d34e5e4dc"
 }

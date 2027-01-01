@@ -21,16 +21,17 @@ describe("REQ-0375 packaged author rules", () => {
   });
 
   it("evaluates compatible_range as a real semver range instead of a literal string", () => {
-    expect(satisfiesCompatibleRange(">=0.46.1 <0.47.0", "0.46.1")).toBe(true);
-    expect(satisfiesCompatibleRange(">=0.46.1 <0.47.0", "0.46.9")).toBe(true);
-    expect(satisfiesCompatibleRange(">=0.46.1 <0.47.0", "0.45.1")).toBe(false);
-    expect(satisfiesCompatibleRange(">=0.46.1 <0.47.0", "0.47.0")).toBe(false);
-    expect(satisfiesCompatibleRange(">=0.46.1 <0.47.0", "0.46.10")).toBe(true);
-    expect(satisfiesCompatibleRange(">=0.46.1 <0.47.0", "v0.46.1")).toBe(false);
-    expect(satisfiesCompatibleRange(">=0.46.1 <0.47.0", "01.0.0")).toBe(false);
+    expect(satisfiesCompatibleRange(">=0.46.0 <0.47.0", "0.46.0")).toBe(true);
+    expect(satisfiesCompatibleRange(">=0.46.0 <0.47.0", "0.46.1")).toBe(true);
+    expect(satisfiesCompatibleRange(">=0.46.0 <0.47.0", "0.46.9")).toBe(true);
+    expect(satisfiesCompatibleRange(">=0.46.0 <0.47.0", "0.45.1")).toBe(false);
+    expect(satisfiesCompatibleRange(">=0.46.0 <0.47.0", "0.47.0")).toBe(false);
+    expect(satisfiesCompatibleRange(">=0.46.0 <0.47.0", "0.46.10")).toBe(true);
+    expect(satisfiesCompatibleRange(">=0.46.0 <0.47.0", "v0.46.1")).toBe(false);
+    expect(satisfiesCompatibleRange(">=0.46.0 <0.47.0", "01.0.0")).toBe(false);
     expect(satisfiesCompatibleRange("*", "0.46.1")).toBe(false);
-    expect(satisfiesCompatibleRange(">=0.46.1 <0.47.0 || >=0.48.0", "0.48.1")).toBe(false);
-    expect(satisfiesCompatibleRange(">=0.46.1 <0.47.0", "not-a-version")).toBe(false);
+    expect(satisfiesCompatibleRange(">=0.46.0 <0.47.0 || >=0.48.0", "0.48.1")).toBe(false);
+    expect(satisfiesCompatibleRange(">=0.46.0 <0.47.0", "not-a-version")).toBe(false);
   });
 
   it("never lets environment variables override the frozen development target", async () => {
@@ -43,7 +44,7 @@ describe("REQ-0375 packaged author rules", () => {
       process.env.LUCY_VERSION = "0.45.1";
       process.env.VITE_LUCY_VERSION = "0.45.1";
       process.env.LUCY_RELEASE_CHANNEL = "preview";
-      // 开发源码固定按冻结目标 0.46.1 求值，不读环境变量，也不读仓内 0.45.1 VERSION。
+      // 开发源码按冻结目标 0.46.0 求值，不读环境变量或仓内 VERSION。
       expect(await loadAuthorManifest()).toMatchObject({ source_revision: "20261229.8" });
       process.env.LUCY_VERSION = "9.9.9";
       expect(await loadAuthorManifest()).toMatchObject({ source_revision: "20261229.8" });

@@ -67,7 +67,7 @@ describe("规则清单与版本摘要", () => {
     const valid = {
       format_version: 1,
       source_revision: "20261229.8",
-      compatible_range: ">=0.46.1 <0.47.0",
+      compatible_range: ">=0.46.0 <0.47.0",
       rules: [],
       templates: []
     };

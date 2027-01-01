@@ -58,7 +58,8 @@ beforeEach(() => {
 });
 
 describe("REQ-0375 v0.5 image artifact version authority", () => {
-  it("trusts /usr/share/lucy/build/VERSION inside the image", async () => {
+  it.each(["0.46.0", "0.46.1"])("trusts /usr/share/lucy/build/VERSION at %s", async (version) => {
+    hoisted.imageVersion = version;
     expect(await loadAuthorManifest()).toMatchObject({ source_revision: "20261229.8" });
     await expect(assertAuthorManifest()).resolves.toBeUndefined();
     expect(await verifiedAuthorManifest(JSON.parse(hoisted.manifestJson))).toBeTruthy();
@@ -67,8 +68,8 @@ describe("REQ-0375 v0.5 image artifact version authority", () => {
     expect(hoisted.appVersionReads).toEqual([]);
   });
 
-  it("rejects an out-of-range image version without falling back to /app/VERSION or env", async () => {
-    hoisted.imageVersion = "0.45.1\n";
+  it.each(["0.45.1", "0.47.0"])("rejects %s without falling back to /app/VERSION or env", async (version) => {
+    hoisted.imageVersion = version + "\n";
     const previous = process.env.LUCY_VERSION;
     process.env.LUCY_VERSION = "0.46.1";
     try {

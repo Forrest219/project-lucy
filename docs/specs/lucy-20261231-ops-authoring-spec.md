@@ -1,6 +1,8 @@
 # REQ-0402 Lucy Ops MCP 自动调用配置作者 Skill
 
-> [第一阶段集成交叉审阅](../reviews/2027-01-01-ops-authoring-integration.md) · 主干同号避让后集成分支使用 REQ-0402。原 S5 验收保留，0.46.0 版号下配置准备不可用，未合入。
+> [0.46.0 增量复验](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-0460/report.md) · [独立评审记录](../reviews/2027-01-01-req0402-0460-review.md)
+
+> [第一阶段集成交叉审阅](../reviews/2027-01-01-ops-authoring-integration.md) · 主干同号避让后集成分支使用 REQ-0402。原 S5 验收保留，原集成树在 0.46.0 上不可用，本轮按真实版号复验，未合入。
 
 | 字段 | 内容 |
 |---|---|
@@ -9,12 +11,12 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §5–6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §3–9 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2、§4–5 |
 | 架构对齐 | MCP §6.3 · MCP §6.5 · AUTH-01 · AUTH-02 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-08 · AUTH-09 · AUTH-10 · AUTH-11 · 治理面 §2 · AR-02 · AR-03 · AR-05 · ADJ-004 · ADJ-005 |
-| 需求台 | [REQ-0402](../backlog/entries/REQ-0402-ops-authoring.md) · P1（v0.46.1 核心功能及发版阻断项） |
+| 需求台 | [REQ-0402](../backlog/entries/REQ-0402-ops-authoring.md) · P1（v0.46.0 核心功能及发版阻断项） |
 | 台账号 | 无 |
-| 目标版本 | v0.46.1 |
-| 版本范围 | [v0.46.1 范围单](../backlog/ops-authoring-0461-scope.md) · [需求台裁定](../backlog/README.md#ops-authoring-0461) |
+| 目标版本 | v0.46.0 |
+| 版本范围 | [v0.46.0 范围单](../backlog/ops-authoring-0460-scope.md) · [需求台裁定](../backlog/README.md#ops-authoring-0460) |
 | 状态 | S5｜v0.7 功能验收 PASS，未合入 |
-| 授权边界 | 2027-01-01 委托人先授权 B0 文档与独立交叉审阅，随后追加开发、UAT、推进至 S5、提交及推送原分支授权，可用 Claude Code 协助。B0 通过后才开工。委托人曾要求保持原登录并保留阻塞，随后授权解除阻塞，独立终审、复用签署和缺证补测通过后转 S5，提交并推送原分支。禁止合入 main，不开线、不发布、不交付。 |
+| 授权边界 | 委托人于 2027-01-01 批准 B5～B8，将 REQ-0402 从 v0.46.1 提前到 v0.46.0，保留 P1 核心及发版阻断定位，取消后版重复占位。仅授权集成分支开发、验收、提交和推送，不提 PR、不合入、不发布。 原授权见原 S5 记录。 |
 | v0.7 独立终审 | [B0 退回、修订及复审通过](../reviews/2027-01-01-req0375-ops-authoring-v07-b0-review.md) · S2 已确权 |
 | v0.7 实现与验收 | [实现评审及异议裁决](../reviews/2027-01-01-req0375-ops-authoring-v07-cr.md) · [原候选 BLOCKED](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v07/report.md) · 原登录补测已单列 |
 | v0.7 功能收口 | [独立终审](../reviews/2027-01-01-req0375-ops-authoring-v07-final.md) · [复用签署](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/reuse.md) · [定向补验 PASS](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/report.md) · 原分支 S5，未合入 |
@@ -43,9 +45,9 @@
 - 不在本条出口：新增业务 Skill／Eval 在线写入、改变授予体系、替人审批、自动发布、离线分发认证或整版发布取证。
 - 上线关系：本条收口不表示可上线。
 
-## v0.46.1 核心验收边界
+## v0.46.0 核心验收边界
 
-六项作者能力共同支撑一个用户任务，按 REQ-0402 计一项。SC-01～SC-14 全部必验。Claude Code、Codex CLI 分别从无预装环境发起自然请求，最小纯 MCP 客户端独立验证工具调用与直接预览。三条路径均须在原授权内自动执行并留下可核对结果。任一路径仍需安装或点名、只能发现名称、越权、未确认写入、合法任务无法恢复或缺少必验证据，均阻断 v0.46.1 放行。
+六项作者能力共同支撑一个用户任务，按 REQ-0402 计一项。SC-01～SC-14 全部必验。Claude Code、Codex CLI 分别从无预装环境发起自然请求，最小纯 MCP 客户端独立验证工具调用与直接预览。三条路径均须在原授权内自动执行并留下可核对结果。任一路径仍需安装或点名、只能发现名称、越权、未确认写入、合法任务无法恢复或缺少必验证据，均阻断 v0.46.0 放行。
 
 沿用原配置工具的授权、事务和发布边界。v0.46.0 的数据消费能力不承担本条验收，业务规程与 Eval 本次止于草稿。原 S2 只覆盖历史合同。v0.7 在原协议上修订复核结论、审计、预算和恢复条件，见下文两节及配对 Plan 的 B0～B4。旧授权不延续。
 
@@ -223,7 +225,7 @@
 <a id="authoring-artifact"></a>
 ### 作者制品、规则样例、执行与审计
 
-**制品与构建隔离**　初始比对修订冻结为 REQ-0360 修订 `20261229.8`（六项 `SKILL.md` 的 `authoring_revision` 均为 `20261229.8`）。构建期由仓内导出器从 `.cursor/skills` 生成**仅含规则清单、固定模板与实现映射**的只读制品（不携带 `assets/demo`、示例答案、客户内容或 Python 脚本），落仓于 `deploy/authoring/20261229.8/`，镜像内固定到 `/usr/share/lucy/authoring/20261229.8/`（root 所有，目录 `0555`、文件 `0444`）。`.cursor` 继续由 `.dockerignore` 排除，构建只 `COPY` 已生成制品到镜像固定目录并保持 root 只读；运行时只读该固定目录，不读出仓路径或 `/app` 副本；CI 重跑导出器比对摘要，漂移即失败。`manifest.json` 固定字段：`format_version: 1`、`source_revision: "20261229.8"`、`compatible_range: ">=0.46.1 <0.47.0"`、`rules[]`（`id`、`author`、`source_file`、`source_sha256`、`checks`）、`templates[]`（`id`、`source_file`、`source_sha256`）、`artifact_digest`。回执 revision 等于清单 source_revision。每个服务镜像只接受自身冻结的单一制品摘要，不提供切换开关。正式镜像以受信构建标识 /usr/share/lucy/build/VERSION 作版本区间判定，缺失或不兼容则关闭作者能力。源码开发预览按冻结目标 0.46.1 校验，不能用环境参数绕过正式判定，未开线的旧版本镜像不作为验收候选。启动、每次准备、直接预览以及 v2 新认领均须复读制品并校验摘要、修订与兼容区间；缺失、摘要错误、不兼容或空规则集一律 `ops_authoring_unavailable`（retryable:false），不得记成功。运行时执行器为随服务编译的确定性 TypeScript 实现（进程内或固定 worker，不装 Python、不调用外部命令、不读宿主家目录/客户 Skill 目录/网络、不依赖模型密钥）；离线 Python 仅作正反例等价基准。B1 出口须对固定正反例集逐项比对离线与内置产物/诊断/退出等级；差异须有版本解释并列入兼容矩阵，否则不得标记可交付。
+**制品与构建隔离**　初始比对修订冻结为 REQ-0360 修订 `20261229.8`（六项 `SKILL.md` 的 `authoring_revision` 均为 `20261229.8`）。构建期由仓内导出器从 `.cursor/skills` 生成**仅含规则清单、固定模板与实现映射**的只读制品（不携带 `assets/demo`、示例答案、客户内容或 Python 脚本），落仓于 `deploy/authoring/20261229.8/`，镜像内固定到 `/usr/share/lucy/authoring/20261229.8/`（root 所有，目录 `0555`、文件 `0444`）。`.cursor` 继续由 `.dockerignore` 排除，构建只 `COPY` 已生成制品到镜像固定目录并保持 root 只读；运行时只读该固定目录，不读出仓路径或 `/app` 副本；CI 重跑导出器比对摘要，漂移即失败。`manifest.json` 固定字段：`format_version: 1`、`source_revision: "20261229.8"`、`compatible_range: ">=0.46.0 <0.47.0"`、`rules[]`（`id`、`author`、`source_file`、`source_sha256`、`checks`）、`templates[]`（`id`、`source_file`、`source_sha256`）、`artifact_digest`。回执 revision 等于清单 source_revision。每个服务镜像只接受自身冻结的单一制品摘要，不提供切换开关。正式镜像以受信构建标识 /usr/share/lucy/build/VERSION 作版本区间判定，缺失或不兼容则关闭作者能力。源码开发预览按冻结目标 0.46.0 校验，不能用环境参数绕过正式判定，未开线的旧版本镜像不作为验收候选。启动、每次准备、直接预览以及 v2 新认领均须复读制品并校验摘要、修订与兼容区间；缺失、摘要错误、不兼容或空规则集一律 `ops_authoring_unavailable`（retryable:false），不得记成功。运行时执行器为随服务编译的确定性 TypeScript 实现（进程内或固定 worker，不装 Python、不调用外部命令、不读宿主家目录/客户 Skill 目录/网络、不依赖模型密钥）；离线 Python 仅作正反例等价基准。B1 出口须对固定正反例集逐项比对离线与内置产物/诊断/退出等级；差异须有版本解释并列入兼容矩阵，否则不得标记可交付。
 
 **规则样例与负控（冻结基线）**　共同输入均为合成数据 `shop.sales.orders`（一行一单，`order_id`、`paid_cents`、`refund_cents`），独立口径：销售额＝实收分汇总÷100；退款率＝退款分汇总÷实收分汇总，分母为零返回空值；两单 10000/1000、30000/0 → 销售额 400 元、退款率 2.5%。每个步骤 `passed` 必须 `checks_applied > 0`；不适用步骤记 `skipped` 并附原因；`NO_RULES`/`RULE_SET_EMPTY` 不得记通过。
 
@@ -239,7 +241,7 @@
 
 **协议补充冻结**　`DRAFT_REQUIRED` 路径：Wiki/业务规程/Eval 需宿主按固定模板起草正文时，首次 prepare 可返回模板骨架与 `status:"needs_review"`；宿主在 `candidate` 回填后再次调用同一入口复核（同一 request 材料无需用户搬运）。内部 original 只接受服务端按原读权回填的 manifest_yaml、overlay_yaml 或 markdown 及对应版本，拒绝采信材料自报的同名字段。三类 review 分开处理。① 仅审查可读原件时自动取回并复核，不要求用户搬运 candidate 或 base_version。② 独立新稿可静态复核，不推导存量写权。③ 存量差异缺可信原件、指定版本不符或无法验证时给 ORIGINAL_UNVERIFIED 与 needs_review，绝不生成覆盖计划。审计表固定为 `audit.sqlite` 的 `authoring_runs`（追加写，不存口令、令牌、原始材料、完整正文或候选正文）：`request_id`、`target_index`、`ts`、`instance_id`、`actor`、`policy_generation`（策略版本+配置摘要）、`tool`、`intent`、`revision`、`rules_digest`、`target_kind`、`target_digest`、`candidate_digest`、`status`、`steps_json`、`duration_ms`、`failure_category`、`plan_id`、`plan_schema_version`，唯一键 `(request_id, target_index)`；直接预览的 `authoring_runs` 与新计划行在同一 SQLite 事务提交（失败回落 v1 原预览并标不可用），prepare 仅写该表并失败即不返回候选。
 
-**宿主与基线冻结**　验收基线 `ebb37a749`；宿主版本及模型按[夹具](../qa/uat/suites/req0375-ops-authoring/fixtures.md)登记，真实宿主为 Claude Code 与 Codex CLI，另备仅支持标准握手与 Tools 的最小纯 MCP 客户端。无预装作者包、无项目规则/指令、无额外服务与第二条连接；记录宿主版本、模型、profile 与工具轨迹。v0.46.1 的机器版本登记仍由版本负责人在主干可登记时办理（本功能分支 Dockerfile 现值 `LUCY_VERSION=0.45.1`），不因此改变本 Spec 的设计冻结。
+**宿主与基线冻结**　验收基线 `ebb37a749`；宿主版本及模型按[夹具](../qa/uat/suites/req0375-ops-authoring/fixtures.md)登记，真实宿主为 Claude Code 与 Codex CLI，另备仅支持标准握手与 Tools 的最小纯 MCP 客户端。无预装作者包、无项目规则/指令、无额外服务与第二条连接；记录宿主版本、模型、profile 与工具轨迹。本轮使用主干 0.46.0 的真实版本标识，镜像不得覆盖版本。
 
 <a id="verification-v07"></a>
 ## v0.7 · 候选与独立口径复核
@@ -292,7 +294,7 @@
 
 逐项剧本、来源和反例见[用例](../qa/uat/suites/req0375-ops-authoring/cases.md)。每项都需分列结果。
 
-按[功能闭口与发布取证](../governance/spec-and-ledger-governance.md#功能闭口与发布取证)，下表限定 REQ-0402 的 S5 功能出口。独立验收人核对双宿主自然语言结果、最小 MCP 对照及真实服务证据，按[套件分工与复用规则](../qa/uat/suites/req0375-ops-authoring/suite.md)逐项判定。局部恢复只验证受影响的对象、操作及计划。整版组合路径由版本负责人在候选形成后按[范围单](../backlog/ops-authoring-0461-scope.md#发布取证分工)另行取证。
+按[功能闭口与发布取证](../governance/spec-and-ledger-governance.md#功能闭口与发布取证)，下表限定 REQ-0402 的 S5 功能出口。独立验收人核对双宿主自然语言结果、最小 MCP 对照及真实服务证据，按[套件分工与复用规则](../qa/uat/suites/req0375-ops-authoring/suite.md)逐项判定。局部恢复只验证受影响的对象、操作及计划。整版组合路径由版本负责人在候选形成后按[范围单](../backlog/ops-authoring-0460-scope.md#发布取证分工)另行取证。
 
 | 编号 | 可证伪判据 |
 |---|---|

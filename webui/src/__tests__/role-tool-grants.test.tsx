@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { RoleToolGrants } from "../components/RoleToolGrants";
 import { BUSINESS_QA_PRESET, READONLY_QA_PRESET } from "../lib/rolePermissionDraft";
 import type { McpToolInfo } from "../lib/types";
@@ -176,5 +176,36 @@ describe("RoleToolGrants", () => {
     );
     expect(screen.queryByTestId("role-tools-no-grantable")).not.toBeInTheDocument();
     expect(screen.getByText("工具候选：正在加载…")).toBeInTheDocument();
+  });
+
+  it("REQ-0378 E48: 候选加载中禁用未就绪的预设与全选，就绪后恢复", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <RoleToolGrants
+        candidates={FIXTURE_TOOLS}
+        candidatesLoading
+        value={[]}
+        onChange={onChange}
+      />
+    );
+    expect(screen.getByRole("button", { name: "业务问答" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "只读问答" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "全选" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "业务问答" }));
+    fireEvent.click(screen.getByRole("button", { name: "只读问答" }));
+    fireEvent.click(screen.getByRole("button", { name: "全选" }));
+    expect(onChange).not.toHaveBeenCalled();
+
+    rerender(
+      <RoleToolGrants
+        candidates={FIXTURE_TOOLS}
+        candidatesLoading={false}
+        value={[]}
+        onChange={onChange}
+      />
+    );
+    expect(screen.getByRole("button", { name: "业务问答" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "只读问答" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "全选" })).toBeEnabled();
   });
 });

@@ -2274,6 +2274,19 @@
         "status": "local",
         "reason": "REQ-0378 仅做注册表同源只读投影、审计 4 列可空留痕、三模式检索与 WebUI 显示统一，默认执行 mip local；若影响共享审计写入热路径则按 Plan 补跑 mip linked。"
       }
+    },
+    "UAT-SUITE-REQ0374-AGENT-CONTEXT-CAPACITY-GUARD": {
+      "dir": "req0374-agent-context-capacity-guard",
+      "faces": [
+        "api",
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0374 第一期仅验证资产读取与保存路径软提示，不改共享缓存、调度并发或权限热路径。"
+      }
     }
   }
 }

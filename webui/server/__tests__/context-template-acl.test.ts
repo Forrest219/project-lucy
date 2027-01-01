@@ -104,11 +104,12 @@ describe("template Skill ACLs", () => {
       path.join("skills", "domains", "asset_finance", "oi-bridge.skill.md"),
       path.join("skills", "domains", "asset_finance", "pl-compare.skill.md"),
       path.join("skills", "domains", "superstore", "profit-breakdown.skill.md"),
-      // 70f27ba0 shipped the lucy-ops governed Skill: `status: published` + an explicit
-      // `roles_allowed: [lucy_ops_reader]`, so it is a governed template Skill exactly like the
-      // two above (skills/loader.ts:137 loads every skills/**\/*.md that carries a frontmatter
-      // name, whatever the file is called). Its role is defined by the docker-demo template's
-      // access.yaml, which is what the next case checks.
+      // 70f27ba0 shipped the lucy-ops governed Skill; REQ-0374 split its extended diagnostics
+      // reference and added the asset-authoring capacity guideline, all carrying `status: published`
+      // and explicit `roles_allowed` pointing to roles with skill_search + skill_get channels in
+      // docker-demo access.yaml.
+      path.join("skills", "lucy-ops", "asset-authoring.md"),
+      path.join("skills", "lucy-ops", "ops-questioning-diagnostics.md"),
       path.join("skills", "lucy-ops", "ops-questioning.md")
     ]);
   });
