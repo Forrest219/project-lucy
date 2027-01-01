@@ -47,7 +47,10 @@ describe("private control tool forwarding", () => {
       const forward = forwardControlTool(client);
       await expect(forward(read)).resolves.toEqual(opsOk({ entries: [] }));
       expect(authenticate).toHaveBeenCalledWith(tokenHash);
-      expect(dispatch).toHaveBeenCalledWith({ toolName: read.toolName, userId: "a", projectRoot, args: {} });
+      expect(dispatch).toHaveBeenCalledWith({
+        toolName: read.toolName, userId: "a", projectRoot, args: {},
+        signal: expect.any(AbortSignal)
+      });
       await expect(forward({ ...read, userId: "another" })).resolves.toMatchObject({ error: { code: "ops_actor_unconfirmed" } });
       owner = null;
       await expect(forward(read)).resolves.toMatchObject({ error: { code: "ops_actor_unconfirmed" } });
@@ -215,6 +218,7 @@ defaults:
       userId: "a",
       projectRoot,
       args: {},
+      signal: context.signal,
       authority: (resolution as { ok: true; authority: unknown }).authority
     });
     // IPC 载荷拒绝外部权威字段（不扩工具可见面）。
@@ -372,6 +376,173 @@ describe("REQ-0228 A1.2 L3 探针的控制面不可用码", () => {
       await expect(forward(probe)).resolves.toMatchObject({ error: { code: "control_plane_unavailable", detail: { retryable: true } } });
       await expect(forward(read)).resolves.toMatchObject({ error: { code: "ACCESS_CONTROL_WRITER_UNAVAILABLE" } });
       expect(dispatch).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("REQ-0375 v0.5 profile / signal 控制通道", () => {
+  const prepare = {
+    ...read,
+    toolName: "gov_config_prepare",
+    args: { intent: "review", targets: [{ kind: "wiki", wiki_key: "sales/refund.md" }] }
+  };
+
+  it("只为准备和作者预览保留执行预算，提交仍使用原通道时限", async () => {
+    const call = vi.fn(async () => opsOk({}));
+    const invoke = forwardControlTool({ call });
+    await invoke(prepare);
+    await invoke({ ...write, args: { dry_run: true } });
+    await invoke(write);
+    expect(call).toHaveBeenNthCalledWith(1, INVOKE_CONTROL_TOOL, expect.anything(), expect.objectContaining({ timeoutMs: 11000 }));
+    expect(call).toHaveBeenNthCalledWith(2, INVOKE_CONTROL_TOOL, expect.anything(), expect.objectContaining({ timeoutMs: 6000 }));
+    expect(call).toHaveBeenNthCalledWith(3, INVOKE_CONTROL_TOOL, expect.anything());
+  });
+
+  it("外部取消信号与真实 profile 经 IPC 传递到 dispatch；信号不进序列化载荷", async () => {
+    const controller = new AbortController();
+    let seen: Record<string, unknown> | undefined;
+    const call = vi.fn(async (method: string, payload: unknown, options?: { signal?: AbortSignal }) => {
+      expect(method).toBe(INVOKE_CONTROL_TOOL);
+      seen = payload as Record<string, unknown>;
+      expect(options?.signal).toBe(controller.signal);
+      return opsOk({ entries: [] });
+    });
+    const forward = forwardControlTool({ call });
+    await expect(forward({ ...read, profile: "legacy", signal: controller.signal })).resolves.toEqual(opsOk({ entries: [] }));
+    expect(seen).toEqual({ toolName: read.toolName, userId: "a", tokenHash, args: {}, profile: "legacy" });
+    expect(Object.hasOwn(seen!, "signal")).toBe(false);
+  });
+
+  it("控制面 handler 校验 profile 白名单并把 signal/profile 传给 dispatch；伪造身份仍被拒", async () => {
+    const dispatch = vi.fn(async () => opsOk({ entries: [] }));
+    const secured = createControlToolHandlers({
+      projectRoot,
+      excludeWrites: false,
+      authenticate: async () => "a",
+      dispatch
+    })[INVOKE_CONTROL_TOOL];
+    const readPayload = { toolName: read.toolName, userId: "a", tokenHash, args: {} };
+    const signal = new AbortController().signal;
+    const context = { id: "req-profile", method: INVOKE_CONTROL_TOOL, signal };
+    await expect(secured({ ...readPayload, profile: "legacy" }, context)).resolves.toEqual(opsOk({ entries: [] }));
+    expect(dispatch).toHaveBeenCalledWith({
+      toolName: read.toolName,
+      userId: "a",
+      projectRoot,
+      args: {},
+      signal,
+      profile: "legacy"
+    });
+    dispatch.mockClear();
+    await expect(secured({ ...readPayload, profile: "bogus" }, context)).resolves.toMatchObject({
+      error: { code: "ops_actor_unconfirmed" }
+    });
+    await expect(secured({ ...readPayload, profile: "legacy", userId: "other" }, context)).resolves.toMatchObject({
+      error: { code: "ops_actor_unconfirmed" }
+    });
+    await expect(secured({ ...readPayload, profile: "legacy", signal }, context)).resolves.toMatchObject({
+      error: { code: "ops_actor_unconfirmed" }
+    });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("外部取消跨越 UDS 中止控制面执行并禁止新建计划（只读准备返回 control_plane_unavailable）", async () => {
+    const directory = await mkdtemp("/tmp/lucy-control-tool-cancel-");
+    const socketPath = join(directory, "control.sock");
+    let seenSignal: AbortSignal | undefined;
+    const dispatch = vi.fn(async (invocation: { signal?: AbortSignal }) => {
+      seenSignal = invocation.signal;
+      await new Promise<void>((resolve) => {
+        if (invocation.signal?.aborted) return resolve();
+        invocation.signal?.addEventListener("abort", () => resolve(), { once: true });
+      });
+      return opsOk({ never: true });
+    });
+    try {
+      const server = await createUdsIpcServer({
+        socketPath,
+        handlers: createControlToolHandlers({
+          projectRoot,
+          excludeWrites: false,
+          authenticate: async () => "a",
+          dispatch
+        })
+      });
+      try {
+        const forward = forwardControlTool(createUdsIpcClient({ socketPath, timeoutMs: 5_000 }));
+        const controller = new AbortController();
+        const pending = forward({ ...prepare, profile: "legacy", signal: controller.signal });
+        for (let i = 0; i < 200 && seenSignal === undefined; i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+        expect(seenSignal).toBeInstanceOf(AbortSignal);
+        expect(seenSignal!.aborted).toBe(false);
+        controller.abort();
+        await expect(pending).resolves.toMatchObject({
+          error: { code: "control_plane_unavailable", detail: { retryable: true } }
+        });
+        for (let i = 0; i < 200 && seenSignal!.aborted === false; i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+        expect(seenSignal!.aborted).toBe(true);
+        expect(dispatch).toHaveBeenCalledTimes(1);
+      } finally {
+        await server.close();
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("已取消的调用不再启动 IPC/执行；只读准备与探针返回 control_plane_unavailable（不提示写幂等键）", async () => {
+    const call = vi.fn(async () => {
+      throw new Error("must not be called");
+    });
+    const forward = forwardControlTool({ call });
+    const controller = new AbortController();
+    controller.abort();
+    await expect(forward({ ...prepare, profile: "legacy", signal: controller.signal })).resolves.toEqual({
+      ok: false,
+      error: {
+        code: "control_plane_unavailable",
+        message: expect.any(String),
+        detail: { retryable: true }
+      }
+    });
+    await expect(forward({ ...write, signal: controller.signal })).resolves.toMatchObject({
+      error: {
+        code: "ACCESS_CONTROL_WRITER_UNAVAILABLE",
+        detail: { retryable: true, idempotency_key: "stable-original-key" }
+      }
+    });
+    expect(call).not.toHaveBeenCalled();
+    // 控制面侧已取消同样不 dispatch；只读准备不报写者码。
+    const dispatch = vi.fn(async () => opsOk({}));
+    const handler = createControlToolHandlers({
+      projectRoot,
+      excludeWrites: false,
+      authenticate: async () => "a",
+      dispatch
+    })[INVOKE_CONTROL_TOOL];
+    await expect(handler(
+      { toolName: prepare.toolName, userId: "a", tokenHash, args: prepare.args, profile: "canonical" },
+      { id: "req-cancelled", method: INVOKE_CONTROL_TOOL, signal: controller.signal }
+    )).resolves.toMatchObject({
+      error: { code: "control_plane_unavailable", detail: { retryable: true } }
+    });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("只读准备 IPC 传输失败返回 control_plane_unavailable；写工具码与探针基线不变", async () => {
+    const broken = forwardControlTool({ call: async () => { throw new Error("socket closed"); } });
+    await expect(broken(prepare)).resolves.toEqual({
+      ok: false,
+      error: { code: "control_plane_unavailable", message: expect.any(String), detail: { retryable: true } }
+    });
+    const result = await broken(prepare);
+    expect(JSON.stringify(result)).not.toContain("idempotency_key");
+    await expect(broken(write)).resolves.toMatchObject({
+      error: { code: "ACCESS_CONTROL_WRITER_UNAVAILABLE", detail: { retryable: true, idempotency_key: "stable-original-key" } }
     });
   });
 });

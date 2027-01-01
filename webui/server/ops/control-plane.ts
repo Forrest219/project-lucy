@@ -68,6 +68,12 @@ export interface OpsToolSpec {
    * 同一条 grant 的 `allowed_target_roles` 覆盖本次授予的目标角色集合。
    */
   accessRoleScoped?: boolean;
+  /**
+   * REQ-0375 — 派生控制面能力（`gov_config_prepare`）：不可经 `allow.ops[].tools`
+   * 直接授予，也不进入管理员工具目录 / 角色编辑器；可见性与调用级门禁由有效原配置
+   * grant 派生（见 `ops-grants.ts` 的派生谓词）。
+   */
+  derived?: boolean;
 }
 
 export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
@@ -397,10 +403,31 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     ownerOnly: false,
     write: false,
     atomicity: "batch_all_or_nothing"
+  },
+  {
+    name: "gov_config_prepare",
+    title: "配置准备（自动作者）",
+    description:
+      "REQ-0375 — 从自然语言配置目标起草或复核，只准备、不提交：输出候选、差异与审查发现（不要求用户点名 Skill）。" +
+      "无写入、无提交计划；可见性由有效原配置授权派生，不单独授予。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    derived: true
   }
 ];
 
-export const CONTROL_PLANE_TOOL_NAMES: readonly string[] = CONTROL_PLANE_TOOLS.map((tool) => tool.name);
+/** 可经 `allow.ops` 直接授予的控制面工具（排除派生工具）。 */
+export const CONTROL_PLANE_TOOL_NAMES: readonly string[] = CONTROL_PLANE_TOOLS
+  .filter((tool) => !tool.derived)
+  .map((tool) => tool.name);
+
+/** REQ-0375 — 派生控制面工具（不可直接授予，仅供注册表可见性/派发识别）。 */
+export const DERIVED_CONTROL_PLANE_TOOL_NAMES: readonly string[] = CONTROL_PLANE_TOOLS
+  .filter((tool) => tool.derived === true)
+  .map((tool) => tool.name);
 
 const CONTROL_PLANE_TOOL_BY_NAME = new Map<string, OpsToolSpec>(
   CONTROL_PLANE_TOOLS.map((tool) => [tool.name, tool])

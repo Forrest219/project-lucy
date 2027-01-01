@@ -32,7 +32,7 @@ import {
   confirmCurrentWalPolicy, createAccessWriteGuardSync
 } from "./access-guard-client.js";
 import { withBackgroundSlot } from "./background-slot.js";
-import { createControlToolHandlers, forwardControlTool } from "./control-tool-channel.js";
+import { CONTROL_REQUEST_BYTES, createControlToolHandlers, forwardControlTool } from "./control-tool-channel.js";
 import { bindControlOpsAuthority, createChannelAuthorityResolver } from "./ops-authority-seam.js";
 import { putNarrowingGuard } from "./authorization-write-liveness.js";
 import { startMcpProxyDataPlane } from "./mcp-proxy-start.js";
@@ -318,7 +318,7 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
         ...(splitWalWrite ? { confirmActive: splitWalWrite.confirmActive } : {})
       });
       const peer = await createUdsIpcServer({
-        socketPath: path.join(ipcDirectory, "control.sock"),
+        socketPath: path.join(ipcDirectory, "control.sock"), maxRequestBytes: CONTROL_REQUEST_BYTES,
         handlers: createControlToolHandlers({
           projectRoot,
           excludeWrites: !ops,
@@ -374,7 +374,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
   const dataPlane: AccessDataPlaneReader = usesWalAuthority() ? await openWalDataPlaneReader(projectRoot)
     : createLegacyAccessStore({ projectRoot }).dataPlane;
   const invokeControlPlaneTool = forwardControlTool(createUdsIpcClient({
-    socketPath: path.join(ipcDirectory, "control.sock"), timeoutMs: 3_000
+    socketPath: path.join(ipcDirectory, "control.sock"), maxRequestBytes: CONTROL_REQUEST_BYTES, timeoutMs: 3_000
   }));
   let activeRevision: number | undefined;
   let walInstallId: symbol | undefined;

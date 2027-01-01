@@ -1,0 +1,120 @@
+{
+  "format_version": 1,
+  "source_revision": "20261229.8",
+  "offline_kit_revision": "20261229.8",
+  "builtin_executor": "webui/server/ops/authoring-engine.ts",
+  "description": "REQ-0375 B1 离线 Python 作者工具与内置 TypeScript 执行器的已知真实差异矩阵。每条差异必须绑定具体 case 与维度；未声明的差异、或不再出现的过时条目均会使 authoring-parity 门禁失败，不得以此表盲目放行。",
+  "diagnostic_normalization": "离线 lint-semantic-yaml.py 的输出是面向人的文本错误；authoring-parity.mjs 的 lintDiagnosticCode 将其逐条归一为 Spec/内置稳定码，未覆盖的新文案直接判失败。离线 review.py 的 STRUCTURE 包装也会先解包再归一。",
+  "entries": [
+    {
+      "id": "orchestrate-offline-absent-positive",
+      "surface": "orchestrate",
+      "case_id": "orchestrate-table-scope-positive",
+      "dimension": "offline_absent",
+      "offline": null,
+      "builtin": "ready",
+      "version_basis": "20261229.8",
+      "explanation": "离线作者包（20261229.8）只在 lucy-config-package/SKILL.md 中由宿主执行编排，没有可独立运行的 Python 编排脚本；内置执行器提供确定性的 table_scope 编排与增删项。该差异属于实现形态差异，内置侧仍按夹具严格断言。"
+    },
+    {
+      "id": "orchestrate-offline-absent-negative",
+      "surface": "orchestrate",
+      "case_id": "orchestrate-table-scope-wildcard",
+      "dimension": "offline_absent",
+      "offline": null,
+      "builtin": "needs_input",
+      "version_basis": "20261229.8",
+      "explanation": "离线作者包没有 table_scope 通配符拒绝的可执行检查器；内置 orchestrate 在探查前以 INVALID_TARGET 拒绝并返回 needs_input，不生成候选。"
+    },
+    {
+      "id": "semantic-review-invalid-yaml-code",
+      "surface": "semantic_review",
+      "case_id": "semantic-review-neg-invalid-yaml",
+      "dimension": "code",
+      "offline": "INVALID_INPUT",
+      "builtin": "INVALID_YAML",
+      "version_basis": "20261229.8",
+      "explanation": "离线 review.py 将全部 YAML 解析异常收敛为 INVALID_INPUT；内置执行器拆分出稳定码 INVALID_YAML。两者结论一致（均拒绝且不产出候选），仅诊断码命名粒度不同。"
+    },
+    {
+      "id": "wiki-acl-code",
+      "surface": "wiki_author",
+      "case_id": "wiki-author-neg-acl",
+      "dimension": "code",
+      "offline": "INVALID_INPUT",
+      "builtin": "ACL_CHANGE_FORBIDDEN",
+      "version_basis": "20261229.8",
+      "explanation": "离线 review.py 对新建 Wiki 非 private 或非空 allowed_roles 直接 raise，经 main() 归一为 INVALID_INPUT；内置执行器按 Spec 使用稳定码 ACL_CHANGE_FORBIDDEN。两者均拒绝该新建草稿。"
+    },
+    {
+      "id": "wiki-sl-refs-code",
+      "surface": "wiki_author",
+      "case_id": "wiki-author-neg-sl-refs",
+      "dimension": "code",
+      "offline": "INVALID_INPUT",
+      "builtin": "UNRESOLVED_REFERENCE",
+      "version_basis": "20261229.8",
+      "explanation": "离线 review.py 对 sl_refs 指向不存在来源在 references() 中 raise，最终报告 INVALID_INPUT；内置执行器使用 Spec 冻结的 UNRESOLVED_REFERENCE。两者均拒绝且不返回候选。"
+    },
+    {
+      "id": "wiki-template-heading-outcome",
+      "surface": "wiki_author",
+      "case_id": "wiki-author-neg-template-heading",
+      "dimension": "outcome",
+      "offline": "PASS",
+      "builtin": "needs_review",
+      "version_basis": "20261229.8",
+      "explanation": "离线 review.py 只核对 Wiki frontmatter、ACL 与 sl_refs，不检查 playbook 模板必需标题，因此缺失「回答策略」标题仍退出 0；内置 wiki_author 按 Spec 的 WIKI_TEMPLATE_MISSING 阻断并返回 needs_review。这是离线能力缺口，不能由离线 PASS 推导内置可通过。"
+    },
+    {
+      "id": "wiki-template-heading-builtin-code",
+      "surface": "wiki_author",
+      "case_id": "wiki-author-neg-template-heading",
+      "dimension": "code",
+      "offline": null,
+      "builtin": "WIKI_TEMPLATE_MISSING",
+      "version_basis": "20261229.8",
+      "explanation": "同上：WIKI_TEMPLATE_MISSING 是内置补充码，离线 review.py 无对应模板结构检查，故离线侧无同名诊断。"
+    },
+    {
+      "id": "semantic-review-grain-unverified-offline-only",
+      "surface": "semantic_review",
+      "case_id": "semantic-review-neg-no-rules",
+      "dimension": "code",
+      "offline": "GRAIN_UNVERIFIED",
+      "builtin": null,
+      "version_basis": "20261229.8",
+      "explanation": "离线 lint 在缺少 grain 时只发 warning，但 review.py 会把 lint warning 升级为 STRUCTURE/REVIEW 发现（归一为 GRAIN_UNVERIFIED）；内置 semantic_review 对未声明 grain 仅不生成候选、不产出同名告警码。两者对 NO_RULES 的结论一致，此告警码是离线侧独有提示。"
+    },
+    {
+      "id": "procedure-draft-status-code",
+      "surface": "procedure_author",
+      "case_id": "procedure-author-neg-draft-status",
+      "dimension": "code",
+      "offline": "INVALID_INPUT",
+      "builtin": "DRAFT_STATUS_REQUIRED",
+      "version_basis": "20261229.8",
+      "explanation": "离线 review.py 对非 draft 或带读者的新业务规程 raise 'new Skill must be draft with empty ACL'，汇总为 INVALID_INPUT；内置执行器按 Spec 使用稳定码 DRAFT_STATUS_REQUIRED。两者均拒绝。"
+    },
+    {
+      "id": "procedure-missing-branch-outcome",
+      "surface": "procedure_author",
+      "case_id": "procedure-author-neg-missing-branch",
+      "dimension": "outcome",
+      "offline": "PASS",
+      "builtin": "needs_review",
+      "version_basis": "20261229.8",
+      "explanation": "离线 review.py 不检查业务规程正文的触发/选源/核对/异常/停止分支，因此缺停止规则分支仍 PASS；内置 procedure_author 按 Spec 以 SKILL_BRANCH_MISSING 阻断并返回 needs_review。此离线缺口不得被当作规程可交付依据。"
+    },
+    {
+      "id": "procedure-missing-branch-builtin-code",
+      "surface": "procedure_author",
+      "case_id": "procedure-author-neg-missing-branch",
+      "dimension": "code",
+      "offline": null,
+      "builtin": "SKILL_BRANCH_MISSING",
+      "version_basis": "20261229.8",
+      "explanation": "同上：SKILL_BRANCH_MISSING 是内置补充码，离线 review.py 无正文分支检查，故离线侧无同名诊断。"
+    }
+  ]
+}

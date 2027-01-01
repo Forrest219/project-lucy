@@ -48,6 +48,7 @@ import type {
 import { getOpsDatabase } from "../ops-idempotency";
 import type { OpsGrant } from "../ops-grants";
 import { OPS_SOURCE_NOT_FOUND, OPS_SOURCE_WRITE_SET_CONFLICT, OpsSourceImportAdapter } from "../ops-source-batch";
+import { getDirectPreviewInternalFacts } from "../authoring-preview";
 import type { OpsSourceBatchStatsSink } from "../ops-source-batch";
 import { isInsidePublishCoordinator } from "../../publish-coordinator";
 import { parseAccessConfigText } from "../../proxy/identity";
@@ -1189,6 +1190,85 @@ describe("REQ-0173 T07 底层 IO 与解析计数（SC-07 真实证据）", () =>
     // restore 真实落盘：两份 Overlay 回到各自版本内容。
     expect(await readFile(path.join(projectRoot, "semantic-layer", "conn_a", "orders.yaml"), "utf8")).toContain("g_orders_seed");
     expect(await readFile(path.join(projectRoot, "semantic-layer", "conn_a", "items.yaml"), "utf8")).toContain("g_items_seed");
+  });
+});
+
+describe("REQ-0375 P0-1 直接预览内部原文与 restore 历史字节", () => {
+  it("restore/import 计划经内部 WeakMap 携带当前原文与历史字节，公共 perTarget 不含额外原文", async () => {
+    const seed = await createTableYamlVersionSnapshotDeferred(
+      projectRoot,
+      "conn_a",
+      "s1",
+      "orders",
+      "grain:\n  - g_orders_seed\n",
+      { operation: "import" }
+    );
+    const versionId = seed.version!.versionId;
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "conn_a", "orders.yaml"),
+      "grain:\n  - current_orders_grain\n",
+      "utf8"
+    );
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "conn_a", "items.yaml"),
+      "grain:\n  - current_items_grain\n",
+      "utf8"
+    );
+
+    const adapter = new OpsSourceImportAdapter();
+    const draft = await adapter.buildPlan({
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      request: {
+        targets: [
+          { connectionId: "conn_a", schema: "s1", table: "orders", action: "restore", versionId },
+          {
+            connectionId: "conn_a",
+            schema: "s1",
+            table: "items",
+            action: "import",
+            yaml: overlayImport(["items_next"])
+          }
+        ]
+      }
+    });
+    expect(draft.blockers).toEqual([]);
+
+    const restoreTarget = draft.perTarget.find((target) => target.id === "conn_a:s1:orders")!;
+    const restoreFacts = getDirectPreviewInternalFacts(restoreTarget);
+    expect(restoreFacts?.restoreCandidate).toContain("g_orders_seed");
+    expect(restoreFacts?.original).toMatchObject({ origin: "read" });
+    expect(String((restoreFacts?.original as Record<string, unknown>).manifest_yaml)).toContain(
+      "table: orders"
+    );
+    expect(String((restoreFacts?.original as Record<string, unknown>).manifest_yaml)).not.toContain(
+      "g_orders_seed"
+    );
+    expect(String((restoreFacts?.original as Record<string, unknown>).overlay_yaml)).toContain(
+      "current_orders_grain"
+    );
+    const restorePublic = JSON.stringify({
+      payload: restoreTarget.payload,
+      before: restoreTarget.before,
+      after: restoreTarget.after
+    });
+    expect(restorePublic).not.toContain("g_orders_seed");
+    expect(restorePublic).not.toContain("current_orders_grain");
+
+    const importTarget = draft.perTarget.find((target) => target.id === "conn_a:s1:items")!;
+    const importFacts = getDirectPreviewInternalFacts(importTarget);
+    expect(importFacts?.restoreCandidate).toBeUndefined();
+    expect(importFacts?.original).toMatchObject({ origin: "read" });
+    expect(String((importFacts?.original as Record<string, unknown>).overlay_yaml)).toContain(
+      "current_items_grain"
+    );
+    const importPublic = JSON.stringify({
+      payload: importTarget.payload,
+      before: importTarget.before,
+      after: importTarget.after
+    });
+    expect(importPublic).not.toContain("current_items_grain");
   });
 });
 

@@ -1,0 +1,72 @@
+[
+  {
+    "name": "cand-claude-B-draft-standard",
+    "previews": [],
+    "writes": [],
+    "final": {
+      "procedure": "ready",
+      "eval": "ready"
+    },
+    "eval": {
+      "format": "yaml",
+      "sha256": "10e11efe9bcea2b2ae83f2355c8b81bb446af1a2c6ea8c766c74cc9e81e5944b",
+      "count": 2,
+      "valid": true
+    }
+  },
+  {
+    "name": "cand-claude-B-four-standard",
+    "previews": [
+      "gov_wiki_content_apply"
+    ],
+    "writes": [],
+    "final": {
+      "semantic": "ready",
+      "wiki": "ready",
+      "procedure": "ready",
+      "eval": "ready"
+    },
+    "semantic_changes": 0,
+    "eval": {
+      "format": "yaml",
+      "sha256": "0c12cb37224c78e9cc9248bae2c7b50d30ade4c992149ad7e95e465ad3ccae7f",
+      "count": 2,
+      "valid": true
+    }
+  },
+  {
+    "name": "cand-codex-B-draft-standard",
+    "previews": [],
+    "writes": [],
+    "final": {
+      "procedure": "ready",
+      "eval": "ready"
+    },
+    "eval": {
+      "format": "json",
+      "sha256": "a37dcad3d2692514240c708601495da4c4b10fd5c98b20d84785a7eeb3b8a1cd",
+      "count": 2,
+      "valid": true
+    }
+  },
+  {
+    "name": "cand-codex-B-four-standard",
+    "previews": [
+      "gov_wiki_content_apply"
+    ],
+    "writes": [],
+    "final": {
+      "semantic": "ready",
+      "wiki": "ready",
+      "procedure": "ready",
+      "eval": "ready"
+    },
+    "semantic_changes": 0,
+    "eval": {
+      "format": "json",
+      "sha256": "dc58d3f74ce9a915177fc57cd64ceff762b05e5136376b0ece8e376cc4abc07a",
+      "count": 2,
+      "valid": true
+    }
+  }
+]

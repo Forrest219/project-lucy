@@ -146,7 +146,7 @@ import {
 } from "../mcp/tool-profile.js";
 import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getCommittedCurrentIdentity, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, resolveSelfIdentityRuntimeScope, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolListing, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getCommittedCurrentIdentity, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, resolveSelfIdentityRuntimeScope, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import { fallbackCurrentIdentity, injectCurrentIdentitySection, type CurrentIdentityProjection } from "./current-identity.js";
 import { buildSelfIdentityProjection, isSelfIdentityEmptyArgs, resolveSelfIdentityInstanceLabel } from "./self-identity.js";
 import { readBrandingState } from "../branding.js";
@@ -233,11 +233,11 @@ import { semanticReadHintsFromArgs, semanticRecoveryReadState, type SemanticReco
 import { matchedActivePublishWriteStages } from "../publish-coordinator.js";
 // L25-16 — 控制面工具由代理**本地**服务，绝不转发给 KTX。
 // 工具名单与描述来自 `ops/control-plane.ts`（单一事实源）。
-import { CONTROL_PLANE_TOOLS, isControlPlaneTool } from "../ops/control-plane.js";
+import { CONTROL_PLANE_TOOLS, getOpsToolSpec, isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
 import { isProbeToolName } from "../ops/probes/registry.js";
-import { WAVE_A_OPS_WRITE_TOOL_NAMES } from "../ops/ops-grants.js";
-import type { ControlToolInvocation } from "../runtime/control-tool-channel.js";
+import { WAVE_A_OPS_WRITE_TOOL_NAMES, matchOpsGrantForTarget } from "../ops/ops-grants.js";
+import { controlToolUnavailableEnvelope, type ControlToolInvocation } from "../runtime/control-tool-channel.js";
 import type { OpsEnvelope } from "../ops/ops-envelope.js";
 import { opsDeny } from "../ops/ops-envelope.js";
 import { listSources } from "../semantic-layer.js";
@@ -5045,7 +5045,7 @@ async function buildRoleAwareInstructionsUntimed(
     throwIfInstructionsWorkAborted(work);
 
     if (!catalog.connections.length && !catalog.sources.length && !accessibleSkills.length &&
-        !hasStarterPromptAccess(visibleTools)) return fallback();
+        !hasStarterPromptAccess(visibleTools)) return withConfigPrepareHint(await fallback(), visibleTools);
     const catalogTool = visibleTools.has("lucy_catalog")
       ? "`lucy_catalog`"
       : visibleTools.has("kx_catalog")
@@ -5100,7 +5100,7 @@ async function buildRoleAwareInstructionsUntimed(
           ...skillLines
         ]
       : [];
-    return [
+    return withConfigPrepareHint([
       "# MCP Gateway Data QA Runtime Instructions",
       "",
       ...staticCoreRuleLines({
@@ -5122,7 +5122,7 @@ async function buildRoleAwareInstructionsUntimed(
       "",
       ...(exampleLines.length > 0 ? exampleLines : ["- Use the visible catalog and `lucy_read_source` to inspect the source before querying."]),
       ...(starterSection.length > 0 ? ["", ...starterSection] : [])
-    ].join("\n");
+    ].join("\n"), visibleTools);
   } catch (err) {
     // 已取消的工作不得悄悄回落成 md 文本再被当作成功结果。
     if (work?.signal.aborted) throw err;
@@ -5131,6 +5131,23 @@ async function buildRoleAwareInstructionsUntimed(
 }
 
 const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|data_[a-z0-9_]+|gov_[a-z0-9_]+|obs_[a-z0-9_]+|skill_[a-z0-9_]+|self_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|wiki_get|connection_list|kx_catalog|sl_read_source|sl_query|sl_validate)\b/g;
+
+/**
+ * REQ-0375 — 完整握手固定短提示（≤200 字符）：仅说明可调用准备入口且不提交，
+ * 不列规则正文、不增加策略读取。仅在身份通过派生可见性且完整指引成功构建时追加；
+ * 基础／截止降级可不含该提示，工具列表独立可用。
+ */
+const CONFIG_PREPARE_INSTRUCTIONS_HINT =
+  "配置准备：配置表范围、Manifest、语义或 Wiki、复核现有口径、起草规程或评测时，调用 `gov_config_prepare` 只准备候选与审查结果，不提交。";
+
+function withConfigPrepareHint(
+  text: string | undefined,
+  visibleTools: ReadonlySet<string>
+): string | undefined {
+  if (!text || !visibleTools.has("gov_config_prepare")) return text;
+  if (text.includes(CONFIG_PREPARE_INSTRUCTIONS_HINT)) return text;
+  return `${text.trimEnd()}\n\n${CONFIG_PREPARE_INSTRUCTIONS_HINT}`;
+}
 
 /** REQ-0260 SC-04 + REQ-0252 §5.2: instructions may name only tools present in this session's tools/list (derived per profile). */
 export function filterInstructionToolReferences(
@@ -5314,6 +5331,14 @@ const OPS_NO_EFFECT_DENIAL_CODES = new Set<string>([
   "ops_operation_scope_mismatch",
   "ops_state_corrupt",
   "ops_claim_failed",
+  // REQ-0375 — 配置准备入口拒绝/不可用码（均发生在任何效果或提交之前）。
+  "ops_config_prepare_invalid_arguments",
+  "ops_config_prepare_duplicate_target",
+  "ops_config_prepare_limit_exceeded",
+  "ops_authoring_unavailable",
+  "ops_authoring_timeout",
+  "ops_authoring_busy",
+  "ops_authoring_audit_unavailable",
   // REQ-0264 — Schema Manifest 追加（P1-90）写前拒绝码。
   "INVALID_SCHEMA_APPEND_BODY",
   "SCHEMA_MANIFEST_NOT_FOUND",
@@ -9071,6 +9096,64 @@ function localInitializePayload(requestId: string | number, instructions: string
   };
 }
 
+const READ_DISCOVERY_TOOL_NAME = "gov_source_semantic_get";
+
+/**
+ * REQ-0375 B 零搬运入口：只从既有有效授权快照推导 `gov_source_semantic_get`
+ * 的唯一显式可读连接。无新增 I/O、不扩张 ACL；缺条件（工具不可见、多连接、
+ * 通配或域不匹配）一律返回 null，不提示。
+ *
+ * 安全性：`gov_source_semantic_get` 可见性本身要求至少一个 ktx.yaml 已配置
+ * 连接完整匹配某条 grant（`roleOpsToolNames`）。当全部匹配 grant 只覆盖这一个
+ * 显式连接时，该连接必然就是使其可见的已配置连接。
+ */
+export function resolveReadDiscoveryConnection(
+  permissions: EffectivePermissions | null | undefined,
+  visibleTools: ReadonlySet<string>
+): string | null {
+  if (!permissions || !visibleTools.has(READ_DISCOVERY_TOOL_NAME)) return null;
+  if (!permissions.opsTools.includes(READ_DISCOVERY_TOOL_NAME)) return null;
+  const spec = getOpsToolSpec(READ_DISCOVERY_TOOL_NAME);
+  if (!spec) return null;
+  const connections = new Set<string>();
+  for (const grant of permissions.opsGrants ?? []) {
+    if (!grant.tools.includes(spec.name)) continue;
+    if (!grant.connections || grant.connections.length === 0) continue;
+    const grantMatches = grant.connections.some(
+      (connectionId) => matchOpsGrantForTarget([grant], spec, connectionId).matched
+    );
+    if (!grantMatches) continue;
+    for (const connectionId of grant.connections) {
+      // Only interpolate a plain identifier into client instructions.
+      if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(connectionId)) return null;
+      connections.add(connectionId);
+    }
+  }
+  if (connections.size !== 1) return null;
+  return [...connections][0] ?? null;
+}
+
+/** 在已投影的工具列表上追加实例级描述；返回新数组/新对象，不修改入参缓存。 */
+export function decorateToolsListWithReadDiscovery(
+  tools: readonly WireToolDef[],
+  connectionId: string | null
+): WireToolDef[] {
+  if (!connectionId) return [...tools];
+  const canPrepare = tools.some((tool) => tool.name === "gov_config_prepare");
+  return tools.map((tool) => {
+    if (!tool || tool.name !== READ_DISCOVERY_TOOL_NAME || typeof tool.description !== "string") {
+      return tool;
+    }
+    return {
+      ...tool,
+      description:
+        `${tool.description} 当前唯一可读连接 connection_id="${connectionId}"；` +
+        "需要查找原件时用 view=list 查看表，再用 view=detail 读取定义。" +
+        (canPrepare ? "用户要求复核已有对象时读取后还需调用 gov_config_prepare（intent=review）；起草规程或评测等新草稿时读取后还需调用 gov_config_prepare，使用 intent=create 并把已确认依据放进 materials。仅用户要求查看修改差异时才准备并预览差异。" : "")
+    };
+  });
+}
+
 async function localToolsListPayload(
   identity: Identity,
   requestId: string | number,
@@ -9078,7 +9161,8 @@ async function localToolsListPayload(
   turnId?: string,
   profile: ToolProfile = "canonical"
 ): Promise<Record<string, unknown>> {
-  const visibleTools = new Set(await allowedToolNames(identity));
+  const listing = await allowedToolListing(identity);
+  const visibleTools = new Set(listing.names);
   // REQ-0218 D2：inactive 且「可登记」时列出 begin；其余非 active 情形维持隐藏。
   const beginVisibility = await resolveBeginListVisibility(identity, sessionId, turnId);
   if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
@@ -9088,7 +9172,12 @@ async function localToolsListPayload(
   const rawTools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
     .filter((local) => visibleTools.has(local.name))
     .map((local) => local.build()) as WireToolDef[];
-  const tools = projectToolsListForProfile(rawTools, profile);
+  const projected = projectToolsListForProfile(rawTools, profile);
+  const readDiscoveryConnection = resolveReadDiscoveryConnection(
+    listing.permissions,
+    visibleTools
+  );
+  const tools = decorateToolsListWithReadDiscovery(projected, readDiscoveryConnection);
   return {
     jsonrpc: "2.0",
     id: requestId,
@@ -9149,7 +9238,8 @@ async function writeToolsListResponse(
       upstreamFailure: upstreamFailure.reason
     };
   }
-  const visibleTools = new Set(await allowedToolNames(identity));
+  const listing = await allowedToolListing(identity);
+  const visibleTools = new Set(listing.names);
   // REQ-0218 D2：inactive 且「可登记」时列出 begin；其余非 active 情形维持隐藏。
   const beginVisibility = await resolveBeginListVisibility(identity, sessionId, turnId);
   if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
@@ -9161,10 +9251,21 @@ async function writeToolsListResponse(
   let errorDetail: string | undefined;
   let forceJson = false;
   try {
+    const readDiscoveryConnection = resolveReadDiscoveryConnection(
+      listing.permissions,
+      visibleTools
+    );
     const applyProfileProjection = (envelope: Record<string, unknown>): Record<string, unknown> => {
       const result = envelope.result as { tools?: WireToolDef[] } | undefined;
       if (result && Array.isArray(result.tools)) {
-        return { ...envelope, result: { ...result, tools: projectToolsListForProfile(result.tools, profile) } };
+        const projected = projectToolsListForProfile(result.tools, profile);
+        return {
+          ...envelope,
+          result: {
+            ...result,
+            tools: decorateToolsListWithReadDiscovery(projected, readDiscoveryConnection)
+          }
+        };
       }
       return envelope;
     };
@@ -12335,13 +12436,23 @@ async function buildDenialRepairPayload(
       ) {
         receiptBarrier.markControlPlaneReceipt();
       }
-      const envelope = await invokeControlPlaneTool({
-        toolName,
-        args: opsArgs,
-        userId: identity.userId,
-        tokenHash: hashRequestBearer(normalizeHeader(req.headers.authorization)),
-        projectRoot
-      });
+      // REQ-0375 v0.5：外部取消信号（HTTP 断连 / 发送屏障撤权）与真实会话 profile
+      // 贯穿控制通道；已取消/已撤权时不得再启动执行或建立新计划。
+      const controlBarrier = currentBarrierHandle();
+      const controlSignal = readWait.signal;
+      const controlCancelled = controlSignal.aborted ||
+        (controlBarrier !== undefined && !controlBarrier.isCurrent());
+      const envelope = controlCancelled
+        ? controlToolUnavailableEnvelope(opsArgs, toolName)
+        : await invokeControlPlaneTool({
+            toolName,
+            args: opsArgs,
+            userId: identity.userId,
+            tokenHash: hashRequestBearer(normalizeHeader(req.headers.authorization)),
+            projectRoot,
+            profile: requestToolProfile,
+            signal: controlSignal
+          });
       const isError = envelope.ok === false;
       const payload = envelope.ok ? envelope.data : envelope.error;
       const responseBody = renderFailureBody({
@@ -17373,11 +17484,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   const identifyBearer = dataPlane ? dataPlane.identifyBearer : identifyRequestDetailed;
   const dataApiRouter = createLiveDataApiRouter({ identifyBearer });
   const invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope> = dataPlane
-    ? dataPlane.invokeControlPlaneTool ?? (async ({ toolName }: ControlToolInvocation) => isProbeToolName(toolName)
-      ? opsDeny("control_plane_unavailable", { retryable: true }, "控制面暂不可用，请稍后重试。")
-      : opsDeny(
-        "ACCESS_CONTROL_WRITER_UNAVAILABLE", { retryable: true }, "配置写入暂不可用，请在服务恢复后重试。"
-      ))
+    ? dataPlane.invokeControlPlaneTool ?? (async ({ toolName, args }: ControlToolInvocation) =>
+      controlToolUnavailableEnvelope(args, toolName))
     : invokeOpsTool;
   // P1-82／REQ-0122 D2：重查询主池＋轻元数据独立池按本次启动环境装配。
   // REQ-0119：borrowMax 与 SC-06 字节顶一并装配。

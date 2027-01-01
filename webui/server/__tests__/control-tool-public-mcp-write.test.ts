@@ -187,6 +187,7 @@ afterEach(() => {
 type PublicHarness = {
   proxyUrl: string;
   dispatchCount: () => number;
+  invocations: () => Array<Record<string, unknown>>;
   close: () => Promise<void>;
 };
 
@@ -208,6 +209,7 @@ async function startForwardingProxy(options?: {
     revokedTokenHashes: []
   });
   let dispatched = 0;
+  const invocations: Array<Record<string, unknown>> = [];
   let dropNextWrite = Boolean(options?.dropFirstWriteReply);
   const directory = await mkdtemp("/tmp/lucy-t08-control-sock-");
   const socketPath = join(directory, "control.sock");
@@ -237,6 +239,7 @@ async function startForwardingProxy(options?: {
       },
       dispatch: async (invocation) => {
         dispatched += 1;
+        invocations.push(invocation as unknown as Record<string, unknown>);
         return invokeOpsTool(invocation);
       }
     })
@@ -276,6 +279,7 @@ async function startForwardingProxy(options?: {
   return {
     proxyUrl: `http://127.0.0.1:${proxyPort}/mcp`,
     dispatchCount: () => dispatched,
+    invocations: () => invocations,
     close: async () => {
       await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
       await new Promise<void>((resolve, reject) => upstream.close((err) => (err ? reject(err) : resolve())));
@@ -288,13 +292,15 @@ async function startForwardingProxy(options?: {
 async function callTool(
   proxyUrl: string,
   name: string,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  extraHeaders: Record<string, string> = {}
 ): Promise<Record<string, unknown>> {
   const res = await fetch(proxyUrl, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${TOKEN}`
+      authorization: `Bearer ${TOKEN}`,
+      ...extraHeaders
     },
     body: JSON.stringify({
       jsonrpc: "2.0",
@@ -609,6 +615,29 @@ describe("REQ-0171 T08 public MCP → sole control writer (G-171-WRITE evidence)
     } finally {
       await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
       await new Promise<void>((resolve, reject) => upstream.close((err) => (err ? reject(err) : resolve())));
+    }
+  });
+
+  it("REQ-0375 v0.5：统一控制通道携带真实 profile 与外部取消信号到 OpsToolInvocation", async () => {
+    const harness = await startForwardingProxy();
+    try {
+      const preview = await callTool(
+        harness.proxyUrl,
+        "lucy_ops_connection_tables",
+        {
+          targets: [{ connectionId: CONNECTION, enabledTables: ["s1.orders"] }],
+          dry_run: true
+        },
+        { "x-mcp-tool-profile": "legacy" }
+      );
+      expect(preview.isError).toBeUndefined();
+      const invocation = harness.invocations().at(-1);
+      expect(invocation).toBeDefined();
+      expect(invocation!.profile).toBe("legacy");
+      expect(invocation!.signal).toBeInstanceOf(AbortSignal);
+      expect((invocation!.signal as AbortSignal).aborted).toBe(false);
+    } finally {
+      await harness.close();
     }
   });
 });

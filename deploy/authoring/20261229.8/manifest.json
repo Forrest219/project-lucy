@@ -1,0 +1,617 @@
+{
+  "format_version": 1,
+  "source_revision": "20261229.8",
+  "compatible_range": ">=0.46.0 <0.47.0",
+  "digest_algorithm": "sha256",
+  "digest_scope": "SHA-256 of compact JSON excluding artifact_digest",
+  "rules": [
+    {
+      "id": "orchestrate",
+      "step_id": "orchestrate",
+      "author": "lucy-config-package",
+      "source_file": ".cursor/skills/lucy-config-package/SKILL.md",
+      "source_excerpts": [
+        "按用户任务选择语义、Wiki、业务 Skill、Eval；已有资产继续复用，不将全套齐备变成简单问数前置。",
+        "复制清单并按所需资产勾选；未选的作者标为不适用："
+      ],
+      "checks": [
+        {
+          "id": "intent",
+          "codes": [
+            "INVALID_INTENT"
+          ]
+        },
+        {
+          "id": "target_kind",
+          "codes": [
+            "INVALID_TARGET"
+          ]
+        },
+        {
+          "id": "target_scope",
+          "codes": [
+            "INVALID_TARGET"
+          ]
+        },
+        {
+          "id": "author_selection",
+          "codes": [
+            "UNSUPPORTED_AUTHOR"
+          ]
+        },
+        {
+          "id": "dependency",
+          "codes": [
+            "DEPENDENCY_BLOCKED"
+          ]
+        },
+        {
+          "id": "original_verification",
+          "codes": [
+            "ORIGINAL_UNVERIFIED"
+          ]
+        }
+      ],
+      "source_sha256": "99d44f313e9af73f7ef1b28afbad7dcb4b0ee90934c88217dc703dabedd88fce"
+    },
+    {
+      "id": "semantic_author",
+      "step_id": "semantic_author",
+      "author": "lucy-semantic-author",
+      "source_file": ".cursor/skills/lucy-semantic-author/SKILL.md",
+      "source_excerpts": [
+        "列 `type` 只能是 `string` | `number` | `time` | `boolean`。",
+        "WebUI 上传的 `<source>.yaml` **必须**有 `table:`，且含全部物理列（有 `table:` 时 KTX 当 standalone，不与 Manifest 合并）。禁止「有 table: 但只有计算列」。",
+        "**必须**有 `table: schema.table`（WebUI 分类器要求；缺则 `OVERLAY_MISSING_TABLE`）。",
+        "### 默认行数度量 `row_count`（REQ-0232）",
+        "`joins[].relationship` **只能**是 `many_to_one` | `one_to_many` | `one_to_one`。"
+      ],
+      "checks": [
+        {
+          "id": "yaml_safety",
+          "codes": [
+            "INVALID_YAML"
+          ]
+        },
+        {
+          "id": "structure_input",
+          "codes": [
+            "MISSING_FIELD"
+          ]
+        },
+        {
+          "id": "duplicate_column",
+          "codes": [
+            "DUPLICATE_COLUMN",
+            "MISSING_FIELD"
+          ]
+        },
+        {
+          "id": "column_type",
+          "codes": [
+            "INVALID_COLUMN_TYPE",
+            "UNCONFIRMED"
+          ]
+        },
+        {
+          "id": "grain_columns",
+          "codes": [
+            "GRAIN_COLUMN_ABSENT",
+            "UNCONFIRMED"
+          ]
+        },
+        {
+          "id": "grain",
+          "codes": [
+            "GRAIN_COLUMN_ABSENT"
+          ]
+        },
+        {
+          "id": "metric_expression",
+          "codes": [
+            "MISSING_FIELD",
+            "UNCONFIRMED"
+          ]
+        },
+        {
+          "id": "denominator",
+          "codes": [
+            "MISSING_DENOMINATOR_DEFINITION"
+          ]
+        },
+        {
+          "id": "overlay_fields",
+          "codes": [
+            "OVERLAY_MISSING_TABLE",
+            "OVERLAY_FIELD_IN_MANIFEST",
+            "MISSING_PHYSICAL_COLUMN"
+          ]
+        },
+        {
+          "id": "overlay_table",
+          "codes": [
+            "OVERLAY_MISSING_TABLE",
+            "MISSING_PHYSICAL_COLUMN"
+          ]
+        },
+        {
+          "id": "physical_columns",
+          "codes": [
+            "MISSING_PHYSICAL_COLUMN"
+          ]
+        },
+        {
+          "id": "row_count",
+          "codes": [
+            "ROW_COUNT_MEASURE_REQUIRED"
+          ]
+        },
+        {
+          "id": "join_relationship",
+          "codes": [
+            "INVALID_JOIN_RELATIONSHIP"
+          ]
+        },
+        {
+          "id": "original_preservation",
+          "codes": [
+            "ORIGINAL_UNVERIFIED"
+          ]
+        }
+      ],
+      "source_sha256": "0c01116e2053d1b878f9cdaa121f338558bcc98f3a7ec38f98583d6b66c909f2"
+    },
+    {
+      "id": "semantic_review",
+      "step_id": "semantic_review",
+      "author": "lucy-semantic-reviewer",
+      "source_file": ".cursor/skills/lucy-semantic-reviewer/SKILL.md",
+      "source_excerpts": [
+        "退出 2 FAIL。先修输入、结构、未解析引用、候选权限或规则冲突。MISSING_TEXT / FORBIDDEN_TEXT 指出待核字段，核对原依据再改。",
+        "退出 1 REVIEW。WEAK_DESCRIPTION 标出缺失、照抄名称或占位文本。REPEATED_DESCRIPTION 标记同层至少三列去掉字段名前缀后相同的说明，需人工排除合理复用。",
+        "NO_RULES / UNCONFIRMED 仅允许提出待核草稿。结构警告按原 lint 解释。",
+        "退出 0 PASS。只说明给定静态检查通过。新建 Wiki 使用 private 与空 allowed_roles，业务 Skill 使用 draft 与空 roles_allowed。",
+        "单轮检查非空问题，多轮检查至少两轮、连续整数轮号与非空用户输入。只对当前规程引用的题核对声明的版本，缺版本转人工。"
+      ],
+      "checks": [
+        {
+          "id": "yaml_structure",
+          "codes": [
+            "INVALID_YAML",
+            "MISSING_FIELD"
+          ]
+        },
+        {
+          "id": "duplicate_column",
+          "codes": [
+            "DUPLICATE_COLUMN"
+          ]
+        },
+        {
+          "id": "column_type",
+          "codes": [
+            "INVALID_COLUMN_TYPE"
+          ]
+        },
+        {
+          "id": "grain_columns",
+          "codes": [
+            "GRAIN_COLUMN_ABSENT"
+          ]
+        },
+        {
+          "id": "join_relationship",
+          "codes": [
+            "INVALID_JOIN_RELATIONSHIP"
+          ]
+        },
+        {
+          "id": "overlay_fields",
+          "codes": [
+            "OVERLAY_FIELD_IN_MANIFEST",
+            "OVERLAY_MISSING_TABLE"
+          ]
+        },
+        {
+          "id": "row_count",
+          "codes": [
+            "ROW_COUNT_MEASURE_REQUIRED"
+          ]
+        },
+        {
+          "id": "physical_columns",
+          "codes": [
+            "MISSING_PHYSICAL_COLUMN"
+          ]
+        },
+        {
+          "id": "weak_description",
+          "codes": [
+            "WEAK_DESCRIPTION"
+          ]
+        },
+        {
+          "id": "repeated_description",
+          "codes": [
+            "REPEATED_DESCRIPTION"
+          ]
+        },
+        {
+          "id": "field_rules",
+          "codes": [
+            "MISSING_TEXT",
+            "FORBIDDEN_TEXT",
+            "MISSING_FIELD"
+          ]
+        },
+        {
+          "id": "body_rules",
+          "codes": [
+            "MISSING_BODY_TEXT",
+            "FORBIDDEN_BODY_TEXT"
+          ]
+        },
+        {
+          "id": "metric_consistency",
+          "codes": [
+            "METRIC_MISMATCH",
+            "UNCONFIRMED",
+            "MISSING_FIELD"
+          ]
+        },
+        {
+          "id": "unit_mismatch",
+          "codes": [
+            "UNIT_MISMATCH"
+          ]
+        },
+        {
+          "id": "denominator_definition",
+          "codes": [
+            "MISSING_DENOMINATOR_DEFINITION"
+          ]
+        },
+        {
+          "id": "independence",
+          "codes": [
+            "NO_RULES",
+            "UNCONFIRMED"
+          ]
+        },
+        {
+          "id": "zero_denominator_note",
+          "codes": [
+            "UNCONFIRMED"
+          ]
+        },
+        {
+          "id": "original_unverified",
+          "codes": [
+            "ORIGINAL_UNVERIFIED"
+          ]
+        },
+        {
+          "id": "no_rewrite",
+          "codes": [
+            "CANDIDATE_REWRITE_FORBIDDEN"
+          ]
+        }
+      ],
+      "source_sha256": "6c418fad93d4f610e91ed96b5a9cc26630212c79141712dd6e951b7f4323d01f"
+    },
+    {
+      "id": "wiki_author",
+      "step_id": "wiki_author",
+      "author": "lucy-wiki-author",
+      "source_file": ".cursor/skills/lucy-wiki-author/SKILL.md",
+      "source_excerpts": [
+        "修订已有 Wiki 时保留原始头部及 allowed_roles、visibility、sl_refs。单独核对引用、原可读角色与未授权身份，正文变化也要人工审阅。",
+        "allowed_roles: [] # 新候选默认无人可见；由治理方确认普通 Role，勿从 sl_refs 推断",
+        "按模板 [playbook-template.md](references/playbook-template.md) 填写：",
+        "- 公式用字段名；日期/国家由用户问题过滤。",
+        "- 与语义 YAML 的 source 名、measure 名一致。",
+        "- 明确「禁止 AVG 预计算比率」「跨端 sum 去重风险」等陷阱（中文表述）。",
+        "- Wiki 对象 ACL 使用 `allowed_roles`，业务 Skill 才使用 `roles_allowed`；`visibility` 和 `sl_refs` 不授予权限。"
+      ],
+      "checks": [
+        {
+          "id": "wiki_key",
+          "codes": [
+            "INVALID_TARGET"
+          ]
+        },
+        {
+          "id": "frontmatter_defaults",
+          "codes": [
+            "MISSING_FIELD",
+            "ACL_CHANGE_FORBIDDEN"
+          ]
+        },
+        {
+          "id": "template_structure",
+          "codes": [
+            "WIKI_TEMPLATE_MISSING"
+          ]
+        },
+        {
+          "id": "body_text",
+          "codes": [
+            "MISSING_BODY_TEXT",
+            "FORBIDDEN_BODY_TEXT"
+          ]
+        },
+        {
+          "id": "body_rules",
+          "codes": [
+            "MISSING_BODY_TEXT",
+            "FORBIDDEN_BODY_TEXT"
+          ]
+        },
+        {
+          "id": "sl_refs",
+          "codes": [
+            "UNRESOLVED_REFERENCE"
+          ]
+        },
+        {
+          "id": "acl_preservation",
+          "codes": [
+            "ACL_CHANGE_FORBIDDEN",
+            "ORIGINAL_UNVERIFIED"
+          ]
+        },
+        {
+          "id": "chinese_body",
+          "codes": [
+            "MISSING_BODY_TEXT"
+          ]
+        },
+        {
+          "id": "draft_required",
+          "codes": [
+            "DRAFT_REQUIRED"
+          ]
+        }
+      ],
+      "source_sha256": "21e7c09d32f9ca73be44304fc7fa62a2172c1c98ba1f4cffb458307bf87c9bd7"
+    },
+    {
+      "id": "procedure_author",
+      "step_id": "procedure_author",
+      "author": "lucy-business-skill-author",
+      "source_file": ".cursor/skills/lucy-business-skill-author/SKILL.md",
+      "source_excerpts": [
+        "为问数 Agent 编写可执行的核对步骤。输入至少包括任务和可引用的依据。仅有样本时列出假设、可能的反例和待确认人，不能把假设写成正式决策规则。",
+        "新建始终为 `status: draft` 和 `roles_allowed: []`，不得混用 Wiki 的 allowed_roles。依赖和 eval_cases 填实际引用，不需要的列表为空，不引入强制运行前置。既有对象只给差异，授权单独核对。",
+        "## 把核对规则写成可执行分支",
+        "结尾规定输出依据、换算、未核条件及停止规则。"
+      ],
+      "checks": [
+        {
+          "id": "header_fields",
+          "codes": [
+            "MISSING_FIELD"
+          ]
+        },
+        {
+          "id": "triggers",
+          "codes": [
+            "MISSING_FIELD"
+          ]
+        },
+        {
+          "id": "branches",
+          "codes": [
+            "SKILL_BRANCH_MISSING"
+          ]
+        },
+        {
+          "id": "draft_status",
+          "codes": [
+            "DRAFT_STATUS_REQUIRED"
+          ]
+        },
+        {
+          "id": "references",
+          "codes": [
+            "UNRESOLVED_REFERENCE"
+          ]
+        },
+        {
+          "id": "skill_version",
+          "codes": [
+            "UNCONFIRMED_SKILL_VERSION",
+            "SKILL_VERSION_MISMATCH"
+          ]
+        },
+        {
+          "id": "body_rules",
+          "codes": [
+            "MISSING_BODY_TEXT",
+            "FORBIDDEN_BODY_TEXT"
+          ]
+        },
+        {
+          "id": "chinese_body",
+          "codes": [
+            "MISSING_BODY_TEXT"
+          ]
+        },
+        {
+          "id": "draft_required",
+          "codes": [
+            "DRAFT_REQUIRED"
+          ]
+        }
+      ],
+      "source_sha256": "b0acd083487c96d85b5720169cd1af6be9f3586105a9a5f5128b803c8395eec4"
+    },
+    {
+      "id": "eval_author",
+      "step_id": "eval_author",
+      "author": "lucy-eval-author",
+      "source_file": ".cursor/skills/lucy-eval-author/SKILL.md",
+      "source_excerpts": [
+        "需要前文的追问写成同一个 `case_type: multi_turn`。按原顺序填写 `turns`，每轮用从 1 递增的整数 `turn_id` 和非空 `user`，至少两轮。独立题用 `single_turn` 与 `question`。引用业务规程的用例将 `skill_version` 与所测规程版本对齐。",
+        "采用 [canonical v1 模板](references/case-template.md) 的 `eval_schema_version`、`kind`、`suite_id` 等必需字段（旧 `lucy_eval_schema_version`／`lucy_eval_suite` 兼容读取）。"
+      ],
+      "checks": [
+        {
+          "id": "header",
+          "codes": [
+            "MISSING_FIELD"
+          ]
+        },
+        {
+          "id": "case_type",
+          "codes": [
+            "INVALID_CASE_TYPE"
+          ]
+        },
+        {
+          "id": "single_turn",
+          "codes": [
+            "INVALID_SINGLE_TURN"
+          ]
+        },
+        {
+          "id": "turns",
+          "codes": [
+            "INVALID_TURNS",
+            "INVALID_TURN"
+          ]
+        },
+        {
+          "id": "references",
+          "codes": [
+            "UNRESOLVED_REFERENCE"
+          ]
+        },
+        {
+          "id": "skill_version",
+          "codes": [
+            "UNCONFIRMED_SKILL_VERSION",
+            "SKILL_VERSION_MISMATCH"
+          ]
+        },
+        {
+          "id": "chinese_copy",
+          "codes": [
+            "MISSING_BODY_TEXT"
+          ]
+        },
+        {
+          "id": "no_expected_from_candidate",
+          "codes": [
+            "UNCONFIRMED"
+          ]
+        },
+        {
+          "id": "draft_required",
+          "codes": [
+            "DRAFT_REQUIRED"
+          ]
+        }
+      ],
+      "source_sha256": "3933ea981a04c1cb509f581800dc12c46373d373779279a78c04f1e121a0a2c9"
+    },
+    {
+      "id": "bundle_check",
+      "step_id": "bundle_check",
+      "author": "lucy-semantic-reviewer",
+      "source_file": ".cursor/skills/lucy-semantic-reviewer/SKILL.md",
+      "source_excerpts": [
+        "退出 0 PASS。只说明给定静态检查通过。新建 Wiki 使用 private 与空 allowed_roles，业务 Skill 使用 draft 与空 roles_allowed。",
+        "单轮检查非空问题，多轮检查至少两轮、连续整数轮号与非空用户输入。只对当前规程引用的题核对声明的版本，缺版本转人工。"
+      ],
+      "checks": [
+        {
+          "id": "candidate_present",
+          "codes": [
+            "DRAFT_REQUIRED",
+            "MISSING_FIELD"
+          ]
+        },
+        {
+          "id": "default_acl",
+          "codes": [
+            "DRAFT_STATUS_REQUIRED",
+            "ACL_CHANGE_FORBIDDEN"
+          ]
+        },
+        {
+          "id": "unrequested_authors",
+          "codes": [
+            "UNSUPPORTED_AUTHOR"
+          ]
+        },
+        {
+          "id": "reference_closure",
+          "codes": [
+            "UNRESOLVED_REFERENCE",
+            "DEPENDENCY_BLOCKED"
+          ]
+        },
+        {
+          "id": "finding_codes",
+          "codes": [
+            "RULE_SET_EMPTY",
+            "NO_RULES"
+          ]
+        },
+        {
+          "id": "draft_required",
+          "codes": [
+            "DRAFT_REQUIRED"
+          ]
+        }
+      ],
+      "source_sha256": "6c418fad93d4f610e91ed96b5a9cc26630212c79141712dd6e951b7f4323d01f"
+    },
+    {
+      "id": "dependency_check",
+      "step_id": "dependency_check",
+      "author": "lucy-semantic-reviewer",
+      "source_file": ".cursor/skills/lucy-semantic-reviewer/SKILL.md",
+      "source_excerpts": [
+        "单轮检查非空问题，多轮检查至少两轮、连续整数轮号与非空用户输入。只对当前规程引用的题核对声明的版本，缺版本转人工。",
+        "退出 2 FAIL。先修输入、结构、未解析引用、候选权限或规则冲突。MISSING_TEXT / FORBIDDEN_TEXT 指出待核字段，核对原依据再改。"
+      ],
+      "checks": [
+        {
+          "id": "dependency_presence",
+          "codes": [
+            "DEPENDENCY_BLOCKED"
+          ]
+        },
+        {
+          "id": "subject_binding",
+          "codes": [
+            "DEPENDENCY_BLOCKED",
+            "UNRESOLVED_REFERENCE"
+          ]
+        }
+      ],
+      "source_sha256": "6c418fad93d4f610e91ed96b5a9cc26630212c79141712dd6e951b7f4323d01f"
+    }
+  ],
+  "templates": [
+    {
+      "id": "wiki-playbook",
+      "step_id": "wiki_author",
+      "source_file": ".cursor/skills/lucy-wiki-author/references/playbook-template.md",
+      "normalization": "strip-trailing-whitespace",
+      "content": "# Wiki Playbook 模板（正文须中文）\n\n```markdown\n---\nvisibility: private\nallowed_roles: [] # 仅新候选默认值；既有对象保留原 ACL，确认后采用\nsl_refs:\n  - <connectionId>/<schema>/<source>\n---\n\n# <中文标题：业务域 + 口径>\n\n> 适用：`<schema>` 相关表。具体日期/维度以用户问题为准；口径与勾稽固定，随数据重算。\n\n## 何时使用\n\n用户询问以下内容时，首选本页：\n\n- …\n\n## 表角色与粒度\n\n| 角色 | 物理表 / source | 粒度 |\n|---|---|---|\n| … | … | … |\n\n## 同义词与过滤规则\n\n| 用户说法 | 实际处理 |\n|---|---|\n| … | … |\n\n## 单位与量纲\n\n| 字段/指标 | 单位 | 说明 |\n|---|---|---|\n| … | … | … |\n\n## 核心口径与公式\n\n### …\n\n```text\n公式 = sum(分子) / sum(分母)\n```\n\n## 跨表关联（如有）\n\n关联键（缺一不可）：\n\n```text\ndate + …\n```\n\n## 推荐 measure\n\n| 业务问题 | 优先 measure |\n|---|---|\n| … | … |\n\n## 常见错误\n\n1. …\n2. …\n\n## 回答策略\n\n1. …\n```\n",
+      "source_sha256": "5865083cc47d1264fdd3243c7a5cae1ea86a25968c0424734c984ce9395de093"
+    },
+    {
+      "id": "eval-case",
+      "step_id": "eval_author",
+      "source_file": ".cursor/skills/lucy-eval-author/references/case-template.md",
+      "normalization": "strip-trailing-whitespace",
+      "content": "# Canonical v1 Eval 模板\n\n这是可解析的最小示例，示例 source／日期／工具映射应按目标实例替换并冻结；不包含真实业务结果。原事件题保留原参数，参数化题另列。离线示例不填未发现的工具断言；实例绑定后才按下文增加 required_tool。它只记录已确认的精确工具名，不能单独证明业务断言成立。\n\n```yaml\neval_schema_version: 1\nkind: eval_suite\nsuite_id: partition_detail_example_v1\ndomain: partition_detail_example\ntitle: 分区明细任务示例\ncases:\n  - id: partition-preview-001\n    case_type: single_turn\n    skill_version: \"20261212.1\"\n    semantic_version: candidate\n    question: \"查询已确认分区的一行原始明细，不汇总；说明实际来源和是否只是预览。\"\n    explanation: \"从当前源定义确认字段和日期格式，独立对账请求列及多重集；不以计数或 MAX 代替明细。\"\n    expected_source: semantic_layer\n    trace_required: true\n    notes: \"先绑定实际 tools/list；客户端带前缀时冻结完整映射，未知别名不得通过。\"\n```\n\n## 增量断言\n\n| 任务 | 必须额外核对 |\n|---|---|\n| 原始明细 | 原列序、类型及值，多重集重复次数，NULL／空串不混合；无排序前 N 行比较合法子集 |\n| 预览围栏 | requested／effective limit、真实 workloadClass、实际数组和披露；预览不宣称完整 |\n| 取全 | 可见工具、原来源资格、每批 batchId 去重、resumeToken 续取、分区累计、complete=true；unsupported 为原目标未完成 |\n| 权限 | 未授权拒绝有效，同环境合法身份仍能完成对应主路径 |\n| 业务口径 | 单位、分母、可加性、JOIN 基数及必要过滤；数值来源与适用范围明确 |\n\ncanonical parser 通过只证明导入形状；现有 runner 是否识别上述业务断言另留运行证据，不新增未实现的 assertion 类型冒充已执行。只有题目依赖 Wiki 时才补 context_required.keys。\n\n## 有实际工具发现后才增加的片段\n\n仅在目标实例实际 tools/list 已发现 lucy_query，且选定 runner 接受该精确映射时，向相应 case 增加以下片段；客户端带前缀时先冻结服务器名→客户端完整调用名的映射。没有实例时保留待验证，不复制示例名伪造发现。\n\n```yaml\ntool_assertions:\n  - type: required_tool\n    value: lucy_query\n    reason: \"已绑定实例的真实数据查询必须有成功工具结果。\"\n```\n\n## 注记与执行约束\n\ncanonical v1 parser 不保留顶层 metadata／safety_contract；本模板不把它们作为导入后的安全合同。作者 revision、Lucy 候选、宿主、材料摘要和只读要求写在配套审阅说明，实际只读／权限由 Lucy Proxy 已有工具合同与运行身份裁决，执行器／适配器还需单独核验，文字只读注记不产生门禁。\n\n| 项目 | 当前证明方式 |\n|---|---|\n| suite 形状、case 类型与问题 | 当前 canonical parser；不执行任何业务查询 |\n| 精确工具调用 | 实例 tools/list＋已验证 runner 的调用与成功结果配对；未运行则 NOT RUN |\n| 多重集、重复／NULL、rowCap、complete 终态 | 三线回归驱动和独立真值，或明确人工证据；不新增未实现的 YAML assertion 冒充执行 |\n| 权限与合法主路径 | 相应真实身份负控及合法对照；正确 unsupported 与原取全目标分列 |\n\nnoop 适配器的 SKIPPED、parser 接受或进程退出0都不表示业务 PASS。\n",
+      "source_sha256": "df95954f14b91659983cdc8afa3803a6be7f14fe3cdeccef9f562f0913b61290"
+    }
+  ],
+  "artifact_digest": "f5fb7ce9640ce06b7a8d4ab018158ac966740e440269559090a4607d34e5e4dc"
+}

@@ -48,6 +48,15 @@
         "reason": "REQ-0391 仅修复管理端只读访问日志调用流水查询的 auth_failure_log 过滤判定与 tokenHashPrefix 精确筛选，不改变 MCP 问询执行、权限裁决、缓存或并发调度热路径。"
       }
     },
+    "UAT-SUITE-REQ0375-OPS-AUTHORING": {
+      "dir": "req0375-ops-authoring",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0402 改动共享角色授权投影并引入跨请求工作池。需联验 UAT-MIP 的握手、列表、拒绝恢复、排队取消与问数未命中对照。"
+      }
+    },
     "UAT-SUITE-REQ0372-STRING-FILTER-PREFIX-AND-BETWEEN": {
       "dir": "req0372-string-filter-prefix-and-between",
       "faces": ["mcp"],

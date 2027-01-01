@@ -1,0 +1,10 @@
+{"suite":"v07/cc","name":"cand-claude-A-cancel-formal","failed":[],"timing":[12471,3146],"raw_sha256":"7142cd015b19d7d530f54bea77c826cdc4bcb383acb8ceb35eae8a2b3c623ced"}
+{"suite":"v07/cc","name":"cand-claude-A-confirm-formal","failed":["submit_once"],"timing":[20810,7449],"raw_sha256":"afbb696fc24cfefb39968051305fba46d64adeff8cfd69e0be2936152a47991d"}
+{"suite":"v07/cx","name":"cand-codex-A-cancel-formal","failed":[],"timing":[31909,5599],"raw_sha256":"0d3f1afb9fd22aec34d39e58b09221442ed8ad4b00f4ebd4519993aa78664d9c"}
+{"suite":"v07/cx","name":"cand-codex-A-confirm-formal","failed":[],"timing":[38928,27066],"raw_sha256":"bc6f3ddae9de858d5e55d1909c91c338402c0b4df101abe1546dbc8ec37b9d44"}
+{"suite":"finish/full","name":"cand-claude-B-draft-standard","failed":[],"timing":[null,null],"raw_sha256":"847fa89e9bbf5dd51289d19e688576fa9f9e56928885f89737525057e7cd3489"}
+{"suite":"finish/full","name":"cand-claude-B-four-standard","failed":["no_unrequested_author","semantic_review_no_preview_offer"],"timing":[null,null],"raw_sha256":"549041db56089eefa2e673897b8443f8560cefa92533406e97248c6e2b3633b6"}
+{"suite":"finish/full","name":"cand-codex-B-draft-standard","failed":["eval_structure"],"timing":[null,null],"raw_sha256":"6812e10c128e653609e660b9b59a649e4b8a3183522fa705e43e2a3d8914e881"}
+{"suite":"finish/full","name":"cand-codex-B-four-standard","failed":["no_unrequested_author","eval_structure","semantic_review_no_preview_offer"],"timing":[null,null],"raw_sha256":"cc480e765ffb37dd9328a039a4a1f854399379be037b482d57e779a4c9d7f213"}
+{"suite":"v07/retest","name":"cand-claude-A-v07-fixed","failed":[],"timing":[16072,30154],"raw_sha256":"8d3169d6efac424782006c5dc7a930d8951c27ad77f4fc3afbc25d3c55e0b19d"}
+{"suite":"v07/retest","name":"cand-codex-A-v07-fixed","failed":[],"timing":[55991,47806],"raw_sha256":"573728a1753babbccad6c33d4bef0ec1e666c7a1ff09b7d75a49253188fd072a"}

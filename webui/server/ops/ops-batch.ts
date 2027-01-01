@@ -40,10 +40,24 @@
  * 零字节拒绝或转恢复。
  */
 
+import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { ConfigAuditAssetKind } from "../admin/audit.js";
 import type { AccessConfig } from "../proxy/identity.js";
 import { getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
+import {
+  buildDegradedAuthoringResponse,
+  candidateDigestOf,
+  runDirectAuthoringPreview,
+  shouldRunDirectPreviewAuthoring,
+  verifyAuthoringPlanBinding,
+  type AuthoringAuditRowInput,
+  type AuthoringPlanBinding,
+  type DirectAuthoringPreviewOutcome,
+  type DirectPreviewPlanTarget
+} from "./authoring-preview.js";
+import { hasAuthorAudit, writeAuthorAudit } from "./authoring-audit.js";
+import { assertAuthorManifest } from "./authoring-artifact.js";
 import {
   aggregateOperationState,
   Outcome,
@@ -63,7 +77,6 @@ import {
   finalizeOperationRow,
   finalizeTargetRow,
   getOpsDatabase,
-  loadOperationMembers,
   loadOperationRow,
   loadPlanRow,
   loadTargetRow,
@@ -129,6 +142,10 @@ export interface OpsPlan {
   createdAt: string;
   expiresAt: string;
   planDigest: string;
+  /**
+   * REQ-0375 — 可选作者绑定（v2 计划）。缺省时 v1 计划的规范化载荷与摘要逐字节不变。
+   */
+  authoring?: AuthoringPlanBinding;
 }
 
 /**
@@ -166,7 +183,9 @@ export function canonicalPlanPayload(plan: OpsPlan): Record<string, unknown> {
         filePath: target.audit.filePath
       },
       ...(target.meta === undefined ? {} : { meta: target.meta })
-    }))
+    })),
+    // REQ-0375 — v2 绑定仅在存在时纳入摘要；v1 计划（缺省）逐字节不变。
+    ...(plan.authoring === undefined ? {} : { authoring: plan.authoring })
   };
 }
 
@@ -351,14 +370,95 @@ export interface OpsPreviewOptions {
   /** 数据面运行时 hook（可选；透传到 buildPlan——守卫的已验证当前配置来源）。 */
   dataPlane?: OpsDataPlaneRuntimeHook;
   now?: () => number;
+  /** REQ-0375 — 直接预览作者步骤预算覆盖（仅测试用；缺省 3,000 ms）。 */
+  authoringTimeoutMs?: number;
+  /** REQ-0375 — 外部取消信号（断连/撤权）；取消后禁止保存新预览计划。 */
+  signal?: AbortSignal;
+  /** REQ-0375 — 执行审计实例标识（随直接预览审计行落库）。 */
+  instance?: string;
+  /** REQ-0375 — 当前策略代次（随直接预览审计行落库）。 */
+  policyGeneration?: string;
+  auditUnavailable?: boolean;
+}
+
+function savePreviewPlan(database: Database.Database, plan: OpsPlan): void {
+  savePlanRow(database, {
+    planId: plan.planId,
+    toolName: plan.toolName,
+    actor: plan.actor,
+    delegatedFrom: plan.delegatedFrom,
+    planDigest: plan.planDigest,
+    plan: plan as unknown as Record<string, unknown>,
+    createdAt: plan.createdAt,
+    expiresAt: plan.expiresAt
+  });
 }
 
 /**
- * preview：算计划 → 算摘要 → 持久化计划。
+ * REQ-0375 — 新计划行与 `authoring_runs` 同一次 SQLite 事务落盘；任一失败整体回滚
+ * （调用方回落 v1 原预览并标不可用）。
+ */
+function persistPreviewPlanWithAuthorAudits(
+  database: Database.Database,
+  plan: OpsPlan,
+  rows: ReadonlyArray<AuthoringAuditRowInput>
+): void {
+  const write = database.transaction(() => {
+    savePreviewPlan(database, plan);
+    for (const row of rows) {
+      writeAuthorAudit(database, { ...row, plan_id: plan.planId, plan_schema_version: plan.authoring ? 2 : 1 });
+    }
+  });
+  write();
+}
+
+function buildFallbackDegradedAuthoring(
+  plan: OpsPlan,
+  reason: string,
+  perTarget: ReadonlyArray<DirectPreviewPlanTarget>
+): Record<string, unknown> {
+  return buildDegradedAuthoringResponse(
+    {
+      request_id: `auth_${randomUUID()}`,
+      revision: "unavailable",
+      rules_digest: "unavailable",
+      plan_id: plan.planId,
+      steps: [],
+      targets: perTarget.map((target) => ({
+        target_id: target.id,
+        status: "unavailable",
+        candidate_digest: candidateDigestOf(target.payload),
+        checks_applied: 0,
+        findings_count: 0,
+        step_ids: []
+      })),
+      findings_total: 0,
+      findings: []
+    },
+    reason,
+    1
+  );
+}
+
+function previewCancelled(): OpsEnvelope {
+  return opsDeny(
+    "ops_request_cancelled",
+    { retryable: true },
+    "请求已取消，未保存预览计划。"
+  );
+}
+
+/**
+ * preview：算计划 →（四类直接预览）作者复核与 v2 绑定 → 算摘要 → 持久化计划。
  *
  * 返回的 `confirm_digest` 必须由调用方在 commit 时**原样带回**。
+ *
+ * REQ-0375：作者步骤不可用 / 超时 / 忙或审计写失败时保留原预览（v1 计划）并在
+ * `data.authoring` 标明 `unavailable` 与 `degraded:{reason}`，旧客户端无感。
+ * 外部取消后直接返回取消信封，禁止保存新计划或审计行。
  */
 export async function runOpsPreview(options: OpsPreviewOptions): Promise<OpsEnvelope> {
+  if (options.signal?.aborted) return previewCancelled();
   const now = options.now ?? Date.now;
   const draft = await options.adapter.buildPlan({
     projectRoot: options.projectRoot,
@@ -368,6 +468,7 @@ export async function runOpsPreview(options: OpsPreviewOptions): Promise<OpsEnve
     ...(options.grants ? { grants: options.grants } : {}),
     ...(options.dataPlane ? { dataPlane: options.dataPlane } : {})
   });
+  if (options.signal?.aborted) return previewCancelled();
 
   const createdAtMs = now();
   const plan: OpsPlan = {
@@ -382,19 +483,114 @@ export async function runOpsPreview(options: OpsPreviewOptions): Promise<OpsEnve
     expiresAt: new Date(createdAtMs + OPS_PLAN_TTL_MS).toISOString(),
     planDigest: ""
   };
-  plan.planDigest = computePlanDigest(plan);
 
   const database = await getOpsDatabase();
-  savePlanRow(database, {
-    planId: plan.planId,
-    toolName: plan.toolName,
-    actor: plan.actor,
-    delegatedFrom: plan.delegatedFrom,
-    planDigest: plan.planDigest,
-    plan: plan as unknown as Record<string, unknown>,
-    createdAt: plan.createdAt,
-    expiresAt: plan.expiresAt
-  });
+  if (options.signal?.aborted) return previewCancelled();
+  let authoringResponse: Record<string, unknown> | undefined;
+
+  const runAuthoring =
+    shouldRunDirectPreviewAuthoring(options.adapter.toolName, options.request) &&
+    draft.perTarget.length > 0;
+
+  if (!runAuthoring) {
+    plan.planDigest = computePlanDigest(plan);
+    savePreviewPlan(database, plan);
+  } else {
+    let outcome: DirectAuthoringPreviewOutcome | undefined;
+    let artifactAvailable = true;
+    try {
+      await assertAuthorManifest();
+    } catch {
+      artifactAvailable = false;
+    }
+    if (options.signal?.aborted) return previewCancelled();
+
+    if (!artifactAvailable || options.auditUnavailable) {
+      // 运行期制品故障：直接预览显式降级为 v1，不调用作者执行池。
+      plan.planDigest = computePlanDigest(plan);
+      savePreviewPlan(database, plan);
+      authoringResponse = buildFallbackDegradedAuthoring(
+        plan,
+        options.auditUnavailable ? "ops_authoring_audit_unavailable" : "ops_authoring_unavailable",
+        draft.perTarget
+      );
+    } else {
+      try {
+        outcome = await runDirectAuthoringPreview({
+          projectRoot: options.projectRoot,
+          actor: options.actor,
+          delegatedFrom: options.delegatedFrom,
+          toolName: options.adapter.toolName,
+          planId: plan.planId,
+          request: options.request,
+          perTarget: draft.perTarget,
+          now,
+          ...(options.authoringTimeoutMs === undefined
+            ? {}
+            : { timeoutMs: options.authoringTimeoutMs }),
+          ...(options.signal === undefined ? {} : { signal: options.signal }),
+          ...(options.instance === undefined ? {} : { instance: options.instance }),
+          ...(options.policyGeneration === undefined
+            ? {}
+            : { policyGeneration: options.policyGeneration })
+        });
+      } catch {
+        outcome = undefined;
+      }
+      if (options.signal?.aborted) return previewCancelled();
+
+      if (outcome?.ok) {
+        const v2Plan: OpsPlan = { ...plan, authoring: outcome.binding };
+        v2Plan.planDigest = computePlanDigest(v2Plan);
+        try {
+          persistPreviewPlanWithAuthorAudits(database, v2Plan, outcome.auditRows);
+          plan.authoring = outcome.binding;
+          plan.planDigest = v2Plan.planDigest;
+          authoringResponse = {
+            ...outcome.responseAuthoring,
+            plan_id: plan.planId,
+            plan_schema_version: 2
+          };
+        } catch {
+          // 审计写失败：回落 v1 原预览，不宣称作者成功。
+          plan.planDigest = computePlanDigest(plan);
+          savePreviewPlan(database, plan);
+          authoringResponse = buildDegradedAuthoringResponse(
+            outcome.responseAuthoring,
+            "ops_authoring_audit_unavailable",
+            1
+          );
+        }
+      } else if (outcome) {
+        plan.planDigest = computePlanDigest(plan);
+        try {
+          persistPreviewPlanWithAuthorAudits(database, plan, outcome.auditRows);
+          authoringResponse = {
+            ...outcome.responseAuthoring,
+            plan_id: plan.planId,
+            plan_schema_version: 1,
+            status: "unavailable"
+          };
+        } catch {
+          savePreviewPlan(database, plan);
+          authoringResponse = buildDegradedAuthoringResponse(
+            outcome.responseAuthoring,
+            "ops_authoring_audit_unavailable",
+            1
+          );
+        }
+      } else {
+        // 预期外异常：作者绝不能拖垮原预览。
+        plan.planDigest = computePlanDigest(plan);
+        savePreviewPlan(database, plan);
+        authoringResponse = buildFallbackDegradedAuthoring(
+          plan,
+          "ops_authoring_unavailable",
+          draft.perTarget
+        );
+      }
+    }
+  }
 
   return opsOk({
     mode: "preview",
@@ -407,7 +603,8 @@ export async function runOpsPreview(options: OpsPreviewOptions): Promise<OpsEnve
       members: group.memberIds,
       shared_files: group.sharedFiles
     })),
-    blockers: plan.blockers
+    blockers: plan.blockers,
+    ...(authoringResponse === undefined ? {} : { authoring: authoringResponse })
   });
 }
 
@@ -427,6 +624,37 @@ function planTargetAuthTarget(target: OpsPlanTarget): {
       ? { targetRoles: target.meta.targetRoles.filter((role): role is string => typeof role === "string") }
       : {})
   };
+}
+
+/**
+ * 已有 operation 是否优先走 C4 幂等/恢复，从而豁免 C1.5 的新绑定与制品校验：
+ * 已成交重放、已认领未终结恢复、recovery_required 与 pending_activation 状态查询。
+ * `failed`（重新认领）与尚未认领的 `pending` 仍需按当前制品核验 v2。
+ */
+function skipAuthoringVerificationForExistingOperation(
+  opRec: OpsOperationRecord | undefined,
+  members: readonly MemberRuntime[]
+): boolean {
+  if (!opRec) return false;
+  let opState: OpsPersistentState;
+  try {
+    opState = aggregateOperationState(
+      members.map((member) => ({ state: member.state, attempt: member.attempt }))
+    );
+  } catch {
+    return false;
+  }
+  if (
+    opState === "succeeded" ||
+    opState === "recovery_required" ||
+    opState === "pending_activation"
+  ) {
+    return true;
+  }
+  if (opState === "pending") {
+    return members.some((member) => member.state === "pending" && member.attempt !== null);
+  }
+  return false;
 }
 
 function publicTarget(target: OpsPlanTarget): Record<string, unknown> {
@@ -806,6 +1034,59 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
     return opsDeny(OPS_DENIAL_CODES.planBlocked, { blockers: plan.blockers });
   }
 
+  // 已有 operation：先核幂等键与计划一致，不得被后续制品/绑定核验绕过。
+  if (opRec && opRec.planDigest !== plan.planDigest) {
+    return opsDeny(OPS_DENIAL_CODES.idempotencyConflict);
+  }
+
+  // 成员视图（持久态 + 运行时）提前构建：用于判断既有 operation 是否豁免
+  // 新绑定校验，并供 C3/C4/C5 复用。
+  const members: MemberRuntime[] = plan.perTarget.map((target) => {
+    const key = targetKey(options.idempotencyKey, plan.toolName, target.id);
+    return runtimeOf(target, key, loadTargetRow(database, key));
+  });
+
+  // ── C1.5 REQ-0375 v2 计划作者绑定与当前制品实时核验 ────────────────────
+  // 位置：幂等重放判定之后、再授权（C2）与认领（C5.1）之前。
+  // - 已完成成交的同键重放、已认领未终结恢复、recovery_required /
+  //   pending_activation 状态查询优先走 C4 幂等/恢复，不被当前制品与绑定校验阻断；
+  // - 失败后重新认领、尚未认领与全新提交必须按当前制品实时复验 v2 绑定；
+  // - v1 旧计划（无 authoring）不补造作者痕迹、不新增门禁；
+  // - 当前制品缺失/损坏/失配或绑定缺失/失配返回 ops_plan_authoring_missing /
+  //   ops_plan_authoring_mismatch（next_action:"re_preview"），不重新生成作者结果。
+  const skipAuthoringCheck = skipAuthoringVerificationForExistingOperation(opRec, members);
+  if (!skipAuthoringCheck) {
+    if (plan.authoring !== undefined) {
+      try {
+        await assertAuthorManifest();
+      } catch {
+        return opsDeny(
+          "ops_plan_authoring_mismatch",
+          { next_action: "re_preview", reason: "authoring_artifact_unavailable" },
+          "作者规则制品缺失或已变更，请重新预览并确认。"
+        );
+      }
+    }
+    const authoringCheck = verifyAuthoringPlanBinding(
+      {
+        planId: plan.planId,
+        toolName: plan.toolName,
+        actor: plan.actor,
+        delegatedFrom: plan.delegatedFrom,
+        perTarget: plan.perTarget,
+        authoring: plan.authoring
+      },
+      (runId, planId, candidateDigest) => hasAuthorAudit(database, runId, planId, candidateDigest)
+    );
+    if (!authoringCheck.ok) {
+      return opsDeny(
+        authoringCheck.code,
+        { next_action: "re_preview", reason: authoringCheck.reason },
+        "作者绑定缺失或失配，请重新预览并确认。"
+      );
+    }
+  }
+
   // ── C2. 计划对象再授权 ───────────────────────────────────────────────────
   const reauth = authorizeOpsTargets(
     options.grants,
@@ -827,12 +1108,6 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
   for (const id of options.requestTargetIds) {
     if (!planTargetIds.has(id)) return opsDeny(OPS_DENIAL_CODES.planParamTargetMismatch, { target_id: id });
   }
-
-  // ── 成员视图（持久态 + 运行时） ─────────────────────────────────────────
-  const members: MemberRuntime[] = plan.perTarget.map((target) => {
-    const key = targetKey(options.idempotencyKey, plan.toolName, target.id);
-    return runtimeOf(target, key, loadTargetRow(database, key));
-  });
 
   // ── C3. 执行子集与组完整性【必须在认领之前】 ────────────────────────────
   const execSet = new Set(options.requestTargetIds);
