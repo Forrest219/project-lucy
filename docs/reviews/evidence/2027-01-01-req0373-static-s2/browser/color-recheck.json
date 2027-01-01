@@ -1,0 +1,68 @@
+{
+  "kimi-2": {
+    "checkedTexts": 34,
+    "minimum": 7.009,
+    "allow": true,
+    "pairs": [
+      "#102A56 on #FFFFFF",
+      "#17233C on #FFFFFF",
+      "#2457A7 on #FFFFFF"
+    ],
+    "digest": "037ea1873098bc3425747ac53bd0af284ae3009cf475811b77d0264ad34d1aec"
+  },
+  "v2-kimi-1": {
+    "checkedTexts": 34,
+    "minimum": 6.702,
+    "allow": true,
+    "pairs": [
+      "#0f172a on #ffffff",
+      "#1d4ed8 on #ffffff",
+      "#1e293b on #ffffff"
+    ],
+    "digest": "e70c10324eb8f62c15c6db293611640814a457bf1a2f406d74e3465574465a0f"
+  },
+  "v2-kimi-2": {
+    "checkedTexts": 34,
+    "minimum": 8.641,
+    "allow": true,
+    "pairs": [
+      "#102a43 on #ffffff",
+      "#1f2933 on #ffffff",
+      "#334e68 on #ffffff"
+    ],
+    "digest": "6b32961b91aadb853e4085c46861d8a156827bfdc8b5e3aca9b27fb2b409a532"
+  },
+  "v2-kimi-3": {
+    "checkedTexts": 34,
+    "minimum": 14.177,
+    "allow": true,
+    "pairs": [
+      "#162a4a on #ffffff",
+      "#1d2b44 on #ffffff",
+      "#ffffff on #162a4a"
+    ],
+    "digest": "e31a3794f83ace868412a0982fc6197e1a5cde1636b6e06fcbb67694f869f74a"
+  },
+  "same-colors": {
+    "checkedTexts": 34,
+    "minimum": 1.0,
+    "allow": false,
+    "pairs": [
+      "#0f172a on #ffffff",
+      "#1d4ed8 on #ffffff",
+      "#ffffff on #ffffff"
+    ],
+    "digest": "06121a2120ba736b0bd2f2af4d19b0f74db5c0f2c64aca77b4065079c97d437e"
+  },
+  "low": {
+    "checkedTexts": 34,
+    "minimum": 1.16,
+    "allow": false,
+    "pairs": [
+      "#0f172a on #ffffff",
+      "#1d4ed8 on #ffffff",
+      "#eeeeee on #ffffff"
+    ],
+    "digest": "a82b5715c2242bdbdaf3b440a0711608dfd820ec82f4cad44425278663d63f7b"
+  }
+}

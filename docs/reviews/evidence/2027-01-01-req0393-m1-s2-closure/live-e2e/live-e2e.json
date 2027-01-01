@@ -1,0 +1,30 @@
+{
+  "timestamp": "2026-12-31T19:14:54.067Z",
+  "baseUrl": "http://127.0.0.1:<ephemeral>",
+  "timingsMs": {
+    "activateAndLoginMs": 385,
+    "coldFirstVisitMs": 65,
+    "warmRevisitMs": 36
+  },
+  "checks": {
+    "intentApprovedText": "已允许本次取数，请返回原对话输入「继续」完成报告生成与预览。",
+    "iframeAttrs": {
+      "sandbox": "",
+      "tabIndex": -1,
+      "ariaHidden": "true",
+      "pointerEvents": "none",
+      "visibility": "visible"
+    },
+    "srSummaryHasExactNumbers": true,
+    "copyStatus": "已复制核准汇总",
+    "revokedReentryDenied": true,
+    "authorBIsolated": true
+  },
+  "consoleErrors": [
+    "HTTP 404 http://127.0.0.1:<ephemeral>/api/viewer/apps/sales-report-59a0d8a43c/bundle",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrors": [],
+  "chrome": "159.0.8154.113",
+  "ok": true
+}

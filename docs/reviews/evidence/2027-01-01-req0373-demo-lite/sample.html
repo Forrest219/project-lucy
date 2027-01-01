@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh"><head><title>销售概览 · 固定示例快照</title><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'"><style>body{margin:0;font-family:system-ui,sans-serif}*{box-sizing:border-box} [data-slot]{margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums} [data-slot=period]{margin:0;line-height:1.6;align-self:center} [data-slot=current],[data-slot=previous]{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}article{font-weight:400}strong{display:block;font-weight:650;font-size:22px;line-height:1.7}table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:11px 8px;text-align:right;border-bottom:1px solid #97a6b447}td:first-child,th:first-child{text-align:left}th{font-weight:500}</style></head><body><main class="report">
+  <style>
+    .report { color: #1e293b; background-color: #f1f5f9; padding: 24px; display: grid; gap: 20px; font-size: 14px; line-height: 22px; }
+    .report-header { background-color: #ffffff; padding: 20px; border-radius: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; text-align: left; }
+    .report-title { color: #0f172a; font-size: 28px; font-weight: 700; line-height: 36px; margin: 0px; }
+    .period-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .period-card { background-color: #ffffff; padding: 20px; border-radius: 12px; display: grid; gap: 16px; }
+    .period-heading { color: #1d4ed8; font-size: 20px; font-weight: 600; line-height: 28px; margin: 0px; }
+    .category-panel { background-color: #ffffff; padding: 20px; border-radius: 12px; display: grid; gap: 16px; }
+    .category-heading { color: #0f172a; font-size: 20px; font-weight: 600; line-height: 28px; margin: 0px; }
+  </style>
+  <header class="report-header">
+    <h1 class="report-title">销售概览</h1>
+    <div data-slot="period"><b>Superstore 示例 · East</b>　2026 年 12 月 1–30 日 · 对比 11 月 1–30 日</div>
+  </header>
+  <section class="period-grid">
+    <div class="period-card">
+      <h2 class="period-heading">本期</h2>
+      <div data-slot="current"><article>销售额<strong>10,478.20</strong></article><article>利润<strong>1,503.51</strong></article><article>订单量<strong>5</strong></article></div>
+    </div>
+    <div class="period-card">
+      <h2 class="period-heading">上期</h2>
+      <div data-slot="previous"><article>销售额<strong>9,779.34</strong></article><article>利润<strong>2,338.19</strong></article><article>订单量<strong>8</strong></article></div>
+    </div>
+  </section>
+  <section class="category-panel">
+    <h2 class="category-heading">商品分类</h2>
+    <div data-slot="categories"><table><thead><tr><th>本期分类</th><th>销售额</th><th>利润</th><th>订单量</th></tr></thead><tbody><tr><td>Furniture</td><td>6,530.32</td><td>1,038.27</td><td>3</td></tr><tr><td>Office Supplies</td><td>3,813.31</td><td>465.94</td><td>1</td></tr><tr><td>Technology</td><td>134.57</td><td>-0.70</td><td>1</td></tr></tbody></table></div>
+  </section>
+</main></body></html>

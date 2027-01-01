@@ -1,0 +1,89 @@
+{
+  "source": "56da1c1ef / Lite authoring.json",
+  "replays": {
+    "kimi-2": {
+      "raw": "5a344a4c6892fe52d6c5a4f3c0f146b799b3244a5c0dac9ae8781aee13e11847",
+      "normalized": "49a9190a57972db1db55f90f2466817d7b6fbcdec3c61148a9d970107bbf6604",
+      "document": "037ea1873098bc3425747ac53bd0af284ae3009cf475811b77d0264ad34d1aec"
+    },
+    "v2-kimi-1": {
+      "raw": "8406560d4b0b166af4b2217d9987b2f624757f1bc24fe604077e06f4d47a2822",
+      "normalized": "93ea930ecea9682538da14afc699acd6834dc09006fdba9aeac28c8983e0a735",
+      "document": "e70c10324eb8f62c15c6db293611640814a457bf1a2f406d74e3465574465a0f"
+    },
+    "v2-kimi-2": {
+      "raw": "1d34eb851960df5edb1cb58c76734934ba11e096000bd7c14c5381a472a1de62",
+      "normalized": "5f9ccc4f3485fd0e71aa511789657c32ba85a19966e63d504689644fce80612b",
+      "document": "6b32961b91aadb853e4085c46861d8a156827bfdc8b5e3aca9b27fb2b409a532"
+    },
+    "v2-kimi-3": {
+      "raw": "85b356332639ebe8db758eec6a9d1590219ecf3eed1c19ae782b7f7a20f11d53",
+      "normalized": "e094f4c3ac98547eea871723e0ac0622b171317b0be7af36ecfe376321323361",
+      "document": "e31a3794f83ace868412a0982fc6197e1a5cde1636b6e06fcbb67694f869f74a"
+    },
+    "kimi-1": {
+      "raw": "69d97e0423cd05f9ea428adc32a17b1e2f2a3630f911b9b766e754219773ed73",
+      "reject": "margin:24px 0px"
+    },
+    "kimi-3": {
+      "raw": "ef175403a1e5d78aee0ef3b833d7e649998b2f9300d1ec6a32092f7733f1948d",
+      "reject": "margin:0px 0px 24px 0px"
+    }
+  },
+  "controls": {
+    "swap-heading": {
+      "old": "accept",
+      "candidate": "label"
+    },
+    "swap-slot": {
+      "old": "accept",
+      "candidate": "label"
+    },
+    "missing": {
+      "old": "binding",
+      "candidate": "binding"
+    },
+    "duplicate": {
+      "old": "binding",
+      "candidate": "binding"
+    },
+    "tiny": {
+      "old": "accept",
+      "candidate": "size"
+    },
+    "large": {
+      "old": "accept",
+      "candidate": "size"
+    },
+    "constant": {
+      "old": "text",
+      "candidate": "text"
+    },
+    "multi": {
+      "old": "margin:0px 0px",
+      "candidate": "margin:0px 0px"
+    }
+  },
+  "canonical": {
+    "indent": true,
+    "color": false
+  },
+  "profile": {
+    "normal": "allow",
+    "unavailable": "reject",
+    "omitted": "reject",
+    "unknown": "reject",
+    "resources": "reject"
+  },
+  "budgets": {
+    "16383": "accept",
+    "16384": "accept",
+    "16385": "template.limit",
+    "99": "accept",
+    "100": "accept",
+    "101": "nodes",
+    "1048575": "within-transport",
+    "1048576": "within-transport",
+    "1048577": "over-transport"
+  }
+}

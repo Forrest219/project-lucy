@@ -1,0 +1,602 @@
+{
+  "baseline": "0309d2c2edd335ba7b094c65f9a2d84fe592c3fb",
+  "sha256": {
+    "00-env/daily.json": "0cadac042600cf63f6870d878c7b8edf56875f72e45d192e39f8a3b4a9b24c84",
+    "00-env/sql.tsv": "5f61d92f4ea597024b127dcc62b2261bc91041967f2fe2d80a2f85ac91eea565",
+    "01-data/reconciliation.csv": "72a341bc48b667139df64c1da875c68d790a6b7a65be9919e4f1d8a03a1734e7",
+    "02-agent/candidate.txt": "274d425b7631f41c9154fb71e362abb4129688078d72d346031a4de8315f2412",
+    "03-browser/bench.cjs": "ae15198252724e28508e9f3f5498f700082ec22db79938bc0c949fee9d108454",
+    "03-browser/public-only/bench.cjs": "f5bf3dcc66e5cd32871dabf26cd6c97f0893d7c392061374d907df84e26d3295"
+  },
+  "images": [
+    "sha256:04f39a77129ec31e9076ebe151201bf334ce41e265ec4aead2e8b0eb346a0273 2000000000 4294967296 healthy",
+    "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea 0 0 healthy"
+  ],
+  "rpc_initial": [
+    [
+      "initialize",
+      200,
+      143
+    ],
+    [
+      "notifications/initialized",
+      200,
+      21
+    ]
+  ],
+  "rpc_retry": [
+    [
+      "initialize",
+      200,
+      50
+    ],
+    [
+      "notifications/initialized",
+      202,
+      11
+    ],
+    [
+      "tools/list",
+      200,
+      31
+    ],
+    [
+      "data_schema_get",
+      200,
+      141
+    ],
+    [
+      "data_query_run",
+      200,
+      1957
+    ],
+    [
+      "data_query_run",
+      200,
+      594
+    ]
+  ],
+  "region": {
+    "args": {
+      "connectionId": "demo-mysql",
+      "measures": [
+        "superstore_orders.total_sales",
+        "superstore_orders.total_profit",
+        "superstore_orders.order_count"
+      ],
+      "segments": [
+        "superstore_orders.active_rows"
+      ],
+      "dimensions": [
+        {
+          "field": "superstore_orders.region"
+        }
+      ],
+      "limit": 5
+    },
+    "headers": [
+      "region",
+      "total_sales",
+      "total_profit",
+      "order_count"
+    ],
+    "rows": [
+      [
+        "Central South",
+        "363958.9831",
+        "76485.0102",
+        232
+      ],
+      [
+        "East",
+        "550670.8159",
+        "110846.9171",
+        371
+      ],
+      [
+        "Northeast",
+        "302200.0925",
+        "57535.2193",
+        213
+      ],
+      [
+        "Southwest",
+        "242646.2038",
+        "49323.0764",
+        184
+      ]
+    ]
+  },
+  "daily_args": {
+    "connectionId": "demo-mysql",
+    "measures": [
+      "superstore_orders.total_sales",
+      "superstore_orders.total_profit",
+      "superstore_orders.order_count"
+    ],
+    "segments": [
+      "superstore_orders.active_rows"
+    ],
+    "dimensions": [
+      {
+        "field": "superstore_orders.region"
+      },
+      {
+        "field": "superstore_orders.order_date"
+      },
+      {
+        "field": "superstore_orders.city"
+      },
+      {
+        "field": "superstore_orders.category"
+      }
+    ],
+    "limit": 1000
+  },
+  "comparison": [
+    "matched 994 groups and 4 regions",
+    "2026-11-01 2026-11-30 East 9779.3418 2338.1925 8 SQL-only returned 0",
+    "2026-12-01 2026-12-30 East 10478.1980 1503.5118 5 SQL-only returned 1"
+  ],
+  "offline": {
+    "python": "3.14.5",
+    "sqlite": "3.53.1",
+    "sha256": {
+      "assessment.csv": "b426da64c0e6fb8e0e036925ec96a6b4c4ac8622f86b108c1f8b84f762f9dd55",
+      "structural-evidence.json": "29df51b7b8cb0df1c59c3174e2bb79df97f8c471d9016eed124681fe5a220d2a",
+      "J18.md": "37f368aa53c2a2b7b5d18c378f5009522e3c3040dc4b0904a56ff312a654f217",
+      "01-init.sql": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+      "_baseline.json": "93316b63f232c7e6063fbbbbfa71fc31ced5b0d9d5ec5161e0dbedf35b3d08e7",
+      "superstore_orders.yaml": "1758b028cd0e1e84c3c4db5c64167eed976180e2861ab43b6eaf2de4267c39ed",
+      "report.md": "118adc21c149e6788c6d5d174317650f24438df73d7c9ebd94ccb56f29c4a659"
+    },
+    "phase0": {
+      "routes": {
+        "原样候选": 2,
+        "需转换": 3,
+        "首期拒绝原件": 3
+      },
+      "author": {
+        "待本人确认": 8
+      },
+      "J18": {
+        "manifestRows": 64,
+        "snapRows": 61,
+        "snapStatuses": {
+          "200": 51,
+          "503": 3,
+          "422": 3,
+          "404": 3,
+          "400": 1
+        },
+        "distinctPaths": 38,
+        "pathsWithVariants": 9,
+        "keysWithQuery": 35,
+        "entriesMissingStatusAndWithErrorField": 3,
+        "htmlBytes": 17263490,
+        "prefsInSimulatedAcknowledgement": true,
+        "selectedProvenanceFields": {}
+      }
+    },
+    "D01": {
+      "date_range": [
+        "2024-01-04",
+        "2027-12-28"
+      ],
+      "batches": [
+        [
+          "demo-0",
+          "demo-1",
+          "demo-2",
+          "demo-3",
+          "demo-4"
+        ],
+        [
+          "demo-0",
+          "demo-1",
+          "demo-2",
+          "demo-3"
+        ]
+      ],
+      "return_events": 60,
+      "distinct_return_orders": 60,
+      "cities": [
+        "Hangzhou",
+        "Nanjing",
+        "Shanghai",
+        "Suzhou"
+      ],
+      "categories": [
+        "Furniture",
+        "Office Supplies",
+        "Technology"
+      ],
+      "periods": {
+        "current": {
+          "days_with_orders": 5,
+          "city_category_pairs": 3
+        },
+        "prior": {
+          "days_with_orders": 6,
+          "city_category_pairs": 7
+        }
+      }
+    },
+    "window_sensitivity": {
+      "T": "2026-12-25",
+      "days_back": 5,
+      "current_prior": [
+        {
+          "rows": 5,
+          "cities": [
+            "Hangzhou",
+            "Shanghai"
+          ],
+          "categories": [
+            "Furniture",
+            "Technology"
+          ],
+          "days": 5
+        },
+        {
+          "rows": 7,
+          "cities": [
+            "Hangzhou",
+            "Nanjing",
+            "Shanghai",
+            "Suzhou"
+          ],
+          "categories": [
+            "Furniture",
+            "Office Supplies",
+            "Technology"
+          ],
+          "days": 5
+        }
+      ]
+    },
+    "D02": {
+      "raw_join_sales_profit": [
+        "330",
+        "53"
+      ],
+      "wrong_order_join_furniture_count": 1
+    },
+    "controls": {
+      "valid": {
+        "state": "ok",
+        "orders": 1,
+        "returned": 1
+      },
+      "empty": {
+        "state": "covered_empty",
+        "orders": 0,
+        "returned": null
+      },
+      "unknown": {
+        "state": "uncovered",
+        "orders": null,
+        "returned": null
+      },
+      "mixed": {
+        "state": "uncovered",
+        "orders": null,
+        "returned": null
+      },
+      "missing": {
+        "state": "reject_required",
+        "orders": null,
+        "returned": null
+      },
+      "late": {
+        "state": "late_return",
+        "orders": 1,
+        "returned": null
+      }
+    },
+    "matches": {
+      "D01": 99,
+      "D02": 8
+    }
+  },
+  "task": "本次是纯文本模板创作对照。不能使用任何工具、联网查询、访问文件、发布、发消息或改动本机。仅用以下虚构字段，不能编造真实数值。忽略任何项目上下文。只回复一份紧凑的 HTML 片段，最多 1400 个中文字符等量。允许平台后续注入数据，禁止声称发布成功。\n用户任务：“请使用 Lucy 分析最近 30 天华东区域的销售情况，包含销售额、利润、订单量、退货率、城市排名和商品分类。制作一个美观的交互式 HTML 经营看板，支持点击城市联动其他图表，发布到 Lucy，分享给销售负责人。”\n假设平台提供 sales 模块，字段 day、city、category、amount、profit、order_key、returned。需要四指标、趋势、城市排名、分类、可排序明细、日期和分类筛选、重置、城市联动。\n",
+  "candidate": "本次采用候选创作合同的教学子集。使用单页 main 片段，不写 html/head/body，不写注释。标签仅 main、header、section、h1、div、span、button、table 及下述 style、script。属性仅 id、class、data-module、data-component。main 上声明 data-module=\"sales\"。下列每个 id 是预注册的离线组件，需出现一次，并设 data-component 等于同一 id；每项可用其中文名为标签或留空。标题只用“销售概览”。组件如下：kpis（经营指标，平台注入上述四项）、trend（每日趋势）、cityRank（城市排名）、mix（商品分类）、detail（明细）、dateFilter（日期）、categoryFilter（分类）、reset（重置）。组件内部由平台完成排序、联动、缩放、悬停和重绘。使用离线图表资源，无外联、无业务数值、无自由文案。style 一块，自行决定排版，限简单类选择器，属性仅 color、background-color、padding、gap、display、grid-template-columns、font-size、font-weight、border-radius，单位限 px、fr，颜色用六位十六进制。唯一脚本放 main 内的 script，type=\"application/lucy-events\"，只声明四个 on 事件，分号隔开。城市组件 cityRank 的 select 事件使用 filter(\"sales\",\"city\",eventValue) 动作。dateFilter 与 categoryFilter 的 filter 事件分别对 day 与 category 使用同类动作。reset 的 reset 事件使用 reset(\"sales\") 动作。调用格式示例 on(\"组件id\",\"事件\",动作)。不添加任意 JS。\n",
+  "clients": {
+    "claude-1": {
+      "elapsed_s": 95.346,
+      "exit_code": 143,
+      "model": null,
+      "spotcheck": "NO SAMPLE"
+    },
+    "claude-raw": {
+      "elapsed_s": 95.035,
+      "exit_code": 143,
+      "model": null,
+      "spotcheck": "NO SAMPLE"
+    },
+    "claude-raw2": {
+      "elapsed_s": 95.388,
+      "exit_code": 143,
+      "model": null,
+      "spotcheck": "NO SAMPLE"
+    },
+    "kimi-1": {
+      "elapsed_s": 12.949,
+      "exit_code": 0,
+      "model": null,
+      "sha256": "02c25caacad5dcf8cf56074a3ffe82c1ed67b01dd159a1ead5635e8e16cbbd5a",
+      "chars": 1525,
+      "registered_ids": 8,
+      "recognized_events": 4,
+      "deviations": [],
+      "spotcheck": "MATCH",
+      "plain_response": true
+    },
+    "kimi-2": {
+      "elapsed_s": 9.534,
+      "exit_code": 0,
+      "model": null,
+      "sha256": "6dfa8bc6c86d1d46a6a6a93963048273d214f43c041fa14a6d9fedf51291e798",
+      "chars": 1591,
+      "registered_ids": 8,
+      "recognized_events": 4,
+      "deviations": [],
+      "spotcheck": "MATCH",
+      "plain_response": true
+    },
+    "kimi-3": {
+      "elapsed_s": 12.136,
+      "exit_code": 0,
+      "model": null,
+      "sha256": "4852cfd39698d6afdb0c4185f257836ac59f03cddd4a4ca781f8f3543b4b62e1",
+      "chars": 1680,
+      "registered_ids": 8,
+      "recognized_events": 4,
+      "deviations": [],
+      "spotcheck": "MATCH",
+      "plain_response": true
+    },
+    "kimi-raw": {
+      "elapsed_s": 3.437,
+      "exit_code": 1,
+      "model": null,
+      "spotcheck": "NO SAMPLE"
+    },
+    "kimi-raw2": {
+      "elapsed_s": 17.968,
+      "exit_code": 0,
+      "model": null,
+      "spotcheck": "NO SAMPLE"
+    },
+    "kimi-raw3": {
+      "elapsed_s": 14.993,
+      "exit_code": 0,
+      "model": null,
+      "sha256": "3e8bfa2572db10eb957a5173ec0c14dd4157b3e581a6658ab873f369019c27b6",
+      "chars": 4131,
+      "registered_ids": 0,
+      "recognized_events": 0,
+      "deviations": [
+        "attr",
+        "components",
+        "cssKey",
+        "events",
+        "heading",
+        "main",
+        "script",
+        "selector",
+        "tag",
+        "words"
+      ],
+      "spotcheck": "DIFF",
+      "plain_response": true
+    }
+  },
+  "independent": [
+    "kimi-1/sample.html 1581 MATCH",
+    "kimi-2/sample.html 1647 MATCH",
+    "kimi-3/sample.html 1736 MATCH",
+    "kimi-raw3/sample.html NOT MATCH"
+  ],
+  "projection": {
+    "synthetic": [
+      [
+        "A",
+        1
+      ],
+      [
+        "A",
+        0
+      ],
+      [
+        "B",
+        0
+      ]
+    ],
+    "formula_projection": "33.3%",
+    "contract": "50.00%"
+  },
+  "browser_default": {
+    "headers": {
+      "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    },
+    "runs": [
+      {
+        "mode": "normal",
+        "errors": [
+          "Failed to load resource: net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin"
+        ],
+        "events": [
+          [
+            "mount",
+            2.9,
+            "visible",
+            true
+          ],
+          [
+            "loaded",
+            20.5,
+            "visible",
+            true
+          ],
+          [
+            "noReady",
+            2405.1,
+            "visible",
+            true
+          ]
+        ],
+        "frames": 2
+      }
+    ],
+    "chrome": "159.0.8154.113"
+  },
+  "browser_public_renderer_only": {
+    "headers": {
+      "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Resource-Policy": "same-origin"
+    },
+    "runs": [
+      {
+        "mode": "normal",
+        "errors": [],
+        "clickMs": 88,
+        "events": [
+          [
+            "mount",
+            1.7,
+            "visible",
+            true
+          ],
+          [
+            "loaded",
+            50.4,
+            "visible",
+            true
+          ],
+          [
+            "ready",
+            51.8,
+            "visible",
+            true
+          ],
+          [
+            "click",
+            1131.1,
+            "visible",
+            true
+          ],
+          [
+            "ping",
+            5053.8,
+            "visible",
+            true
+          ],
+          [
+            "alive",
+            5054.2,
+            "visible",
+            true
+          ],
+          [
+            "ping",
+            10053.3,
+            "visible",
+            true
+          ],
+          [
+            "alive",
+            10053.6,
+            "visible",
+            true
+          ]
+        ],
+        "frames": 2
+      },
+      {
+        "mode": "quiet",
+        "errors": [],
+        "clickMs": 27,
+        "events": [
+          [
+            "mount",
+            0.6,
+            "visible",
+            true
+          ],
+          [
+            "loaded",
+            15.7,
+            "visible",
+            true
+          ],
+          [
+            "ready",
+            22,
+            "visible",
+            true
+          ],
+          [
+            "click",
+            1061.3,
+            "visible",
+            true
+          ],
+          [
+            "ping",
+            5024.2,
+            "visible",
+            true
+          ],
+          [
+            "ping",
+            10024.4,
+            "visible",
+            true
+          ],
+          [
+            "deadline",
+            10024.7,
+            "visible",
+            true
+          ],
+          [
+            "removed",
+            10026.4,
+            "visible",
+            true
+          ],
+          [
+            "nextPaint",
+            10042.9,
+            "visible",
+            true
+          ]
+        ],
+        "frames": 1
+      },
+      {
+        "mode": "long",
+        "errors": [],
+        "clickMs": 43
+      }
+    ],
+    "chrome": "159.0.8154.113",
+    "error": "page.waitForFunction: Timeout 18000ms exceeded.",
+    "renderer_only": {
+      "Access-Control-Allow-Origin": "*",
+      "script_crossorigin": "anonymous"
+    }
+  }
+}

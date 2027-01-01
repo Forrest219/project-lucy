@@ -1,0 +1,750 @@
+{
+  "timestamp": "2026-12-31T18:48:29.803Z",
+  "arms": [
+    {
+      "mode": "baseline-iframe",
+      "scenarios": {
+        "clickThenRevokedSwitch": {
+          "afterClick": {
+            "focus": true,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)"
+            ]
+          },
+          "outside": {
+            "focus": false,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)",
+              "4:window-blur(vis=false,foc=false)"
+            ]
+          },
+          "revokedReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "未通过核验，保留原问数入口",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "4:resume(vis=false,foc=true)",
+              "5:begin(vis=false,foc=true)",
+              "5:first-frame(vis=false,foc=true)",
+              "5:load-hidden(vis=false,foc=true)",
+              "5:check(vis=false,foc=true)",
+              "6:denied(vis=false,foc=true)"
+            ]
+          }
+        },
+        "clickThenAuthorizedReturn": {
+          "authOutside": {
+            "focus": false,
+            "hidden": false,
+            "active": "IFRAME",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "1:begin(vis=false,foc=true)",
+              "1:load-hidden(vis=false,foc=true)",
+              "1:check(vis=false,foc=true)",
+              "1:reveal(vis=true,foc=true)",
+              "1:after(vis=true,foc=true)",
+              "1:internal(vis=true,foc=true)"
+            ]
+          },
+          "authReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "IFRAME",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "1:begin(vis=false,foc=true)",
+              "1:load-hidden(vis=false,foc=true)",
+              "1:check(vis=false,foc=true)",
+              "1:reveal(vis=true,foc=true)",
+              "1:after(vis=true,foc=true)",
+              "1:internal(vis=true,foc=true)"
+            ]
+          }
+        },
+        "fast40msRevokedSwitch": {
+          "fastSwitchReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "IFRAME",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "1:begin(vis=false,foc=true)",
+              "1:load-hidden(vis=false,foc=true)",
+              "1:check(vis=false,foc=true)",
+              "1:reveal(vis=true,foc=true)",
+              "1:after(vis=true,foc=true)",
+              "1:internal(vis=true,foc=true)"
+            ]
+          }
+        },
+        "keyboardTabAndRevokedSwitch": {
+          "tabSequence": [
+            "BUTTON#close-btn",
+            "BODY",
+            "BUTTON#close-btn",
+            "BUTTON#close-btn",
+            "BODY",
+            "BUTTON#close-btn"
+          ],
+          "tabOutside": {
+            "focus": true,
+            "hidden": false,
+            "active": "BUTTON#close-btn",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "7:begin(vis=false,foc=true)",
+              "7:first-frame(vis=false,foc=true)",
+              "7:load-hidden(vis=false,foc=true)",
+              "7:check(vis=false,foc=true)",
+              "7:reveal(vis=true,foc=true)",
+              "7:after(vis=true,foc=true)"
+            ]
+          },
+          "tabRevokedReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "BUTTON#close-btn",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "7:begin(vis=false,foc=true)",
+              "7:first-frame(vis=false,foc=true)",
+              "7:load-hidden(vis=false,foc=true)",
+              "7:check(vis=false,foc=true)",
+              "7:reveal(vis=true,foc=true)",
+              "7:after(vis=true,foc=true)"
+            ]
+          }
+        },
+        "usability": {
+          "iframeSelectionLen": 4,
+          "outerCopyLen": 0,
+          "outerScrollAfterWheel": 0
+        }
+      }
+    },
+    {
+      "mode": "selectable-sentinel",
+      "scenarios": {
+        "clickThenRevokedSwitch": {
+          "afterClick": {
+            "focus": true,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)"
+            ]
+          },
+          "outside": {
+            "focus": false,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)",
+              "4:window-blur(vis=false,foc=false)"
+            ]
+          },
+          "revokedReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "未通过核验，保留原问数入口",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "4:resume(vis=false,foc=true)",
+              "5:begin(vis=false,foc=true)",
+              "5:first-frame(vis=false,foc=true)",
+              "5:load-hidden(vis=false,foc=true)",
+              "5:check(vis=false,foc=true)",
+              "6:denied(vis=false,foc=true)"
+            ]
+          }
+        },
+        "clickThenAuthorizedReturn": {
+          "authOutside": {
+            "focus": false,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "1:load-hidden(vis=false,foc=true)",
+              "1:check(vis=false,foc=true)",
+              "1:reveal(vis=true,foc=true)",
+              "1:after(vis=true,foc=true)",
+              "1:internal(vis=true,foc=true)",
+              "2:sentinel-blur(vis=false,foc=false)"
+            ]
+          },
+          "authReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)"
+            ]
+          }
+        },
+        "fast40msRevokedSwitch": {
+          "fastSwitchReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "未通过核验，保留原问数入口",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "2:resume(vis=false,foc=true)",
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "4:denied(vis=false,foc=true)"
+            ]
+          }
+        },
+        "keyboardTabAndRevokedSwitch": {
+          "tabSequence": [
+            "BUTTON#close-btn",
+            "BODY",
+            "BUTTON#close-btn",
+            "BUTTON#close-btn",
+            "BODY",
+            "BUTTON#close-btn"
+          ],
+          "tabOutside": {
+            "focus": true,
+            "hidden": false,
+            "active": "BUTTON#close-btn",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "7:begin(vis=false,foc=true)",
+              "7:first-frame(vis=false,foc=true)",
+              "7:load-hidden(vis=false,foc=true)",
+              "7:check(vis=false,foc=true)",
+              "7:reveal(vis=true,foc=true)",
+              "7:after(vis=true,foc=true)"
+            ]
+          },
+          "tabRevokedReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "BUTTON#close-btn",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "7:begin(vis=false,foc=true)",
+              "7:first-frame(vis=false,foc=true)",
+              "7:load-hidden(vis=false,foc=true)",
+              "7:check(vis=false,foc=true)",
+              "7:reveal(vis=true,foc=true)",
+              "7:after(vis=true,foc=true)"
+            ]
+          }
+        },
+        "usability": {
+          "iframeSelectionLen": 4,
+          "outerCopyLen": 0,
+          "outerScrollAfterWheel": 0
+        }
+      }
+    },
+    {
+      "mode": "pointer-only",
+      "scenarios": {
+        "clickThenRevokedSwitch": {
+          "afterClick": {
+            "focus": true,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)"
+            ]
+          },
+          "outside": {
+            "focus": false,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)",
+              "4:window-blur(vis=false,foc=false)"
+            ]
+          },
+          "revokedReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "未通过核验，保留原问数入口",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "4:resume(vis=false,foc=true)",
+              "5:begin(vis=false,foc=true)",
+              "5:first-frame(vis=false,foc=true)",
+              "5:load-hidden(vis=false,foc=true)",
+              "5:check(vis=false,foc=true)",
+              "6:denied(vis=false,foc=true)"
+            ]
+          }
+        },
+        "clickThenAuthorizedReturn": {
+          "authOutside": {
+            "focus": false,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "1:begin(vis=false,foc=true)",
+              "1:load-hidden(vis=false,foc=true)",
+              "1:check(vis=false,foc=true)",
+              "1:reveal(vis=true,foc=true)",
+              "1:after(vis=true,foc=true)",
+              "2:window-blur(vis=false,foc=false)"
+            ]
+          },
+          "authReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)"
+            ]
+          }
+        },
+        "fast40msRevokedSwitch": {
+          "fastSwitchReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "BODY",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "未通过核验，保留原问数入口",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "2:resume(vis=false,foc=true)",
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "4:denied(vis=false,foc=true)"
+            ]
+          }
+        },
+        "keyboardTabAndRevokedSwitch": {
+          "tabSequence": [
+            "BUTTON#close-btn",
+            "BODY",
+            "BUTTON#close-btn",
+            "BUTTON#close-btn",
+            "BODY",
+            "BUTTON#close-btn"
+          ],
+          "tabOutside": {
+            "focus": true,
+            "hidden": false,
+            "active": "BUTTON#close-btn",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "7:begin(vis=false,foc=true)",
+              "7:first-frame(vis=false,foc=true)",
+              "7:load-hidden(vis=false,foc=true)",
+              "7:check(vis=false,foc=true)",
+              "7:reveal(vis=true,foc=true)",
+              "7:after(vis=true,foc=true)"
+            ]
+          },
+          "tabRevokedReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "BUTTON#close-btn",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "7:begin(vis=false,foc=true)",
+              "7:first-frame(vis=false,foc=true)",
+              "7:load-hidden(vis=false,foc=true)",
+              "7:check(vis=false,foc=true)",
+              "7:reveal(vis=true,foc=true)",
+              "7:after(vis=true,foc=true)"
+            ]
+          }
+        },
+        "usability": {
+          "iframeSelectionLen": 0,
+          "outerCopyLen": 0,
+          "outerScrollAfterWheel": 0
+        }
+      }
+    },
+    {
+      "mode": "locked-iframe-with-outer-copy",
+      "scenarios": {
+        "clickThenRevokedSwitch": {
+          "afterClick": {
+            "focus": true,
+            "hidden": false,
+            "active": "DIV#box",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 1400,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)"
+            ]
+          },
+          "outside": {
+            "focus": false,
+            "hidden": false,
+            "active": "DIV#box",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)",
+              "4:window-blur(vis=false,foc=false)"
+            ]
+          },
+          "revokedReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "DIV#box",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "未通过核验，保留原问数入口",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "4:resume(vis=false,foc=true)",
+              "5:begin(vis=false,foc=true)",
+              "5:first-frame(vis=false,foc=true)",
+              "5:load-hidden(vis=false,foc=true)",
+              "5:check(vis=false,foc=true)",
+              "6:denied(vis=false,foc=true)"
+            ]
+          }
+        },
+        "clickThenAuthorizedReturn": {
+          "authOutside": {
+            "focus": false,
+            "hidden": false,
+            "active": "DIV#box",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "1:begin(vis=false,foc=true)",
+              "1:load-hidden(vis=false,foc=true)",
+              "1:check(vis=false,foc=true)",
+              "1:reveal(vis=true,foc=true)",
+              "1:after(vis=true,foc=true)",
+              "2:window-blur(vis=false,foc=false)"
+            ]
+          },
+          "authReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "DIV#box",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 1400,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)"
+            ]
+          }
+        },
+        "fast40msRevokedSwitch": {
+          "fastSwitchReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "DIV#box",
+            "iframePresent": false,
+            "visibleNow": false,
+            "output": "未通过核验，保留原问数入口",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 560,
+            "clientHeight": 560,
+            "lastEvents": [
+              "2:resume(vis=false,foc=true)",
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "4:denied(vis=false,foc=true)"
+            ]
+          }
+        },
+        "keyboardTabAndRevokedSwitch": {
+          "tabSequence": [
+            "BUTTON#copy-btn",
+            "BUTTON#close-btn",
+            "DIV#box",
+            "BODY",
+            "BUTTON#copy-btn",
+            "BUTTON#close-btn"
+          ],
+          "tabOutside": {
+            "focus": true,
+            "hidden": false,
+            "active": "BUTTON#close-btn",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 1400,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)"
+            ]
+          },
+          "tabRevokedReentry": {
+            "focus": true,
+            "hidden": false,
+            "active": "BUTTON#close-btn",
+            "iframePresent": true,
+            "visibleNow": true,
+            "output": "固定示例 · 仅本人",
+            "copiedLen": 0,
+            "scrollTop": 0,
+            "scrollHeight": 1400,
+            "clientHeight": 560,
+            "lastEvents": [
+              "3:begin(vis=false,foc=true)",
+              "3:first-frame(vis=false,foc=true)",
+              "3:load-hidden(vis=false,foc=true)",
+              "3:check(vis=false,foc=true)",
+              "3:reveal(vis=true,foc=true)",
+              "3:after(vis=true,foc=true)"
+            ]
+          }
+        },
+        "usability": {
+          "iframeSelectionLen": 0,
+          "outerCopyLen": 268,
+          "outerScrollAfterWheel": 300
+        }
+      }
+    }
+  ],
+  "chrome": "159.0.8154.113"
+}

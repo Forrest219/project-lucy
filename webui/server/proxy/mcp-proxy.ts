@@ -28,6 +28,7 @@ import { prepareFrozenDorisDetail } from "./detail-fetch-source.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import { DATA_HANDOFF_PREPARE_TOOL, isDataModelingEnabled } from "../modules/data-modeling/config.js";
 import { dataHandoffPrepareToolDescriptor, executeDataHandoffPrepare } from "../modules/data-modeling/handoff.js";
+import { appHostingToolBuilders, dispatchAppHostingMcpTool, isAppHostingMcpTool } from "../apps/mcp-tools.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
@@ -2388,6 +2389,9 @@ function localToolBuilders(
   if (frozenDetailConfigured()) builders.push({ name: DETAIL_FETCH_TOOL, build: detailFetchTool });
   if (isDataModelingEnabled()) {
     builders.push({ name: DATA_HANDOFF_PREPARE_TOOL, build: dataHandoffPrepareToolDescriptor });
+  }
+  for (const appTool of appHostingToolBuilders()) {
+    builders.push(appTool);
   }
   if (process.env.LUCY_ENABLE_QUESTION_TOOL !== "false") {
     builders.push({ name: "lucy_begin_question", build: lucyBeginQuestionTool });
@@ -13534,6 +13538,45 @@ async function buildDenialRepairPayload(
         allowed,
         reason: allowed ? "allowed" : (decision.reason ?? "wiki_forbidden"),
         policySource: "wiki_acl"
+      });
+      return;
+    }
+    if (isAppHostingMcpTool(toolName)) {
+      const dispatchResult = await dispatchAppHostingMcpTool({
+        toolName,
+        agentId: identity.userId,
+        args: (toolArgs && typeof toolArgs === "object" ? toolArgs : {}) as Record<string, unknown>
+      });
+      const responseBody = jsonRpcToolResult(
+        requestId,
+        JSON.stringify(dispatchResult.payload, null, 2),
+        dispatchResult.isError
+          ? {
+              isError: true,
+              feedback: {
+                origin: "local",
+                reason: String(dispatchResult.payload.code ?? "app_hosting_error"),
+                category: "authorization",
+                traceId
+              }
+            }
+          : undefined
+      );
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(responseBody);
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: toolName,
+        argsSummary,
+        ...queryMeta,
+        outcome: dispatchResult.isError ? "denied" : "ok",
+        errorDetail: dispatchResult.isError ? String(dispatchResult.payload.code ?? "app_hosting_error") : undefined,
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        requestId,
+        ...requestMeta
       });
       return;
     }

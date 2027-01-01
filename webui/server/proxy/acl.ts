@@ -268,6 +268,10 @@ export const META_TOOLS = Array.from(new Set([
   // Spec 162 §7.8 — certified route / template run through lucy_query's ACL.
   "lucy_certified_route",
   "lucy_report_template",
+  // REQ-0393 (A1 M1) — personal static HTML report hosting authoring tools (gated by LUCY_APP_HOSTING_ENABLED).
+  "app_capture_prepare",
+  "app_snapshot_apply",
+  "app_snapshot_publish",
   ...CANONICAL_META_TOOLS
 ]));
 

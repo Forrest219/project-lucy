@@ -1,0 +1,1318 @@
+{
+  "baseline": "56da1c1ef03bfe10216238cc8ef8cb2f139cdde6",
+  "contracts": [
+    "A1 v0.7",
+    "B1-a v0.5"
+  ],
+  "date": "2027-01-01 Asia/Shanghai",
+  "node": "22.20.0",
+  "python": "3.9.6",
+  "sqlite": "3.54.0",
+  "environment": "isolated 127.0.0.1 synthetic HTTP, local SQLite, stock barrier source, no external service or real identity",
+  "initial": "EPERM at loopback listen under sandbox, no observations. Local loopback retry permitted.",
+  "product_uat": "NOT RUN",
+  "transport": [
+    {
+      "variant": "control",
+      "events": [
+        [
+          7.114,
+          "A-write-first",
+          true
+        ],
+        [
+          7.681,
+          "A-receive",
+          "first|"
+        ],
+        [
+          7.872,
+          "B-write-first",
+          true
+        ],
+        [
+          7.998,
+          "D-write-first",
+          true
+        ],
+        [
+          8.1,
+          "B-receive",
+          "first|"
+        ],
+        [
+          8.126,
+          "D-receive",
+          "first|"
+        ],
+        [
+          8.237,
+          "R-write-first",
+          true
+        ],
+        [
+          8.327,
+          "R-receive",
+          "first|"
+        ],
+        [
+          10.082,
+          "Bheld-admit-held",
+          null
+        ],
+        [
+          11.409,
+          "commit-start",
+          null
+        ],
+        [
+          11.422,
+          "commit-return",
+          null
+        ],
+        [
+          11.449,
+          "local-check-only",
+          true
+        ],
+        [
+          11.472,
+          "A-write-next",
+          true
+        ],
+        [
+          11.56,
+          "B-write-next",
+          true
+        ],
+        [
+          11.672,
+          "D-write-next",
+          true
+        ],
+        [
+          11.694,
+          "R-write-next",
+          true
+        ],
+        [
+          11.763,
+          "Bheld-write-next",
+          true
+        ],
+        [
+          12.34,
+          "A-receive",
+          "next|"
+        ],
+        [
+          12.386,
+          "A-receive",
+          "end|"
+        ],
+        [
+          12.449,
+          "A-end",
+          200
+        ],
+        [
+          12.469,
+          "B-receive",
+          "next|"
+        ],
+        [
+          12.472,
+          "B-receive",
+          "end|"
+        ],
+        [
+          12.486,
+          "B-end",
+          200
+        ],
+        [
+          12.498,
+          "D-receive",
+          "next|"
+        ],
+        [
+          12.502,
+          "D-receive",
+          "end|"
+        ],
+        [
+          12.541,
+          "D-end",
+          200
+        ],
+        [
+          12.553,
+          "R-receive",
+          "next|"
+        ],
+        [
+          12.555,
+          "R-receive",
+          "end|"
+        ],
+        [
+          12.602,
+          "R-end",
+          200
+        ],
+        [
+          12.763,
+          "Bheld-receive",
+          "next|"
+        ],
+        [
+          12.767,
+          "Bheld-receive",
+          "end|"
+        ],
+        [
+          12.782,
+          "Bheld-end",
+          200
+        ],
+        [
+          13.316,
+          "Bnew-write-first",
+          true
+        ],
+        [
+          13.445,
+          "Bnew-receive",
+          "first|"
+        ],
+        [
+          13.456,
+          "Bnew-end",
+          200
+        ],
+        [
+          13.484,
+          "inflight-final",
+          0
+        ]
+      ],
+      "clients": {
+        "A": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "B": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "D": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "R": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "Bheld": {
+          "status": 200,
+          "seen": [
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "Bnew": {
+          "status": 200,
+          "seen": [
+            "first|"
+          ],
+          "end": "end"
+        }
+      },
+      "checks": {
+        "A": true,
+        "B": true,
+        "D": true,
+        "R": true,
+        "Bheld": true,
+        "Bnew": true,
+        "local": true
+      }
+    },
+    {
+      "variant": "B",
+      "events": [
+        [
+          1.82,
+          "A-write-first",
+          true
+        ],
+        [
+          1.968,
+          "B-write-first",
+          true
+        ],
+        [
+          2.037,
+          "A-receive",
+          "first|"
+        ],
+        [
+          2.143,
+          "D-write-first",
+          true
+        ],
+        [
+          2.269,
+          "B-receive",
+          "first|"
+        ],
+        [
+          2.325,
+          "R-write-first",
+          true
+        ],
+        [
+          2.391,
+          "D-receive",
+          "first|"
+        ],
+        [
+          2.415,
+          "R-receive",
+          "first|"
+        ],
+        [
+          2.592,
+          "Bheld-admit-held",
+          null
+        ],
+        [
+          3.997,
+          "commit-start",
+          null
+        ],
+        [
+          4.153,
+          "commit-return",
+          null
+        ],
+        [
+          5.038,
+          "local-active",
+          {
+            "B": 0
+          }
+        ],
+        [
+          5.039,
+          "narrow-resolved",
+          null
+        ],
+        [
+          5.049,
+          "local-check-only",
+          true
+        ],
+        [
+          5.056,
+          "A-write-next",
+          true
+        ],
+        [
+          5.071,
+          "B-write-next",
+          false
+        ],
+        [
+          5.075,
+          "D-write-next",
+          true
+        ],
+        [
+          5.089,
+          "R-write-next",
+          true
+        ],
+        [
+          5.101,
+          "Bheld-write-next",
+          false
+        ],
+        [
+          5.349,
+          "Bheld-end",
+          403
+        ],
+        [
+          5.421,
+          "A-receive",
+          "next|"
+        ],
+        [
+          5.424,
+          "A-receive",
+          "end|"
+        ],
+        [
+          5.432,
+          "A-end",
+          200
+        ],
+        [
+          5.442,
+          "D-receive",
+          "next|"
+        ],
+        [
+          5.445,
+          "D-receive",
+          "end|"
+        ],
+        [
+          5.487,
+          "D-end",
+          200
+        ],
+        [
+          5.496,
+          "R-receive",
+          "next|"
+        ],
+        [
+          5.499,
+          "R-receive",
+          "end|"
+        ],
+        [
+          5.509,
+          "R-end",
+          200
+        ],
+        [
+          5.988,
+          "B-aborted",
+          null
+        ],
+        [
+          6.194,
+          "Bnew-deny-new",
+          null
+        ],
+        [
+          6.357,
+          "Bnew-end",
+          404
+        ],
+        [
+          6.367,
+          "inflight-final",
+          0
+        ]
+      ],
+      "clients": {
+        "A": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "B": {
+          "status": 200,
+          "seen": [
+            "first|"
+          ],
+          "end": "aborted"
+        },
+        "D": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "R": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "Bheld": {
+          "status": 403,
+          "seen": [],
+          "end": "end"
+        },
+        "Bnew": {
+          "status": 404,
+          "seen": [],
+          "end": "end"
+        }
+      },
+      "checks": {
+        "A": true,
+        "B": true,
+        "D": true,
+        "R": true,
+        "Bheld": true,
+        "Bnew": true,
+        "local": true
+      }
+    },
+    {
+      "variant": "B",
+      "events": [
+        [
+          0.491,
+          "A-write-first",
+          true
+        ],
+        [
+          0.553,
+          "B-write-first",
+          true
+        ],
+        [
+          0.599,
+          "A-receive",
+          "first|"
+        ],
+        [
+          0.624,
+          "D-write-first",
+          true
+        ],
+        [
+          0.653,
+          "B-receive",
+          "first|"
+        ],
+        [
+          0.676,
+          "R-write-first",
+          true
+        ],
+        [
+          0.7,
+          "D-receive",
+          "first|"
+        ],
+        [
+          0.714,
+          "R-receive",
+          "first|"
+        ],
+        [
+          0.862,
+          "Bheld-admit-held",
+          null
+        ],
+        [
+          2.288,
+          "commit-start",
+          null
+        ],
+        [
+          2.431,
+          "commit-return",
+          null
+        ],
+        [
+          2.528,
+          "local-active",
+          {
+            "B": 0
+          }
+        ],
+        [
+          2.529,
+          "narrow-resolved",
+          null
+        ],
+        [
+          2.532,
+          "local-check-only",
+          true
+        ],
+        [
+          2.538,
+          "A-write-next",
+          true
+        ],
+        [
+          2.552,
+          "B-write-next",
+          false
+        ],
+        [
+          2.557,
+          "D-write-next",
+          true
+        ],
+        [
+          2.571,
+          "R-write-next",
+          true
+        ],
+        [
+          2.581,
+          "Bheld-write-next",
+          false
+        ],
+        [
+          2.724,
+          "Bheld-end",
+          403
+        ],
+        [
+          2.836,
+          "A-receive",
+          "next|"
+        ],
+        [
+          2.839,
+          "A-receive",
+          "end|"
+        ],
+        [
+          2.846,
+          "A-end",
+          200
+        ],
+        [
+          2.856,
+          "D-receive",
+          "next|"
+        ],
+        [
+          2.858,
+          "D-receive",
+          "end|"
+        ],
+        [
+          2.865,
+          "D-end",
+          200
+        ],
+        [
+          2.873,
+          "R-receive",
+          "next|"
+        ],
+        [
+          2.875,
+          "R-receive",
+          "end|"
+        ],
+        [
+          2.881,
+          "R-end",
+          200
+        ],
+        [
+          2.942,
+          "B-aborted",
+          null
+        ],
+        [
+          3.027,
+          "Bnew-deny-new",
+          null
+        ],
+        [
+          3.095,
+          "Bnew-end",
+          404
+        ],
+        [
+          3.103,
+          "inflight-final",
+          0
+        ]
+      ],
+      "clients": {
+        "A": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "B": {
+          "status": 200,
+          "seen": [
+            "first|"
+          ],
+          "end": "aborted"
+        },
+        "D": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "R": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "Bheld": {
+          "status": 403,
+          "seen": [],
+          "end": "end"
+        },
+        "Bnew": {
+          "status": 404,
+          "seen": [],
+          "end": "end"
+        }
+      },
+      "checks": {
+        "A": true,
+        "B": true,
+        "D": true,
+        "R": true,
+        "Bheld": true,
+        "Bnew": true,
+        "local": true
+      }
+    },
+    {
+      "variant": "B",
+      "events": [
+        [
+          0.327,
+          "A-write-first",
+          true
+        ],
+        [
+          0.377,
+          "B-write-first",
+          true
+        ],
+        [
+          0.417,
+          "A-receive",
+          "first|"
+        ],
+        [
+          0.438,
+          "D-write-first",
+          true
+        ],
+        [
+          0.462,
+          "B-receive",
+          "first|"
+        ],
+        [
+          0.483,
+          "R-write-first",
+          true
+        ],
+        [
+          0.505,
+          "D-receive",
+          "first|"
+        ],
+        [
+          0.518,
+          "R-receive",
+          "first|"
+        ],
+        [
+          0.65,
+          "Bheld-admit-held",
+          null
+        ],
+        [
+          2.013,
+          "commit-start",
+          null
+        ],
+        [
+          2.14,
+          "commit-return",
+          null
+        ],
+        [
+          2.255,
+          "local-active",
+          {
+            "B": 0
+          }
+        ],
+        [
+          2.256,
+          "narrow-resolved",
+          null
+        ],
+        [
+          2.258,
+          "local-check-only",
+          true
+        ],
+        [
+          2.264,
+          "A-write-next",
+          true
+        ],
+        [
+          2.276,
+          "B-write-next",
+          false
+        ],
+        [
+          2.279,
+          "D-write-next",
+          true
+        ],
+        [
+          2.291,
+          "R-write-next",
+          true
+        ],
+        [
+          2.3,
+          "Bheld-write-next",
+          false
+        ],
+        [
+          2.436,
+          "Bheld-end",
+          403
+        ],
+        [
+          2.498,
+          "A-receive",
+          "next|"
+        ],
+        [
+          2.501,
+          "A-receive",
+          "end|"
+        ],
+        [
+          2.508,
+          "A-end",
+          200
+        ],
+        [
+          2.517,
+          "D-receive",
+          "next|"
+        ],
+        [
+          2.519,
+          "D-receive",
+          "end|"
+        ],
+        [
+          2.526,
+          "D-end",
+          200
+        ],
+        [
+          2.533,
+          "R-receive",
+          "next|"
+        ],
+        [
+          2.535,
+          "R-receive",
+          "end|"
+        ],
+        [
+          2.557,
+          "R-end",
+          200
+        ],
+        [
+          2.614,
+          "B-aborted",
+          null
+        ],
+        [
+          2.694,
+          "Bnew-deny-new",
+          null
+        ],
+        [
+          2.756,
+          "Bnew-end",
+          404
+        ],
+        [
+          2.763,
+          "inflight-final",
+          0
+        ]
+      ],
+      "clients": {
+        "A": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "B": {
+          "status": 200,
+          "seen": [
+            "first|"
+          ],
+          "end": "aborted"
+        },
+        "D": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "R": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "Bheld": {
+          "status": 403,
+          "seen": [],
+          "end": "end"
+        },
+        "Bnew": {
+          "status": 404,
+          "seen": [],
+          "end": "end"
+        }
+      },
+      "checks": {
+        "A": true,
+        "B": true,
+        "D": true,
+        "R": true,
+        "Bheld": true,
+        "Bnew": true,
+        "local": true
+      }
+    },
+    {
+      "variant": "source",
+      "events": [
+        [
+          0.358,
+          "A-write-first",
+          true
+        ],
+        [
+          0.408,
+          "B-write-first",
+          true
+        ],
+        [
+          0.446,
+          "A-receive",
+          "first|"
+        ],
+        [
+          0.467,
+          "D-write-first",
+          true
+        ],
+        [
+          0.49,
+          "B-receive",
+          "first|"
+        ],
+        [
+          0.511,
+          "R-write-first",
+          true
+        ],
+        [
+          0.532,
+          "D-receive",
+          "first|"
+        ],
+        [
+          0.544,
+          "R-receive",
+          "first|"
+        ],
+        [
+          0.674,
+          "Bheld-admit-held",
+          null
+        ],
+        [
+          2.046,
+          "commit-start",
+          null
+        ],
+        [
+          2.176,
+          "commit-return",
+          null
+        ],
+        [
+          2.31,
+          "local-active",
+          {
+            "A": 0,
+            "B": 0,
+            "D": 0
+          }
+        ],
+        [
+          2.31,
+          "narrow-resolved",
+          null
+        ],
+        [
+          2.313,
+          "local-check-only",
+          true
+        ],
+        [
+          2.316,
+          "A-write-next",
+          false
+        ],
+        [
+          2.317,
+          "B-write-next",
+          false
+        ],
+        [
+          2.317,
+          "D-write-next",
+          false
+        ],
+        [
+          2.323,
+          "R-write-next",
+          true
+        ],
+        [
+          2.336,
+          "Bheld-write-next",
+          false
+        ],
+        [
+          2.461,
+          "Bheld-end",
+          403
+        ],
+        [
+          2.521,
+          "R-receive",
+          "next|"
+        ],
+        [
+          2.523,
+          "R-receive",
+          "end|"
+        ],
+        [
+          2.531,
+          "R-end",
+          200
+        ],
+        [
+          2.568,
+          "D-aborted",
+          null
+        ],
+        [
+          2.583,
+          "B-aborted",
+          null
+        ],
+        [
+          2.595,
+          "A-aborted",
+          null
+        ],
+        [
+          2.695,
+          "Bnew-deny-new",
+          null
+        ],
+        [
+          2.753,
+          "Bnew-end",
+          404
+        ],
+        [
+          2.759,
+          "inflight-final",
+          0
+        ]
+      ],
+      "clients": {
+        "A": {
+          "status": 200,
+          "seen": [
+            "first|"
+          ],
+          "end": "aborted"
+        },
+        "B": {
+          "status": 200,
+          "seen": [
+            "first|"
+          ],
+          "end": "aborted"
+        },
+        "D": {
+          "status": 200,
+          "seen": [
+            "first|"
+          ],
+          "end": "aborted"
+        },
+        "R": {
+          "status": 200,
+          "seen": [
+            "first|",
+            "next|",
+            "end|"
+          ],
+          "end": "end"
+        },
+        "Bheld": {
+          "status": 403,
+          "seen": [],
+          "end": "end"
+        },
+        "Bnew": {
+          "status": 404,
+          "seen": [],
+          "end": "end"
+        }
+      },
+      "checks": {
+        "A": true,
+        "B": true,
+        "D": true,
+        "R": true,
+        "Bheld": true,
+        "Bnew": true,
+        "local": true
+      }
+    }
+  ],
+  "clock": "Monotonic milliseconds relative to each trial. SQL commit bracket approximates synthetic authority transition only. No deliberate late write between the commit and synchronous cutoff.",
+  "authority": [
+    {
+      "case": "independent approval B",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "independent approval D",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "B first grant",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "B correction invalidates previous decision",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "D remains authorized",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "self correction refused",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "unverified mapping",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "same person as A",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "restored identity cannot revive old grant",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "fresh decision B",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "B read on new decision",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "loss of current owner role bars new approval",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "historical D decision unaffected by role handover",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "O evidence corrected freezes B",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "O evidence corrected freezes D",
+      "expected": false,
+      "observed": false,
+      "match": true
+    },
+    {
+      "case": "local ledger alone looks continuous despite whole-volume rollback",
+      "expected": true,
+      "observed": true,
+      "match": true
+    },
+    {
+      "case": "old reader version",
+      "expected": "deny-version",
+      "observed": "deny-version",
+      "match": true
+    },
+    {
+      "case": "no independent head",
+      "expected": "freeze",
+      "observed": "freeze",
+      "match": true
+    },
+    {
+      "case": "head ahead of old point",
+      "expected": "needs-replay",
+      "observed": "needs-replay",
+      "match": true
+    },
+    {
+      "case": "logical payload rows after discard",
+      "expected": 0,
+      "observed": 0,
+      "match": true
+    },
+    {
+      "case": "live approvals after discard",
+      "expected": 0,
+      "observed": 0,
+      "match": true
+    },
+    {
+      "case": "minimal ledger rows retained",
+      "expected": 1,
+      "observed": 1,
+      "match": true
+    }
+  ],
+  "transport_checks": {
+    "matched": 35,
+    "total": 35
+  },
+  "current": {
+    "head": 4,
+    "schema": 2,
+    "local_contiguous": true,
+    "live": 0,
+    "cache": 1
+  },
+  "restored": {
+    "head": 1,
+    "schema": 2,
+    "local_contiguous": true,
+    "live": 2,
+    "cache": 1
+  },
+  "retained_after_discard": {
+    "head": 1,
+    "schema": 2,
+    "local_contiguous": true,
+    "live": 0,
+    "cache": 0
+  },
+  "authority_checks": {
+    "matched": 22,
+    "total": 22
+  },
+  "limitations": [
+    "Synthetic identities, versioned approvals and admission rules only. Role loss is an input, not a real membership event.",
+    "Local SQL checks and HTTP trials run independently; no actual person directory, delivery route, current external head, unsupported binary or physical erasure verified.",
+    "The HTTP simulation uses Agent IDs representing recipients. The host product needs report, person, generation, source and connection fences."
+  ]
+}

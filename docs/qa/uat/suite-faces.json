@@ -3,6 +3,24 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时按风险登记 local 局部计时、linked 专项关联或 exempt 免测）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-REQ0378-NAMED-SHARING": {
+      "dir": "req0398-named-sharing",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "B1-a 逐人分享，查看固定快照不重新取数。SC-14 在同一只读身份与夹具下测负载前中后。触及共享授权热路径、调度、缓存、执行引擎或跨请求放大时升级对应专项 MIP 并同步登记。"
+      }
+    },
+    "UAT-SUITE-REQ0374-HTML-SNAPSHOT-MVP": {
+      "dir": "req0393-html-snapshot-hosting-mvp",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "A1 个人报告固定快照复访不查询源库。SC-18 记录同身份、同夹具、负载前中后局部对照。显式创作用途按实际差异复核，触及共享缓存、权限热路径、调度或执行引擎等高风险改动时升级受影响专项 MIP 并同步登记。"
+      }
+    },
     "UAT-SUITE-REQ0391-TRACE-CALLS-AUTH-FAILURE-FILTER": {
       "dir": "req0391-trace-calls-auth-failure-filter",
       "faces": ["webui", "api"],

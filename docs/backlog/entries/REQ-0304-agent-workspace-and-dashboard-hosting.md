@@ -30,7 +30,7 @@ S2｜v1.0 终稿已确权，未获开发授权。目标版本待排期，不入�
 
 ## 与应用托管的分工
 
-[REQ-0373](REQ-0373-agent-app-hosting.md) 已单独确认交互式 HTML 快照的产品方向，限可核准的 Lucy 数据。ECharts 与沙箱内自定义脚本只适用于该路径。[ADJ-019～028](../../governance/arch-decisions.md) 保留本条 ADJ-006～014 与 SC-23，加工空间和声明式看板都保留，既有入口仍拒绝 HTML 和脚本。共用版本与授权模型不扩大准入范围。见[逐条对照](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#contracts)。不改变本条 S2、排期或授权。
+[REQ-0373](REQ-0373-agent-app-hosting.md) 已单独确认交互式 HTML 快照的产品方向，限可核准的 Lucy 数据。ECharts 与沙箱内自定义脚本只适用于该路径。[ADJ-019～032、ADJ-034](../../governance/arch-decisions.md) 保留本条 ADJ-006～014 与 SC-23，加工空间和声明式看板都保留，既有入口仍拒绝 HTML 和脚本。共用版本与授权模型不扩大准入范围。见[逐条对照](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#contracts)。不改变本条 S2、排期或授权。
 
 ## 关联
 

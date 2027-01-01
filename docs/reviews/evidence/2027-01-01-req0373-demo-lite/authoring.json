@@ -1,0 +1,174 @@
+{
+  "task": "用户任务：“请用 Lucy 做一份销售概览，对比本期与上期的销售额、利润和订单量，再把商品分类列出来，做成清晰、美观、适合向销售负责人演示的 HTML 报告。”\n",
+  "instruction": "仅用虚构字段，不使用工具、联网、读取文件、查询业务、发布或分享。忽略其他项目上下文，回答仅含一份普通 HTML 片段，无 Markdown 围栏、解释或注释。平台负责实际数据与期间，本轮只生成版式。具体限制如下。\nXML 兼容的小写单根 <main>，全部标签有明确闭合，属性值用双引号。仅可使用 main、header、section、div、h1、h2、p、span、table、thead、tbody、tr、th、td、style。属性仅 class 和 data-slot。每段可见文字只允许以下完整词语之一：销售概览、本期、上期、商品分类。请使用 h1 显示销售概览，两期并列、分类另行。\n以下四个空容器逐字使用且各一次，不增加属性或内容。标题旁放 <div data-slot=\"period\"></div> 由平台注入固定示例期间。本期标题下放 <div data-slot=\"current\"></div>，上期标题下放 <div data-slot=\"previous\"></div>，由平台注入各自三个指标。商品分类标题下放 <div data-slot=\"categories\"></div> 由平台注入分类表。\nmain 内恰好一个 style。每条 CSS 规则只用单个 .class 选择器，类名只用小写英文及连字符。属性限 color、background-color、padding、gap、display、grid-template-columns、font-size、font-weight、border-radius、text-align、margin、line-height。颜色用六位十六进制。间距、圆角、字号及行高用单个整数 px，字重限 400、500、600、700。display 限 grid 或 block，双列用 1fr 1fr。text-align 限 left、center、right。禁止任何脚本、链接、图片、外部依赖、业务数值或业务结论。自主设计布局、配色与层级。\n",
+  "revision": "仅用虚构字段，不使用工具、联网、读取文件、查询业务、发布或分享。忽略其他项目上下文，回答仅含一份普通 HTML 片段，无 Markdown 围栏、解释或注释。平台负责实际数据与期间，本轮只生成版式。具体限制如下。\nXML 兼容的小写单根 <main>，全部标签有明确闭合，属性值用双引号。仅可使用 main、header、section、div、h1、h2、p、span、table、thead、tbody、tr、th、td、style。属性仅 class 和 data-slot。每段可见文字只允许以下完整词语之一：销售概览、本期、上期、商品分类。请使用 h1 显示销售概览，两期并列、分类另行。\n以下四个空容器逐字使用且各一次，不增加属性或内容。标题旁放 <div data-slot=\"period\"></div> 由平台注入固定示例期间。本期标题下放 <div data-slot=\"current\"></div>，上期标题下放 <div data-slot=\"previous\"></div>，由平台注入各自三个指标。商品分类标题下放 <div data-slot=\"categories\"></div> 由平台注入分类表。\nmain 内恰好一个 style。每条 CSS 规则只用单个 .class 选择器，类名只用小写英文及连字符。属性限 color、background-color、padding、gap、display、grid-template-columns、font-size、font-weight、border-radius、text-align、margin、line-height。颜色用六位十六进制。间距、圆角、字号及行高用单个整数 px，字重限 400、500、600、700。display 限 grid 或 block，双列用 1fr 1fr。text-align 限 left、center、right。禁止任何脚本、链接、图片、外部依赖、业务数值或业务结论。自主设计布局、配色与层级。\nCSS 单值示例：margin: 0px; 或 margin: 16px; 。任何 margin、padding、gap、border-radius、font-size、line-height 声明只写一个像素值，禁止拼接多个值，分区留白可用 grid 的 gap。\n",
+  "samples": {
+    "kimi-1": {
+      "client": "Kimi CLI",
+      "version": "2.11.1",
+      "model": null,
+      "prompt_sha256": "da695365374da8ea249fdeb776efc290c898d2e9ae622bc9caed0b4333f8ad34",
+      "started": "2027-01-01T00:57:05.225775+08:00",
+      "elapsed_s": 11.018,
+      "sample_bytes": 1195,
+      "sha256": "69d97e0423cd05f9ea428adc32a17b1e2f2a3630f911b9b766e754219773ed73",
+      "exit_code": 0,
+      "tool_reported": false,
+      "deviations": [
+        ".compare margin: 24px 0px"
+      ],
+      "raw_unchanged": true,
+      "static_check": "DIFF"
+    },
+    "kimi-2": {
+      "client": "Kimi CLI",
+      "version": "2.11.1",
+      "model": null,
+      "prompt_sha256": "da695365374da8ea249fdeb776efc290c898d2e9ae622bc9caed0b4333f8ad34",
+      "started": "2027-01-01T00:57:16.245257+08:00",
+      "elapsed_s": 10.912,
+      "sample_bytes": 1592,
+      "sha256": "5a344a4c6892fe52d6c5a4f3c0f146b799b3244a5c0dac9ae8781aee13e11847",
+      "exit_code": 0,
+      "tool_reported": false,
+      "deviations": [],
+      "raw_unchanged": true,
+      "static_check": "MATCH"
+    },
+    "kimi-3": {
+      "client": "Kimi CLI",
+      "version": "2.11.1",
+      "model": null,
+      "prompt_sha256": "da695365374da8ea249fdeb776efc290c898d2e9ae622bc9caed0b4333f8ad34",
+      "started": "2027-01-01T00:57:27.157902+08:00",
+      "elapsed_s": 10.849,
+      "sample_bytes": 1572,
+      "sha256": "ef175403a1e5d78aee0ef3b833d7e649998b2f9300d1ec6a32092f7733f1948d",
+      "exit_code": 0,
+      "tool_reported": false,
+      "deviations": [
+        ".top margin: 0px 0px 24px 0px",
+        ".periods margin: 0px 0px 24px 0px",
+        ".section-title margin: 0px 0px 16px 0px"
+      ],
+      "raw_unchanged": true,
+      "static_check": "DIFF"
+    },
+    "v2/kimi-1": {
+      "client": "Kimi CLI",
+      "version": "2.11.1",
+      "model": null,
+      "prompt_sha256": "814fd5309f89b2bdc6c3985579c6d4656c0ada62fdbde4f607a70a066db90b87",
+      "started": "2027-01-01T00:57:47.054437+08:00",
+      "elapsed_s": 10.506,
+      "sample_bytes": 1530,
+      "sha256": "8406560d4b0b166af4b2217d9987b2f624757f1bc24fe604077e06f4d47a2822",
+      "exit_code": 0,
+      "tool_reported": false,
+      "deviations": [],
+      "raw_unchanged": true,
+      "static_check": "MATCH"
+    },
+    "v2/kimi-2": {
+      "client": "Kimi CLI",
+      "version": "2.11.1",
+      "model": null,
+      "prompt_sha256": "814fd5309f89b2bdc6c3985579c6d4656c0ada62fdbde4f607a70a066db90b87",
+      "started": "2027-01-01T00:57:57.561460+08:00",
+      "elapsed_s": 9.361,
+      "sample_bytes": 1259,
+      "sha256": "1d34eb851960df5edb1cb58c76734934ba11e096000bd7c14c5381a472a1de62",
+      "exit_code": 0,
+      "tool_reported": false,
+      "deviations": [],
+      "raw_unchanged": true,
+      "static_check": "MATCH"
+    },
+    "v2/kimi-3": {
+      "client": "Kimi CLI",
+      "version": "2.11.1",
+      "model": null,
+      "prompt_sha256": "814fd5309f89b2bdc6c3985579c6d4656c0ada62fdbde4f607a70a066db90b87",
+      "started": "2027-01-01T00:58:06.923442+08:00",
+      "elapsed_s": 12.656,
+      "sample_bytes": 1277,
+      "sha256": "85b356332639ebe8db758eec6a9d1590219ecf3eed1c19ae782b7f7a20f11d53",
+      "exit_code": 0,
+      "tool_reported": false,
+      "deviations": [],
+      "raw_unchanged": true,
+      "static_check": "MATCH"
+    }
+  },
+  "independent": {
+    "kimi-1": {
+      "sha256": "69d97e0423cd05f9ea428adc32a17b1e2f2a3630f911b9b766e754219773ed73",
+      "bytes": 1195,
+      "rejected": "margin:24px 0px"
+    },
+    "kimi-2": {
+      "sha256": "5a344a4c6892fe52d6c5a4f3c0f146b799b3244a5c0dac9ae8781aee13e11847",
+      "bytes": 1592,
+      "check": "accepted",
+      "boundDigest": "5603606353034402c53eaac6fecdbd7e3c1f48dd05d82b05826f7d0b054196f1"
+    },
+    "controls": {
+      "size": "template.limit",
+      "missing": "binding",
+      "extra": "binding",
+      "unsupported": "tag",
+      "constant": "text"
+    },
+    "kimi-3": {
+      "sha256": "ef175403a1e5d78aee0ef3b833d7e649998b2f9300d1ec6a32092f7733f1948d",
+      "bytes": 1572,
+      "rejected": "margin:0px 0px 24px 0px"
+    },
+    "v2-kimi-1": {
+      "sha256": "8406560d4b0b166af4b2217d9987b2f624757f1bc24fe604077e06f4d47a2822",
+      "bytes": 1530,
+      "check": "accepted",
+      "boundDigest": "82d833e72fa82ef1b0f1d4a96bcda92fbdb8ea1697491a23a1e43cd28771c0b5"
+    },
+    "v2-kimi-2": {
+      "sha256": "1d34eb851960df5edb1cb58c76734934ba11e096000bd7c14c5381a472a1de62",
+      "bytes": 1259,
+      "check": "accepted",
+      "boundDigest": "e5017b85abc61d1ce10f18ed106e73e48d4d59e06b44cd38563cf12f36f3084a"
+    },
+    "v2-kimi-3": {
+      "sha256": "85b356332639ebe8db758eec6a9d1590219ecf3eed1c19ae782b7f7a20f11d53",
+      "bytes": 1277,
+      "check": "accepted",
+      "boundDigest": "42a1e311cc7d12b84eaf41169e03ec93c8c1d7116dd9e513e1ba120bb6e07a95"
+    }
+  },
+  "coder": {
+    "timeout": 85,
+    "model_warning": true,
+    "seconds": 85.01
+  },
+  "slot_adjacency_recheck": {
+    "source": "independent XML tree traversal of four accepted samples",
+    "prior_sibling": {
+      "period": "h1 销售概览",
+      "current": "h2 本期",
+      "previous": "h2 上期",
+      "categories": "h2 商品分类"
+    },
+    "matched": [
+      "kimi-2",
+      "v2-kimi-1",
+      "v2-kimi-2",
+      "v2-kimi-3"
+    ]
+  },
+  "template_text": {
+    "kimi-2": "<main class=\"page\">\n  <style>\n    .page {\n      color: #17233C;\n      background-color: #F2F5FA;\n      padding: 24px;\n      gap: 20px;\n      display: grid;\n      font-size: 16px;\n      line-height: 24px;\n    }\n    .topbar {\n      background-color: #FFFFFF;\n      padding: 20px;\n      gap: 16px;\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n      border-radius: 12px;\n    }\n    .title {\n      color: #102A56;\n      font-size: 28px;\n      font-weight: 700;\n      line-height: 36px;\n      margin: 0px;\n      text-align: left;\n    }\n    .compare {\n      gap: 16px;\n      display: grid;\n      grid-template-columns: 1fr 1fr;\n    }\n    .card {\n      background-color: #FFFFFF;\n      padding: 20px;\n      gap: 14px;\n      display: grid;\n      border-radius: 12px;\n    }\n    .heading {\n      color: #2457A7;\n      font-size: 20px;\n      font-weight: 600;\n      line-height: 28px;\n      margin: 0px;\n      text-align: left;\n    }\n    .category {\n      background-color: #FFFFFF;\n      padding: 20px;\n      gap: 14px;\n      display: grid;\n      border-radius: 12px;\n    }\n  </style>\n  <header class=\"topbar\">\n    <h1 class=\"title\">销售概览</h1>\n    <div data-slot=\"period\"></div>\n  </header>\n  <section class=\"compare\">\n    <div class=\"card\">\n      <h2 class=\"heading\">本期</h2>\n      <div data-slot=\"current\"></div>\n    </div>\n    <div class=\"card\">\n      <h2 class=\"heading\">上期</h2>\n      <div data-slot=\"previous\"></div>\n    </div>\n  </section>\n  <section class=\"category\">\n    <h2 class=\"heading\">商品分类</h2>\n    <div data-slot=\"categories\"></div>\n  </section>\n</main>",
+    "v2-kimi-1": "<main class=\"report\">\n  <style>\n    .report { color: #1e293b; background-color: #f1f5f9; padding: 24px; display: grid; gap: 20px; font-size: 14px; line-height: 22px; }\n    .report-header { background-color: #ffffff; padding: 20px; border-radius: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; text-align: left; }\n    .report-title { color: #0f172a; font-size: 28px; font-weight: 700; line-height: 36px; margin: 0px; }\n    .period-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }\n    .period-card { background-color: #ffffff; padding: 20px; border-radius: 12px; display: grid; gap: 16px; }\n    .period-heading { color: #1d4ed8; font-size: 20px; font-weight: 600; line-height: 28px; margin: 0px; }\n    .category-panel { background-color: #ffffff; padding: 20px; border-radius: 12px; display: grid; gap: 16px; }\n    .category-heading { color: #0f172a; font-size: 20px; font-weight: 600; line-height: 28px; margin: 0px; }\n  </style>\n  <header class=\"report-header\">\n    <h1 class=\"report-title\">销售概览</h1>\n    <div data-slot=\"period\"></div>\n  </header>\n  <section class=\"period-grid\">\n    <div class=\"period-card\">\n      <h2 class=\"period-heading\">本期</h2>\n      <div data-slot=\"current\"></div>\n    </div>\n    <div class=\"period-card\">\n      <h2 class=\"period-heading\">上期</h2>\n      <div data-slot=\"previous\"></div>\n    </div>\n  </section>\n  <section class=\"category-panel\">\n    <h2 class=\"category-heading\">商品分类</h2>\n    <div data-slot=\"categories\"></div>\n  </section>\n</main>",
+    "v2-kimi-2": "<main class=\"report\">\n  <style>\n    .report { display: grid; gap: 24px; padding: 24px; background-color: #f4f6f8; color: #1f2933; font-size: 16px; line-height: 24px; }\n    .title-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px; background-color: #ffffff; border-radius: 12px; }\n    .title { margin: 0px; font-size: 28px; font-weight: 700; line-height: 36px; color: #102a43; text-align: left; }\n    .periods { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }\n    .card { display: block; padding: 24px; background-color: #ffffff; border-radius: 12px; }\n    .subtitle { margin: 0px; padding: 0px; font-size: 20px; font-weight: 600; line-height: 28px; color: #334e68; text-align: left; }\n  </style>\n  <header class=\"title-row\">\n    <h1 class=\"title\">销售概览</h1>\n    <div data-slot=\"period\"></div>\n  </header>\n  <section class=\"periods\">\n    <section class=\"card\">\n      <h2 class=\"subtitle\">本期</h2>\n      <div data-slot=\"current\"></div>\n    </section>\n    <section class=\"card\">\n      <h2 class=\"subtitle\">上期</h2>\n      <div data-slot=\"previous\"></div>\n    </section>\n  </section>\n  <section class=\"card\">\n    <h2 class=\"subtitle\">商品分类</h2>\n    <div data-slot=\"categories\"></div>\n  </section>\n</main>",
+    "v2-kimi-3": "<main class=\"page\">\n<style>\n.page { color: #1d2b44; background-color: #f3f6fb; padding: 32px; display: grid; gap: 24px; font-size: 16px; font-weight: 400; line-height: 24px; }\n.hero { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 32px; background-color: #162a4a; color: #ffffff; border-radius: 24px; }\n.title { margin: 0px; color: #ffffff; font-size: 32px; font-weight: 700; line-height: 40px; text-align: left; }\n.periods { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }\n.card { display: grid; gap: 16px; padding: 24px; background-color: #ffffff; color: #1d2b44; border-radius: 16px; }\n.panel { display: grid; gap: 16px; padding: 24px; background-color: #ffffff; color: #1d2b44; border-radius: 16px; }\n.heading { margin: 0px; color: #162a4a; font-size: 20px; font-weight: 600; line-height: 28px; text-align: left; }\n</style>\n<header class=\"hero\"><h1 class=\"title\">销售概览</h1><div data-slot=\"period\"></div></header>\n<section class=\"periods\"><div class=\"card\"><h2 class=\"heading\">本期</h2><div data-slot=\"current\"></div></div><div class=\"card\"><h2 class=\"heading\">上期</h2><div data-slot=\"previous\"></div></div></section>\n<section class=\"panel\"><h2 class=\"heading\">商品分类</h2><div data-slot=\"categories\"></div></section>\n</main>",
+    "kimi-1": "<main class=\"page\">\n<style>\n.page { background-color: #f3f5fa; color: #1e293b; padding: 32px; font-size: 16px; line-height: 24px; }\n.hero { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; background-color: #ffffff; padding: 24px; border-radius: 16px; margin: 0px; }\n.title { color: #0f172a; font-size: 32px; font-weight: 700; line-height: 40px; margin: 0px; text-align: left; }\n.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 24px 0px; }\n.card { background-color: #ffffff; padding: 24px; border-radius: 16px; }\n.heading { color: #1d4ed8; font-size: 24px; font-weight: 600; line-height: 32px; margin: 0px; text-align: left; }\n.panel { display: block; background-color: #ffffff; padding: 24px; border-radius: 16px; }\n</style>\n<header class=\"hero\">\n<h1 class=\"title\">销售概览</h1>\n<div data-slot=\"period\"></div>\n</header>\n<section class=\"compare\">\n<div class=\"card\">\n<h2 class=\"heading\">本期</h2>\n<div data-slot=\"current\"></div>\n</div>\n<div class=\"card\">\n<h2 class=\"heading\">上期</h2>\n<div data-slot=\"previous\"></div>\n</div>\n</section>\n<section class=\"panel\">\n<h2 class=\"heading\">商品分类</h2>\n<div data-slot=\"categories\"></div>\n</section>\n</main>",
+    "kimi-3": "<main class=\"page\">\n  <style>\n    .page { background-color: #F3F5FA; color: #1D273B; padding: 32px; font-size: 16px; line-height: 24px; display: block; }\n    .top { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0px 0px 24px 0px; padding: 24px; background-color: #172554; color: #FFFFFF; border-radius: 16px; }\n    .title { font-size: 32px; font-weight: 700; line-height: 40px; margin: 0px; text-align: left; color: #FFFFFF; }\n    .period-box { text-align: right; color: #DBEAFE; padding: 8px; }\n    .periods { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 0px 0px 24px 0px; }\n    .card { background-color: #FFFFFF; color: #1D273B; padding: 24px; border-radius: 16px; margin: 0px; display: block; }\n    .section-title { font-size: 20px; font-weight: 600; line-height: 28px; margin: 0px 0px 16px 0px; color: #172554; text-align: left; }\n    .category-card { background-color: #FFFFFF; color: #1D273B; padding: 24px; border-radius: 16px; margin: 0px; }\n  </style>\n  <header class=\"top\">\n    <h1 class=\"title\">销售概览</h1>\n    <div class=\"period-box\"><div data-slot=\"period\"></div></div>\n  </header>\n  <section class=\"periods\">\n    <section class=\"card\">\n      <h2 class=\"section-title\">本期</h2>\n      <div data-slot=\"current\"></div>\n    </section>\n    <section class=\"card\">\n      <h2 class=\"section-title\">上期</h2>\n      <div data-slot=\"previous\"></div>\n    </section>\n  </section>\n  <section class=\"category-card\">\n    <h2 class=\"section-title\">商品分类</h2>\n    <div data-slot=\"categories\"></div>\n  </section>\n</main>"
+  }
+}

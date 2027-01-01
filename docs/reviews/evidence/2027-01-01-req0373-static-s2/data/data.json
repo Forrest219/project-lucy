@@ -1,0 +1,185 @@
+{
+  "baseline": "56da1c1ef",
+  "method": "offline_design_only",
+  "seed_sha256": "1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f",
+  "contract_sha256": "e2a770a526ded11c8d482df54d71f4116be7a86cb58dd8aea3ee5166988f113d",
+  "sql_sha256": "d9a994460efa6454dc463fcf3bb4bcbbdb6f4b1e756b1cdc82117c2647cc99ca",
+  "sqlite": "3.53.1",
+  "statements_per_run": 1,
+  "lite_evidence_sha256": "fd2446611d5c845108c15d724e3b4ad805e9adbf7fcdb64f060360f576f04675",
+  "source": {
+    "connection": "demo-mysql",
+    "table": "superstore_orders",
+    "region": "East",
+    "is_deleted": 0,
+    "periods": {
+      "current": [
+        "2026-12-01",
+        "2026-12-30"
+      ],
+      "previous": [
+        "2026-11-01",
+        "2026-11-30"
+      ],
+      "categories": [
+        "2026-12-01",
+        "2026-12-30"
+      ]
+    }
+  },
+  "stats": {
+    "current": {
+      "rows": 5,
+      "observed_dates": 5,
+      "seed_batches": [
+        "demo-1",
+        "demo-2",
+        "demo-4"
+      ]
+    },
+    "previous": {
+      "rows": 8,
+      "observed_dates": 6,
+      "seed_batches": [
+        "demo-1",
+        "demo-2",
+        "demo-4"
+      ]
+    }
+  },
+  "groups": {
+    "current": [
+      [
+        "10478.1980",
+        "1503.5118",
+        "5"
+      ]
+    ],
+    "previous": [
+      [
+        "9779.3418",
+        "2338.1925",
+        "8"
+      ]
+    ],
+    "categories": [
+      [
+        "Furniture",
+        "6530.3189",
+        "1038.2719",
+        "3"
+      ],
+      [
+        "Office Supplies",
+        "3813.3056",
+        "465.9353",
+        "1"
+      ],
+      [
+        "Technology",
+        "134.5735",
+        "-0.6954",
+        "1"
+      ]
+    ]
+  },
+  "matched_metrics": 15,
+  "cross_category": {
+    "total_orders": 2,
+    "sum_category_orders": 3,
+    "same_category_repetition": "deduped",
+    "duplicate_line": "rejected"
+  },
+  "synthetic_design_tests": [
+    {
+      "case": "baseline",
+      "individual_schema": true,
+      "semantic_result": "synthetic_ok"
+    },
+    {
+      "case": "read_version",
+      "individual_schema": true,
+      "semantic_result": "version"
+    },
+    {
+      "case": "batch",
+      "individual_schema": true,
+      "semantic_result": "version"
+    },
+    {
+      "case": "role",
+      "individual_schema": true,
+      "semantic_result": "role"
+    },
+    {
+      "case": "duplicate",
+      "individual_schema": true,
+      "semantic_result": "duplicate"
+    },
+    {
+      "case": "unknown_day",
+      "individual_schema": true,
+      "semantic_result": "date"
+    },
+    {
+      "case": "day_boundary",
+      "individual_schema": true,
+      "semantic_result": "date"
+    },
+    {
+      "case": "truncated",
+      "individual_schema": true,
+      "semantic_result": "incomplete"
+    },
+    {
+      "case": "no_authority",
+      "individual_schema": true,
+      "semantic_result": "manifest"
+    },
+    {
+      "case": "missing_day",
+      "individual_schema": true,
+      "semantic_result": "calendar"
+    },
+    {
+      "case": "period",
+      "individual_schema": true,
+      "semantic_result": "period"
+    },
+    {
+      "case": "lineage",
+      "individual_schema": true,
+      "semantic_result": "lineage"
+    },
+    {
+      "case": "subset",
+      "individual_schema": true,
+      "semantic_result": "coverage"
+    },
+    {
+      "case": "no_empty_proof",
+      "individual_schema": true,
+      "semantic_result": "manifest"
+    },
+    {
+      "case": "empty_proven",
+      "individual_schema": true,
+      "semantic_result": "synthetic_ok"
+    },
+    {
+      "case": "missing",
+      "individual_schema": true,
+      "semantic_result": "module"
+    },
+    {
+      "case": "changed_result",
+      "individual_schema": true,
+      "semantic_result": "result_binding"
+    }
+  ],
+  "actual_authoritative_day": null,
+  "actual_read_version": null,
+  "actual_receipts_issued": 0,
+  "product_uat": "NOT RUN",
+  "lite_binding_sha256": "211ef0975a96f6441720b7ac7bed94557f0ca6197db4c59333fddbd05274eb18"
+}

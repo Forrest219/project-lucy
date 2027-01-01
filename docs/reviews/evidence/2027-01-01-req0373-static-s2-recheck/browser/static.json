@@ -1,0 +1,870 @@
+{
+  "headers": {
+    "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin"
+  },
+  "visits": [
+    {
+      "which": "v2-kimi-1",
+      "digest": "e70c10324eb8f62c15c6db293611640814a457bf1a2f406d74e3465574465a0f",
+      "events": [
+        {
+          "id": 1,
+          "event": "begin",
+          "time": 24,
+          "hidden": false,
+          "focus": true,
+          "visible": false
+        },
+        {
+          "id": 1,
+          "event": "fixture",
+          "time": 35,
+          "hidden": false,
+          "focus": true,
+          "visible": false,
+          "ms": 11
+        },
+        {
+          "id": 1,
+          "event": "preflight",
+          "time": 49,
+          "hidden": false,
+          "focus": true,
+          "visible": false,
+          "w": 1360,
+          "h": 750,
+          "inset": 0,
+          "minimum": 6.701618401398807,
+          "count": 34,
+          "pieces": 34,
+          "overlap": 0,
+          "outside": 0,
+          "width": 1360,
+          "height": 595
+        },
+        {
+          "id": 1,
+          "event": "load-hidden",
+          "time": 57,
+          "hidden": false,
+          "focus": true,
+          "visible": false
+        },
+        {
+          "id": 1,
+          "event": "check",
+          "time": 59,
+          "hidden": false,
+          "focus": true,
+          "visible": false,
+          "ms": 2
+        },
+        {
+          "id": 1,
+          "event": "reveal",
+          "time": 77,
+          "hidden": false,
+          "focus": true,
+          "visible": true
+        },
+        {
+          "id": 1,
+          "event": "after",
+          "time": 111,
+          "hidden": false,
+          "focus": true,
+          "visible": true,
+          "ms": 87
+        }
+      ],
+      "observer": {
+        "geometryMatch": true,
+        "actualWidth": 1360,
+        "actualHeight": 595,
+        "actualText": 34,
+        "overlap": 0
+      }
+    }
+  ],
+  "external": [],
+  "errors": [],
+  "chrome": "159.0.8154.113",
+  "timer": {
+    "focus": true,
+    "visibleNow": true,
+    "active": "BODY",
+    "hist": [
+      {
+        "id": 1,
+        "event": "begin",
+        "time": 6,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 1,
+        "event": "fixture",
+        "time": 8,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 1,
+        "event": "preflight",
+        "time": 15,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "w": 1360,
+        "h": 750,
+        "inset": 0,
+        "minimum": 6.701618401398807,
+        "count": 34,
+        "pieces": 34,
+        "overlap": 0,
+        "outside": 0,
+        "width": 1360,
+        "height": 595
+      },
+      {
+        "id": 1,
+        "event": "load-hidden",
+        "time": 20,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 1,
+        "event": "check",
+        "time": 22,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 1,
+        "event": "reveal",
+        "time": 48,
+        "hidden": false,
+        "focus": true,
+        "visible": true
+      },
+      {
+        "id": 1,
+        "event": "after",
+        "time": 82,
+        "hidden": false,
+        "focus": true,
+        "visible": true,
+        "ms": 76
+      },
+      {
+        "id": 2,
+        "event": "blur-or-hide",
+        "time": 104,
+        "hidden": false,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "id": 2,
+        "event": "resume",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "begin",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "first-frame",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "fixture",
+        "time": 331,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 3,
+        "event": "preflight",
+        "time": 347,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "w": 1360,
+        "h": 750,
+        "inset": 0,
+        "minimum": 6.701618401398807,
+        "count": 34,
+        "pieces": 34,
+        "overlap": 0,
+        "outside": 0,
+        "width": 1360,
+        "height": 595
+      },
+      {
+        "id": 3,
+        "event": "load-hidden",
+        "time": 351,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "check",
+        "time": 353,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 1
+      },
+      {
+        "id": 3,
+        "event": "reveal",
+        "time": 382,
+        "hidden": false,
+        "focus": true,
+        "visible": true
+      },
+      {
+        "id": 3,
+        "event": "after",
+        "time": 415,
+        "hidden": false,
+        "focus": true,
+        "visible": true,
+        "ms": 86
+      }
+    ],
+    "body": "固定示例 · 仅本人"
+  },
+  "click": {
+    "focus": true,
+    "visibleNow": true,
+    "active": "BODY",
+    "hist": [
+      {
+        "id": 1,
+        "event": "begin",
+        "time": 6,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 1,
+        "event": "fixture",
+        "time": 8,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 1,
+        "event": "preflight",
+        "time": 15,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "w": 1360,
+        "h": 750,
+        "inset": 0,
+        "minimum": 6.701618401398807,
+        "count": 34,
+        "pieces": 34,
+        "overlap": 0,
+        "outside": 0,
+        "width": 1360,
+        "height": 595
+      },
+      {
+        "id": 1,
+        "event": "load-hidden",
+        "time": 20,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 1,
+        "event": "check",
+        "time": 22,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 1,
+        "event": "reveal",
+        "time": 48,
+        "hidden": false,
+        "focus": true,
+        "visible": true
+      },
+      {
+        "id": 1,
+        "event": "after",
+        "time": 82,
+        "hidden": false,
+        "focus": true,
+        "visible": true,
+        "ms": 76
+      },
+      {
+        "id": 2,
+        "event": "blur-or-hide",
+        "time": 104,
+        "hidden": false,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "id": 2,
+        "event": "resume",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "begin",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "first-frame",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "fixture",
+        "time": 331,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 3,
+        "event": "preflight",
+        "time": 347,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "w": 1360,
+        "h": 750,
+        "inset": 0,
+        "minimum": 6.701618401398807,
+        "count": 34,
+        "pieces": 34,
+        "overlap": 0,
+        "outside": 0,
+        "width": 1360,
+        "height": 595
+      },
+      {
+        "id": 3,
+        "event": "load-hidden",
+        "time": 351,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "check",
+        "time": 353,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 1
+      },
+      {
+        "id": 3,
+        "event": "reveal",
+        "time": 382,
+        "hidden": false,
+        "focus": true,
+        "visible": true
+      },
+      {
+        "id": 3,
+        "event": "after",
+        "time": 415,
+        "hidden": false,
+        "focus": true,
+        "visible": true,
+        "ms": 86
+      }
+    ],
+    "body": "固定示例 · 仅本人"
+  },
+  "outside": {
+    "focus": false,
+    "visibleNow": false,
+    "active": "BODY",
+    "hist": [
+      {
+        "id": 1,
+        "event": "begin",
+        "time": 6,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 1,
+        "event": "fixture",
+        "time": 8,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 1,
+        "event": "preflight",
+        "time": 15,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "w": 1360,
+        "h": 750,
+        "inset": 0,
+        "minimum": 6.701618401398807,
+        "count": 34,
+        "pieces": 34,
+        "overlap": 0,
+        "outside": 0,
+        "width": 1360,
+        "height": 595
+      },
+      {
+        "id": 1,
+        "event": "load-hidden",
+        "time": 20,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 1,
+        "event": "check",
+        "time": 22,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 1,
+        "event": "reveal",
+        "time": 48,
+        "hidden": false,
+        "focus": true,
+        "visible": true
+      },
+      {
+        "id": 1,
+        "event": "after",
+        "time": 82,
+        "hidden": false,
+        "focus": true,
+        "visible": true,
+        "ms": 76
+      },
+      {
+        "id": 2,
+        "event": "blur-or-hide",
+        "time": 104,
+        "hidden": false,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "id": 2,
+        "event": "resume",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "begin",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "first-frame",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "fixture",
+        "time": 331,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 3,
+        "event": "preflight",
+        "time": 347,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "w": 1360,
+        "h": 750,
+        "inset": 0,
+        "minimum": 6.701618401398807,
+        "count": 34,
+        "pieces": 34,
+        "overlap": 0,
+        "outside": 0,
+        "width": 1360,
+        "height": 595
+      },
+      {
+        "id": 3,
+        "event": "load-hidden",
+        "time": 351,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "check",
+        "time": 353,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 1
+      },
+      {
+        "id": 3,
+        "event": "reveal",
+        "time": 382,
+        "hidden": false,
+        "focus": true,
+        "visible": true
+      },
+      {
+        "id": 3,
+        "event": "after",
+        "time": 415,
+        "hidden": false,
+        "focus": true,
+        "visible": true,
+        "ms": 86
+      },
+      {
+        "id": 4,
+        "event": "blur-or-hide",
+        "time": 1507,
+        "hidden": false,
+        "focus": false,
+        "visible": false
+      }
+    ],
+    "body": "固定示例 · 仅本人"
+  },
+  "reentry": {
+    "focus": true,
+    "visibleNow": false,
+    "active": "BODY",
+    "hist": [
+      {
+        "id": 1,
+        "event": "begin",
+        "time": 6,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 1,
+        "event": "fixture",
+        "time": 8,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 1,
+        "event": "preflight",
+        "time": 15,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "w": 1360,
+        "h": 750,
+        "inset": 0,
+        "minimum": 6.701618401398807,
+        "count": 34,
+        "pieces": 34,
+        "overlap": 0,
+        "outside": 0,
+        "width": 1360,
+        "height": 595
+      },
+      {
+        "id": 1,
+        "event": "load-hidden",
+        "time": 20,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 1,
+        "event": "check",
+        "time": 22,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 1,
+        "event": "reveal",
+        "time": 48,
+        "hidden": false,
+        "focus": true,
+        "visible": true
+      },
+      {
+        "id": 1,
+        "event": "after",
+        "time": 82,
+        "hidden": false,
+        "focus": true,
+        "visible": true,
+        "ms": 76
+      },
+      {
+        "id": 2,
+        "event": "blur-or-hide",
+        "time": 104,
+        "hidden": false,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "id": 2,
+        "event": "resume",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "begin",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "first-frame",
+        "time": 329,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "fixture",
+        "time": 331,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 3,
+        "event": "preflight",
+        "time": 347,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "w": 1360,
+        "h": 750,
+        "inset": 0,
+        "minimum": 6.701618401398807,
+        "count": 34,
+        "pieces": 34,
+        "overlap": 0,
+        "outside": 0,
+        "width": 1360,
+        "height": 595
+      },
+      {
+        "id": 3,
+        "event": "load-hidden",
+        "time": 351,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 3,
+        "event": "check",
+        "time": 353,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 1
+      },
+      {
+        "id": 3,
+        "event": "reveal",
+        "time": 382,
+        "hidden": false,
+        "focus": true,
+        "visible": true
+      },
+      {
+        "id": 3,
+        "event": "after",
+        "time": 415,
+        "hidden": false,
+        "focus": true,
+        "visible": true,
+        "ms": 86
+      },
+      {
+        "id": 4,
+        "event": "blur-or-hide",
+        "time": 1507,
+        "hidden": false,
+        "focus": false,
+        "visible": false
+      },
+      {
+        "id": 4,
+        "event": "resume",
+        "time": 1917,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 5,
+        "event": "begin",
+        "time": 1917,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 5,
+        "event": "first-frame",
+        "time": 1917,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 5,
+        "event": "fixture",
+        "time": 1919,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 5,
+        "event": "preflight",
+        "time": 1933,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "w": 1360,
+        "h": 750,
+        "inset": 0,
+        "minimum": 6.701618401398807,
+        "count": 34,
+        "pieces": 34,
+        "overlap": 0,
+        "outside": 0,
+        "width": 1360,
+        "height": 595
+      },
+      {
+        "id": 5,
+        "event": "load-hidden",
+        "time": 1937,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 5,
+        "event": "check",
+        "time": 1938,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 1
+      },
+      {
+        "id": 6,
+        "event": "denied",
+        "time": 1938,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      }
+    ],
+    "body": "未通过核验，保留原问数入口"
+  }
+}

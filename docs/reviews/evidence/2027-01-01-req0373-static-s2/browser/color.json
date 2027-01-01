@@ -1,0 +1,62 @@
+{
+  "kimi-2": {
+    "checkedTexts": 33,
+    "minimum": 7.009,
+    "allow": true,
+    "pairs": [
+      "#102A56 on #FFFFFF",
+      "#17233C on #FFFFFF",
+      "#2457A7 on #FFFFFF"
+    ]
+  },
+  "v2-kimi-1": {
+    "checkedTexts": 33,
+    "minimum": 6.702,
+    "allow": true,
+    "pairs": [
+      "#0f172a on #ffffff",
+      "#1d4ed8 on #ffffff",
+      "#1e293b on #ffffff"
+    ]
+  },
+  "v2-kimi-2": {
+    "checkedTexts": 33,
+    "minimum": 8.641,
+    "allow": true,
+    "pairs": [
+      "#102a43 on #ffffff",
+      "#1f2933 on #ffffff",
+      "#334e68 on #ffffff"
+    ]
+  },
+  "v2-kimi-3": {
+    "checkedTexts": 33,
+    "minimum": 14.177,
+    "allow": true,
+    "pairs": [
+      "#162a4a on #ffffff",
+      "#1d2b44 on #ffffff",
+      "#ffffff on #162a4a"
+    ]
+  },
+  "same-colors": {
+    "checkedTexts": 33,
+    "minimum": 1.0,
+    "allow": false,
+    "pairs": [
+      "#0f172a on #ffffff",
+      "#1d4ed8 on #ffffff",
+      "#ffffff on #ffffff"
+    ]
+  },
+  "low": {
+    "checkedTexts": 33,
+    "minimum": 1.16,
+    "allow": false,
+    "pairs": [
+      "#0f172a on #ffffff",
+      "#1d4ed8 on #ffffff",
+      "#eeeeee on #ffffff"
+    ]
+  }
+}

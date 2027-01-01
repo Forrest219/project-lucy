@@ -1,0 +1,181 @@
+{
+  "headers": {
+    "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin"
+  },
+  "visits": [
+    {
+      "which": "v2-kimi-1",
+      "digest": "e70c10324eb8f62c15c6db293611640814a457bf1a2f406d74e3465574465a0f",
+      "events": [
+        {
+          "id": 1,
+          "event": "begin",
+          "time": 15,
+          "hidden": false,
+          "focus": true,
+          "visible": false
+        },
+        {
+          "id": 1,
+          "event": "fixture",
+          "time": 26,
+          "hidden": false,
+          "focus": true,
+          "visible": false,
+          "ms": 11
+        },
+        {
+          "id": 1,
+          "event": "preflight",
+          "time": 31,
+          "hidden": false,
+          "focus": true,
+          "visible": false,
+          "w": 1360,
+          "h": 750,
+          "inset": 0,
+          "count": 34,
+          "pieces": 34,
+          "overlap": 0,
+          "outside": 0,
+          "width": 1360,
+          "height": 595
+        },
+        {
+          "id": 1,
+          "event": "load-hidden",
+          "time": 57,
+          "hidden": false,
+          "focus": true,
+          "visible": false
+        },
+        {
+          "id": 1,
+          "event": "check",
+          "time": 59,
+          "hidden": false,
+          "focus": true,
+          "visible": false,
+          "ms": 2
+        },
+        {
+          "id": 1,
+          "event": "reveal",
+          "time": 85,
+          "hidden": false,
+          "focus": true,
+          "visible": true
+        },
+        {
+          "id": 1,
+          "event": "after",
+          "time": 120,
+          "hidden": false,
+          "focus": true,
+          "visible": true,
+          "ms": 105
+        }
+      ],
+      "observer": {
+        "geometryMatch": true,
+        "actualWidth": 1360,
+        "actualHeight": 595,
+        "actualText": 34,
+        "overlap": 0
+      }
+    }
+  ],
+  "external": [],
+  "errors": [],
+  "chrome": "159.0.8154.113",
+  "timer": {
+    "focus": false,
+    "active": "BODY",
+    "hist": [
+      {
+        "id": 1,
+        "event": "begin",
+        "time": 15,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 1,
+        "event": "fixture",
+        "time": 26,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 11
+      },
+      {
+        "id": 1,
+        "event": "preflight",
+        "time": 31,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "w": 1360,
+        "h": 750,
+        "inset": 0,
+        "count": 34,
+        "pieces": 34,
+        "overlap": 0,
+        "outside": 0,
+        "width": 1360,
+        "height": 595
+      },
+      {
+        "id": 1,
+        "event": "load-hidden",
+        "time": 57,
+        "hidden": false,
+        "focus": true,
+        "visible": false
+      },
+      {
+        "id": 1,
+        "event": "check",
+        "time": 59,
+        "hidden": false,
+        "focus": true,
+        "visible": false,
+        "ms": 2
+      },
+      {
+        "id": 1,
+        "event": "reveal",
+        "time": 85,
+        "hidden": false,
+        "focus": true,
+        "visible": true
+      },
+      {
+        "id": 1,
+        "event": "after",
+        "time": 120,
+        "hidden": false,
+        "focus": true,
+        "visible": true,
+        "ms": 105
+      },
+      {
+        "id": 2,
+        "event": "blur-or-hide",
+        "time": 151,
+        "hidden": false,
+        "focus": false,
+        "visible": false
+      }
+    ],
+    "body": "正在核验，暂不显示内容"
+  },
+  "failure": "locator.boundingBox: Timeout 3500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('iframe')\u001b[22m\n"
+}

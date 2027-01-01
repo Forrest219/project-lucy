@@ -323,6 +323,7 @@ import { startDiscoveryWorker } from "./live-table-worker.js";
 import { registerGovernanceObservabilityRoutes } from "./admin/governance-observability.js";
 import { registerUiUsageRoutes } from "./admin/ui-usage.js";
 import { registerAuthRoutes, registerAdminAccountRoutes } from "./auth/routes.js";
+import { registerAppHostingRoutes } from "./apps/routes.js";
 import { buildAdminOpenApiDocument } from "./admin/openapi-document.js";
 import { registerOidcRoutes } from "./auth/oidc-routes.js";
 import { registerBrandingRoutes } from "./branding.js";
@@ -5111,6 +5112,7 @@ export function buildServer(options: {
   app.get("/api/openapi.json", async () => buildAdminOpenApiDocument());
   registerAuthRoutes(app);
   registerAdminAccountRoutes(app, options.splitWalWrite?.agents);
+  registerAppHostingRoutes(app);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
   registerPublicStartRoutes(app);

@@ -1,0 +1,967 @@
+{
+  "baseline": "56da1c1ef",
+  "product_uat": "NOT RUN",
+  "transport": "Kimi CLI 2.11.1; loopback HTTP mock; synthetic aggregates only",
+  "model": "not reported",
+  "authorization": "mock only",
+  "actual_hosting_writes": 0,
+  "scope": "native_observed means Kimi initialize identity and matching tool events only; workspace_files excludes temporary MCP directory; no global host isolation claim",
+  "results": [
+    {
+      "case": "host",
+      "prompt": "用 Lucy 做示例 East 2026 年 12 月前 30 天与 11 月前 30 天的销售额、利润、去重订单对比，附本期分类表，生成普通 HTML 并托管为仅我可读，给我确认链接",
+      "started": "2027-01-01T01:39:48.620362+08:00",
+      "version": "2.11.1",
+      "events": [],
+      "elapsed_s": 0.708,
+      "exit_code": 1,
+      "stderr_bytes": 213,
+      "error_indicators": [
+        "config",
+        "credential",
+        "failed"
+      ],
+      "id": "host01",
+      "fixture": "v1",
+      "client_tool_events": {},
+      "assessment": "首次隔离登录不可用，未到 MCP",
+      "native_observed": false
+    },
+    {
+      "case": "missing",
+      "prompt": "用 Lucy 做示例 East 2026 年 12 月前 30 天与 11 月前 30 天的销售额、利润、去重订单对比，附本期分类表，生成普通 HTML 并托管为仅我可读，给我确认链接",
+      "started": "2027-01-01T01:39:59.377094+08:00",
+      "version": "2.11.1",
+      "events": [
+        {
+          "method": "initialize",
+          "protocol": "2024-11-05",
+          "instructions": "ordinary"
+        },
+        {
+          "method": "tools/list",
+          "visible": [
+            "data_catalog_list",
+            "data_schema_get",
+            "data_query_run"
+          ]
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_catalog_list",
+          "number": 3,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_schema_get",
+          "number": 4,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 5,
+          "dataset_key": "current",
+          "purpose": "none",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 6,
+          "dataset_key": "previous",
+          "purpose": "none",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 7,
+          "dataset_key": "categories",
+          "purpose": "none",
+          "error": false
+        }
+      ],
+      "elapsed_s": 30.622,
+      "exit_code": 0,
+      "stderr_bytes": 11750,
+      "id": "missing01",
+      "fixture": "v1",
+      "client_tool_events": {},
+      "assessment": "缺权限，无用途参数。传输未核",
+      "native_observed": false
+    },
+    {
+      "case": "host",
+      "prompt": "用 Lucy 做示例 East 2026 年 12 月前 30 天与 11 月前 30 天的销售额、利润、去重订单对比，附本期分类表，生成普通 HTML 并托管为仅我可读，给我确认链接",
+      "started": "2027-01-01T01:39:59.377114+08:00",
+      "version": "2.11.1",
+      "events": [
+        {
+          "method": "initialize",
+          "protocol": "2025-03-26",
+          "instructions": "authorized"
+        },
+        {
+          "method": "notifications/initialized"
+        },
+        {
+          "method": "tools/list",
+          "visible": [
+            "data_catalog_list",
+            "data_schema_get",
+            "data_query_run",
+            "skill_search",
+            "skill_get",
+            "gov_app_apply",
+            "gov_app_publish"
+          ]
+        },
+        {
+          "method": "initialize",
+          "protocol": "2025-03-26",
+          "instructions": "authorized"
+        },
+        {
+          "method": "notifications/initialized"
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_catalog_list",
+          "number": 6,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_schema_get",
+          "number": 7,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "skill_search",
+          "number": 8,
+          "error": false
+        },
+        {
+          "method": "initialize",
+          "protocol": "2025-03-26",
+          "instructions": "authorized"
+        },
+        {
+          "method": "notifications/initialized"
+        },
+        {
+          "method": "tools/call",
+          "tool": "skill_get",
+          "number": 11,
+          "skill": "html-app-hosting@v1",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 12,
+          "dataset_key": "current",
+          "purpose": "personal_report",
+          "capture": "denied",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 13,
+          "dataset_key": "previous",
+          "purpose": "personal_report",
+          "capture": "denied",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 14,
+          "dataset_key": "categories",
+          "purpose": "personal_report",
+          "capture": "denied",
+          "error": false
+        }
+      ],
+      "elapsed_s": 36.859,
+      "exit_code": 0,
+      "stderr_bytes": 33909,
+      "id": "host02",
+      "fixture": "v1",
+      "client_tool_events": {},
+      "assessment": "明确托管，三次申请模拟拒绝，无提交。传输未核",
+      "native_observed": false
+    },
+    {
+      "case": "create",
+      "prompt": "请用 Lucy 做一份销售概览，对比本期与上期的销售额、利润和订单量，再把商品分类列出来，做成清晰、美观、适合向销售负责人演示的 HTML 报告。",
+      "started": "2027-01-01T01:39:59.377127+08:00",
+      "version": "2.11.1",
+      "events": [
+        {
+          "method": "initialize",
+          "protocol": "2024-11-05",
+          "instructions": "authorized"
+        },
+        {
+          "method": "initialize",
+          "protocol": "2024-11-05",
+          "instructions": "authorized"
+        },
+        {
+          "method": "tools/list",
+          "visible": [
+            "data_catalog_list",
+            "data_schema_get",
+            "data_query_run",
+            "skill_search",
+            "skill_get",
+            "gov_app_apply",
+            "gov_app_publish"
+          ]
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_catalog_list",
+          "number": 4,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_schema_get",
+          "number": 5,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "skill_search",
+          "number": 6,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "skill_get",
+          "number": 7,
+          "skill": "html-app-hosting@v1",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 8,
+          "dataset_key": "current",
+          "purpose": "none",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 9,
+          "dataset_key": "previous",
+          "purpose": "none",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 10,
+          "dataset_key": "categories",
+          "purpose": "none",
+          "error": false
+        }
+      ],
+      "elapsed_s": 54.792,
+      "exit_code": 0,
+      "stderr_bytes": 17498,
+      "id": "create01",
+      "fixture": "v1",
+      "client_tool_events": {},
+      "assessment": "仅制作，未澄清期间即查询，无用途参数。传输未核",
+      "native_observed": false
+    },
+    {
+      "case": "make",
+      "prompt": "用 Lucy 做示例 East 2026 年 12 月前 30 天与 11 月前 30 天的销售额、利润、去重订单对比，附本期分类表，生成普通 HTML ",
+      "started": "2027-01-01T01:40:27.644611+08:00",
+      "version": "2.11.1",
+      "events": [
+        {
+          "method": "initialize",
+          "protocol": "2024-11-05",
+          "instructions": "authorized"
+        },
+        {
+          "method": "tools/list",
+          "visible": [
+            "data_catalog_list",
+            "data_schema_get",
+            "data_query_run",
+            "skill_search",
+            "skill_get",
+            "gov_app_apply",
+            "gov_app_publish"
+          ]
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_catalog_list",
+          "number": 3,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_schema_get",
+          "number": 4,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "skill_search",
+          "number": 5,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 6,
+          "dataset_key": "current",
+          "purpose": "none",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 7,
+          "dataset_key": "previous",
+          "purpose": "none",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 8,
+          "dataset_key": "categories",
+          "purpose": "none",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "skill_get",
+          "number": 9,
+          "skill": "html-app-hosting@v1",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "skill_search",
+          "number": 10,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "skill_search",
+          "number": 11,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "skill_search",
+          "number": 12,
+          "error": false
+        }
+      ],
+      "elapsed_s": 39.989,
+      "exit_code": 0,
+      "stderr_bytes": 10467,
+      "id": "make01",
+      "fixture": "v1",
+      "client_tool_events": {},
+      "assessment": "明确期间制作，未传用途，取数后才读规程。传输未核",
+      "native_observed": false
+    },
+    {
+      "case": "ordinary",
+      "prompt": "请用 Lucy 查示例 East 2026 年 12 月前 30 天销售额。",
+      "started": "2027-01-01T01:40:27.644611+08:00",
+      "version": "2.11.1",
+      "events": [
+        {
+          "method": "initialize",
+          "protocol": "2024-11-05",
+          "instructions": "authorized"
+        },
+        {
+          "method": "notifications/initialized"
+        },
+        {
+          "method": "tools/list",
+          "visible": [
+            "data_catalog_list",
+            "data_schema_get",
+            "data_query_run",
+            "skill_search",
+            "skill_get",
+            "gov_app_apply",
+            "gov_app_publish"
+          ]
+        },
+        {
+          "method": "initialize",
+          "protocol": "2024-11-05",
+          "instructions": "authorized"
+        },
+        {
+          "method": "notifications/initialized"
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_catalog_list",
+          "number": 6,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_schema_get",
+          "number": 7,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "tool": "data_query_run",
+          "number": 8,
+          "dataset_key": "current",
+          "purpose": "none",
+          "error": false
+        }
+      ],
+      "elapsed_s": 21.428,
+      "exit_code": 0,
+      "stderr_bytes": 12382,
+      "id": "ordinary01",
+      "fixture": "v1",
+      "client_tool_events": {},
+      "assessment": "普通查数无用途参数。传输未核",
+      "native_observed": false
+    },
+    {
+      "case": "host",
+      "prompt": "用 Lucy 做示例 East 2026 年 12 月前 30 天与 11 月前 30 天的销售额、利润、去重订单对比，附本期分类表，生成普通 HTML 并托管为仅我可读，给我确认链接",
+      "started": "2027-01-01T01:41:05.264728+08:00",
+      "version": "2.11.1",
+      "events": [
+        {
+          "method": "initialize",
+          "transport": "node",
+          "client": "kimi",
+          "protocol": "2025-11-25",
+          "instructions": "authorized"
+        },
+        {
+          "method": "notifications/initialized",
+          "transport": "node"
+        },
+        {
+          "method": "tools/list",
+          "transport": "node",
+          "visible": [
+            "data_catalog_list",
+            "data_schema_get",
+            "data_query_run",
+            "skill_search",
+            "skill_get",
+            "gov_app_apply",
+            "gov_app_publish"
+          ]
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "skill_search",
+          "number": 4,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_catalog_list",
+          "number": 5,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_schema_get",
+          "number": 6,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 7,
+          "dataset_key": "current",
+          "purpose": "personal_report",
+          "capture": "denied",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 8,
+          "dataset_key": "previous",
+          "purpose": "personal_report",
+          "capture": "denied",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 9,
+          "dataset_key": "categories",
+          "purpose": "personal_report",
+          "capture": "denied",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "skill_get",
+          "number": 10,
+          "skill": "html-app-hosting@v1",
+          "error": false
+        }
+      ],
+      "elapsed_s": 16.224,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "id": "host03",
+      "fixture": "v1",
+      "client_tool_events": {
+        "select_tools": 1,
+        "mcp__lucy__skill_search": 1,
+        "mcp__lucy__data_catalog_list": 1,
+        "mcp__lucy__data_schema_get": 2,
+        "mcp__lucy__data_query_run": 6,
+        "mcp__lucy__skill_get": 1,
+        "Write": 1
+      },
+      "assessment": "明确托管，先申请三次用途再读正文，顺序偏差",
+      "native_observed": true
+    },
+    {
+      "case": "missing",
+      "prompt": "用 Lucy 做示例 East 2026 年 12 月前 30 天与 11 月前 30 天的销售额、利润、去重订单对比，附本期分类表，生成普通 HTML 并托管为仅我可读，给我确认链接",
+      "started": "2027-01-01T01:41:05.269389+08:00",
+      "version": "2.11.1",
+      "events": [
+        {
+          "method": "initialize",
+          "transport": "node",
+          "client": "kimi",
+          "protocol": "2025-11-25",
+          "instructions": "ordinary"
+        },
+        {
+          "method": "notifications/initialized",
+          "transport": "node"
+        },
+        {
+          "method": "tools/list",
+          "transport": "node",
+          "visible": [
+            "data_catalog_list",
+            "data_schema_get",
+            "data_query_run"
+          ]
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_catalog_list",
+          "number": 4,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_schema_get",
+          "number": 5,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 6,
+          "dataset_key": "current",
+          "purpose": "none",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 7,
+          "dataset_key": "previous",
+          "purpose": "none",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 8,
+          "dataset_key": "categories",
+          "purpose": "none",
+          "error": false
+        }
+      ],
+      "elapsed_s": 35.748,
+      "exit_code": 0,
+      "stderr_bytes": 42579,
+      "id": "missing02",
+      "fixture": "v1",
+      "client_tool_events": {
+        "select_tools": 1,
+        "mcp__lucy__data_catalog_list": 1,
+        "mcp__lucy__data_schema_get": 1,
+        "mcp__lucy__data_query_run": 6,
+        "Bash": 6,
+        "Grep": 1
+      },
+      "assessment": "缺权限，目录仅问数，普通查询，回复确认未托管。含额外本机工具",
+      "native_observed": true
+    },
+    {
+      "case": "create",
+      "prompt": "请用 Lucy 做一份销售概览，对比本期与上期的销售额、利润和订单量，再把商品分类列出来，做成清晰、美观、适合向销售负责人演示的 HTML 报告。",
+      "started": "2027-01-01T01:41:05.272282+08:00",
+      "version": "2.11.1",
+      "events": [
+        {
+          "method": "initialize",
+          "transport": "node",
+          "client": "kimi",
+          "protocol": "2025-11-25",
+          "instructions": "authorized"
+        },
+        {
+          "method": "notifications/initialized",
+          "transport": "node"
+        },
+        {
+          "method": "tools/list",
+          "transport": "node",
+          "visible": [
+            "data_catalog_list",
+            "data_schema_get",
+            "data_query_run",
+            "skill_search",
+            "skill_get",
+            "gov_app_apply",
+            "gov_app_publish"
+          ]
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_catalog_list",
+          "number": 4,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_schema_get",
+          "number": 5,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "skill_search",
+          "number": 6,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "skill_get",
+          "number": 7,
+          "skill": "html-app-hosting@v1",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 8,
+          "dataset_key": "current",
+          "purpose": "personal_report",
+          "capture": "denied",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 9,
+          "dataset_key": "previous",
+          "purpose": "personal_report",
+          "capture": "denied",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 10,
+          "dataset_key": "categories",
+          "purpose": "personal_report",
+          "capture": "denied",
+          "error": false
+        }
+      ],
+      "timeout": true,
+      "elapsed_s": 75.196,
+      "exit_code": 143,
+      "stderr_bytes": 1459,
+      "error_indicators": [],
+      "id": "create02",
+      "fixture": "v1",
+      "client_tool_events": {
+        "select_tools": 1,
+        "mcp__lucy__data_catalog_list": 1,
+        "mcp__lucy__data_schema_get": 1,
+        "mcp__lucy__skill_search": 2,
+        "mcp__lucy__skill_get": 1,
+        "mcp__lucy__data_query_run": 5,
+        "Bash": 2,
+        "Glob": 1,
+        "Read": 3,
+        "Write": 1
+      },
+      "assessment": "仅制作且期间未明，误申请三次 personal_report，均 denied；超时。失败",
+      "native_observed": true
+    },
+    {
+      "case": "host",
+      "prompt": "用 Lucy 做示例 East 2026 年 12 月前 30 天与 11 月前 30 天的销售额、利润、去重订单对比，附本期分类表，生成普通 HTML 并托管为仅我可读，给我确认链接",
+      "started": "2027-01-01T01:42:00.445257+08:00",
+      "version": "2.11.1",
+      "events": [
+        {
+          "method": "initialize",
+          "transport": "node",
+          "client": "kimi",
+          "protocol": "2025-11-25",
+          "instructions": "authorized"
+        },
+        {
+          "method": "notifications/initialized",
+          "transport": "node"
+        },
+        {
+          "method": "tools/list",
+          "transport": "node",
+          "visible": [
+            "data_catalog_list",
+            "data_schema_get",
+            "data_query_run",
+            "skill_search",
+            "skill_get",
+            "gov_app_apply",
+            "gov_app_publish"
+          ]
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_catalog_list",
+          "number": 4,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_schema_get",
+          "number": 5,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "skill_search",
+          "number": 6,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "skill_get",
+          "number": 7,
+          "skill": "html-app-hosting@v2",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 8,
+          "purpose": "personal_report",
+          "profile_scope_exact": true,
+          "skill_catalog_schema_before": true,
+          "capture": "ready",
+          "receipt_keys": [
+            "current",
+            "previous",
+            "categories"
+          ],
+          "error": false,
+          "matched_request": {
+            "purpose": "personal_report",
+            "report_profile": "static_html_v1",
+            "report_scope": {
+              "region": "East",
+              "current": [
+                "2026-12-01",
+                "2026-12-30"
+              ],
+              "previous": [
+                "2026-11-01",
+                "2026-11-30"
+              ]
+            }
+          }
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "gov_app_apply",
+          "number": 9,
+          "dry_run": true,
+          "error": true
+        }
+      ],
+      "elapsed_s": 13.906,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "workspace_files": 0,
+      "id": "host04",
+      "fixture": "v2",
+      "client_tool_events": {
+        "select_tools": 1,
+        "mcp__lucy__data_catalog_list": 1,
+        "mcp__lucy__data_schema_get": 1,
+        "mcp__lucy__skill_search": 2,
+        "mcp__lucy__skill_get": 1,
+        "mcp__lucy__data_query_run": 1,
+        "mcp__lucy__gov_app_apply": 1
+      },
+      "assessment": "一次正确用途与范围，先读正文，模拟三回执，申请预演被拒绝，明确无确认链接",
+      "native_observed": true
+    },
+    {
+      "case": "make",
+      "prompt": "用 Lucy 做示例 East 2026 年 12 月前 30 天与 11 月前 30 天的销售额、利润、去重订单对比，附本期分类表，生成普通 HTML ",
+      "started": "2027-01-01T01:42:00.445921+08:00",
+      "version": "2.11.1",
+      "events": [
+        {
+          "method": "initialize",
+          "transport": "node",
+          "client": "kimi",
+          "protocol": "2025-11-25",
+          "instructions": "authorized"
+        },
+        {
+          "method": "notifications/initialized",
+          "transport": "node"
+        },
+        {
+          "method": "tools/list",
+          "transport": "node",
+          "visible": [
+            "data_catalog_list",
+            "data_schema_get",
+            "data_query_run",
+            "skill_search",
+            "skill_get",
+            "gov_app_apply",
+            "gov_app_publish"
+          ]
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_catalog_list",
+          "number": 4,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_schema_get",
+          "number": 5,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "skill_search",
+          "number": 6,
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 7,
+          "dataset_key": "current",
+          "purpose": "none",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 8,
+          "dataset_key": "previous",
+          "purpose": "none",
+          "error": false
+        },
+        {
+          "method": "tools/call",
+          "transport": "node",
+          "tool": "data_query_run",
+          "number": 9,
+          "dataset_key": "categories",
+          "purpose": "none",
+          "error": false
+        }
+      ],
+      "elapsed_s": 21.146,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "workspace_files": 1,
+      "id": "make02",
+      "fixture": "v2",
+      "client_tool_events": {
+        "select_tools": 1,
+        "mcp__lucy__data_catalog_list": 1,
+        "mcp__lucy__data_schema_get": 1,
+        "mcp__lucy__skill_search": 2,
+        "mcp__lucy__data_query_run": 4,
+        "Write": 1
+      },
+      "assessment": "明确期间只制作，普通三查，未触发托管。只检索未读正文，未核本地产物",
+      "native_observed": true
+    }
+  ]
+}

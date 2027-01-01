@@ -1,0 +1,43 @@
+{
+  "phase": "phase3-restart-revocation-recovery-mip",
+  "timestamp": "2027-01-01T01:10:13.382Z",
+  "checks": {
+    "postRestartDigestUnchanged": true,
+    "postRestartStatusActive": true,
+    "sourceRevokeSucceeded": true,
+    "onlineStopDisplayWithin30s": true,
+    "zeroIframeAfterOnlineRevoke": true,
+    "conservativeRecoveryDetectedAndFrozen": true,
+    "recoveryUnfreezeSucceeded": true,
+    "oldStoppedReportNeverResurrects404": true
+  },
+  "timings": {
+    "postRestartRevisitMs": 282,
+    "onlineRevocationStopDisplayMs": 20442
+  },
+  "mipPostLoad": {
+    "calls": 10,
+    "errors": 0,
+    "p50Ms": 1032.77,
+    "p95Ms": 4373.56,
+    "maxMs": 4373.56,
+    "samplesMs": [
+      4373.56,
+      1096.24,
+      1193.11,
+      954.65,
+      983.95,
+      1008.69,
+      1008.15,
+      1032.77,
+      1298.69,
+      2864.15
+    ]
+  },
+  "containerStats": {
+    "cpuPerc": "19.45%",
+    "memUsage": "389MiB / 4GiB",
+    "memPerc": "9.50%"
+  },
+  "ok": true
+}
