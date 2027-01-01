@@ -22,7 +22,7 @@ import {
   resolveAdmissionSubject,
   type EffectivePermissions
 } from "../proxy/acl.js";
-import { writeAuthFailureLog, writeLog } from "../proxy/audit.js";
+import { isTokenRevoked, writeAuthFailureLog, writeLog } from "../proxy/audit.js";
 import { getConnectionCircuitBreaker, isConnectionCircuitFailure } from "../proxy/connection-circuit-breaker.js";
 import { hashRequestBearer, identifyRequestDetailed, type IdentifyBearer, type Identity } from "../proxy/identity.js";
 import { getMcpExecutionCapacity } from "../runtime/mcp-execution-capacity.js";
@@ -186,6 +186,94 @@ function computePermissionSnapshotHash(perms: EffectivePermissions): string {
   return createHash("sha256").update(canonical, "utf8").digest("hex").slice(0, 32);
 }
 
+function sqlLiteralForFilter(value: unknown): string {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
+  const escaped = String(value ?? "").replace(/'/g, "''");
+  return `'${escaped}'`;
+}
+
+function normalizeFilterForKtx(f: {
+  readonly field: string;
+  readonly operator: string;
+  readonly value?: unknown;
+  readonly values?: readonly unknown[];
+}): string {
+  const field = f.field.trim();
+  const opMap: Record<string, string> = {
+    eq: "=",
+    neq: "!=",
+    ne: "!=",
+    gt: ">",
+    gte: ">=",
+    lt: "<",
+    lte: "<="
+  };
+  const op = opMap[f.operator] ?? f.operator;
+  if (op === "is_null") return `${field} IS NULL`;
+  if (op === "is_not_null") return `${field} IS NOT NULL`;
+  if (op === "in" || op === "not_in") {
+    const vals = Array.isArray(f.values) ? f.values : Array.isArray(f.value) ? f.value : [];
+    const expr = `${field} IN (${vals.map(sqlLiteralForFilter).join(", ")})`;
+    return op === "not_in" ? `NOT (${expr})` : expr;
+  }
+  if (op === "between") {
+    const vals = Array.isArray(f.values) ? f.values : Array.isArray(f.value) ? f.value : [];
+    if (vals.length >= 2) {
+      return `${field} >= ${sqlLiteralForFilter(vals[0])} AND ${field} <= ${sqlLiteralForFilter(vals[1])}`;
+    }
+  }
+  if (op === "contains") {
+    const escaped = String(f.value ?? "").replace(/'/g, "''");
+    return `${field} LIKE '%${escaped}%'`;
+  }
+  if (op === "starts_with") {
+    const escaped = String(f.value ?? "").replace(/'/g, "''");
+    return `${field} LIKE '${escaped}%'`;
+  }
+  if (op === "ends_with") {
+    const escaped = String(f.value ?? "").replace(/'/g, "''");
+    return `${field} LIKE '%${escaped}'`;
+  }
+  const val = f.value !== undefined ? f.value : Array.isArray(f.values) ? f.values[0] : "";
+  return `${field} ${op} ${sqlLiteralForFilter(val)}`;
+}
+
+async function loadMeasureMetadataForSources(
+  projectRoot: string,
+  connectionId: string,
+  sources: ReadonlySet<string>
+): Promise<Map<string, { unit?: string; precision?: number; scale?: number; exactMonetary?: boolean; type?: string }>> {
+  const meta = new Map<string, { unit?: string; precision?: number; scale?: number; exactMonetary?: boolean; type?: string }>();
+  const discovered = await discoverSemanticSourcesOnDisk(projectRoot);
+  for (const s of discovered) {
+    if (s.connectionId !== connectionId || !sources.has(s.name)) continue;
+    try {
+      const rawYaml = await readFile(s.filePath, "utf8");
+      const doc = parseYaml(rawYaml) as Record<string, unknown> | null;
+      const rawMeasures = Array.isArray(doc?.measures) ? (doc.measures as Record<string, unknown>[]) : [];
+      for (const m of rawMeasures) {
+        const key = typeof m.name === "string" ? m.name : "";
+        if (!key) continue;
+        const fullKey = key.includes(".") ? key : `${s.name}.${key}`;
+        const isDecimalCny = m.unit === "CNY" && (m.type === "decimal" || m.precision === 18);
+        const entry = {
+          ...(typeof m.type === "string" ? { type: m.type } : {}),
+          ...(typeof m.unit === "string" ? { unit: m.unit } : {}),
+          ...(typeof m.precision === "number" ? { precision: m.precision } : isDecimalCny ? { precision: 18 } : {}),
+          ...(typeof m.scale === "number" ? { scale: m.scale } : isDecimalCny ? { scale: 2 } : {}),
+          ...(isDecimalCny ? { exactMonetary: true } : {})
+        };
+        meta.set(fullKey, entry);
+        meta.set(key, entry);
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return meta;
+}
+
 async function callKtxJsonRpc(options: {
   readonly upstreamUrl: string;
   readonly upstreamToken?: string;
@@ -300,9 +388,10 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
     identifyBearer,
     hashBearer: hashRequestBearer,
     async checkAuthority({ identity, tokenHash }) {
-      // Re-verify token is still valid & unrevoked against current snapshot
-      const stillValid = await identifyBearer(`Bearer ${tokenHash}`).catch(() => null);
-      void stillValid;
+      // Re-verify token is not revoked in real time (authorization-barrier)
+      if (await isTokenRevoked(tokenHash)) {
+        return { ok: false, reason: "revoked" };
+      }
       const ctx = await resolveAuthorityContext(identity);
       if (!ctx.ok) return { ok: false, reason: ctx.reason };
       return { ok: true, authority: ctx.authority };
@@ -602,10 +691,18 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
         }
 
         const ktxArgs: Record<string, unknown> = {
-          connection_id: query.connectionId,
+          connectionId: query.connectionId,
           measures: query.measures,
-          ...(query.dimensions ? { dimensions: query.dimensions.map((d) => d.field) } : {}),
-          ...(query.filters ? { filters: Array.isArray(query.filters) ? query.filters : [query.filters] } : {}),
+          ...(query.dimensions
+            ? {
+                dimensions: query.dimensions.map((d) => d.field)
+              }
+            : {}),
+          ...(query.filters
+            ? {
+                filters: (Array.isArray(query.filters) ? query.filters : [query.filters]).map(normalizeFilterForKtx)
+              }
+            : {}),
           ...(query.segments ? { segments: query.segments } : {}),
           ...(query.order_by ? { order_by: query.order_by } : {}),
           limit: effectiveMaxRows
@@ -653,28 +750,58 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
         }
 
         breaker.recordSuccess(query.connectionId);
-        const rawCols = Array.isArray(parsedPayload.columns) ? parsedPayload.columns : [];
-        const rows = Array.isArray(parsedPayload.rows) ? (parsedPayload.rows as unknown[][]) : [];
+        const dataEnvelope =
+          parsedPayload.data && typeof parsedPayload.data === "object" && !Array.isArray(parsedPayload.data)
+            ? (parsedPayload.data as Record<string, unknown>)
+            : parsedPayload;
+        const rawRows = Array.isArray(dataEnvelope.rows) ? dataEnvelope.rows : [];
+        const rawCols = Array.isArray(dataEnvelope.columns)
+          ? dataEnvelope.columns
+          : rawRows.length > 0 && rawRows[0] && typeof rawRows[0] === "object" && !Array.isArray(rawRows[0])
+            ? Object.keys(rawRows[0] as Record<string, unknown>)
+            : [];
+
+        const measureMeta = await loadMeasureMetadataForSources(ctx.projectRoot, query.connectionId, referencedSources);
         const columns = rawCols.map((c) => {
-          if (typeof c === "string") return { field: c, type: "string" };
-          const obj = c as Record<string, unknown>;
+          const base =
+            typeof c === "string"
+              ? { field: c, type: "string" }
+              : {
+                  field: String((c as Record<string, unknown>).field ?? (c as Record<string, unknown>).name ?? ""),
+                  type: String((c as Record<string, unknown>).type ?? "string"),
+                  ...(typeof (c as Record<string, unknown>).unit === "string" ? { unit: (c as Record<string, unknown>).unit as string } : {}),
+                  ...(typeof (c as Record<string, unknown>).precision === "number" ? { precision: (c as Record<string, unknown>).precision as number } : {}),
+                  ...(typeof (c as Record<string, unknown>).scale === "number" ? { scale: (c as Record<string, unknown>).scale as number } : {})
+                };
+          const m = measureMeta.get(base.field);
+          if (!m) return base;
           return {
-            field: String(obj.field ?? obj.name ?? ""),
-            type: String(obj.type ?? "string"),
-            ...(typeof obj.unit === "string" ? { unit: obj.unit } : {}),
-            ...(typeof obj.precision === "number" ? { precision: obj.precision } : {}),
-            ...(typeof obj.scale === "number" ? { scale: obj.scale } : {})
+            ...base,
+            ...(m.type ? { type: m.type } : {}),
+            ...(m.unit ? { unit: m.unit } : {}),
+            ...(m.precision !== undefined ? { precision: m.precision } : {}),
+            ...(m.scale !== undefined ? { scale: m.scale } : {}),
+            ...(m.exactMonetary ? { exactMonetary: true } : {})
           };
+        });
+
+        const rows: unknown[][] = rawRows.map((row) => {
+          if (Array.isArray(row)) return row;
+          if (row && typeof row === "object") {
+            const rec = row as Record<string, unknown>;
+            return columns.map((col) => rec[col.field]);
+          }
+          return [row];
         });
 
         const execResult: DataApiQueryExecResult = {
           columns,
           rows,
           rawUpstreamJsonText: rawText || undefined,
-          truncated: Boolean(parsedPayload.truncated) || rows.length >= effectiveMaxRows,
+          truncated: Boolean(dataEnvelope.truncated ?? parsedPayload.truncated) || rows.length >= effectiveMaxRows,
           rowPolicyApplied: false,
           rowPolicyRefs: [],
-          freshness: (parsedPayload.freshness as Record<string, unknown> | null) ?? null,
+          freshness: ((dataEnvelope.freshness ?? parsedPayload.freshness) as Record<string, unknown> | null) ?? null,
           caveats: []
         };
         return { ok: true, result: execResult };

@@ -3,35 +3,29 @@
 | 字段 | 内容 |
 |---|---|
 | 套件编号 | `UAT-SUITE-REST-SEMANTIC-API` |
-| 范围 | [REQ-0198](../../../../backlog/entries/REQ-0198-governed-semantic-data-api.md) · [Spec](../../../../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [Plan](../../../../plans/lucy-20261206-governed-semantic-data-api-plan.md) · v1.7 · SC-01–09、目录 SC-12、SC-15、日报 SC-16 及 E1–E36 |
+| 范围 | [REQ-0198](../../../../backlog/entries/REQ-0198-governed-semantic-data-api.md) · [Spec](../../../../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [Plan](../../../../plans/lucy-20261206-governed-semantic-data-api-plan.md) · v1.8（2027-01-01 委托人批准按最新最小充分规范校准） · SC-01–09、目录 SC-12、SC-15/16 服务端核心契约及 E1–E36 |
 | 用户任务 | [LUS-003](../../../../stories/LUS-003-programmatic-data-consumption.md) · [用例](cases.md) · [夹具](fixtures.md) |
-| 验证面 | api、webui、mcp，mip linked [UAT-MIP](../mcp-inquiry-performance/suite.md)，共享鉴权、执行与提交路径 |
-| 资源 | 普通功能最低 `2C/4Gi`、lean，小批自建。SC-06 继承原隔离专项 `2C/2Gi`、完整 target-3m，验证过载对 MCP 的影响，先 check 并复用卷，资源不足不重灌。 |
-| 状态 | **NOT RUN**，按 [v1.6 独立终审](../../../../reviews/2027-01-01-req0198-v1.6-independent-final-review.md)修订并经 [v1.7 增量独立终审](../../../../reviews/2027-01-01-req0198-v1.7-incremental-final-review.md)确权（S2），尚无产品实测。 |
+| 验证面 | api、webui、mcp，`mip local`（`mcp-proxy.ts` 仅增隔离 `/api/v1/data/*` 分支且未改 `/mcp` 热路径；完整 `UAT-MIP` 归版本候选 Release Gate） |
+| 资源 | 隔离 Docker 最低配置 `2C/4Gi`、`lean`（显式 `split+WAL` + 真实 MySQL `DECIMAL(18,2)` 业务表与语义资产发布）；`target-3m` 混压与整套 `UAT-MIP` 归版本候选 Release Gate。 |
+| 状态 | **执行中（v1.8）**，已按 2027-01-01 委托人裁定校准至最新最小充分验收口径，详见 `runs/` 跑次证据。 |
 
 ## 执行与判定
 
-1. 按[约定](../../CONVENTIONS.md)核对基线与候选提交、镜像、配置、身份、权限、固定业务日和输入校验值。按 [Spec §5](../../../../specs/lucy-20261206-governed-semantic-data-api-spec.md#phase1-dependencies)分别记录直接前置、启用状态及开工、集成、本项功能收口证据，整版放行另记。正例使用显式 split＋WAL，普通升级只作未启用对照。隔离 Compose 用独立项目名，按[档位](../../scale-baseline.md)默认 lean，结束 down 保留卷。证据不含凭据、游标、原始行或受限名称。
-2. Day-0　从两个现有签发页之一取得合法凭据，经目录第二批找到目标，核准成功日，读取指标。只撤退款证明应停，补回再查。核对原 MCP、收权拒绝和合法恢复，不要求明细。
-3. 正式执行本项 cases 全部 22 个子项及 Spec 判据。A06.3 与 A08.4 为 v1.7 新增。四路由 E1–E36 真实前台 1920×1080，用户操作到可见结果即时计时与 API 耗时分列。核对 OpenAPI、独立 SQL、双端与纯 MCP。逐项写实得、原因与证据，首次失败和阻塞不被复测覆盖。跑次放在本套件 runs/，回链[测试台](../../INDEX.md)。本项不得借用相邻套件总判定。
+1. 按[约定](../../CONVENTIONS.md)核对候选提交、镜像、显式 `split+WAL` 配置、资源配额（`2C/4Gi` `docker inspect`）、身份与权限。未启用对照使用普通默认栈（确认 REST 404 且拒绝双协议签发，原 MCP 正常）。隔离 Compose 用独立项目名，结束 `down` 保留卷。证据不含凭据明文、游标原文、原始敏感业务行。
+2. Day-0 与功能收口均在真实 Docker 栈执行，覆盖 `cases.md` 全部核心功能子项：
+   - 协议签发与隔离（`POST /token-issuances` 幂等、冲突 409、明文不重出、条件吊销；MCP-only 调 REST `403`、REST-only 调 `/mcp` `protocol_forbidden`）；
+   - 真实 MySQL `DECIMAL(18,2)` 业务表 + 语义资产发布，执行 `GET /api/v1/data/openapi.json`、`GET /api/v1/data/catalog`（含多页游标与定向 `source` 定义）与 `POST /api/v1/data/query`（对照独立 SQL 与同权纯 MCP 结果一致、金额字符串无浮点漂移、不可无损返回 `422`）；
+   - Fail-closed 拒绝与恢复（非法契约/SQL/detail/page `400`、`require` 缺过滤 `400`、游标篡改 `400`/失权 `403`/扩缩权 `409`、吊销即时拦截、重授恢复）；
+   - 并发/限流隔离与 **`mip local`** 同栈计时对照（超配额触发 `429 + Retry-After`、伪造前缀不扣他人额度、超限期间健康 MCP 零错误并记录 `| MCP 计时 | 场景 | 对照耗时 | 候选耗时 |`）；
+   - D7 审计分通道（`access_log.channel='data_api'`、`auth_failure_log.channel='data_api'`、MCP 默认视图不计入）；
+   - 4 条 WebUI 路由真实前台 Chrome `1920×1080` 验证（E1–E36 + 浏览器与 API 分列计时，证据落 `docs/reviews/`）；
+   - Python 薄客户端真连隔离 Docker 跑通（Java 客户端保留仓库交付源码，真连归可选／CI）。
 
-## 价值与证据
+## 迁出至 Release Gate 的系统级项（不阻断单需求 S5）
 
-在同任务、同操作者、权限、数据和环境下与现有 MCP 对照，记录熟悉度、先后顺序、首败、超时及未知。首查时间、独立接入成功数／尝试数、求助、人工配置、签发误配、口径漂移与渠道错位检出、暂缓和恢复时间、错误交付次数。错误发报和手抄字段均须为零。 两端分列封装、生成物、示例与用户补写代码量，未实测不声称提速或覆盖率。
+按 2027-01-01 委托人批准（依据 [`spec-and-ledger-governance.md#acceptance-scope`](../../../../governance/spec-and-ledger-governance.md#acceptance-scope) 与 [`scale-baseline.md#new-contracts`](../../../../qa/uat/scale-baseline.md#new-contracts)），以下重型系统级验证移交版本候选 Release Gate 统一取证，保留原记录口径：
 
-| 跑次／候选／配置 | 子项／SC／夹具／层／端／身份 | 唯一变量与预期 | 实得／分派次数／交付终态 | 首判及证据 | 恢复动作／结果／复跑引用 |
-|---|---|---|---|---|---|
-| 待执行 | 每变体一行 | 预先登记 | 未采集 | NOT RUN | 未执行 |
-
-## 隔离专项与 MIP
-
-只在验证共享调度、源连接和审计争用时使用完整 target-3m。本项专项为 2C/2Gi。固定同候选、同配置、相同预热与 MCP 请求序列，分别运行无 REST 对照和超额指标、目录续查混压，含伪造身份前缀。每窗至少 10 分钟，MCP ≥10 路 SSE，每 2 秒新 initialize 和业务问数。非预期 502／503、非预期断连及 >30 秒超时均须为零。伪造前缀不得扣他人额度，合法 REST 成交和带 Retry-After 的 429 均须发生。解除压力后恢复。专项另留受影响场景 MIP 原门槛、首败与复验。
-
-- 每秒同相位采 KTX 查询执行队列实际等待数（请求数，不含运行中），同步按源取连接占用及上限（连接数）。逐次取 MCP 审计提交开始至持久确认的单调时钟差（毫秒）。禁止用代理在途数或 HTTP 耗时替代。保存时间序列、样本数、缺口、峰值及 P95（排序后第 ⌈0.95n⌉ 项）。缺探针、缺窗、无事件或采样不全均不可判 PASS，先补证。
-- 队列深度 P95 与审计延迟 P95 分别判，基线大于零时混压值 ≤1.20 倍基线。零基线预设允许绝对增量为零，分列原值与增量，不作除法。连接占用单列诊断，触顶或等待须追因，若导致 MCP 失败按 SC-06 退回。关联 MIP 的原门槛、失败及复测单独保留。
-
-## SC-07 控制面高压对照（A08.4）
-
-同一候选、显式 split＋WAL、相同卷及独立凭据。普通 2C/4Gi lean 下先取 120 秒无压对照，再单独施加控制面自身 CPU 高压（按 [0171 SC-01](../../../../specs/lucy-20261202-control-data-plane-decoupling-spec.md) 的 CPU 条件，实际 ≥0.9 核连续 120 秒），解除后再取 120 秒。单列 PID、资源、时间线、策略代次及保护状态。此项只证明本功能连续性，不替代 0171 整套验收或 SC-06。
-
-三个窗口均每 5 秒用两端各自独立、预算充足的凭据执行已核准指标，同窗纯 MCP 另用独立身份查同题。每窗口每端至少 24 次，REST 双端各用已核准按原规则豁免问询预算的 integration 凭据（保留影子计数和入口限流），MCP 使用独立同档授权，不在 72 次调用中途重置预算。各次均须首次取得正确事实，REST 在 §2.7 时限内，MCP 无意外失败、断连或超过 30 秒。不得用重试掩盖失败。高压窗另对不承担持续查询的测试 Agent 各发起签发和吊销。核对管理回应与权威写入、ACK、撤权实际生效，明确未提交才重试，未决先核对再恢复。试验后核清未决操作和凭据。缺负载证明、缺样本或缺恢复证据不得判通过。既有跑次仅在上述条件与同一候选全部满足时复用。
+- `SC-06` 完整 `target-3m` 10 分钟混压、KTX 队列／审计写入 P95 采样与整套 `UAT-MIP`；
+- `A08.4` 3×120s 控制面 CPU 高压对照（归 `REQ-0171`／版本稳定性专项）；
+- 整版备份恢复与旧格式读者接管演练（归版本升级回退取证）；
+- `F2` Moz S-005 外部封存控制账／日报发报矩阵（保留在客户端示例单测）与 Java 运行时真连（归可选／CI）。

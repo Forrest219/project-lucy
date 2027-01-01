@@ -2,14 +2,14 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Spec／v1.7 |
-| 撰写日期 | 2026-12-06，2027-01-01 修订 |
+| 文档类型 / 版本 | Spec／v1.8 |
+| 撰写日期 | 2026-12-06，2027-01-01 修订（v1.8 验收口径校准） |
 | 稳定 ID | REQ-0198 · [需求正文](../backlog/entries/REQ-0198-governed-semantic-data-api.md) |
 | 目标版本 | v0.46.0（P1，0.46.0 唯一功能阻断项） |
 | 阶段 | S4.1 |
-| 状态 | S4.1｜v1.7 代码已交付，M0 底座与隔离 Docker Day-0／前台浏览器 PASS，待补齐 SC-06／UAT-MIP／F1-F2／Java 实跑后收口 |
-| 授权边界 | 2026-12-31 委托人批准按用户结果拆分和调整 0.46.0 范围。2027-01-01 委托人授权 v1.7 修订及增量终审（S2），并于同日批准推进 REQ-0198 至 S3 开发阶段（仅限本项指标接入合同；REQ-0385、REQ-0386 保持 S1 未授权；不含发布或交付授权）。 |
-| 夹具档／复用 | 普通功能最低 `2C/4Gi`、lean，小批自建。SC-06 继承原隔离专项 `2C/2Gi`、完整 target-3m，验证过载对 MCP 的影响，先 check 并复用卷，资源不足不重灌。 |
+| 状态 | S4.1｜v1.8 委托人批准验收口径校准（对齐 2027-01-01 最小充分范围），执行最终全真 UAT 收口中 |
+| 授权边界 | 2026-12-31 委托人批准按用户结果拆分和调整 0.46.0 范围。2027-01-01 委托人授权 v1.7 修订及增量终审（S2），同日批准推进 REQ-0198 至 S3 开发阶段，并批准按最新治理规范（`scale-baseline.md#new-contracts`、`spec-and-ledger-governance.md#acceptance-scope`）将本条验收口径校准为 v1.8 最小充分功能出口（仅限本项指标接入合同；REQ-0385、REQ-0386 保持 S1 未授权；不含发布或交付授权）。 |
+| 夹具档／复用 | 普通功能最低 `2C/4Gi`、lean，自建最小业务样本（含真实 MySQL `DECIMAL(18,2)` 表与语义资产发布）；完整 `target-3m` 混压与整套 `UAT-MIP` 迁出至版本候选 Release Gate。 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §1、§3 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AUTH-08 · AUTH-10 · 治理面 §2 · 治理面 §5 · AR-02 · AR-03 · AR-05 · ADJ-004 · ADJ-005 |
@@ -19,6 +19,8 @@
 | 评审依据 | [v1.6 独立终审](../reviews/2027-01-01-req0198-v1.6-independent-final-review.md) · [v1.7 增量独立终审](../reviews/2027-01-01-req0198-v1.7-incremental-final-review.md) · [S3 开工前核对](../reviews/2027-01-01-req0198-s3-readiness-check.md) · 2027-01-01 开发授权 |
 
 ## 修订记录
+
+- `v1.8`（2027-01-01）委托人批准按最新仓库治理规范（2026-12-31 `scale-baseline.md#new-contracts`、2027-01-01 `spec-and-ledger-governance.md#acceptance-scope` 与 `MIP 分级验收`）校准本条 UAT 验收范围，功能代码契约不变：① 普通功能与并发限流隔离统一在 `2C/4Gi` `lean`（含真实 MySQL `DECIMAL(18,2)` 业务表与语义发布）全真验证，不再继承已淘汰的 `2C/2Gi` 或与 WAL 冲突的 `target-3m` 混压；② `mcp-proxy.ts` 仅新增隔离 `/api/v1/data/*` 分支且不改 `/mcp` 热路径，按分级规则采用 `mip local`（同栈记录有/无 REST 时的真实 MCP 耗时、拒绝与恢复对照）；③ `SC-06` 完整 `target-3m` 10 分钟混压、整套 `UAT-MIP`、`A08.4` 控制面 CPU 压测、备份恢复／旧格式接管演练移交版本候选 Release Gate；④ 客户端业务对账矩阵保留在客户端示例单测，服务端功能出口以真实 MySQL 精确十进制、OpenAPI 3.1 与 Python 真连实测为准，Java 客户端保留仓库交付源码（真连归可选／CI）。
 
 - `v1.7`（2027-01-01）按 v1.6 终审修订签发恢复、目录退避、发布冲突取证和精确金额。补齐题面、运维补偿及控制面高压。保留首批指标边界。
 
@@ -84,8 +86,8 @@
 
 - 层级：功能合同
 - 本条承诺：维护者希望把已核准的华东净收款直接接进 Python 日报和 Java 作业，避免手抄字段、重写口径和管理 MCP 会话。两端各自找到首批外的正确来源并核准日期、单位与渠道，缺批暂缓、真零可辨。仍需猜键或管理员代查即退回。
-- 本条出口：SC-01–09、SC-12 的目录部分、SC-15 和 SC-16 的指标部分，含协议签发前台 E1–E36、三端点、双端首查和 A06 缺批恢复。按配套用例逐端核实，独立 SQL、同权纯 MCP、审计、撤权和适用专项 MIP 均须留证。
-- 不在本条出口：无度量明细、明细游标、稳定键资格和 F6 均移出。不含实际发报、跨源联邦、生产交付或版本组合取证。
+- 本条出口：SC-01–09、SC-12 的目录部分、SC-15 和 SC-16 的服务端核心契约与 Python 真连，含协议签发前台 E1–E36（真实前台 `1920×1080`）、三端点真实 MySQL 精确十进制与独立 SQL 对照、目录分页与游标失效、并发限流隔离、D7 审计分通道与 `mip local` 同栈 MCP 计时对照。
+- 不在本条出口：无度量明细（REQ-0385）、明细分页（REQ-0386）、实际发报与跨源联邦；系统级 `target-3m` 10 分钟混压、整套 `UAT-MIP`、`REQ-0171` 控制面 CPU 压测、整版备份恢复演练、客户端外部控制账演示矩阵及 Java 运行时真连均归 Release Gate／可选扩展，不阻断本条功能合同收口。
 - 上线关系：本条收口不表示可上线。
 
 ## 受影响画像
@@ -373,13 +375,13 @@ finally
 | SC-03 | 传入 SQL 类字段、未声明字段、非规范形别名（如 `orderBy`）、`measures` 对象 `{ expr, name }`、裸字符串 `filters`、指标缺少非空 `measures`、任何明细模式、page、offset、cursor、写语句或越权连接／源的请求，一律 fail-closed 拒绝（schema 阶段 `400 INVALID_QUERY_CONTRACT`，策略阶段 `403`）；上游调用计数均为 0，审计记 `outcome = 'denied'`。A03.3 对指标验原过滤、补正和退账 |
 | SC-04 | `/query` 成功响应包含完整查询 `meta` 字段（`requestId`、`policyVersion`、`permissionSnapshotHash`、`sourceMapVersion`、`semanticVersion`、`rowPolicyApplied`、`rowPolicyRefs`、`freshness`、`caveats`、`executionMs`），`/catalog` 成功响应包含 D4 规定的目录 `data` 与 `meta` 字段，`/openapi.json` 直接输出标准 OpenAPI 3.1 顶层文档而不套 `meta` 信封；任何响应不含数据库凭据、KTX 内部报错原文、未授权表名或 `forced_filters` 取值；单次查询达到有效行上限且无法证明耗尽时 `truncated=true` 且 `caveats` 给出缩小范围提示。按 §2.9 验金额无损及拒绝。A02 验真实发布冲突、激活、回退和响应版本 |
 | SC-05 | Token 吊销、Role 权限收窄或 Row Policy 收紧时，`authorization-barrier` 对 MCP 与 Data API 同步生效：Data API 在途受影响请求在写出前返回 `403 AUTHORIZATION_REVOKED`，与 REQ-0171 撤权保护语义一致。A05.5 验分派前、准备后撤权、零释放与交付终态 |
-| SC-06 | 在隔离 Docker `2C/2Gi` 与完整 `target-3m` 数据夹具档下，对 `/api/v1/data/query` 与 `/api/v1/data/catalog` 注入超配额高频并发流量（含指标、目录续查、伪造他人 Token 前缀的请求）持续 `≥10 min`，同期按 REQ-0171 SC-01 口径运行 MCP 负载（`≥10` 条并发 SSE 会话、每 `2s` 新 `initialize` 与业务问数）：MCP 侧 `0` 次非预期 502/503、`0` 次非预期 SSE 断连、`0` 次 `>30s` 超时；API 侧按预期返回 `429` 且带 `Retry-After`；伪造前缀不消耗被冒用 Token 的额度；同时记录 KTX 队列深度、源库连接占用与 MCP 审计写入延迟，KTX 队列深度和审计写入 P95 相对无 API 负载基线按 Q4 判定，源库连接占用单列观察。按[套件采样规则](../qa/uat/suites/rest-semantic-api/suite.md)验零基线、缺测及同 Token 混压（A08） |
-| SC-07 | 先按 §5 验证未启用、显式启用、恢复与停用，核对 REST 入口和签发边界、撤权不复活及合法纯 MCP。启用后，控制面（`:5174`）重启或高压期间，已就绪数据面的 `/api/v1/data/*` 合法查询继续成交，复用 REQ-0171 控制面/数据面故障隔离能力；按 A08.4 独立验证控制面高压。管理写按实际结果判定，已确认成功必须生效，明确未提交可重试，提交不明只核对，不自动重签 |
-| SC-08 | `GET /api/v1/data/openapi.json` 通过 OpenAPI 3.1 校验，且与实际响应的漂移测试通过；在隔离 Docker 中用最小 Python 与 Java 客户端完成鉴权、指标与目录续查、`meta` 断言、`429` 按 `Retry-After` 退避与 §2.3 错误码处理验证，覆盖目录保守截止点和金额 DTO；客户端断连后上游查询被取消；跨域请求不返回 CORS 允许头 |
+| SC-06 | 在隔离 Docker `2C/4Gi` `lean`（显式 `split+WAL`）下，对 `/api/v1/data/query` 与 `/api/v1/data/catalog` 注入超配额并发与高频流量（含伪造他人 Token 前缀请求），验证：① API 侧按预期触发 `429` 且带 `Retry-After`；② 伪造前缀不消耗被冒用 Token 额度；③ 同期纯 MCP 合法查询零非预期 502/503/超时且完成 `mip local` 计时对照；④ 解除超限后 REST 与 MCP 均恢复正常。完整 `target-3m` 10 分钟混压、KTX 队列／审计 P95 采样与整套 `UAT-MIP` 归版本候选 Release Gate。 |
+| SC-07 | 按 §5 验证未启用（普通升级／非 split+WAL 拒绝 REST 与双协议签发，原 MCP 正常）、显式启用（`split+WAL`）、停用 REST（`LUCY_DATA_API_ENABLED=0` 保留合法 MCP 与撤销状态）及恢复。控制面 CPU 3×120s 高压（`REQ-0171` SC-01）与整版备份恢复演练归版本候选 Release Gate。管理写按实际结果判定，同 `Idempotency-Key` 并发不重复提交、异参 `409`、明文不重出、条件吊销生效。 |
+| SC-08 | `GET /api/v1/data/openapi.json` 通过 OpenAPI 3.1 校验，且与实际响应的漂移测试通过；在隔离 Docker 中用 Python 客户端完成鉴权、目录续查、真实 MySQL 指标查询、`meta` 与精确十进制断言、`429` 按 `Retry-After` 退避与错误码处理验证；跨域请求不返回 CORS 允许头；Java 客户端保留仓库薄客户端源码（真连归可选／CI）。 |
 | SC-09 | Data API 鉴权后的成功与拒绝调用写入 `access_log`（含 `channel = 'data_api'`、`endpoint_id = 'data-api-http'`、`policy_version`、`permission_snapshot_hash`、`decision_reason`），鉴权失败写入 `auth_failure_log`（含 `channel = 'data_api'`）；存量历史行保持 `channel IS NULL` 不改写且在既有审计查询与导出中按 `COALESCE` 正确归类并支持按通道过滤复盘；`inferred_turns` 重建与 MCP-only 调用监控默认视图排除 `channel = 'data_api'`；鉴权前粗限流 `429` 按 1 分钟时间窗刷出 `[lucy-data-api-throttle]` 结构化日志并在数据面指标端点可取证。A05、A07 分验 §2.6 持久化故障、进程中断与幂等恢复 |
 | SC-12 | 目录游标按 §2.4 分验篡改、身份变化、过期、逐出、扩缩权、重启及语义回退。零泄露、零伪末批，按 B2 验续查剩余时长和停止，恢复后从首批重查（A01.3、A02.2、A05.4） |
-| SC-15 | LUS-003 · 01–04。按 A01、A02，两种语言从业务题、地址和凭据出发，经公开于该凭据的 OpenAPI、目录续查和定向定义独立构造首查。目标在首批以外，存在跨连接同名源，禁止写死标识或借 MCP 预取。按同一授权范围与静态批次核对含过滤和分段的分项、单位、日期与总额。F1 正例题面明示成功日、时区及参照日，缺归属规则的反例应先澄清，不得盲选。同名度量按成功日和下单日区分，关键口径漂移时暂缓并重新核准。误选来源、猜字段、跨权泄露、伪末批或只能靠人工提示即失败。 |
-| SC-16 | 按 §2.9 和 A06 分验 F2 逐分差异与金额边界，另验 缺批、真零、错渠道、过期凭证与补齐。截断或凭据失效先停，换证重查，旧结果不得混入。纯 MCP 仍能核实，模拟交付只计一次 |
+| SC-15 | LUS-003 · 01–04。客户端从地址与凭据出发，经 `GET /api/v1/data/openapi.json`、`GET /api/v1/data/catalog`（含续查与定向 `source` 定义）独立发现已发布语义源与指标键并构造查询，对照授权范围下的独立 SQL 与同权 MCP 结果一致；缺授权或未声明字段 fail-closed 拒绝。 |
+| SC-16 | 按 §2.9 验真实 MySQL `DECIMAL(18,2)` 精确十进制字符串返回（无浮点漂移，对照独立 SQL 逐分相等）及超域／不可无损 `422` 拒绝；外部控制账对账与模拟发报判断由随附客户端示例单测覆盖，不作为服务端功能出口门禁。 |
 
 **消费边界。** SC-16 验收随附的示例调用流程。对需要完整日的任务，调用方另行提供可信、与本次获准数据集及版本、批次、日期和区域匹配的完整性证明。无法绑定、存在冲突或必要信息未知时，示例只显示可核对分项及上次完整日期，暂缓发报。无上一完整日则明确暂无结果。HTTP 成功、零行、`meta.freshness`、无警告、游标结束均不能单独证明业务完整。示例在本地模拟提交，不实际发送报表。Lucy 不签发批次证明，不提供调度、历史快照或跨系统恰好一次交付保证。
 
