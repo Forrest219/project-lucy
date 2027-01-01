@@ -156,6 +156,31 @@ const LUCY_ADMIN_FORMAL: YamlRole = {
   description: "protected",
   allow: { connections: ["*"], tools: ["lucy_query"] }
 };
+const WAL_OPS_WIKI_ROLE: YamlRole = {
+  description: "Original ops wiki",
+  permission_model_version: 2,
+  allow: {
+    connections: ["warehouse"],
+    tableSelectors: [
+      { connection: "warehouse", schema: "fin", names: ["fin_ledger"], row_access: "all" }
+    ],
+    tools: ["sl_validate", "wiki_search"],
+    ops: [
+      { tools: ["gov_semantic_publish"], asset_kinds: ["semantic", "publish"], connections: ["warehouse"] }
+    ]
+  }
+};
+const WAL_UNKNOWN_TOOL_ROLE: YamlRole = {
+  description: "Original unknown tool role",
+  permission_model_version: 2,
+  allow: {
+    connections: ["warehouse"],
+    tableSelectors: [
+      { connection: "warehouse", schema: "fin", names: ["fin_ledger"], row_access: "all" }
+    ],
+    tools: ["lucy_query", "unknown_custom_x"]
+  }
+};
 
 function baseDocument(): YamlAccessConfig {
   return {
@@ -871,6 +896,212 @@ describe("REQ-0171 T09 full route slice — PATCH through the WAL port", () => {
       expect(res.json().error.code).toBe("GOVERNANCE_GATE_BLOCKED");
       expect(res.json().error.detail.gate.decision).toBe("block");
       expect(fixture.state.commands).toEqual([]);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("REQ-0389 全量 WAL 入口 — 保存无损、残缺保护与未分类工具边界", () => {
+  function seedRoles(roles: Record<string, YamlRole>) {
+    fixture.applyExternal((config) => {
+      config.roles = { ...(config.roles ?? {}), ...roles };
+    });
+  }
+
+  it("仅改备注保留 gov_semantic_publish 字面量与 tools 顺序（预览与提交候选一致）", async () => {
+    seedRoles({ ops_wiki: WAL_OPS_WIKI_ROLE });
+    const app = await buildRoleApp();
+    try {
+      const version = await walVersion();
+      const dry = await patchRole(app, "ops_wiki", { dryRun: true, patch: { description: "WAL description" } });
+      expect(dry.statusCode, dry.payload).toBe(200);
+      expect(dry.json().data.proposedYaml).toContain("gov_semantic_publish");
+      expect(dry.json().data.proposedYaml).not.toContain("ops_semantic_publish");
+      expect(fixture.state.commands).toHaveLength(0);
+
+      const commit = await patchRole(app, "ops_wiki", {
+        dryRun: false,
+        version,
+        patch: { description: "WAL description" }
+      });
+      expect(commit.statusCode, commit.payload).toBe(200);
+      const stored = fixture.state.config.roles?.ops_wiki;
+      expect(stored?.description).toBe("WAL description");
+      expect(stored?.allow).toEqual(WAL_OPS_WIKI_ROLE.allow);
+      expect(stored?.allow?.tools).toEqual(["sl_validate", "wiki_search"]);
+      expect((stored?.allow?.ops?.[0]?.tools as string[])).toEqual(["gov_semantic_publish"]);
+
+      const command = fixture.state.commands.at(-1)!;
+      expect(command.changedRole?.allow).toEqual(WAL_OPS_WIKI_ROLE.allow);
+      expect(command.candidateConfig.roles?.ops_wiki.allow).toEqual(WAL_OPS_WIKI_ROLE.allow);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("对象模式 description-only 预演绑定与提交使用同一字面量候选", async () => {
+    seedRoles({ ops_wiki: WAL_OPS_WIKI_ROLE });
+    const app = await buildRoleApp();
+    try {
+      const detail = await app.inject({ method: "GET", url: "/api/admin/roles/ops_wiki" });
+      expect(detail.statusCode, detail.payload).toBe(200);
+      const baseObjectVersion = detail.json().data.baseObjectVersion as string;
+      expect(baseObjectVersion).toBeTruthy();
+      const dry = await patchRole(app, "ops_wiki", {
+        dryRun: true,
+        baseObjectVersion,
+        patch: { description: "Object mode rename" }
+      });
+      expect(dry.statusCode, dry.payload).toBe(200);
+      expect(dry.json().data.proposedYaml).toContain("gov_semantic_publish");
+      expect(dry.json().data.proposedYaml).not.toContain("ops_semantic_publish");
+      const previewToken = dry.json().data.previewToken as string;
+      const operationId = randomUUID();
+      const commit = await patchRole(app, "ops_wiki", {
+        dryRun: false,
+        baseObjectVersion,
+        previewToken,
+        operationId,
+        patch: { description: "Object mode rename" }
+      });
+      expect(commit.statusCode, commit.payload).toBe(200);
+      expect(fixture.state.config.roles?.ops_wiki.allow).toEqual(WAL_OPS_WIKI_ROLE.allow);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("省略 tools 的残缺 patch.allow 在预演与提交均返回 400，零写入", async () => {
+    seedRoles({ ops_wiki: WAL_OPS_WIKI_ROLE });
+    const app = await buildRoleApp();
+    try {
+      const version = await walVersion();
+      for (const dryRun of [true, false]) {
+        const res = await patchRole(app, "ops_wiki", {
+          dryRun,
+          ...(dryRun ? {} : { version }),
+          patch: { description: "edited", allow: {} }
+        });
+        expect(res.statusCode, res.payload).toBe(400);
+        expect(res.json().error.code).toBe("BAD_REQUEST");
+      }
+      expect(fixture.state.commands).toHaveLength(0);
+      expect(fixture.state.config.roles?.ops_wiki).toEqual(WAL_OPS_WIKI_ROLE);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("显式编辑 tools 时未改的 ops 保留字面量；显式编辑 ops 时按现行规则规范化", async () => {
+    seedRoles({ ops_wiki: WAL_OPS_WIKI_ROLE });
+    const app = await buildRoleApp();
+    try {
+      const editedTools = {
+        description: "Shorter tools",
+        allow: {
+          connections: ["warehouse"],
+          tableSelectors: [
+            { connection: "warehouse", schema: "fin", names: ["fin_ledger"], row_access: "all" }
+          ],
+          tools: ["sl_validate"]
+        }
+      };
+      const first = await patchRole(app, "ops_wiki", { dryRun: false, patch: editedTools });
+      expect(first.statusCode, first.payload).toBe(200);
+      expect(fixture.state.config.roles?.ops_wiki.allow?.tools).toEqual(["sl_validate"]);
+      expect((fixture.state.config.roles?.ops_wiki.allow?.ops?.[0]?.tools as string[]))
+        .toEqual(["gov_semantic_publish"]);
+
+      const editedOps = {
+        description: "Edited ops",
+        allow: {
+          connections: ["warehouse"],
+          tableSelectors: [
+            { connection: "warehouse", schema: "fin", names: ["fin_ledger"], row_access: "all" }
+          ],
+          tools: ["sl_validate"],
+          ops: [
+            { tools: ["gov_semantic_publish"], asset_kinds: ["semantic", "publish"], connections: ["warehouse", "warehouse_backup"] }
+          ]
+        }
+      };
+      const second = await patchRole(app, "ops_wiki", { dryRun: false, patch: editedOps });
+      expect(second.statusCode, second.payload).toBe(200);
+      expect((fixture.state.config.roles?.ops_wiki.allow?.ops?.[0]?.tools as string[]))
+        .toEqual(["ops_semantic_publish"]);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("含历史未分类工具的角色仅改备注成功并保留原 allow；显式编辑仍含未分类项返回 400", async () => {
+    seedRoles({ unknown_wal_role: WAL_UNKNOWN_TOOL_ROLE });
+    const app = await buildRoleApp();
+    try {
+      const version = await walVersion();
+      const dry = await patchRole(app, "unknown_wal_role", { dryRun: true, patch: { description: "renamed" } });
+      expect(dry.statusCode, dry.payload).toBe(200);
+      expect(dry.json().data.proposedYaml).toContain("unknown_custom_x");
+      const commit = await patchRole(app, "unknown_wal_role", {
+        dryRun: false,
+        version,
+        patch: { description: "renamed" }
+      });
+      expect(commit.statusCode, commit.payload).toBe(200);
+      expect(fixture.state.config.roles?.unknown_wal_role.description).toBe("renamed");
+      expect(fixture.state.config.roles?.unknown_wal_role.allow).toEqual(WAL_UNKNOWN_TOOL_ROLE.allow);
+      expect(fixture.state.config.roles?.unknown_wal_role.allow?.tools)
+        .toEqual(["lucy_query", "unknown_custom_x"]);
+
+      const rejected = await patchRole(app, "unknown_wal_role", {
+        dryRun: true,
+        patch: {
+          description: "still unknown",
+          allow: {
+            connections: ["warehouse"],
+            tableSelectors: [
+              { connection: "warehouse", schema: "fin", names: ["fin_ledger"], row_access: "all" }
+            ],
+            tools: ["lucy_query", "unknown_custom_x"]
+          }
+        }
+      });
+      expect(rejected.statusCode, rejected.payload).toBe(400);
+      expect(rejected.json().error.code).toBe("INVALID_ROLE");
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("预演后授权被令牌外写者变更，旧版本提交 409 且不覆盖新权限", async () => {
+    seedRoles({ ops_wiki: WAL_OPS_WIKI_ROLE });
+    const app = await buildRoleApp();
+    try {
+      const version = await walVersion();
+      const dry = await patchRole(app, "ops_wiki", { dryRun: true, patch: { description: "stale" } });
+      expect(dry.statusCode, dry.payload).toBe(200);
+
+      fixture.applyExternal((config) => {
+        const roles = config.roles ?? {};
+        const current = roles.ops_wiki;
+        roles.ops_wiki = {
+          ...current,
+          allow: { ...current.allow, tools: ["sl_validate"] }
+        };
+        config.roles = roles;
+      });
+
+      const commit = await patchRole(app, "ops_wiki", {
+        dryRun: false,
+        version,
+        patch: { description: "stale" }
+      });
+      expect(commit.statusCode).toBe(409);
+      expect(commit.json().error.code).toBe("VERSION_CONFLICT");
+      expect(fixture.state.config.roles?.ops_wiki.description).toBe("Original ops wiki");
+      expect(fixture.state.config.roles?.ops_wiki.allow?.tools).toEqual(["sl_validate"]);
+      expect(fixture.state.commands).toHaveLength(0);
     } finally {
       await app.close();
     }

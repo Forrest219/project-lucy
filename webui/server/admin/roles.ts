@@ -43,6 +43,7 @@ import {
   type SourceMapState
 } from "../proxy/acl.js";
 import { parseAccessConfigTextAsync, getAccessConfig } from "../proxy/identity.js";
+import { resolveToolOrAlias } from "../mcp/tool-registry.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/row-policy.js";
@@ -215,6 +216,83 @@ function mergeStoredOpsForPatch(patchAllow: unknown, storedAllow: YamlRole["allo
     : undefined;
   if (!storedOps) return patchAllow as YamlRole["allow"];
   return { ...(patchAllow as Record<string, unknown>), ops: storedOps } as YamlRole["allow"];
+}
+
+/**
+ * REQ-0389 SC-02 — 残缺 `patch.allow` 不得静默清空已有数据面工具授权。
+ *
+ * 请求显式携带 `patch.allow` 对象、却省略 `tools` 键，而当前原件 `allow.tools`
+ * 非空时返回 400；显式提供目标 `tools`（完整列表，含撤权）仍按原规则校验。
+ */
+function omittedStoredToolsRejection(
+  patchAllow: unknown,
+  storedAllow: YamlRole["allow"]
+): { status: number; code: string; message: string } | undefined {
+  if (patchAllow === undefined) return undefined;
+  if (patchAllow === null || typeof patchAllow !== "object" || Array.isArray(patchAllow)) {
+    return {
+      status: 400,
+      code: "BAD_REQUEST",
+      message: "patch.allow 必须是对象：拒绝以残缺载荷静默改写或清空已有工具授权。"
+    };
+  }
+  const storedTools = storedAllow?.tools;
+  if (!Array.isArray(storedTools) || storedTools.length === 0) return undefined;
+  if (bodyHasOwn(patchAllow, "tools")) return undefined;
+  return {
+    status: 400,
+    code: "BAD_REQUEST",
+    message: "patch.allow 缺少 tools 字段：该角色当前含数据面工具授权，拒绝静默清空；请显式提交目标 allow.tools 列表。"
+  };
+}
+
+/**
+ * REQ-0389 SC-01/SC-03/SC-04 — 校验副本仍做规范化与 ACL 预演，但未触碰的
+ * `allow.tools` / `allow.ops` 在拟落盘对象中保留原字面量、顺序与字段存在性：
+ *  - 仅改 description（`patch.allow === undefined`）且无 v1→v2 选择器迁移时，
+ *    整份 `allow` 原样沿用原件（含历史未分类工具）；
+ *  - v1→v2 迁移发生时只保留迁移后的选择器/版本，仍把原 `tools` 与 `ops` 字面量还原；
+ *  - `patch.allow` 存在但未携带 `ops` 键时，`ops` 未改，保留原字面量。
+ * 仅在显式编辑 `allow.ops` 时按规范（normalizeGovernanceTool）落盘。
+ */
+function preserveUnexaminedAllowLiterals(args: {
+  validated: YamlRole;
+  existing: YamlRole;
+  patchAllow: unknown;
+  migrationChanged: boolean;
+}): YamlRole {
+  const { validated, existing, patchAllow, migrationChanged } = args;
+  const existingAllow = existing.allow;
+  if (!existingAllow || !validated.allow) return validated;
+  if (patchAllow === undefined && !migrationChanged) {
+    return { ...validated, allow: existingAllow };
+  }
+  const allowTouched = patchAllow !== undefined;
+  // 仅按键存在不能证明显式编辑：原值深相同的 ops 回传（含 gov_semantic_publish
+  // 字面量）仍视为未触碰，保留原件；只有真正改动的 ops 才按规范落盘。
+  const opsTouched = allowTouched
+    && bodyHasOwn(patchAllow, "ops")
+    && !(bodyHasOwn(existingAllow, "ops")
+      && isDeepStrictEqual((patchAllow as Record<string, unknown>).ops, existingAllow.ops));
+  let nextAllow = { ...validated.allow };
+  let mutated = false;
+  if (!allowTouched) {
+    if (bodyHasOwn(existingAllow, "tools")) {
+      nextAllow = { ...nextAllow, tools: existingAllow.tools };
+    } else if (bodyHasOwn(nextAllow, "tools")) {
+      delete nextAllow.tools;
+    }
+    mutated = true;
+  }
+  if (!opsTouched) {
+    if (bodyHasOwn(existingAllow, "ops")) {
+      nextAllow = { ...nextAllow, ops: existingAllow.ops };
+    } else if (bodyHasOwn(nextAllow, "ops")) {
+      delete nextAllow.ops;
+    }
+    mutated = true;
+  }
+  return mutated ? { ...validated, allow: nextAllow } : validated;
 }
 
 // Owner 复核、预演绑定成功后，签注服务端元数据。入参中的版本和变更人不可重放。
@@ -1052,12 +1130,21 @@ export function validateLucyConfigCopyCandidate(
   return { ok: true, ops: normalized };
 }
 
+/**
+ * REQ-0389 SC-04 — 只有既未分类、也不在 TOOL_REGISTRY（含 legacy 别名）中的工具
+ * 才算可沿用的历史未分类工具；绝对禁止项与已登记但策略未知的别名均不在此列。
+ */
+function isHistoricalUnclassifiedTool(tool: string): boolean {
+  return absoluteDenyOrUnclassifiedReason(tool)?.startsWith("tool_unclassified:") === true
+    && resolveToolOrAlias(tool) === undefined;
+}
+
 /** REQ-0376 documentation alias: validate a Role's allow block (same shape/deny checks). */
 export const validateRoleAllow = validateRoleShape;
 
 export function validateRoleShape(
   role: unknown,
-  options: { denyTools?: readonly string[] } = {}
+  options: { denyTools?: readonly string[]; allowUnclassifiedTools?: boolean } = {}
 ): { ok: true; value: YamlRole } | { ok: false; reason: string } {
   if (!role || typeof role !== "object" || Array.isArray(role)) {
     return { ok: false, reason: "role must be an object" };
@@ -1215,7 +1302,11 @@ export function validateRoleShape(
     }
     for (const tool of tools) {
       const denyReason = absoluteDenyOrUnclassifiedReason(tool);
-      if (denyReason) {
+      // REQ-0389 SC-04 — 仅当授权未被触碰、原样保留历史未分类工具时放行保存；
+      // 绝对禁止工具（AbsoluteDeny）与全局 deny_tools 校验不放宽。
+      const preservedUnclassified = isHistoricalUnclassifiedTool(tool)
+        && options.allowUnclassifiedTools === true;
+      if (denyReason && !preservedUnclassified) {
         return { ok: false, reason: `allow.tools contains forbidden tool (${denyReason})` };
       }
       // REQ-0376 — write-time defense for `defaults.deny_tools`: never let a role
@@ -1647,7 +1738,7 @@ async function accessRecoveryRejection(
 async function resolveRoleForWrite(
   roleId: string,
   role: YamlRole,
-  options: { allowTemplateId?: boolean; reuse?: RoleCatalogReuse; roleCompileMemo?: RoleCompileMemo; denyTools?: readonly string[] } = {}
+  options: { allowTemplateId?: boolean; reuse?: RoleCatalogReuse; roleCompileMemo?: RoleCompileMemo; denyTools?: readonly string[]; allowUnclassifiedTools?: boolean } = {}
 ): Promise<
   { ok: true; value: YamlRole; migration: RoleMigration; rowPolicyDiagnostics?: RowPolicySaveDiagnostics }
   | { ok: false; code: string; message: string; status: number; detail?: Record<string, unknown> }
@@ -1663,7 +1754,10 @@ async function resolveRoleForWrite(
     ?? options.reuse?.accessConfig?.defaults?.deny_tools
     ?? (await getAccessConfig().catch(() => null))?.defaults?.deny_tools
     ?? [];
-  const shape = validateRoleShape(role, { denyTools });
+  const shape = validateRoleShape(role, {
+    denyTools,
+    ...(options.allowUnclassifiedTools ? { allowUnclassifiedTools: true } : {})
+  });
   if (!shape.ok) {
     return { ok: false, code: "INVALID_ROLE", message: shape.reason, status: 400 };
   }
@@ -1688,25 +1782,51 @@ async function resolveRoleForWrite(
   if (isCatalogExplorerRoleId(roleId) && allow?.source_scope === "catalog_bound" && allow) {
     migrated.value = { ...migrated.value, allow: { ...allow, connections: ["*"] } };
   }
+  // REQ-0389 SC-04 — 纯备注保存时历史未分类工具原样保留在落盘原件中（调用方恢复）；
+  // ACL 预演由 compileRole 在编译期跳过真正未分类项，未分类工具永不进入有效授权面，
+  // 运行时 ACL 仍保持 fail-closed。模板/行策略/连接等其他预演错误照常抛出。
+  const previewRole = migrated.value;
   const resolved = await previewRolePermissionsForAdmin(roleId, {
-    role: migrated.value,
+    role: previewRole,
     ...(options.reuse?.sourceMap ? { sourceMap: options.reuse.sourceMap } : {}),
     ...(options.reuse?.enabledTables ? { enabledTables: options.reuse.enabledTables } : {}),
     ...(options.roleCompileMemo ? { roleCompileMemo: options.roleCompileMemo } : {}),
     ...(options.reuse?.accessConfig ? { config: options.reuse.accessConfig } : {})
   });
   if (!resolved.ok) {
-    // A Role that references a template which cannot be resolved gets the
-    // TEMPLATE code, not a generic `INVALID_ROLE`: the operator has to know
-    // that the reference is the problem (P1-1 §5.1, P2-2).
+    // 仅含历史未分类工具的角色：有效权限本就为空（运行时 fail-closed），明确的纯
+    // description 补丁保存放行且不伪造任何授权。只容忍编译在角色声明阶段因「有效
+    // 工具为空」失败；模板、行策略、选择器/连接等其他阶段的失败必须原样返回。
+    const migratedTools = migrated.value.allow?.tools;
+    const failedStep = resolved.diagnostic?.steps.find(
+      (step) => step.roleId === roleId && step.status === "failed"
+    );
+    const onlyUnclassifiedTools = options.allowUnclassifiedTools === true
+      && Array.isArray(migratedTools)
+      && migratedTools.length > 0
+      && migratedTools.every((tool) => isHistoricalUnclassifiedTool(tool))
+      && resolved.reason === `role_resolution_failed:${roleId}`
+      && failedStep?.stage === "role_declaration"
+      && failedStep?.code === "role_resolution_failed";
+    if (!onlyUnclassifiedTools) {
+      // A Role that references a template which cannot be resolved gets the
+      // TEMPLATE code, not a generic `INVALID_ROLE`: the operator has to know
+      // that the reference is the problem (P1-1 §5.1, P2-2).
+      return {
+        ok: false,
+        code: templateIssueCodeOf(resolved.reason) ?? "INVALID_ROLE",
+        message: resolved.reason,
+        status: 400,
+        // REQ-0172 SC-02 — 真实超限保留现行错误码与原因串，仅在 detail 附
+        // 精确（去重后）分支计数与上限；detail 永远不含谓词值。
+        ...(resolved.detail ? { detail: resolved.detail } : {})
+      };
+    }
     return {
-      ok: false,
-      code: templateIssueCodeOf(resolved.reason) ?? "INVALID_ROLE",
-      message: resolved.reason,
-      status: 400,
-      // REQ-0172 SC-02 — 真实超限保留现行错误码与原因串，仅在 detail 附
-      // 精确（去重后）分支计数与上限；detail 永远不含谓词值。
-      ...(resolved.detail ? { detail: resolved.detail } : {})
+      ok: true,
+      value: previewRole,
+      migration: migrated.migration,
+      ...(inlineNormalization.diagnostics ? { rowPolicyDiagnostics: inlineNormalization.diagnostics } : {})
     };
   }
   if (resolved.permissions.sources.length === 0 && (migrated.value.allow?.tableSelectors?.length ?? 0) > 0) {
@@ -1714,7 +1834,7 @@ async function resolveRoleForWrite(
   }
   return {
     ok: true,
-    value: migrated.value,
+    value: previewRole,
     migration: migrated.migration,
     ...(inlineNormalization.diagnostics ? { rowPolicyDiagnostics: inlineNormalization.diagnostics } : {})
   };
@@ -2750,6 +2870,17 @@ async function handleWalRolePatch(
       return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: `patch.${key} is not editable` } });
     }
   }
+  // REQ-0389 SC-02 — 预演与锁内提交都按当前原件校验；残缺 allow 清权在此拒绝。
+  const omittedTools = omittedStoredToolsRejection(patch.allow, existing.allow);
+  if (omittedTools) {
+    return reply.status(omittedTools.status).send({
+      ok: false,
+      error: { code: omittedTools.code, message: omittedTools.message }
+    });
+  }
+  // REQ-0389 SC-04 — 仅明确指出 description 字符串且未携带 allow 的纯备注补丁才
+  // 适用历史未分类工具例外；空 patch 或非法 description 类型不得误放行。
+  const pureDescriptionPatch = !bodyHasOwn(patch, "allow") && typeof patch.description === "string";
   const next: YamlRole = {
     ...existing,
     description: patch.description !== undefined
@@ -2768,11 +2899,21 @@ async function handleWalRolePatch(
   const runPreflight = async () => {
     const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
     const preWindowReuse = { ...preWindowCatalog.reuse, accessConfig: initial.config };
-    const validated = await resolveRoleForWrite(roleId, next, { allowTemplateId: true, reuse: preWindowReuse });
+    const validated = await resolveRoleForWrite(roleId, next, {
+      allowTemplateId: true,
+      reuse: preWindowReuse,
+      ...(pureDescriptionPatch ? { allowUnclassifiedTools: true } : {})
+    });
     if (!validated.ok) {
       return { kind: "validated_error" as const, validated };
     }
-    const newConfig = mergeConfigWithRole(initial.config, roleId, validated.value);
+    const persistedRole = preserveUnexaminedAllowLiterals({
+      validated: validated.value,
+      existing,
+      patchAllow: patch.allow,
+      migrationChanged: validated.migration.changed
+    });
+    const newConfig = mergeConfigWithRole(initial.config, roleId, persistedRole);
     const templateDiagnostics = roleTemplateDiagnostics(newConfig);
     if (templateDiagnostics.blocking) {
       return { kind: "template_error" as const, blocking: templateDiagnostics.blocking };
@@ -2932,6 +3073,13 @@ async function handleWalRolePatch(
         error: { code: "ROLE_CHANGED", message: "role changed while saving, please refresh" }
       });
     }
+    const freshOmittedTools = omittedStoredToolsRejection(patch.allow, freshExisting.allow);
+    if (freshOmittedTools) {
+      return deferred.status(freshOmittedTools.status).send({
+        ok: false,
+        error: { code: freshOmittedTools.code, message: freshOmittedTools.message }
+      });
+    }
     const freshNext: YamlRole = {
       ...freshExisting,
       description: patch.description !== undefined
@@ -2948,7 +3096,10 @@ async function handleWalRolePatch(
     const phaseWindow = createRowPolicyPreviewWindow(windowReuse);
     try {
     const freshValidated = await resolveRoleForWrite(roleId, freshNext, {
-      allowTemplateId: true, reuse: windowReuse, roleCompileMemo: phaseWindow.roleCompileMemo
+      allowTemplateId: true,
+      reuse: windowReuse,
+      roleCompileMemo: phaseWindow.roleCompileMemo,
+      ...(pureDescriptionPatch ? { allowUnclassifiedTools: true } : {})
     });
     if (!freshValidated.ok) {
       return deferred.status(freshValidated.status).send({
@@ -3016,7 +3167,13 @@ async function handleWalRolePatch(
         });
       }
     }
-    const freshConfigWithRole = mergeConfigWithRole(fresh.config, roleId, freshValidated.value);
+    const freshPersistedRole = preserveUnexaminedAllowLiterals({
+      validated: freshValidated.value,
+      existing: freshExisting,
+      patchAllow: patch.allow,
+      migrationChanged: freshValidated.migration.changed
+    });
+    const freshConfigWithRole = mergeConfigWithRole(fresh.config, roleId, freshPersistedRole);
     const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
       targetKind: "role", targetId: roleId, oldRole: freshExisting, newRole: freshValidated.value,
       reuse: windowReuse, roleCompileMemo: phaseWindow.roleCompileMemo
@@ -3073,7 +3230,7 @@ async function handleWalRolePatch(
       fresh.config,
       operationId
     );
-    stampWikiInitialReaders(freshValidated.value, request, freshExisting);
+    stampWikiInitialReaders(freshPersistedRole, request, freshExisting);
     const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const command: WalRoleRouteWriteCommand = {
       kind: "patch",
@@ -3087,7 +3244,7 @@ async function handleWalRolePatch(
       expectedDeps: fresh.deps,
       candidateConfig: freshConfigWithRole,
       candidateAccessDigest: candidate.digest,
-      changedRole: freshValidated.value,
+      changedRole: freshPersistedRole,
       previousRole: freshExisting,
       changedAgentIds: walChangedAgentIds(fresh.config, roleId)
     };
@@ -3153,7 +3310,7 @@ async function handleWalRolePatch(
         ...(versionMode.mode === "object"
           ? {
               baseObjectVersion: serializeBaseObjectVersion(
-                computeRoleBaseObjectVersion(roleId, freshValidated.value)
+                computeRoleBaseObjectVersion(roleId, freshPersistedRole)
               )
             }
           : {})
@@ -4339,7 +4496,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           allow: resolved.role.allow ?? {}
         },
         effectivePermissions: preview.ok ? effectivePermissionsToPreview(preview.permissions) : undefined,
-        ...(resolved.source === "yaml" && resolved.role.allow
+        ...(resolved.source === "yaml" && resolved.role.allow && !options?.splitWalRoleWrite
           ? {
               baseObjectVersion: serializeBaseObjectVersion(
                 computeRoleBaseObjectVersion(resolved.id, resolved.role)
@@ -4896,6 +5053,17 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: `patch.${key} is not editable` } });
       }
     }
+    // REQ-0389 SC-02 — 预演与锁内提交都按当前原件校验；残缺 allow 清权在此拒绝。
+    const omittedTools = omittedStoredToolsRejection(patch.allow, existing.allow);
+    if (omittedTools) {
+      return reply.status(omittedTools.status).send({
+        ok: false,
+        error: { code: omittedTools.code, message: omittedTools.message }
+      });
+    }
+    // REQ-0389 SC-04 — 仅明确指出 description 字符串且未携带 allow 的纯备注补丁才
+    // 适用历史未分类工具例外；空 patch 或非法 description 类型不得误放行。
+    const pureDescriptionPatch = !bodyHasOwn(patch, "allow") && typeof patch.description === "string";
     const next: YamlRole = {
       ...existing,
       description: patch.description !== undefined
@@ -4917,7 +5085,11 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       sourceRole: existing
     }))) return;
     const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
-    const validated = await resolveRoleForWrite(request.params.roleId, next, { allowTemplateId: true, reuse: preWindowCatalog.reuse });
+    const validated = await resolveRoleForWrite(request.params.roleId, next, {
+      allowTemplateId: true,
+      reuse: preWindowCatalog.reuse,
+      ...(pureDescriptionPatch ? { allowUnclassifiedTools: true } : {})
+    });
     if (!validated.ok) {
       return reply.status(validated.status).send({
         ok: false,
@@ -4928,9 +5100,15 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         }
       });
     }
+    const persistedRole = preserveUnexaminedAllowLiterals({
+      validated: validated.value,
+      existing,
+      patchAllow: patch.allow,
+      migrationChanged: validated.migration.changed
+    });
     const newConfig: YamlAccessConfig = {
       ...config,
-      roles: { ...(config.roles ?? {}), [request.params.roleId]: validated.value }
+      roles: { ...(config.roles ?? {}), [request.params.roleId]: persistedRole }
     };
     // Lucy v0.25 P1-1 §5.1 — a template reference that cannot be resolved must be
     // refused at write time, not at request time. An illegal template DEFINITION
@@ -5082,6 +5260,13 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           error: { code: "ROLE_CHANGED", message: "role changed while saving, please refresh" }
         });
       }
+      const freshOmittedTools = omittedStoredToolsRejection(patch.allow, freshExisting.allow);
+      if (freshOmittedTools) {
+        return reply.status(freshOmittedTools.status).send({
+          ok: false,
+          error: { code: freshOmittedTools.code, message: freshOmittedTools.message }
+        });
+      }
       const freshNext: YamlRole = {
         ...freshExisting,
         description: patch.description !== undefined
@@ -5106,7 +5291,12 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       );
       const phaseWindow = createRowPolicyPreviewWindow(windowCatalog.reuse);
       try {
-      const freshValidated = await resolveRoleForWrite(request.params.roleId, freshNext, { allowTemplateId: true, reuse: windowCatalog.reuse, roleCompileMemo: phaseWindow.roleCompileMemo });
+      const freshValidated = await resolveRoleForWrite(request.params.roleId, freshNext, {
+        allowTemplateId: true,
+        reuse: windowCatalog.reuse,
+        roleCompileMemo: phaseWindow.roleCompileMemo,
+        ...(pureDescriptionPatch ? { allowUnclassifiedTools: true } : {})
+      });
       if (!freshValidated.ok) {
         return reply.status(freshValidated.status).send({
           ok: false,
@@ -5182,7 +5372,13 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         }
       }
 
-      const freshConfigWithRole = mergeConfigWithRole(freshConfig, request.params.roleId, freshValidated.value);
+      const freshPersistedRole = preserveUnexaminedAllowLiterals({
+        validated: freshValidated.value,
+        existing: freshExisting,
+        patchAllow: patch.allow,
+        migrationChanged: freshValidated.migration.changed
+      });
+      const freshConfigWithRole = mergeConfigWithRole(freshConfig, request.params.roleId, freshPersistedRole);
       const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
         targetKind: "role", targetId: request.params.roleId, oldRole: freshExisting, newRole: freshValidated.value, reuse: windowCatalog.reuse, roleCompileMemo: phaseWindow.roleCompileMemo
       }));
@@ -5253,7 +5449,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       // have finished; release parsed manifests and field Sets BEFORE YAML
       // serialization, disk write, and runtime reload (counts remain readable).
       phaseWindow.dispose();
-      stampWikiInitialReaders(freshValidated.value, request, freshExisting);
+      stampWikiInitialReaders(freshPersistedRole, request, freshExisting);
       const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
       const freshAttribution = buildRowPolicyAuditAttribution(
         request.params.roleId,
@@ -5274,8 +5470,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
 
       let racsIdempotencyKey: string | undefined;
       let newSummaryPayload: Record<string, unknown> = {
-        description: freshValidated.value.description,
-        allow: freshValidated.value.allow,
+        description: freshPersistedRole.description,
+        allow: freshPersistedRole.allow,
         ...(freshAttribution
           ? {
               rowPolicy: {
@@ -5330,7 +5526,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           const replay = await respondRacsIdempotencyReplay(claim.auditId, {
             operationId: racsOp.operationId,
             baseObjectVersion: serializeBaseObjectVersion(
-              computeRoleBaseObjectVersion(request.params.roleId, freshValidated.value)
+              computeRoleBaseObjectVersion(request.params.roleId, freshPersistedRole)
             )
           });
           return reply.status(replay.statusCode).send(replay.body);
@@ -5440,7 +5636,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         ...(versionMode.mode === "object"
           ? {
               baseObjectVersion: serializeBaseObjectVersion(
-                computeRoleBaseObjectVersion(request.params.roleId, freshValidated.value)
+                computeRoleBaseObjectVersion(request.params.roleId, freshPersistedRole)
               )
             }
           : {})

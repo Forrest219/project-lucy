@@ -11,8 +11,10 @@ import {
   expansionNotice,
   groupTableGrants,
   matchingPresetName,
+  isDescriptionOnlyDraftChange,
   normalizeRolePermissionDraft,
   partitionGrantableTools,
+  roleAuthorizationFingerprint,
   rolePermissionDraftHash,
   stampPreset,
   type RolePermissionDraft,
@@ -277,5 +279,107 @@ describe("Role permission draft helpers", () => {
       const emptyIn = draftWith([{ field: "n", op: "in", value: [] }]);
       expect(rolePermissionDraftHash(zeroFalse)).not.toBe(rolePermissionDraftHash(emptyIn));
     });
+  });
+});
+
+describe("REQ-0389 仅改备注判定", () => {
+  const baseDraft = (): RolePermissionDraft => ({
+    roleId: "analyst",
+    description: "Analyst role",
+    scope: {
+      mode: "names",
+      tables: [
+        {
+          connection: "mysql-aliyun",
+          schema: "dataforai",
+          name: "superstore_orders",
+          predicates: [{ field: "region", op: "eq", value: "East" }],
+        },
+      ],
+    },
+    tools: ["sl_validate", "wiki_search"],
+  });
+
+  it("仅 description 变化视为仅改备注", () => {
+    expect(isDescriptionOnlyDraftChange(baseDraft(), { ...baseDraft(), description: "新备注" })).toBe(true);
+  });
+
+  it("工具、行策略、连接、目录绑定与授权补充字段任一变化都不再是仅改备注", () => {
+    const baseline = baseDraft();
+    expect(
+      isDescriptionOnlyDraftChange(baseline, { ...baseDraft(), description: "x", tools: ["sl_validate"] })
+    ).toBe(false);
+    expect(
+      isDescriptionOnlyDraftChange(baseline, {
+        ...baseDraft(),
+        description: "x",
+        scope: {
+          mode: "names",
+          tables: [{ connection: "mysql-aliyun", schema: "dataforai", name: "superstore_orders" }],
+        },
+      })
+    ).toBe(false);
+    expect(
+      isDescriptionOnlyDraftChange(baseline, {
+        ...baseDraft(),
+        description: "x",
+        scope: {
+          mode: "names",
+          tables: [{ connection: "mysql-aliyun", schema: "dataforai", name: "superstore_returns" }],
+        },
+      })
+    ).toBe(false);
+    expect(
+      isDescriptionOnlyDraftChange(baseline, {
+        ...baseDraft(),
+        description: "x",
+        scope: { mode: "catalog_bound", connections: ["mysql-aliyun"] },
+      })
+    ).toBe(false);
+    expect(
+      isDescriptionOnlyDraftChange(baseline, { ...baseDraft(), description: "x", assistantActions: ["publish"] })
+    ).toBe(false);
+    expect(
+      isDescriptionOnlyDraftChange(baseline, { ...baseDraft(), description: "x", publishConnections: ["mysql-aliyun"] })
+    ).toBe(false);
+  });
+
+  it("描述未变化不算仅改备注；深度比较忽略谓词顺序但保留行策略实质差异", () => {
+    expect(isDescriptionOnlyDraftChange(baseDraft(), baseDraft())).toBe(false);
+    const reordered: RolePermissionDraft = {
+      ...baseDraft(),
+      description: "改了",
+      scope: {
+        mode: "names",
+        tables: [
+          {
+            connection: "mysql-aliyun",
+            schema: "dataforai",
+            name: "superstore_orders",
+            predicates: [{ field: "region", op: "eq", value: "East" }],
+          },
+        ],
+      },
+    };
+    expect(isDescriptionOnlyDraftChange(baseDraft(), reordered)).toBe(true);
+  });
+
+  it("被 UI 过滤掉的系统禁止工具使原始基线与当前草稿不相等（不得视为仅改备注）", () => {
+    const rawBaseline: RolePermissionDraft = { ...baseDraft(), tools: ["lucy_query", "sql_execution"] };
+    const filteredDraft: RolePermissionDraft = { ...baseDraft(), description: "x", tools: ["lucy_query"] };
+    expect(isDescriptionOnlyDraftChange(rawBaseline, filteredDraft)).toBe(false);
+  });
+
+  it("基线中的工具重复与顺序差异不影响判定", () => {
+    const unorderedBaseline: RolePermissionDraft = {
+      ...baseDraft(),
+      tools: ["wiki_search", "sl_validate", "wiki_search"],
+    };
+    expect(isDescriptionOnlyDraftChange(unorderedBaseline, { ...baseDraft(), description: "y" })).toBe(true);
+  });
+
+  it("授权指纹不包含 description 与 roleId", () => {
+    const other = { ...baseDraft(), roleId: "other", description: "changed" };
+    expect(roleAuthorizationFingerprint(baseDraft())).toBe(roleAuthorizationFingerprint(other));
   });
 });

@@ -716,6 +716,39 @@ export function rolePermissionDraftHash(draft: RolePermissionDraft): string {
 }
 
 /**
+ * REQ-0389 — 只覆盖授权字段的指纹（不含 description / roleId）。
+ *
+ * 仅用于判断「本次保存是否只改了备注」；绝不用于重建权威 allow。基线保留服务端
+ * 原始工具列表（含顺序、重复项与被拒绝工具），因此被 UI 过滤掉系统禁止工具时
+ * 两侧指纹不相等，仍走完整授权提交流程（沿用既有显式移除告警）。
+ */
+export function roleAuthorizationFingerprint(draft: RolePermissionDraft): string {
+  const normalized = normalizeRolePermissionDraft(draft);
+  return JSON.stringify({
+    scope: normalized.scope,
+    tools: normalized.tools,
+    ...(normalized.opsConnections === undefined ? {} : { opsConnections: normalized.opsConnections }),
+    ...(normalized.assistantActions === undefined ? {} : { assistantActions: normalized.assistantActions }),
+    ...(normalized.publishConnections === undefined ? {} : { publishConnections: normalized.publishConnections }),
+    ...(normalized.wikiPresetEdits === undefined ? {} : { wikiPresetEdits: normalized.wikiPresetEdits })
+  });
+}
+
+/**
+ * REQ-0389 SC-01 — 同一版本基线与当前草稿仅 description 不同。
+ *
+ * 行策略、连接、目录绑定、工具、授权连接与助手授权任一变化都返回 false；
+ * 描述未变化也返回 false（避免把无变更保存误判为「仅改备注」）。
+ */
+export function isDescriptionOnlyDraftChange(
+  baseline: RolePermissionDraft,
+  draft: RolePermissionDraft
+): boolean {
+  if (baseline.description.trim() === draft.description.trim()) return false;
+  return roleAuthorizationFingerprint(baseline) === roleAuthorizationFingerprint(draft);
+}
+
+/**
  * 一张表的行策略指纹。
  *
  * P1-1 §3.1：模板引用参与指纹——「只加模板、不加内联条件」也是一次行策略变更，

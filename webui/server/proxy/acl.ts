@@ -3056,6 +3056,16 @@ export function collectReferencedRoleIds(
   return roleIds;
 }
 
+/**
+ * REQ-0389 SC-04 — 只有既不在分类表、也不在 TOOL_REGISTRY（含 legacy 别名）中的
+ * 工具才算「历史未分类工具」。已登记但不在策略 knownTools 的别名（如
+ * `ops_role_apply`）属于已分类/受管工具，不得借历史未知容忍通道被跳过。
+ */
+function isHistoricalUnclassifiedTool(tool: string): boolean {
+  return absoluteDenyOrUnclassifiedReason(tool)?.startsWith("tool_unclassified:") === true
+    && resolveToolOrAlias(tool) === undefined;
+}
+
 async function compileRole(
   roleId: string,
   role: NonNullable<AccessConfig["roles"]>[string] | undefined,
@@ -3095,8 +3105,15 @@ async function compileRole(
     recordStep({ status: "failed", code: "role_resolution_failed", stage: "role_declaration" });
     return failed;
   }
+  // REQ-0389 SC-04 — 角色原件里历史遗留的未分类工具（`tool_unclassified:*` 且
+  // 未登记于 TOOL_REGISTRY 含别名）在编译期跳过，不进入有效授权面（运行时调用
+  // 入口仍 fail-closed 以 `tool_unclassified:<tool>` 拒绝，绝不激活）；同一角色的
+  // 合法已授工具照常生效。绝对禁止工具、已登记但策略未知的别名、通配与无效声明
+  // 仍按原规则整角色拒绝。
+  const effectiveRoleTools: string[] = [];
   for (const tool of roleTools) {
     if (!policy.knownTools.has(tool)) {
+      if (isHistoricalUnclassifiedTool(tool)) continue;
       recordStep({ status: "failed", code: "role_resolution_failed", stage: "tool_classification" });
       return failed;
     }
@@ -3108,9 +3125,11 @@ async function compileRole(
     }
     const absoluteOrUnclassified = absoluteDenyOrUnclassifiedReason(tool);
     if (absoluteOrUnclassified) {
+      if (isHistoricalUnclassifiedTool(tool)) continue;
       recordStep({ status: "failed", code: `role_resolution_failed:${absoluteOrUnclassified}`, stage: "tool_classification" });
       return { ok: false, reason: `role_resolution_failed:${roleId}:${absoluteOrUnclassified}` };
     }
+    effectiveRoleTools.push(tool);
   }
 
   const rawScope = typeof role.allow.source_scope === "string" ? normalizeRef(role.allow.source_scope) : undefined;
@@ -3147,7 +3166,7 @@ async function compileRole(
     return { ok: false, reason: `role_resolution_failed:${roleId}:catalog_bound_selectors_forbidden` };
   }
   const adminFollowsAll = catalogBound && isCatalogExplorerRoleId(roleId);
-  if ((catalogBound || selectors.length > 0 || roleToolsTouchTables(roleTools, policy)) && declaredConnections.length === 0 && !adminFollowsAll) {
+  if ((catalogBound || selectors.length > 0 || roleToolsTouchTables(effectiveRoleTools, policy)) && declaredConnections.length === 0 && !adminFollowsAll) {
     recordStep({ status: "failed", code: "role_resolution_failed", stage: "source_scope" });
     return failed;
   }
@@ -3330,7 +3349,16 @@ async function compileRole(
     }
   }
 
-  const { dataPlane, meta, denied } = classifyGrantedTools(roleTools, policy);
+  // REQ-0389 SC-04 — 未分类工具全部跳过后不留下任何有效授权：`allow.tools` 原本
+  // 非空却无一个合法工具时保持整角色拒绝（含未知 + 仅 ops 的组合）；原本就没有
+  // `allow.tools` 的纯控制面角色 roleTools 为空，仍合法。放在模板/选择器/连接检查
+  // 之后，避免预演提前失败掩盖行策略、模板或连接错误。
+  if (effectiveRoleTools.length === 0 && roleTools.length > 0) {
+    recordStep({ status: "failed", code: "role_resolution_failed", stage: "role_declaration" });
+    return failed;
+  }
+
+  const { dataPlane, meta, denied } = classifyGrantedTools(effectiveRoleTools, policy);
   // REQ-0264 — connectionScoped ops 工具可见性以 ktx.yaml 已配置连接为权威来源。
   const opsGrants = roleOpsGrants(role);
   let opsConfiguredConnectionIds: string[] = [];

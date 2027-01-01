@@ -19,6 +19,10 @@ export type RolePermissionReviewDrawerProps = {
   diff: string;
   proposedYaml?: string;
   assistantChanges?: string[];
+  /** REQ-0389 SC-01 / E5 — 仅备注变更：明确本次不提交授权变更。 */
+  descriptionOnly?: boolean;
+  /** REQ-0389 E7 / SC-04 — 历史未分类工具边界提示（不改写授权）。 */
+  unclassifiedTools?: string[];
   controlPlaneCopy?: ControlPlaneCopySummary;
   onClose: () => void;
   onConfirm: () => void;
@@ -55,6 +59,8 @@ export function RolePermissionReviewDrawer({
   diff,
   proposedYaml,
   assistantChanges,
+  descriptionOnly = false,
+  unclassifiedTools,
   controlPlaneCopy,
   onClose,
   onConfirm,
@@ -88,6 +94,37 @@ export function RolePermissionReviewDrawer({
           </header>
 
           <div className="pl-drawer-body min-h-0 flex-1 content-start overflow-auto">
+            {descriptionOnly && !deleteMode ? (
+              <section
+                className="mb-3 grid gap-2 rounded-md border border-border-default bg-bg-muted/40 p-3"
+                aria-label="仅更新备注"
+                data-testid="role-review-description-only"
+              >
+                <h3 className="text-sm font-semibold">仅更新备注</h3>
+                <p className="text-xs text-fg-muted">
+                  本次保存只修改角色说明，不提交授权（allow）变更；现有工具、连接与行级策略保持原样。
+                </p>
+              </section>
+            ) : null}
+            {!!unclassifiedTools?.length && !deleteMode ? (
+              <section
+                className="mb-3 grid gap-2 rounded-md border border-warning-strong p-3"
+                aria-label="历史未分类工具"
+                data-testid="role-review-unclassified-tools"
+              >
+                <h3 className="text-sm font-semibold text-warning-strong">历史未分类工具</h3>
+                <p className="text-xs text-fg-muted">
+                  以下工具未在工具目录中登记：仅修改备注保存时会原样保留授权且运行时仍会拒绝执行；显式修改授权后如仍未移除，服务端将拒绝保存。
+                </p>
+                <ul className="grid gap-1 text-xs text-warning-strong">
+                  {unclassifiedTools.map((tool) => (
+                    <li key={tool}>
+                      <code className="notranslate" translate="no">{tool}</code>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
             {!!assistantChanges?.length && <section className="mb-3 grid gap-2" aria-label="配置助手任务变更">
               <h3 className="text-sm font-semibold">配置助手任务变更</h3>
               <ul>{assistantChanges.map(item => <li key={item}>{item}</li>)}</ul>
