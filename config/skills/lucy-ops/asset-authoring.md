@@ -4,7 +4,7 @@ title: 资产编写与上下文容量自查指引
 version: 1.0.0
 domain: lucy-ops
 status: published
-roles_allowed: [lucy_config, lucy_admin]
+roles_allowed: [lucy_ops_reader, lucy_admin]
 triggers:
   - "编写 Skill"
   - "编写 Wiki"
