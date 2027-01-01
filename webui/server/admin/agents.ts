@@ -224,6 +224,10 @@ export interface YamlToken {
   token_hint?: string | null;
   actor_id?: string | null;
   actor_kind?: "person" | "automation" | null;
+  /** REQ-0198 — allowed access protocols (default ["mcp"]). */
+  protocols?: readonly ("mcp" | "data_api")[];
+  /** REQ-0198 — fail-closed flag when WAL protocols column is corrupted. */
+  protocols_corrupted?: boolean;
 }
 
 export interface YamlUser {

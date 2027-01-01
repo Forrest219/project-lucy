@@ -48,10 +48,20 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
   // before an unbounded field can cross into JS, even on excluded records.
   database.function("reject_large_row", () => { throw new MonitorLimitError(); });
   const bytes = columns.map(c => `coalesce(octet_length(${c}),0)`).join(" + ");
+  const tableCols = new Set(
+    (database.prepare("PRAGMA table_info(access_log)").all() as Array<{ name: string }>).map((c) => c.name)
+  );
+  // REQ-0198 D7: MCP-only call monitor default view excludes channel = 'data_api'.
+  const channelFilter = tableCols.has("channel")
+    ? tableCols.has("endpoint_id")
+      ? `AND COALESCE(channel, CASE WHEN endpoint_id IS NULL OR endpoint_id = 'mcp-http' THEN 'mcp' ELSE endpoint_id END) <> 'data_api'`
+      : `AND COALESCE(channel, 'mcp') <> 'data_api'`
+    : "";
   const rows = database.prepare(`
     SELECT ${columns.join(", ")}
     FROM access_log
     WHERE ts >= ? AND ts <= ?
+      ${channelFilter}
       AND CASE WHEN ${bytes} > ${MAX_BYTES} THEN reject_large_row() ELSE 1 END
     ORDER BY ts DESC, id DESC
   `).iterate(plan.since, plan.until) as Iterable<{

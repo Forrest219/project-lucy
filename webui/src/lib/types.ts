@@ -1579,6 +1579,8 @@ export type TokenSummary = {
   revoked?: boolean;
   revoked_at?: string;
   revoke_reason?: string;
+  protocols?: readonly ("mcp" | "data_api")[];
+  protocols_corrupted?: boolean;
 };
 
 export type AgentStats = {
@@ -1757,6 +1759,28 @@ export type CreateAgentBody = {
 
 export type CreateTokenBody = { label: string; device_name?: string | null; expires_at: string };
 
+export type TokenProtocol = "mcp" | "data_api";
+
+export type DataApiDeploymentStatusView = {
+  enabled: boolean;
+  reason: string;
+  message?: string;
+};
+
+export type TokenIssuanceView = {
+  operationId: string;
+  agentId: string;
+  label: string;
+  protocols: readonly TokenProtocol[];
+  status: "reserved" | "pending" | "active" | "revoked" | "expired" | "credential_expired";
+  expiresAt: string;
+  credentialExpiresAt: string | null;
+  policyRev: number | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+};
+
 export type CreateTokenResponse = {
   token: string;
   hash: string;
@@ -1764,8 +1788,18 @@ export type CreateTokenResponse = {
   device_name?: string | null;
   created: string;
   expires_at: string;
+  protocols?: readonly TokenProtocol[];
+  operationId?: string;
+  replayed?: boolean;
   /** Spec 14 §0.3 — the token is ready to use only when this is exactly `true`. */
   runtimeAck?: boolean;
+  partialDelivery?: { mcpConfigFailed: true; message: string };
+  dataApiExamples?: {
+    baseUrl: string;
+    openApiUrl: string;
+    catalogUrl: string;
+    queryUrl: string;
+  };
 };
 
 export type TokenInventoryItem = {
@@ -1776,6 +1810,8 @@ export type TokenInventoryItem = {
   created: string;
   expires_at: string | null;
   device_name: string | null;
+  protocols?: readonly TokenProtocol[];
+  protocols_corrupted?: boolean;
   agent: {
     id: string;
     name: string;
@@ -1811,6 +1847,7 @@ export type TokenInventoryStats = {
 export type TokensResponse = {
   tokens: TokenInventoryItem[];
   stats: TokenInventoryStats;
+  dataApiStatus?: DataApiDeploymentStatusView;
   page?: { page: number; pageSize: number; total: number };
 };
 

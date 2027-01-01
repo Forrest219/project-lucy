@@ -201,6 +201,9 @@ PATCH  /api/admin/agents/:userId
 DELETE /api/admin/agents/:userId
 GET    /api/admin/agents/:userId/effective-permissions
 POST   /api/admin/agents/:userId/tokens
+POST   /api/admin/agents/:userId/token-issuances
+GET    /api/admin/agents/:userId/token-issuances
+GET    /api/admin/agents/:userId/token-issuances/:operationId
 POST   /api/admin/agents/:userId/tokens/:label/renew
 DELETE /api/admin/agents/:userId/tokens/:label
 GET    /api/admin/access-write-status/:operationId
@@ -1109,7 +1112,8 @@ PATCH 请求：
 
 Token：
 
-- `POST /api/admin/agents/:userId/tokens` 只在响应中返回一次明文 token，yaml/audit 只保存 hash。
+- `POST /api/admin/agents/:userId/tokens` 只在响应中返回一次明文 token，yaml/audit 只保存 hash；`REQ-0198` 下支持可选 `protocols`（`mcp` / `data_api`）与 `Idempotency-Key` 原子提交。
+- `POST /api/admin/agents/:userId/token-issuances`、`GET /api/admin/agents/:userId/token-issuances`、`GET /api/admin/agents/:userId/token-issuances/:operationId`（`REQ-0198` B1）：WAL 模式下预约签发操作号、分页列出近期操作与只读核对状态（永不返回明文/哈希/配置）。
 - `POST /api/admin/agents/:userId/tokens/:label/renew` 只更新 `expires_at`（审计 `token_renew`）；响应不含明文；已撤销不可续。
 - `DELETE /api/admin/agents/:userId/tokens/:label` 先写 `revoked_tokens`，再更新 yaml。
 

@@ -86,7 +86,7 @@ describe("control writer open", () => {
   it("fails safely on an incompatible user_version", () => {
     const raw = new Database(dbPath);
     raw.exec("CREATE TABLE anything (id INTEGER)");
-    raw.pragma("user_version = 2");
+    raw.pragma(`user_version = ${ACCESS_STORE_SCHEMA_VERSION + 1}`);
     raw.close();
 
     expectWalError(() => openControlWriterConnection(dbPath), "incompatible_user_version");
@@ -127,7 +127,7 @@ describe("data-plane reader open", () => {
   it("fails on an incompatible user_version", () => {
     const raw = new Database(dbPath);
     raw.exec("CREATE TABLE anything (id INTEGER)");
-    raw.pragma("user_version = 2");
+    raw.pragma(`user_version = ${ACCESS_STORE_SCHEMA_VERSION + 1}`);
     raw.close();
     expectWalError(() => openDataPlaneReaderConnection(dbPath), "incompatible_user_version");
   });

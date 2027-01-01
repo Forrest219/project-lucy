@@ -32,10 +32,11 @@
 import Database from "better-sqlite3";
 
 /** Physical schema generation stored in `PRAGMA user_version`. */
-export const ACCESS_STORE_SCHEMA_VERSION = 1;
+export const ACCESS_STORE_SCHEMA_VERSION = 2;
+const ACCESS_STORE_PREVIOUS_SCHEMA_VERSION = 1;
 const ACCESS_APPLICATION_ID = 0x4c554143; // LUAC
 
-/** The nine authoritative REQ-0171 tables (Spec §4). */
+/** The authoritative REQ-0171 + REQ-0198 tables (Spec §4 / §2.5). */
 export const AUTHORITY_TABLES = [
   "roles",
   "agents",
@@ -45,7 +46,8 @@ export const AUTHORITY_TABLES = [
   "policy_revisions",
   "revocation_guards",
   "idempotency_keys",
-  "config_change_log"
+  "config_change_log",
+  "token_issuances"
 ] as const;
 
 /** Kernel bookkeeping singletons on top of the nine authority tables. */
@@ -137,6 +139,7 @@ CREATE TABLE tokens (
   issued_at TEXT NOT NULL,
   expires_at TEXT,
   issued_rev INTEGER NOT NULL CHECK (issued_rev >= 1),
+  protocols TEXT NOT NULL DEFAULT '["mcp"]' CHECK (json_valid(protocols)),
   metadata TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(metadata))
 );
 
@@ -211,6 +214,52 @@ CREATE TABLE config_change_log (
   recorded_at TEXT NOT NULL
 );
 CREATE INDEX config_change_log_operation_id ON config_change_log (operation_id);
+
+CREATE TABLE token_issuances (
+  operation_id TEXT PRIMARY KEY NOT NULL,
+  actor TEXT NOT NULL,
+  agent_id TEXT NOT NULL,
+  request_digest TEXT NOT NULL,
+  digest_version INTEGER NOT NULL DEFAULT 2 CHECK (digest_version >= 1),
+  canonical_payload TEXT NOT NULL CHECK (json_valid(canonical_payload)),
+  expected_agent_version INTEGER NOT NULL CHECK (expected_agent_version >= 1),
+  status TEXT NOT NULL CHECK (status IN ('reserved', 'pending', 'active', 'revoked', 'expired')),
+  token_hash TEXT,
+  token_label TEXT NOT NULL,
+  protocols TEXT NOT NULL CHECK (json_valid(protocols)),
+  policy_rev INTEGER CHECK (policy_rev IS NULL OR policy_rev >= 1),
+  expires_at TEXT NOT NULL,
+  credential_expires_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  resolved_at TEXT
+);
+CREATE INDEX token_issuances_actor_agent_created ON token_issuances (actor, agent_id, created_at DESC, operation_id DESC);
+CREATE INDEX token_issuances_token_hash ON token_issuances (token_hash);
+`;
+
+const V1_TO_V2_MIGRATION_DDL = `
+CREATE TABLE IF NOT EXISTS token_issuances (
+  operation_id TEXT PRIMARY KEY NOT NULL,
+  actor TEXT NOT NULL,
+  agent_id TEXT NOT NULL,
+  request_digest TEXT NOT NULL,
+  digest_version INTEGER NOT NULL DEFAULT 2 CHECK (digest_version >= 1),
+  canonical_payload TEXT NOT NULL CHECK (json_valid(canonical_payload)),
+  expected_agent_version INTEGER NOT NULL CHECK (expected_agent_version >= 1),
+  status TEXT NOT NULL CHECK (status IN ('reserved', 'pending', 'active', 'revoked', 'expired')),
+  token_hash TEXT,
+  token_label TEXT NOT NULL,
+  protocols TEXT NOT NULL CHECK (json_valid(protocols)),
+  policy_rev INTEGER CHECK (policy_rev IS NULL OR policy_rev >= 1),
+  expires_at TEXT NOT NULL,
+  credential_expires_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  resolved_at TEXT
+);
+CREATE INDEX IF NOT EXISTS token_issuances_actor_agent_created ON token_issuances (actor, agent_id, created_at DESC, operation_id DESC);
+CREATE INDEX IF NOT EXISTS token_issuances_token_hash ON token_issuances (token_hash);
 `;
 
 function messageOf(error: unknown): string {
@@ -231,11 +280,16 @@ function listUserTables(db: Database.Database): string[] {
   return rows.map((row) => row.name);
 }
 
-function requireExpectedTables(db: Database.Database, existing: string[]): void {
+function listTableColumns(db: Database.Database, table: string): string[] {
+  const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  return rows.map((row) => row.name);
+}
+
+function requireExpectedTables(db: Database.Database, existing: string[], expectedTables: readonly string[] = EXPECTED_TABLES): void {
   if (db.pragma("application_id", { simple: true }) !== ACCESS_APPLICATION_ID) {
     throw new WalSchemaError("schema_not_initialized", "database is missing the access authority marker");
   }
-  const missing = EXPECTED_TABLES.filter((name) => !existing.includes(name));
+  const missing = expectedTables.filter((name) => !existing.includes(name));
   if (missing.length > 0) {
     throw new WalSchemaError(
       "schema_not_initialized",
@@ -244,18 +298,43 @@ function requireExpectedTables(db: Database.Database, existing: string[]): void 
   }
 }
 
+const V1_EXPECTED_TABLES = EXPECTED_TABLES.filter((t) => t !== "token_issuances");
+
+function migrateV1ToV2(db: Database.Database, existing: string[]): void {
+  requireExpectedTables(db, existing, V1_EXPECTED_TABLES);
+  const tokenCols = listTableColumns(db, "tokens");
+  if (!tokenCols.includes("protocols")) {
+    // Spec §2.5: only provably legacy v1 rows receive default ["mcp"].
+    db.exec(`ALTER TABLE tokens ADD COLUMN protocols TEXT NOT NULL DEFAULT '["mcp"]' CHECK (json_valid(protocols))`);
+  }
+  db.exec(V1_TO_V2_MIGRATION_DDL);
+  db.pragma(`user_version = ${ACCESS_STORE_SCHEMA_VERSION}`);
+}
+
 function initializeSchemaOnce(db: Database.Database): void {
   db.transaction(() => {
     const userVersion = db.pragma("user_version", { simple: true }) as number;
     const existing = listUserTables(db);
-    if (userVersion !== 0 && userVersion !== ACCESS_STORE_SCHEMA_VERSION) {
+    if (userVersion !== 0 && userVersion !== ACCESS_STORE_SCHEMA_VERSION && userVersion !== ACCESS_STORE_PREVIOUS_SCHEMA_VERSION) {
       throw new WalSchemaError(
         "incompatible_user_version",
         `authority database user_version ${userVersion} is not supported (expected ${ACCESS_STORE_SCHEMA_VERSION})`
       );
     }
+    if (userVersion === ACCESS_STORE_PREVIOUS_SCHEMA_VERSION) {
+      migrateV1ToV2(db, existing);
+      requireExpectedTables(db, listUserTables(db));
+      return;
+    }
     if (userVersion === ACCESS_STORE_SCHEMA_VERSION) {
       requireExpectedTables(db, existing);
+      const tokenCols = listTableColumns(db, "tokens");
+      if (!tokenCols.includes("protocols")) {
+        throw new WalSchemaError(
+          "schema_not_initialized",
+          `authority database at user_version ${ACCESS_STORE_SCHEMA_VERSION} is missing column tokens.protocols`
+        );
+      }
       return;
     }
     const unrelated = db.prepare("SELECT 1 FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' LIMIT 1").get();
@@ -356,6 +435,13 @@ export function openDataPlaneReaderConnection(
       );
     }
     requireExpectedTables(db, listUserTables(db));
+    const tokenCols = listTableColumns(db, "tokens");
+    if (!tokenCols.includes("protocols")) {
+      throw new WalSchemaError(
+        "schema_not_initialized",
+        `authority database at user_version ${ACCESS_STORE_SCHEMA_VERSION} is missing column tokens.protocols`
+      );
+    }
     if (db.pragma("journal_mode", { simple: true }) !== "wal") {
       throw new WalSchemaError("wal_mode_unavailable", "the access authority is not in WAL mode");
     }
