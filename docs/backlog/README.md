@@ -173,7 +173,7 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0400 | — | 需求 | P1（不入既有核心分母） | 访问关系图按审计证据呈现风险与闲置授权 | S3｜ | — | [正文](entries/REQ-0400-access-map-evidence.md) · [Spec](../specs/lucy-20270101-access-map-evidence-spec.md) · [Plan](../plans/lucy-20270101-access-map-evidence-plan.md) |
+| REQ-0400 | — | 需求 | P1（不入既有核心分母） | 访问关系图按审计证据呈现风险与闲置授权 | S4.1｜ | — | [正文](entries/REQ-0400-access-map-evidence.md) · [Spec](../specs/lucy-20270101-access-map-evidence-spec.md) · [Plan](../plans/lucy-20270101-access-map-evidence-plan.md) |
 | REQ-0401 | — | 需求 | P2（不入既有核心分母） | 设计系统临时决策复核与退出 | S3｜ | — | [正文](entries/REQ-0401-design-decision-exit.md) · [Spec](../specs/lucy-20270101-design-decision-exit-spec.md) · [Plan](../plans/lucy-20270101-design-decision-exit-plan.md) |
 | REQ-0396 | — | 概念 | P2（占位，不入既有核心分母） | 指标类型与粒度校验、REST 目录对齐 | S0｜ | —（候选 0.48） | [正文](entries/REQ-0396-metric-type-grain-validation-and-rest-catalog.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
 | REQ-0395 | — | 概念 | P1（占位，不入既有核心分母） | 指标与 MCP 问数的连通优化 | S0｜ | 0.47（迭代优化，不入核心分母） | [正文](entries/REQ-0395-metric-query-connectivity.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |

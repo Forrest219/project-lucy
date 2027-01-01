@@ -1,6 +1,6 @@
 # docs/plans Index
 
-- [REQ-0400 访问关系图按审计证据呈现风险与闲置授权](lucy-20270101-access-map-evidence-plan.md) · S3 开发中
+- [REQ-0400 访问关系图按审计证据呈现风险与闲置授权](lucy-20270101-access-map-evidence-plan.md) · S4.1 UAT 进行中
 
 - [REQ-0401 设计系统临时决策复核与退出](lucy-20270101-design-decision-exit-plan.md) · S3 开发中
 

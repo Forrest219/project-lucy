@@ -310,7 +310,43 @@ describe("访问关系图几何语言（geometry Spec §5）", () => {
     const overflow = overflowLayout.links.find((link) => link.edge.id === "e|conn:c|table:t1");
     expect(overflow?.kernel).toBeNull();
     expect(overflow!.band!.thickness).toBeCloseTo(4 * overflowLayout.unitPx, 5);
-    expect(overflow?.outlinePath).toBeTruthy();
+    // REQ-0400：未确认越权的当前差异只给 warning 虚线中线，不得画 danger 实线轮廓。
+    expect(overflow?.outlinePath).toBeNull();
+    expect(overflow?.midlinePath).toBeTruthy();
+
+    // REQ-0400：只有具备逐调用确证依据的边才画 danger 实线轮廓，且不叠加复核中线。
+    const confirmedLayout = layoutAccessMap(overflowNodes, [
+      makeEdge("agent:a", "role:r", 2, { state: "normal", accessPaths: 4 }),
+      makeEdge("role:r", "conn:c", 2, { state: "normal", accessPaths: 4 }),
+      makeEdge("conn:c", "table:t1", 2, {
+        state: "overflow",
+        accessPaths: 4,
+        accessUsers: 1,
+        accessCalls: 9,
+        confirmedUnauthorized: true,
+        reviewEvaluations: [
+          {
+            pathKey: "path:t1",
+            agentId: "agent_a",
+            roleId: "role_reader",
+            connectionId: "mysql_main",
+            schema: "finance",
+            sourceName: "orders",
+            calls: 1,
+            result: "confirmed_unauthorized",
+            reason: null,
+            evidence: [
+              { callId: "call-confirmed-1", result: "confirmed_unauthorized", reason: null }
+            ]
+          }
+        ]
+      })
+    ]);
+    const confirmedOverflow = confirmedLayout.links.find(
+      (link) => link.edge.id === "e|conn:c|table:t1"
+    );
+    expect(confirmedOverflow?.outlinePath).toBeTruthy();
+    expect(confirmedOverflow?.midlinePath).toBeNull();
   });
 
   it("SC-08 — 同柱入 / 出槽位不重叠、不越柱；出边按目标 y、入边按源 y 排序", () => {

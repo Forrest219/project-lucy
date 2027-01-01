@@ -35,6 +35,14 @@ import {
   type AccessMapMeta,
   type AccessMapResponse
 } from "../../components/admin/AccessMapTypes";
+import {
+  accessMapEvidenceMode,
+  accessMapEvidenceOptions,
+  buildAccessMapEvidenceSummary,
+  countAccessMapVisibleBands,
+  evaluateAccessMapEdges,
+  type AccessMapEvidenceMode
+} from "../../components/admin/accessMapEvidence";
 
 const PARAM_KEYS = [
   "agent",
@@ -160,6 +168,7 @@ function columnKindLabel(column: string): string {
 
 type ResidentLineProps = {
   meta: AccessMapMeta;
+  mode: AccessMapEvidenceMode;
   inquiryKindValue: AccessMapInquiryKindFilter;
   accessGradeValue: AccessMapAccessGradeFilter;
 };
@@ -167,13 +176,17 @@ type ResidentLineProps = {
 /** 图下／表上常驻口径行：现状 + 窗口起止 + 覆盖率压缩句 + 快照哈希（关联口径为静态披露）。 */
 function AccessMapResidentLine({
   meta,
+  mode,
   inquiryKindValue,
   accessGradeValue
 }: ResidentLineProps) {
+  const accessUnknown = mode === "access_unknown" || mode === "grant_unavailable";
+  const unconfirmedCalls = meta.access.unconfirmedCalls ?? 0;
   return (
     <div
       className="flex flex-col gap-2 rounded-md border border-border-default bg-bg-subtle px-3 py-2 text-xs text-fg-muted"
       data-testid="access-map-resident-line"
+      data-evidence-mode={mode}
     >
       <p data-testid="access-map-filter-status">
         关联口径：已确认关联 · 问询种类：
@@ -184,11 +197,31 @@ function AccessMapResidentLine({
         窗口起止：{meta.window.startIso} ~ {meta.window.endIso}
       </p>
       <p data-testid="access-map-snapshot-coverage">
-        {accessMapCoverageCompressedText(meta.snapshotCoverage)}
-        <span className="ml-1 text-warning-strong">
-          低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。
-        </span>
+        {accessUnknown ? (
+          <>
+            {mode === "grant_unavailable"
+              ? "快照：暂不可用（授权数据不可用；不判定风险或余量）"
+              : "快照覆盖率不适用，快照暂不可用（审计数据不可用；不判定风险或余量）"}
+          </>
+        ) : (
+          <>
+            {accessMapCoverageCompressedText(meta.snapshotCoverage)} · 按访问路径去重
+            <span className="ml-1 text-warning-strong">
+              低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。
+            </span>
+          </>
+        )}
       </p>
+      {mode === "grant_partial" ? (
+        <p data-testid="access-map-idle-paused">
+          授权部分缺失：授权余量与闲置清单暂停判定，缺失的当前授权需核查；已取得快照证据的结论保留。
+        </p>
+      ) : null}
+      {!accessUnknown && unconfirmedCalls > 0 ? (
+        <p data-testid="access-map-unconfirmed-calls">
+          另有 {unconfirmedCalls} 次未确认关联调用未计入本图（候选不计入访问路径，不能据此断言从未使用）。
+        </p>
+      ) : null}
       <span
         className="notranslate"
         translate="no"
@@ -337,7 +370,43 @@ export function AccessMap() {
     placeholderData: (previous) => previous
   });
 
-  const response = query.data;
+  // 失败时不把上一帧占位结果当作当前结果展示；过期响应由 queryKey 隔离，不回填。
+  const rawResponse = query.data;
+  const response = query.isError ? undefined : rawResponse;
+  // 查询切换或刷新中：保留上一帧布局，但标记更新中并停用旧详情与风险读数。
+  const updating = Boolean(response) && (query.isFetching || query.isPlaceholderData);
+  const evidenceOptions = useMemo(
+    () => accessMapEvidenceOptions(response?.meta),
+    [response?.meta]
+  );
+  const evidenceSummary = useMemo(
+    () => (response ? evaluateAccessMapEdges(response.edges ?? [], response.meta) : null),
+    [response]
+  );
+  const evidenceMode: AccessMapEvidenceMode = evidenceSummary?.mode ??
+    (response ? accessMapEvidenceMode(response.meta) : "ok");
+  const visibleBandCount = useMemo(
+    () =>
+      response && evidenceSummary
+        ? countAccessMapVisibleBands(response.render?.edges ?? [], evidenceOptions)
+        : 0,
+    [response, evidenceSummary, evidenceOptions]
+  );
+  const evidenceSummaryText = useMemo(() => {
+    if (!response || !evidenceSummary) return "";
+    if (updating) {
+      return "访问关系图正在更新统计范围：保留上一帧布局，旧风险读数、旧详情与旧计数已停用。";
+    }
+    return buildAccessMapEvidenceSummary({
+      meta: response.meta,
+      summary: evidenceSummary,
+      visibleBandCount,
+      coverage: response.meta.snapshotCoverage,
+      folded: response.meta.folded ?? response.render?.folded ?? null,
+      truncated:
+        response.meta.truncation?.truncated === true || response.truncated === true
+    });
+  }, [response, evidenceSummary, updating, visibleBandCount]);
   const view = get("view") === "table" ? "table" : "map";
   const focusNodeId = get("focus");
   const windowValue = get("window") ?? "168h";
@@ -462,6 +531,7 @@ export function AccessMap() {
     response && !grantUnavailable ? (
       <AccessMapResidentLine
         meta={response.meta}
+        mode={evidenceMode}
         inquiryKindValue={inquiryKindValue}
         accessGradeValue={accessGradeValue}
       />
@@ -680,11 +750,17 @@ export function AccessMap() {
         </p>
       ) : null}
 
+      {!response && !query.isError ? (
+        <div className="pl-notice" role="status" data-testid="access-map-loading">
+          正在读取访问关系图…等待期间不显示零值、旧结论或假空态。
+        </div>
+      ) : null}
+
       {query.isError ? (
         <div className="pl-notice" data-testid="access-map-error">
           <p className="text-sm text-danger-strong">{errorMessageOf(query.error)}</p>
           <p className="mt-1 text-xs text-fg-muted">
-            URL 参数非法时不会静默纠正；请修正参数后重试。
+            读取失败，旧结果不会当作当前结果展示；URL 参数非法时不会静默纠正，请修正参数后重试。
           </p>
           <button
             type="button"
@@ -697,18 +773,27 @@ export function AccessMap() {
         </div>
       ) : null}
 
+      {updating ? (
+        <div className="pl-notice" role="status" data-testid="access-map-updating">
+          正在更新统计范围：保留上一帧布局，旧风险读数与旧详情已停用；过期响应不会回填当前结果。
+        </div>
+      ) : null}
+
       {response?.meta.grant.state === "partial" ? (
         <div className="pl-notice notranslate" translate="no" data-testid="access-map-partial-notice">
           {response.meta.grant.failures.length} 个 Agent 授权未能解析，结果不完整。
+          <span className="ml-1">
+            授权余量与闲置清单暂停判定，缺失的当前授权需核查；已取得快照证据的结论保留。
+          </span>
           <Link to="/admin/config-audit" className="ml-2 underline">
             前往配置审计
           </Link>
         </div>
       ) : null}
 
-      {response?.meta.access.state === "unavailable" ? (
+      {response?.meta.access.state === "unavailable" && !grantUnavailable ? (
         <div className="pl-notice" data-testid="access-map-access-unavailable">
-          审计数据不可用，访问层已降级为授权面。
+          审计数据不可用，访问层已降级为授权面：授权仅示意，不判定访问差异、风险或余量。
           {response.meta.access.reason ? <span className="ml-1 text-fg-muted">{response.meta.access.reason}</span> : null}
         </div>
       ) : null}
@@ -716,6 +801,9 @@ export function AccessMap() {
       {grantUnavailable ? (
         <div className="pl-notice" data-testid="access-map-grant-unavailable">
           <p className="text-sm">{accessMapGrantProblemLabel(response?.meta.grant.problem ?? null)}</p>
+          <p className="mt-1 text-xs text-fg-muted">
+            当前授权不可用，无法判定访问差异、风险或闲置授权。
+          </p>
           <Link to="/admin/config-audit" className="mt-1 inline-block underline">
             前往配置审计
           </Link>
@@ -740,11 +828,15 @@ export function AccessMap() {
                   truncationColumns.map((column, index) => (
                     <span key={`${column.column}-${column.depth ?? index}`}>
                       {index > 0 ? "；" : ""}
-                      {columnKindLabel(column.column)} 实际{" "}
+                      {columnKindLabel(column.column)} 列截断前{" "}
                       <span className="tabular-nums notranslate" translate="no">
                         {column.totalCount}
                       </span>{" "}
-                      个，显示{" "}
+                      个，范围内全量{" "}
+                      <span className="tabular-nums notranslate" translate="no">
+                        {response.nodes.filter((node) => node.kind === column.column).length}
+                      </span>{" "}
+                      个（按节点类型统计），显示{" "}
                       <span className="tabular-nums notranslate" translate="no">
                         {column.displayedCount}
                       </span>{" "}
@@ -835,24 +927,51 @@ export function AccessMap() {
           {view === "table" ? (
             <>
               {residentLine}
-              <TableViewBody
-                response={response}
-                detail={response.detail}
-                onPageChange={setDetailOffset}
-              />
+              {updating ? (
+                <div
+                  className="pl-notice"
+                  role="status"
+                  data-testid="access-map-table-updating"
+                >
+                  统计范围更新中：旧调用明细已停用，完成后按新响应展示。
+                </div>
+              ) : (
+                <TableViewBody
+                  response={response}
+                  detail={response.detail}
+                  onPageChange={setDetailOffset}
+                />
+              )}
             </>
           ) : response.nodes.length === 0 ? (
             <>
               <div className="pl-notice" data-testid="access-map-empty">
                 {hasScopeFilter ? (
-                  <p className="text-sm notranslate" translate="no">
-                    当前筛选范围内没有匹配的关系。
-                  </p>
+                  <>
+                    <p className="text-sm notranslate" translate="no">
+                      当前筛选范围内没有匹配的关系。
+                    </p>
+                    <button
+                      type="button"
+                      className="pl-btn pl-btn--ghost mt-2 text-xs"
+                      data-testid="access-map-empty-clear"
+                      onClick={clearStructureFilters}
+                    >
+                      清除筛选
+                    </button>
+                  </>
                 ) : (
                   <>
                     <p className="text-sm notranslate" translate="no">
                       尚无 Agent 授权关系。
                     </p>
+                    {response.meta.counts.grantPaths === 0 &&
+                    response.meta.access.state === "ok" &&
+                    (response.meta.echo?.enteringAllowCallCount ?? 0) === 0 ? (
+                      <p className="mt-1 text-xs text-fg-muted notranslate" translate="no">
+                        当前窗口内无授权且无访问；请到授权配置入口添加 Agent 授权。
+                      </p>
+                    ) : null}
                     <Link to="/admin/agents" className="mt-1 inline-block underline notranslate" translate="no">
                       前往 Agent 凭据
                     </Link>
@@ -863,16 +982,26 @@ export function AccessMap() {
             </>
           ) : (
             <>
-              <AccessMapLegend />
+              <AccessMapLegend mode={evidenceMode} />
               <AccessMapLegendMeta meta={response.meta} />
+              <p
+                className="text-xs text-fg-muted"
+                data-testid="access-map-evidence-summary"
+                data-evidence-mode={evidenceMode}
+                data-updating={updating ? "true" : "false"}
+              >
+                {evidenceSummaryText}
+              </p>
               <AccessMapCanvas
                 nodes={response.render.nodes}
                 edges={response.render.edges}
                 censusNodes={response.nodes}
                 censusEdges={response.edges}
+                meta={response.meta}
+                updating={updating}
                 focusNodeId={focusNodeId}
                 accessOk={response.meta.access.state === "ok"}
-                summary={`访问关系图：${response.render.nodes.length} 个节点，${response.render.edges.length} 条边，需复核 ${response.meta.signals.needsReviewEdges} 条，确凿越权 ${response.meta.signals.confirmedUnauthorizedEdges} 条。`}
+                summary={evidenceSummaryText}
                 onClearFocus={clearFocus}
                 onPersistStructureFilter={persistStructureFromNode}
               />
