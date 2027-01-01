@@ -3,8 +3,9 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | Spec / v1.0 · 2027-01-01 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜开发授权已获得（2027-01-01），UAT 进行中，测试台 NOT RUN |
+| 阶段 | S5 |
+| 收口证据 | [独立跑次](../qa/uat/suites/req0401-design-decision-exit/runs/2027-01-01-codex-tdex.md) · [代码审查](../reviews/2027-01-01-req0401-delivery.md) · 仅功能合同，未定版本 |
+| 状态 | S5｜开发授权已获得（2027-01-01），功能合同已收口，测试台 PASS |
 | 需求 | [REQ-0401](../backlog/entries/REQ-0401-design-decision-exit.md#来源与背景) · P2 · 目标版本未定 |
 | 台账号 | 无 |
 | 独立终审 | [2027-01-01 终审通过，阻断项清零](../reviews/2027-01-01-access-map-decision-review.md) |

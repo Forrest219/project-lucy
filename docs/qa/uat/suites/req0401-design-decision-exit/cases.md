@@ -1,6 +1,6 @@
 # REQ-0401 设计系统临时决策复核与退出用例
 
-共同前置与来源见[套件](suite.md)和[夹具](fixtures.md)。逐例重置，均为 NOT RUN。
+共同前置与来源见[套件](suite.md)和[夹具](fixtures.md)。逐例重置，判定见[本轮记录](runs/2027-01-01-codex-tdex.md)。
 
 <a id="case-1"></a>
 ## UAT-TDEX-01 期限及结构（SC-01）
