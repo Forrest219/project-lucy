@@ -33,18 +33,43 @@ export function appHostingToolBuilders(): Array<{ name: string; build: () => Rec
       build: () => ({
         name: APP_CAPTURE_PREPARE_TOOL,
         description:
-          "Request or execute a personal-hosting controlled data capture. Without an approved correlation_id, creates an in-memory consent request only (zero DB reads). After the author approves in /apps, pass correlation_id to execute the single atomic 3-receipt capture.",
+          "Request or execute a personal-hosting controlled data capture. Step 1 (no correlation_id): creates an in-memory consent request only (zero DB reads) and returns correlationId; omit optional scope parameters to use the default authorized release scope (source_key='demo-mysql.superstore_orders', region='East', current 2026-12-01..2026-12-30, previous 2026-11-01..2026-11-30). Step 2 (after author approves in /apps): pass correlation_id to execute the single atomic 3-receipt capture.",
         inputSchema: {
           type: "object",
           properties: {
-            purpose: { type: "string", enum: ["personal_hosting"] },
-            source_key: { type: "string" },
-            region: { type: "string" },
-            current_start: { type: "string" },
-            current_end: { type: "string" },
-            previous_start: { type: "string" },
-            previous_end: { type: "string" },
-            correlation_id: { type: "string" }
+            purpose: {
+              type: "string",
+              enum: ["personal_hosting"],
+              description: "Required. Must be 'personal_hosting' (only call when the user explicitly requests hosting a personal static HTML report in Lucy)."
+            },
+            source_key: {
+              type: "string",
+              description: "Optional authorized release source key. Omit to use default 'demo-mysql.superstore_orders'. Do not invent unverified source names."
+            },
+            region: {
+              type: "string",
+              description: "Optional authorized region filter. Omit to use default 'East'."
+            },
+            current_start: {
+              type: "string",
+              description: "Optional YYYY-MM-DD current period start. Omit to use default '2026-12-01'."
+            },
+            current_end: {
+              type: "string",
+              description: "Optional YYYY-MM-DD current period end. Omit to use default '2026-12-30'."
+            },
+            previous_start: {
+              type: "string",
+              description: "Optional YYYY-MM-DD previous period start. Omit to use default '2026-11-01'."
+            },
+            previous_end: {
+              type: "string",
+              description: "Optional YYYY-MM-DD previous period end. Omit to use default '2026-11-30'."
+            },
+            correlation_id: {
+              type: "string",
+              description: "Omit on Step 1. Pass the author-approved correlationId (cid_...) on Step 2 to execute the atomic 3-receipt capture."
+            }
           },
           required: ["purpose"]
         }
