@@ -1094,6 +1094,16 @@
       "reason": null
     },
     {
+      "path": "scripts/design-decisions.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "creates temporary Git repositories and Markdown fixtures",
+      "command": "node --test scripts/design-decisions.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/lint-spec-docs.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

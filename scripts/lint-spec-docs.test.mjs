@@ -693,7 +693,7 @@ const DS_CHAPTER_OK = "# 章\n\n| 元数据 | 内容 |\n|---|---|\n| 版本 | v1
 test("设计系统：章节齐备且被 README 链接 → 无违规", () => {
   const root = makeDesignSystem({ "README.md": "- `10-a.md`：A\n", "10-a.md": DS_CHAPTER_OK });
   try {
-    assert.deepEqual(collectDesignSystemViolations(root, "2026-11-14"), []);
+    assert.deepEqual(collectDesignSystemViolations(root, "2026-11-14", { skipDesignDecisions: true }), []);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -702,7 +702,7 @@ test("设计系统：章节齐备且被 README 链接 → 无违规", () => {
 test("设计系统：章节未入 README、缺版本 → ds-index、ds-meta", () => {
   const root = makeDesignSystem({ "README.md": "无\n", "10-a.md": "# 章\n\n无头部\n" });
   try {
-    const rules = collectDesignSystemViolations(root, "2026-11-14").map((v) => v.rule);
+    const rules = collectDesignSystemViolations(root, "2026-11-14", { skipDesignDecisions: true }).map((v) => v.rule);
     assert.ok(rules.includes("ds-index"));
     assert.ok(rules.includes("ds-meta"));
   } finally {
@@ -710,19 +710,184 @@ test("设计系统：章节未入 README、缺版本 → ds-index、ds-meta", ()
   }
 });
 
-test("设计系统：临时决策缺期限或已过期 → ds-td-expiry；有效期内通过", () => {
-  const gov = (rows) => DS_CHAPTER_OK + "\n### 当前临时决策\n\n| 编号 | 模式 |\n|---|---|\n" + rows + "\n### 已升格临时决策\n\n| TD-OLD | x |\n";
-  const run = (rows) => {
-    const root = makeDesignSystem({ "README.md": "`99-governance.md`\n", "99-governance.md": gov(rows) });
-    try {
-      return collectDesignSystemViolations(root, "2026-11-14").filter((v) => v.rule === "ds-td-expiry");
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+const DS_ROOT = fileURLToPath(new URL("../", import.meta.url));
+const DS_GOV_REL = "webui/docs/design-system/99-governance.md";
+const DS_GOV_CHAPTERS = [
+  "01-foundations-color.md",
+  "14-components-filter-input.md",
+  "15-components-overlay.md",
+  "20-patterns-page-layout.md"
+];
+
+const DS_GOV_ARCHIVE = [
+  "| TD-174-01 | [`20-patterns-page-layout.md`](20-patterns-page-layout.md) §8 | 2026-11-14 |",
+  "| TD-188-01 | [`20-patterns-page-layout.md`](20-patterns-page-layout.md) §10 | 2026-11-14 |",
+  "| TD-20261029-01 | [`14-components-filter-input.md`](14-components-filter-input.md)（INV-1–INV-3） | 2026-11-14 |",
+  "| TD-20261030-01 | [`20-patterns-page-layout.md`](20-patterns-page-layout.md) §9 | 2026-11-14 |",
+  "| TD-20261114-01 | [`15-components-overlay.md`](15-components-overlay.md) §2（v1.1，委托人裁决） | 2026-11-14 |",
+  "| TD-187-01 | [`01-foundations-color.md`](01-foundations-color.md)「数据可视化双系列与信号样式」（v1.2，委托人批准升格） | 2027-01-01 |"
+];
+
+const DS_GOV_CHAPTER_TEXT =
+  "# 章\n\n| 元数据 | 内容 |\n|---|---|\n| 版本 | v1.0 |\n| 撰写日期 | 2026-11-14 |\n";
+
+function syntheticGovernance() {
+  return [
+    "# 设计规范治理",
+    "",
+    "| 元数据 | 内容 |",
+    "|---|---|",
+    "| 版本 | v1.0 |",
+    "| 撰写日期 | 2026-11-14 |",
+    "",
+    "### 当前临时决策",
+    "",
+    "当前无未升格临时决策。",
+    "",
+    "### 已升格临时决策（归档，编号保留供旧 Spec 引用）",
+    "",
+    "| 编号 | 升格到 | 日期 |",
+    "|---|---|---|",
+    ...DS_GOV_ARCHIVE,
+    "",
+    "### 临时决策处置历史",
+    "",
+    "| 编号 | 次序 | 动作 | 日期 | 原期限 | 责任人 | 复核人 | 理由 | 依据 | 裁决 | 承接 | 验证 | 差异 | 影响 | 下一步 | 新期限 |",
+    "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    "",
+    "### 历史引用迁移",
+    "",
+    "| 原引用 | 后继引用 | 日期 | 裁决 |",
+    "|---|---|---|---|",
+    ""
+  ].join("\n");
+}
+
+/** 在隔离根写入固定最小合成治理文件、六条冻结归档与四个最小章节，供设计决策静态检查夹具使用。 */
+function makeGovernanceRoot(t, mutate) {
+  const root = mkdtempSync(path.join(tmpdir(), "lucy-ds-gov-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = path.join(root, "webui/docs/design-system");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, "99-governance.md"), syntheticGovernance());
+  for (const name of DS_GOV_CHAPTERS) writeFileSync(path.join(dir, name), DS_GOV_CHAPTER_TEXT);
+  writeFileSync(
+    path.join(dir, "README.md"),
+    ["99-governance.md", ...DS_GOV_CHAPTERS].map((name) => `- \`${name}\``).join("\n") + "\n"
+  );
+  if (mutate) mutate({ root, dir, govPath: path.join(dir, "99-governance.md") });
+  return root;
+}
+
+function runGovernance(root, today = "2027-02-28") {
+  return collectDesignSystemViolations(root, today, { env: {}, staticOnly: true });
+}
+
+function mutateGovernance(t, mutate) {
+  return makeGovernanceRoot(t, ({ govPath }) => {
+    const next = mutate(readFileSync(govPath, "utf8"));
+    if (next !== undefined) writeFileSync(govPath, next);
+  });
+}
+
+const ACTIVE_HEADER = [
+  "| 编号 | 范围 | 失效条件 | 负责人 | 升级期限 |",
+  "|---|---|---|---|---|"
+].join("\n");
+
+function activeRow(deadline, id = "TD-TEST-01") {
+  return `| ${id} | 访问关系图临时色板 | REQ-0400 正式规范生效 | 设计维护者 | ${deadline} |`;
+}
+
+function withActiveRow(row) {
+  return (text) => text.replace("当前无未升格临时决策。", `${ACTIVE_HEADER}\n${row}`);
+}
+
+function dropGovernanceSection(title) {
+  return (text) => {
+    const start = text.indexOf(`### ${title}`);
+    assert.ok(start >= 0, `夹具缺少小节：${title}`);
+    const rest = text.slice(start + 4);
+    const next = rest.search(/\n#{2,3} /);
+    return text.slice(0, start) + (next >= 0 ? rest.slice(next + 1) : "");
   };
-  assert.equal(run("| TD-1 | a | 升级期限：2026-12-31 |").length, 0);
-  assert.equal(run("| TD-2 | a | 无期限 |").length, 1);
-  assert.equal(run("| TD-3 | a | 升级期限：2026-11-01 |").length, 1);
+}
+
+test("REQ-0401 设计决策：合规 99-governance 静态检查通过；缺治理文件、缺历史表或迁移表均阻塞", (t) => {
+  const okRoot = makeGovernanceRoot(t);
+  assert.deepEqual(runGovernance(okRoot, "2027-01-01"), []);
+  assert.deepEqual(runGovernance(okRoot, "2027-02-28"), []);
+
+  const noGov = makeGovernanceRoot(t, ({ dir }) => rmSync(path.join(dir, "99-governance.md")));
+  const noGovViolations = runGovernance(noGov);
+  assert.ok(noGovViolations.length > 0, "缺 99-governance.md 必须拒绝");
+  assert.ok(noGovViolations.every((v) => v.file === DS_GOV_REL && v.alwaysBlocking === true));
+
+  for (const title of ["临时决策处置历史", "历史引用迁移"]) {
+    const root = mutateGovernance(t, dropGovernanceSection(title));
+    const violations = runGovernance(root);
+    assert.ok(violations.length > 0, `缺「${title}」表必须拒绝`);
+    assert.ok(violations.every((v) => v.alwaysBlocking === true), `「${title}」违规须始终阻塞`);
+  }
+});
+
+test("REQ-0401 设计决策：截止日含当日，当日／次日通过，昨日／空日期／非法日历日期定位拒绝", (t) => {
+  assert.deepEqual(runGovernance(mutateGovernance(t, withActiveRow(activeRow("2027-02-28"))), "2027-02-28"), []);
+  assert.deepEqual(runGovernance(mutateGovernance(t, withActiveRow(activeRow("2027-03-01"))), "2027-02-28"), []);
+  for (const deadline of ["2027-02-27", "", "2027-02-30", "2027-13-01"]) {
+    const violations = runGovernance(mutateGovernance(t, withActiveRow(activeRow(deadline))), "2027-02-28");
+    assert.ok(violations.length > 0, `期限「${deadline}」必须拒绝`);
+    const messages = violations.map((v) => `${v.file} [${v.rule}] ${v.message}`).join("\n");
+    assert.match(messages, /TD-TEST-01/, `诊断应定位编号：${deadline}`);
+  }
+});
+
+test("REQ-0401 设计决策：旧行内冒号格式与活动表／空态原句混写均拒绝，不静默放行", (t) => {
+  const legacyHeader = "| 编号 | 模式 |\n|---|---|";
+  const legacy = mutateGovernance(t, (text) =>
+    text.replace("当前无未升格临时决策。", `${legacyHeader}\n| TD-1 | a | 升级期限：2027-02-28 |`)
+  );
+  assert.ok(runGovernance(legacy).length > 0, "旧行内冒号格式不得被当作合法活动表");
+
+  const prefixed = mutateGovernance(t, withActiveRow(activeRow("升级期限：2027-02-28")));
+  assert.ok(runGovernance(prefixed).length > 0, "期限单元格须直接 YYYY-MM-DD，带前缀应拒绝");
+
+  const mixed = mutateGovernance(t, (text) =>
+    text.replace("当前无未升格临时决策。", `当前无未升格临时决策。\n\n${ACTIVE_HEADER}\n${activeRow("2027-02-28")}`)
+  );
+  assert.ok(runGovernance(mixed).length > 0, "空态原句与活动表混写必须拒绝");
+});
+
+test("REQ-0401：真实仓库 99-governance 通过单文件严格检查，设计决策违规不因未跟踪或基线降级", () => {
+  assert.deepEqual(
+    collectDesignSystemViolations(DS_ROOT, new Date().toISOString().slice(0, 10), { env: {}, staticOnly: true }),
+    []
+  );
+  const single = lintSingleFile(DS_GOV_REL);
+  assert.equal(single.blocking.length, 0);
+  assert.ok(Array.isArray(single.notes));
+
+  const violation = { file: DS_GOV_REL, rule: "ds-td-expiry", message: "x", alwaysBlocking: true };
+  const untracked = classifyViolations([violation], [], new Set(["docs/README.md"]));
+  assert.equal(untracked.blocking.length, 1);
+  assert.equal(untracked.warnings.length, 0);
+  const baselined = classifyViolations(
+    [{ file: DS_GOV_REL, rule: "ds-td-expiry", message: "x" }],
+    [{ file: DS_GOV_REL, rule: "ds-td-expiry" }],
+    new Set()
+  );
+  assert.equal(baselined.blocking.length, 1);
+});
+
+test("REQ-0401 CI：lint:spec-suite 以正式模式明传事件基线、候选 SHA 与事件类型", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/lucy-ci.yml", import.meta.url), "utf8");
+  const step = workflow.split(/\n\s+- /).find((chunk) => chunk.includes("run: npm run lint:spec-suite"));
+  assert.ok(step, "spec-checks 缺少 lint:spec-suite 步骤");
+  assert.match(step, /LUCY_TD_MODE:\s*formal/);
+  assert.match(step, /LUCY_TD_EVENT:\s*\$\{\{\s*github\.event_name\s*\}\}/);
+  assert.match(step, /LUCY_TD_BASE:\s*\$\{\{\s*github\.event\.pull_request\.base\.sha\s*\|\|\s*github\.event\.before\s*\}\}/);
+  assert.match(step, /LUCY_TD_HEAD:\s*\$\{\{\s*github\.event\.pull_request\.head\.sha\s*\|\|\s*github\.sha\s*\}\}/);
+  assert.ok(!/^\s*if:/m.test(step), "lint:spec-suite 步骤不得条件跳过");
 });
 
 test("Design System Compliance：引用不存在的章节 → ds-ref；引用存在的章节不报", () => {
