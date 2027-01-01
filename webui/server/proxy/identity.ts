@@ -153,8 +153,21 @@ export type IdentifyResult =
 let configCache: AccessConfig | null = null;
 let configCachePath = "";
 let configLoadedAt = 0;
+let configTokenIndex: BuiltTokenIndex | null = null;
+let configTokenIndexFor: AccessConfig | null = null;
+let configCacheGeneration = 0;
+let inflightLoad: { configPath: string; generation: number; promise: Promise<AccessConfig> } | null = null;
 const CACHE_TTL = 30_000;
 const SESSION_CLIENT_TTL = 24 * 60 * 60 * 1000;
+
+function clearConfigCacheIfGeneration(generation: number): void {
+  if (generation !== configCacheGeneration) return;
+  configCache = null;
+  configCachePath = "";
+  configLoadedAt = 0;
+  configTokenIndex = null;
+  configTokenIndexFor = null;
+}
 
 export async function resolveAccessConfigPath(): Promise<string> {
   const override = process.env.LUCY_ACCESS_CONFIG_PATH?.trim();
@@ -165,38 +178,70 @@ export async function resolveAccessConfigPath(): Promise<string> {
 
 async function loadConfig(options: { fresh?: boolean } = {}): Promise<AccessConfig> {
   const now = Date.now();
+  const entryGeneration = options.fresh ? ++configCacheGeneration : configCacheGeneration;
+  if (options.fresh) {
+    inflightLoad = null;
+  }
   const configPath = await resolveAccessConfigPath();
   if (!options.fresh && configCache && configCachePath === configPath && now - configLoadedAt < CACHE_TTL) {
     return configCache;
   }
-  const content = await readFile(configPath, "utf-8");
-  countEntryPerf("accessReads");
-  let parsed: unknown;
+  if (
+    !options.fresh &&
+    inflightLoad &&
+    inflightLoad.configPath === configPath &&
+    inflightLoad.generation === configCacheGeneration
+  ) {
+    return inflightLoad.promise;
+  }
+  const generation = options.fresh ? entryGeneration : configCacheGeneration;
+  const loadPromise = (async (): Promise<AccessConfig> => {
+    let content: string;
+    try {
+      content = await readFile(configPath, "utf-8");
+    } catch (err) {
+      clearConfigCacheIfGeneration(generation);
+      throw err;
+    }
+    countEntryPerf("accessReads");
+    let parsed: unknown;
+    try {
+      parsed = await parseAccessYamlDocument(content);
+    } catch (err) {
+      clearConfigCacheIfGeneration(generation);
+      throw err;
+    }
+    if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as AccessConfig).users)) {
+      clearConfigCacheIfGeneration(generation);
+      throw new Error("invalid_access_config_shape");
+    }
+    // REQ-0170 SC-05 / REQ-0266 AC-A1 — refuse mistaken admin_principal_id before caching
+    // and clear any prior cache so corrupted/invalid inputs never fall back to stale permissions.
+    try {
+      assertNoAdminPrincipalId(parsed);
+    } catch (err) {
+      clearConfigCacheIfGeneration(generation);
+      throw err;
+    }
+    const validated = parsed as AccessConfig;
+    if (generation === configCacheGeneration) {
+      configCache = validated;
+      configCachePath = configPath;
+      configLoadedAt = Date.now();
+      configTokenIndex = null;
+      configTokenIndexFor = null;
+    }
+    return validated;
+  })();
+  const entry = { configPath, generation, promise: loadPromise };
+  inflightLoad = options.fresh ? null : entry;
   try {
-    parsed = await parseAccessYamlDocument(content);
-  } catch (err) {
-    configCache = null;
-    configLoadedAt = 0;
-    throw err;
+    return await loadPromise;
+  } finally {
+    if (inflightLoad === entry) {
+      inflightLoad = null;
+    }
   }
-  if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as AccessConfig).users)) {
-    configCache = null;
-    configLoadedAt = 0;
-    throw new Error("invalid_access_config_shape");
-  }
-  // REQ-0170 SC-05 / REQ-0266 AC-A1 — refuse mistaken admin_principal_id before caching
-  // and clear any prior cache so corrupted/invalid inputs never fall back to stale permissions.
-  try {
-    assertNoAdminPrincipalId(parsed);
-  } catch (err) {
-    configCache = null;
-    configLoadedAt = 0;
-    throw err;
-  }
-  configCache = parsed as AccessConfig;
-  configCachePath = configPath;
-  configLoadedAt = now;
-  return configCache;
 }
 
 /** Spec 174 §3.1 — parse access.yaml text without touching the runtime config cache. */
@@ -231,16 +276,24 @@ export async function getAccessConfig(options: { fresh?: boolean } = {}): Promis
 
 /** Drop in-memory access.yaml cache so revoke / create take effect immediately. */
 export function invalidateAccessConfigCache(): void {
+  configCacheGeneration += 1;
+  inflightLoad = null;
   configCache = null;
   configCachePath = "";
   configLoadedAt = 0;
+  configTokenIndex = null;
+  configTokenIndexFor = null;
 }
 
 /** Test / runtime helper: seed the in-memory access.yaml cache without disk I/O. */
 export function primeAccessConfigCache(config: AccessConfig, configPath?: string): void {
+  configCacheGeneration += 1;
+  inflightLoad = null;
   configCache = config;
   if (configPath) configCachePath = configPath;
   configLoadedAt = Date.now();
+  configTokenIndex = null;
+  configTokenIndexFor = null;
 }
 
 function hashToken(token: string): string {
@@ -366,6 +419,97 @@ type IndexedToken = {
   recordKey: string;
 };
 
+type CachedIndexedToken = IndexedToken & {
+  legacyOnly: boolean;
+};
+
+type BuiltTokenIndex = {
+  tokenIndex: Map<string, CachedIndexedToken>;
+  ambiguousHashes: Set<string>;
+};
+
+function buildTokenIndex(
+  config: AccessConfig,
+  cloneTokens: boolean
+): BuiltTokenIndex {
+  const tokenIndex = new Map<string, CachedIndexedToken>();
+  const ambiguousHashes = new Set<string>();
+  for (let userIndex = 0; userIndex < config.users.length; userIndex++) {
+    const user = config.users[userIndex];
+    const userId = user.id;
+    const workloadClass = user.workloadClass;
+    const tokens = user.tokens ?? [];
+    for (let entryIndex = 0; entryIndex < tokens.length; entryIndex++) {
+      const token = tokens[entryIndex];
+      const recordKey = `${userId}#${userIndex}:${entryIndex}`;
+      const hashes = configuredTokenHashes(token);
+      const hasLegacyValue = Boolean(token.value);
+      let indexedToken: UserToken | undefined;
+      let hashEntry: CachedIndexedToken | undefined;
+      for (let i = 0; i < hashes.length; i++) {
+        const normalized = hashes[i].toLowerCase();
+        const existing = tokenIndex.get(normalized);
+        if (existing) {
+          // Same record's multiple representations were deduplicated; a
+          // collision across distinct records rejects the whole card.
+          if (existing.recordKey !== recordKey) ambiguousHashes.add(normalized);
+          continue;
+        }
+        if (!hashEntry) {
+          indexedToken = cloneTokens
+            ? {
+                label: token.label,
+                created: token.created,
+                expires_at: token.expires_at instanceof Date ? new Date(token.expires_at) : token.expires_at,
+                device_name: token.device_name,
+                actor_id: token.actor_id,
+                actor_kind: token.actor_kind,
+                eval_mark: token.eval_mark
+              }
+            : token;
+          hashEntry = { userId, workloadClass, recordKey, token: indexedToken, legacyOnly: false };
+        }
+        tokenIndex.set(normalized, hashEntry);
+      }
+      if (hasLegacyValue) {
+        const legacyHash = hashToken(token.value!);
+        const existing = tokenIndex.get(legacyHash);
+        if (existing) {
+          if (existing.recordKey !== recordKey) ambiguousHashes.add(legacyHash);
+        } else {
+          const tok =
+            indexedToken ??
+            (cloneTokens
+              ? {
+                  label: token.label,
+                  created: token.created,
+                  expires_at: token.expires_at instanceof Date ? new Date(token.expires_at) : token.expires_at,
+                  device_name: token.device_name,
+                  actor_id: token.actor_id,
+                  actor_kind: token.actor_kind,
+                  eval_mark: token.eval_mark
+                }
+              : token);
+          tokenIndex.set(legacyHash, { userId, workloadClass, recordKey, token: tok, legacyOnly: true });
+        }
+      }
+    }
+  }
+  return { tokenIndex, ambiguousHashes };
+}
+
+function getCachedTokenIndex(config: AccessConfig): BuiltTokenIndex {
+  if (configTokenIndex && configTokenIndexFor === config) {
+    return configTokenIndex;
+  }
+  const index = buildTokenIndex(config, false);
+  if (config === configCache) {
+    configTokenIndex = index;
+    configTokenIndexFor = config;
+  }
+  return index;
+}
+
 function bearerToken(authHeader: string | undefined): string | undefined {
   return authHeader?.startsWith("Bearer ") ? authHeader.slice(7) || undefined : undefined;
 }
@@ -428,38 +572,7 @@ export function createConfirmedTokenHashResolver(
   revokedTokenHashes: Iterable<string>
 ): (tokenHash: string, sessionId?: string) => IdentifyResult {
   const revoked = new Set(revokedTokenHashes);
-  const tokenIndex = new Map<string, IndexedToken>();
-  const ambiguousHashes = new Set<string>();
-  for (const [userIndex, user] of config.users.entries()) {
-    for (const [entryIndex, token] of (user.tokens ?? []).entries()) {
-      const recordKey = `${user.id}#${userIndex}:${entryIndex}`;
-      const hashes = new Set(configuredTokenHashes(token).map((value) => value.toLowerCase()));
-      if (token.value) hashes.add(hashToken(token.value));
-      for (const hash of hashes) {
-        const existing = tokenIndex.get(hash);
-        if (existing) {
-          // Same record's multiple representations were deduplicated above; a
-          // collision across distinct records rejects the whole card.
-          if (existing.recordKey !== recordKey) ambiguousHashes.add(hash);
-          continue;
-        }
-        tokenIndex.set(hash, {
-          userId: user.id,
-          workloadClass: user.workloadClass,
-          recordKey,
-          token: {
-            label: token.label,
-            created: token.created,
-            expires_at: token.expires_at instanceof Date ? new Date(token.expires_at) : token.expires_at,
-            device_name: token.device_name,
-            actor_id: token.actor_id,
-            actor_kind: token.actor_kind,
-            eval_mark: token.eval_mark
-          }
-        });
-      }
-    }
-  }
+  const { tokenIndex, ambiguousHashes } = buildTokenIndex(config, true);
   return (tokenHash, sessionId) => {
     const tokenHashPrefix = tokenHash.slice(0, 19);
     if (revoked.has(tokenHash)) return { ok: false, reason: "token_revoked", tokenHashPrefix };
@@ -494,24 +607,18 @@ export async function identifyRequestDetailed(
   }
 
   const config = await loadConfig();
-  const matches: IndexedToken[] = [];
-  for (const [userIndex, user] of config.users.entries()) {
-    for (const [tokenIndex, t] of (user.tokens ?? []).entries()) {
-      const hashes = configuredTokenHashes(t);
-      const hashHit = hashes.some((candidate) => candidate === tokenHash || candidate.toLowerCase() === tokenHash);
-      const legacyHit = !hashHit && plaintextTokenMatches(t.value, token);
-      if (!hashHit && !legacyHit) continue;
-      matches.push({
-        userId: user.id,
-        token: t,
-        workloadClass: user.workloadClass,
-        recordKey: `${user.id}#${userIndex}:${tokenIndex}`
-      });
-    }
+  const { tokenIndex, ambiguousHashes } = getCachedTokenIndex(config);
+  if (ambiguousHashes.has(tokenHash)) {
+    return { ok: false, reason: "token_ambiguous", tokenHashPrefix };
   }
-  if (matches.length > 1) return { ok: false, reason: "token_ambiguous", tokenHashPrefix };
-  if (matches.length === 1) return identifyMatchedToken(matches[0], tokenHashPrefix, sessionId);
-  return { ok: false, reason: "token_unrecognized", tokenHashPrefix };
+  const matched = tokenIndex.get(tokenHash);
+  if (!matched) {
+    return { ok: false, reason: "token_unrecognized", tokenHashPrefix };
+  }
+  if (matched.legacyOnly && !plaintextTokenMatches(matched.token.value, token)) {
+    return { ok: false, reason: "token_unrecognized", tokenHashPrefix };
+  }
+  return identifyMatchedToken(matched, tokenHashPrefix, sessionId);
 }
 
 export async function identifyRequest(

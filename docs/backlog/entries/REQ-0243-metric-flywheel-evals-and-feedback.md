@@ -35,3 +35,4 @@
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 配对 Spec：[Spec 04](../../specs/lucy-20261211-metric-flywheel-evals-spec.md)（v0.1-draft；配对 Plan 待起草）
 - 同套件拆分条目：[REQ-0240](REQ-0240-metric-catalog-schema-and-storage.md) · [REQ-0241](REQ-0241-metric-catalog-webui-and-csv-import.md) · [REQ-0242](REQ-0242-metric-semantic-binding-and-mcp.md)
+- 演进排期：[指标能力路线图](../../roadmap/lucy-20270101-metric-capability-roadmap.md)（2027-01-01 确认保持 `v0.50.0` 不拉前；前置指标基线用例由 [REQ-0375](REQ-0375-metric-discovery-match-and-failure-hints.md) 沉淀进 `config/evals/` 并登记 ID 供后续复用）
