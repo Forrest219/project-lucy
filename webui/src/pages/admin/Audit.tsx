@@ -3287,12 +3287,16 @@ export function Audit() {
     queryKey: ["admin", "audit", "calls-summary", callsSummaryQueryStr],
     queryFn: ({ signal }) => apiGet<TraceCallsData>(`/api/admin/audit${callsSummaryQueryStr}`, { signal }),
     // 仅在列表查询成功后才触发（列表先行）且非直链模式
+    // REQ-0397 — a bound ranking snapshot's Trace response already carries its
+    // own summary; the legacy includeSummary=1 path has no traceSchema and the
+    // backend rejects it with 409, so never call it while a snapshot is bound.
     enabled: tab === "calls"
       && !conflictPaused
       && !isDirectEventMode
       && callsQuery.isSuccess
       && !toolFilterMismatch
-      && !monitorSnapshotBlocked,
+      && !monitorSnapshotBlocked
+      && !monitorSnapshotPresent,
     staleTime: 30_000,
     retry: false,
   });
@@ -3520,9 +3524,17 @@ export function Audit() {
 
   const primaryStatusCounts = callsOutputBlocked
     ? undefined
-    : (callsSummaryQuery.data?.summary?.primaryStatus ??
-      callsQuery.data?.summary?.primaryStatus);
-  const summaryDegraded = callsOutputBlocked ? false : (callsSummaryQuery.data?.summaryDegraded ?? false);
+    : monitorSnapshotPresent
+      ? callsQuery.data?.summary?.primaryStatus
+      : (callsSummaryQuery.data?.summary?.primaryStatus ??
+        callsQuery.data?.summary?.primaryStatus);
+  // REQ-0397 — never consume the legacy summary query's cache/degraded state
+  // while a snapshot is bound; use only the snapshot Trace response itself.
+  const summaryDegraded = callsOutputBlocked
+    ? false
+    : monitorSnapshotPresent
+      ? (callsQuery.data?.summaryDegraded ?? false)
+      : (callsSummaryQuery.data?.summaryDegraded ?? false);
   // Effective window echoed by both trace and non-trace paths after F1 fix.
   const effectiveWindow = monitorSnapshotBlocked ? undefined : callsQuery.data?.effectiveWindow;
   const activeToolQueryMeta = callsOutputBlocked
@@ -4152,7 +4164,9 @@ export function Audit() {
       ) : null}
 
       {/* 400/503 error from summary query shown in-panel */}
-      {callsSummaryQuery.error instanceof ApiError && !monitorSnapshotBlocked ? (
+      {callsSummaryQuery.error instanceof ApiError
+        && !monitorSnapshotBlocked
+        && !monitorSnapshotPresent ? (
         <div
           className="pl-notice pl-notice--warning text-sm"
           role="status"
@@ -4969,6 +4983,13 @@ export function Audit() {
                     .join(" · ") || "无"}
                 </span>
               ) : null}
+            </div>
+          ) : monitorSnapshotActive && callsQuery.data ? (
+            <div
+              className="text-xs text-fg-muted"
+              data-testid="audit-primary-status-unavailable"
+            >
+              当前快照未提供主状态汇总统计
             </div>
           ) : null}
           <section className="pl-data-grid-frame" data-testid="audit-calls-grid-frame">

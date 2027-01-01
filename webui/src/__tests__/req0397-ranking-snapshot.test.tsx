@@ -1144,4 +1144,206 @@ describe("REQ-0397 — Audit consumes ranking snapshots", () => {
     expect(screen.getByTestId("audit-call-action-1")).toBeInTheDocument();
     expect(screen.getByTestId("audit-export-current")).toBeInTheDocument();
   });
+
+  it("uses the snapshot Trace summary without requesting the legacy summary query or showing a false alarm", async () => {
+    const listUrls: URL[] = [];
+    const facetUrls: URL[] = [];
+    const legacySummaryUrls: URL[] = [];
+    stubAuditApi({
+      listUrls,
+      facetUrls,
+      listResponder: (url) => {
+        if (url.searchParams.has("includeSummary")) {
+          legacySummaryUrls.push(url);
+          // Backend rejects includeSummary=1 with monitorSnapshot but without
+          // traceSchema=1 (409). The snapshot view must never issue it.
+          if (url.searchParams.has("monitorSnapshot") && url.searchParams.get("traceSchema") !== "1") {
+            return errorResponse(409, "MONITOR_SNAPSHOT_EXPIRED", "snapshot expired");
+          }
+          return jsonResponse({ total: 3, entries: [], summary: { primaryStatus: { succeeded: 99 } } });
+        }
+        return jsonResponse({
+          total: 3,
+          entries: [callEntry(1), callEntry(2), callEntry(3)],
+          authFailureCount: 0,
+          projection: { complete: true },
+          effectiveWindow: { since: MONITOR_SINCE, until: MONITOR_UNTIL, defaulted: false },
+          ...toolEcho(url),
+          summary: {
+            protocolCalls: 0,
+            businessCalls: 3,
+            deniedCalls: 0,
+            dataBearingCalls: 3,
+            primaryStatus: {
+              succeeded: 2,
+              failed: 1,
+              denied: 0,
+              budget_stopped: 0,
+              cancelled: 0,
+              timeout: 0,
+              indeterminate: 0,
+              unknown: 0
+            },
+            primaryStatusClosed: true,
+            legacyOutcome: {}
+          },
+          traceRead: traceReadBlock("tok_snap_summary", {
+            since: url.searchParams.get("since"),
+            until: url.searchParams.get("until"),
+            channel: url.searchParams.get("channel"),
+            tool: url.searchParams.get("tool"),
+            toolMode: url.searchParams.get("toolMode"),
+            accessClass: "all"
+          })
+        });
+      }
+    });
+
+    renderWithRouter(<Audit />, snapshotUrl());
+    await screen.findByTestId("audit-call-action-1");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    // No legacy summary request at all, so the 409 path is never triggered.
+    expect(legacySummaryUrls).toEqual([]);
+    expect(listUrls.some((url) => url.searchParams.has("includeSummary"))).toBe(false);
+    // No false alarm notices from the legacy summary query.
+    expect(screen.queryByTestId("audit-summary-error-notice")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("audit-summary-degraded-notice")).not.toBeInTheDocument();
+    // The snapshot Trace response's own summary is shown, never a cached legacy one.
+    const primary = screen.getByTestId("audit-primary-status-summary");
+    expect(primary).toHaveTextContent("成功 2");
+    expect(primary).toHaveTextContent("失败 1");
+    expect(primary).not.toHaveTextContent("99");
+    expect(screen.getByTestId("audit-primary-status-count-succeeded")).toHaveTextContent("2");
+    expect(screen.getByTestId("audit-primary-status-count-failed")).toHaveTextContent("1");
+    expect(screen.queryByTestId("audit-primary-status-unavailable")).not.toBeInTheDocument();
+  });
+
+  it("honestly reports a snapshot Trace response with no summary and never calls the legacy summary query", async () => {
+    const listUrls: URL[] = [];
+    const facetUrls: URL[] = [];
+    stubAuditApi({
+      listUrls,
+      facetUrls,
+      listResponder: (url) => {
+        if (url.searchParams.has("includeSummary")) {
+          return errorResponse(409, "MONITOR_SNAPSHOT_EXPIRED", "snapshot expired");
+        }
+        return jsonResponse({
+          total: 1,
+          entries: [callEntry(1)],
+          authFailureCount: 0,
+          projection: { complete: true },
+          effectiveWindow: { since: MONITOR_SINCE, until: MONITOR_UNTIL, defaulted: false },
+          ...toolEcho(url),
+          traceRead: traceReadBlock("tok_snap_no_summary", {
+            since: url.searchParams.get("since"),
+            until: url.searchParams.get("until"),
+            channel: url.searchParams.get("channel"),
+            tool: url.searchParams.get("tool"),
+            toolMode: url.searchParams.get("toolMode"),
+            accessClass: "all"
+          })
+        });
+      }
+    });
+
+    renderWithRouter(<Audit />, snapshotUrl());
+    await screen.findByTestId("audit-call-action-1");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    expect(listUrls.some((url) => url.searchParams.has("includeSummary"))).toBe(false);
+    expect(screen.queryByTestId("audit-summary-error-notice")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("audit-primary-status-summary")).not.toBeInTheDocument();
+    expect(screen.getByTestId("audit-primary-status-unavailable")).toHaveTextContent(
+      /当前快照未提供主状态汇总统计/
+    );
+  });
+
+  it("keeps the legacy summary query and degraded/error handling unchanged for ordinary views", async () => {
+    const listUrls: URL[] = [];
+    const facetUrls: URL[] = [];
+    stubAuditApi({
+      listUrls,
+      facetUrls,
+      listResponder: (url) => {
+        if (url.searchParams.has("includeSummary")) {
+          expect(url.searchParams.has("monitorSnapshot")).toBe(false);
+          return jsonResponse({
+            total: 1,
+            entries: [],
+            summary: {
+              primaryStatus: {
+                succeeded: 5,
+                failed: 0,
+                denied: 0,
+                budget_stopped: 0,
+                cancelled: 0,
+                timeout: 0,
+                indeterminate: 0,
+                unknown: 0
+              }
+            }
+          });
+        }
+        return jsonResponse({
+          total: 1,
+          entries: [callEntry(1)],
+          authFailureCount: 0,
+          projection: { complete: true },
+          effectiveWindow: { since: MONITOR_SINCE, until: MONITOR_UNTIL, defaulted: false },
+          summary: {
+            primaryStatus: {
+              succeeded: 1,
+              failed: 0,
+              denied: 0,
+              budget_stopped: 0,
+              cancelled: 0,
+              timeout: 0,
+              indeterminate: 0,
+              unknown: 0
+            }
+          }
+        });
+      }
+    });
+
+    renderWithRouter(<Audit />, "/admin/audit?view=calls&range=24h");
+    await screen.findByTestId("audit-call-action-1");
+    await waitFor(() => {
+      expect(listUrls.some((url) => url.searchParams.has("includeSummary"))).toBe(true);
+    });
+    // Normal mode still consumes the dedicated summary query result.
+    await waitFor(() => {
+      expect(screen.getByTestId("audit-primary-status-count-succeeded")).toHaveTextContent("5");
+    });
+    expect(screen.queryByTestId("audit-summary-error-notice")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("audit-primary-status-unavailable")).not.toBeInTheDocument();
+  });
+
+  it("still shows the summary error notice for an ordinary view when the summary query fails", async () => {
+    const listUrls: URL[] = [];
+    const facetUrls: URL[] = [];
+    stubAuditApi({
+      listUrls,
+      facetUrls,
+      listResponder: (url) => {
+        if (url.searchParams.has("includeSummary")) {
+          return errorResponse(503, "AUDIT_QUERY_BUSY", "统计许可已用满");
+        }
+        return jsonResponse({
+          total: 1,
+          entries: [callEntry(1)],
+          authFailureCount: 0,
+          projection: { complete: true },
+          effectiveWindow: { since: MONITOR_SINCE, until: MONITOR_UNTIL, defaulted: false }
+        });
+      }
+    });
+
+    renderWithRouter(<Audit />, "/admin/audit?view=calls&range=24h");
+    await screen.findByTestId("audit-call-action-1");
+    const notice = await screen.findByTestId("audit-summary-error-notice");
+    expect(notice).toHaveTextContent(/汇总统计任务繁忙/);
+  });
 });
