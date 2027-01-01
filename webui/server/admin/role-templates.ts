@@ -1,6 +1,7 @@
 import type { YamlRole } from "./agents.js";
 import { DATA_PLANE_TOOLS, META_TOOLS } from "../proxy/acl.js";
 import { DATA_HANDOFF_PREPARE_TOOL } from "../modules/data-modeling/config.js";
+import { APP_HOSTING_MCP_TOOLS } from "../apps/mcp-tools.js";
 import {
   OPS_EVIDENCE_CONNECTION_ID,
   OPS_EVIDENCE_CONNECTION_ID_CANONICAL,
@@ -74,7 +75,9 @@ const KX_NAMES = [
  */
 export const LUCY_ADMIN_TOOLS = [
   ...DATA_PLANE_TOOLS,
-  ...META_TOOLS.filter((tool) => tool !== DATA_HANDOFF_PREPARE_TOOL)
+  ...META_TOOLS.filter(
+    (tool) => tool !== DATA_HANDOFF_PREPARE_TOOL && !(APP_HOSTING_MCP_TOOLS as readonly string[]).includes(tool)
+  )
 ];
 
 /** Spec 131 preset ops data-plane Role id; formal yaml instance must not be deleted via Admin. */
