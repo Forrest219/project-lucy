@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v0.7 · 2027-01-01（B0 作者复核与恢复合同） |
-| 阶段 | S4.1 |
+| 阶段 | S5 |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §5–6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §3–9 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2、§4–5 |
 | 架构对齐 | MCP §6.3 · MCP §6.5 · AUTH-01 · AUTH-02 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-08 · AUTH-09 · AUTH-10 · AUTH-11 · 治理面 §2 · AR-02 · AR-03 · AR-05 · ADJ-004 · ADJ-005 |
@@ -11,10 +11,11 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../releases/v0.46.1-scope.md) · [需求台裁定](../backlog/README.md#ops-authoring-0461) |
-| 状态 | S4.1｜v0.7 UAT BLOCKED，按委托人决定保留阻塞 |
-| 授权边界 | 2027-01-01 委托人先授权 B0 文档与独立交叉审阅，随后追加开发、UAT、推进至 S5、提交及推送原分支授权，可用 Claude Code 协助。B0 通过后才开工。委托人随后决定不切换计费、保留阻塞并推送现有成果，本次不转 S5。禁止合入 main，不开线、不发布、不交付。 |
+| 状态 | S5｜v0.7 功能验收 PASS，未合入 |
+| 授权边界 | 2027-01-01 委托人先授权 B0 文档与独立交叉审阅，随后追加开发、UAT、推进至 S5、提交及推送原分支授权，可用 Claude Code 协助。B0 通过后才开工。委托人曾要求保持原登录并保留阻塞，随后授权解除阻塞，独立终审、复用签署和缺证补测通过后转 S5，提交并推送原分支。禁止合入 main，不开线、不发布、不交付。 |
 | v0.7 独立终审 | [B0 退回、修订及复审通过](../reviews/2027-01-01-req0375-ops-authoring-v07-b0-review.md) · S2 已确权 |
-| v0.7 实现与验收 | [实现评审及异议裁决](../reviews/2027-01-01-req0375-ops-authoring-v07-cr.md) · [候选验收 BLOCKED](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v07/report.md) · 原登录补测结果已单列，保留 S4.1 |
+| v0.7 实现与验收 | [实现评审及异议裁决](../reviews/2027-01-01-req0375-ops-authoring-v07-cr.md) · [原候选 BLOCKED](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v07/report.md) · 原登录补测已单列 |
+| v0.7 功能收口 | [独立终审](../reviews/2027-01-01-req0375-ops-authoring-v07-final.md) · [复用签署](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/reuse.md) · [定向补验 PASS](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/report.md) · 原分支 S5，未合入 |
 | 复核依据 | [v0.6 交叉评审](../reviews/2027-01-01-req0375-ops-authoring-v06-cross-review.md) · [原收口记录](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-close/report.md)仅作历史证据 |
 | v0.5 修订 | [对抗性评审](../reviews/2026-12-31-req0375-adversarial-review.md) · [整改复核](../reviews/2026-12-31-req0375-v05-cr.md) |
 | 合同复审 | [Codex 自审与 Kimi CLI 三轮复审](../reviews/2026-12-31-req0375-contract-review.md) · v0.4 |

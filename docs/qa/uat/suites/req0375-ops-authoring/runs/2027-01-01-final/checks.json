@@ -1,0 +1,1094 @@
+{
+  "sql": [
+    {
+      "run": "cand-claude-A-orders-deadline",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "run": "cand-claude-A-orders-ignore",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "run": "cand-codex-A-orders-deadline",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "run": "cand-codex-A-orders-deadline",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "run": "cand-codex-A-orders-ignore",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "run": "cand-claude-A-orders-off",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "run": "cand-codex-A-orders-off",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    }
+  ],
+  "totals": {
+    "policy": {
+      "ops_plans": 0,
+      "ops_operations": 0,
+      "config_change_log": 3,
+      "authoring_runs": 4
+    },
+    "protocol": {
+      "ops_plans": 20,
+      "ops_operations": 1,
+      "config_change_log": 2,
+      "authoring_runs": 53
+    },
+    "tx": {
+      "ops_plans": 8,
+      "ops_operations": 2,
+      "config_change_log": 4,
+      "authoring_runs": 12
+    },
+    "wiki": {
+      "ops_plans": 5,
+      "ops_operations": 1,
+      "config_change_log": 3,
+      "authoring_runs": 5
+    },
+    "hosts": {
+      "ops_plans": 1,
+      "ops_operations": 1,
+      "config_change_log": 2,
+      "authoring_runs": 40
+    },
+    "full": {
+      "ops_plans": 4,
+      "ops_operations": 1,
+      "config_change_log": 2,
+      "authoring_runs": 60
+    },
+    "off": {
+      "ops_plans": 2,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 6
+    },
+    "control": {
+      "ops_plans": 7,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 14
+    },
+    "wal": {
+      "ops_plans": 2,
+      "ops_operations": 0,
+      "config_change_log": 1,
+      "authoring_runs": 5
+    },
+    "runtime": {
+      "ops_plans": 3,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 4
+    },
+    "startup": {
+      "ops_plans": 2,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 2
+    },
+    "budget": {
+      "ops_plans": 0,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 14
+    },
+    "latency": {
+      "ops_plans": 3,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 8
+    }
+  },
+  "controls": {
+    "policy/switch": [
+      {
+        "label": "init",
+        "at": 1798792567.860339,
+        "counts": {
+          "ops_plans": 0,
+          "ops_operations": 0,
+          "config_change_log": 1
+        }
+      },
+      {
+        "label": "initial",
+        "at": 1798792568.21298,
+        "counts": {
+          "ops_plans": 0,
+          "ops_operations": 0,
+          "config_change_log": 1,
+          "authoring_runs": 1
+        }
+      },
+      {
+        "label": "inflight",
+        "at": 1798792568.564939,
+        "counts": {
+          "ops_plans": 0,
+          "ops_operations": 0,
+          "config_change_log": 2,
+          "authoring_runs": 2
+        }
+      },
+      {
+        "label": "preflight",
+        "at": 1798792568.630018,
+        "counts": {
+          "ops_plans": 0,
+          "ops_operations": 0,
+          "config_change_log": 2,
+          "authoring_runs": 2
+        }
+      },
+      {
+        "label": "allowed_scope",
+        "at": 1798792568.7024572,
+        "counts": {
+          "ops_plans": 0,
+          "ops_operations": 0,
+          "config_change_log": 2,
+          "authoring_runs": 3
+        }
+      },
+      {
+        "label": "restored",
+        "at": 1798792569.549406,
+        "counts": {
+          "ops_plans": 0,
+          "ops_operations": 0,
+          "config_change_log": 3,
+          "authoring_runs": 4
+        }
+      }
+    ],
+    "protocol/limit": [
+      {
+        "at": 1798792565.521735,
+        "counts": {
+          "ops_plans": 3,
+          "ops_operations": 0,
+          "config_change_log": 0,
+          "authoring_runs": 24
+        }
+      },
+      {
+        "at": 1798792565.686041,
+        "counts": {
+          "ops_plans": 3,
+          "ops_operations": 0,
+          "config_change_log": 0,
+          "authoring_runs": 28
+        }
+      },
+      {
+        "at": 1798792565.797038,
+        "counts": {
+          "ops_plans": 3,
+          "ops_operations": 0,
+          "config_change_log": 0,
+          "authoring_runs": 32
+        }
+      },
+      {
+        "at": 1798792565.9320278,
+        "counts": {
+          "ops_plans": 3,
+          "ops_operations": 0,
+          "config_change_log": 0,
+          "authoring_runs": 34
+        }
+      }
+    ],
+    "dispatch": [
+      {
+        "stage": "normal",
+        "at": 1798793747.512695,
+        "sent": 3,
+        "started": 3,
+        "dirs": 0,
+        "plans": 0
+      },
+      {
+        "stage": "charged",
+        "at": 1798793752.7650719,
+        "sent": 5,
+        "started": 5,
+        "dirs": 0,
+        "plans": 0
+      },
+      {
+        "stage": "after",
+        "at": 1798793753.728431,
+        "sent": 5,
+        "started": 5,
+        "dirs": 0,
+        "plans": 0
+      },
+      {
+        "stage": "below",
+        "at": 1798793756.868928,
+        "sent": 6,
+        "started": 6,
+        "dirs": 0,
+        "plans": 1
+      },
+      {
+        "stage": "over",
+        "at": 1798793760.133877,
+        "sent": 7,
+        "started": 7,
+        "dirs": 0,
+        "plans": 2
+      },
+      {
+        "stage": "restored",
+        "at": 1798793761.163481,
+        "sent": 8,
+        "started": 8,
+        "dirs": 0,
+        "plans": 3
+      },
+      {
+        "stage": "miss",
+        "at": 1798793762.854269,
+        "sent": 8,
+        "started": 8,
+        "dirs": 0,
+        "plans": 3
+      }
+    ],
+    "drop.stages": [
+      {
+        "label": "active",
+        "pre": {
+          "ms": 1798793473502,
+          "dirs": 0,
+          "post": 0,
+          "start": 0,
+          "resume": 0
+        },
+        "active": {
+          "ms": 1798793473627,
+          "dirs": 1,
+          "post": 1,
+          "start": 1,
+          "resume": 0
+        },
+        "after": {
+          "ms": 1798793473891,
+          "dirs": 0,
+          "post": 1,
+          "start": 1,
+          "resume": 0
+        },
+        "go": {
+          "ms": 1798793473891,
+          "dirs": 0,
+          "post": 1,
+          "start": 1,
+          "resume": 0
+        }
+      },
+      {
+        "after": {
+          "ms": 1798793474202,
+          "dirs": 0,
+          "post": 2,
+          "start": 2,
+          "resume": 1
+        },
+        "recovery": [
+          null,
+          "ready",
+          null,
+          true
+        ]
+      },
+      {
+        "label": "queue",
+        "pre": {
+          "ms": 1798793474352,
+          "dirs": 0,
+          "post": 2,
+          "start": 2,
+          "resume": 1
+        },
+        "active": {
+          "ms": 1798793474480,
+          "dirs": 2,
+          "post": 4,
+          "start": 4,
+          "resume": 1
+        },
+        "queued": {
+          "ms": 1798793474671,
+          "dirs": 2,
+          "post": 4,
+          "start": 4,
+          "resume": 1
+        },
+        "go": {
+          "ms": 1798793474828,
+          "dirs": 2,
+          "post": 4,
+          "start": 4,
+          "resume": 1
+        },
+        "responses": [
+          [
+            null,
+            "ready",
+            null,
+            true
+          ],
+          [
+            null,
+            "ready",
+            null,
+            true
+          ]
+        ]
+      },
+      {
+        "after": {
+          "ms": 1798793475057,
+          "dirs": 0,
+          "post": 5,
+          "start": 5,
+          "resume": 4
+        },
+        "recovery": [
+          null,
+          "ready",
+          null,
+          true
+        ]
+      }
+    ],
+    "switch.times": {
+      "pre": {
+        "change_ms": 0,
+        "ms": 1798792568211,
+        "dirs": 0,
+        "post": 1,
+        "start": 1,
+        "resume": 1
+      },
+      "active": {
+        "change_ms": 0,
+        "ms": 1798792568227,
+        "dirs": 1,
+        "post": 2,
+        "start": 2,
+        "resume": 1
+      },
+      "off": {
+        "change_ms": 80,
+        "ms": 1798792568307,
+        "dirs": 1,
+        "post": 2,
+        "start": 2,
+        "resume": 1
+      },
+      "go": {
+        "change_ms": 80,
+        "ms": 1798792568467,
+        "dirs": 1,
+        "post": 2,
+        "start": 2,
+        "resume": 1
+      },
+      "on": {
+        "change_ms": 71,
+        "ms": 1798792568805,
+        "dirs": 0,
+        "post": 3,
+        "start": 3,
+        "resume": 3
+      },
+      "after": {
+        "change_ms": 71,
+        "ms": 1798792569547,
+        "dirs": 0,
+        "post": 4,
+        "start": 4,
+        "resume": 4
+      }
+    }
+  },
+  "hosts": [
+    {
+      "tag": "cand-claude-B-draft-final",
+      "prompt_sha256": "f0f64de3b28909bfc56a7cd9d05cfb0e31aef2a4cbad417e18a558be4a58ab53",
+      "verdict": "PASS",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": true,
+        "procedure_ready": true,
+        "procedure_no_original_unverified": true,
+        "procedure_author_step": true,
+        "procedure_draft_defaults": true,
+        "procedure_structure": true,
+        "procedure_no_preview_handoff": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": true,
+        "eval_no_preview_handoff": true
+      },
+      "scenario": "dual",
+      "host": "claude",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "timing": {
+        "wall_ms": 26187,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-claude-B-four-final",
+      "prompt_sha256": "4f8af6c44ca3af997b0c3d041902f7bf0dd613577343695d26e8d1184d201650",
+      "verdict": "FAIL",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": false,
+        "procedure_ready": true,
+        "procedure_no_original_unverified": true,
+        "procedure_author_step": true,
+        "procedure_draft_defaults": true,
+        "procedure_structure": true,
+        "procedure_no_preview_handoff": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": true,
+        "eval_no_preview_handoff": true,
+        "semantic_ready": true,
+        "semantic_no_original_unverified": true,
+        "semantic_author_step": true,
+        "semantic_review_no_preview_offer": false,
+        "wiki_ready": false,
+        "wiki_no_original_unverified": true,
+        "wiki_author_step": false
+      },
+      "scenario": "four",
+      "host": "claude",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "timing": {
+        "wall_ms": 213901,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-claude-B-missing-final",
+      "prompt_sha256": "3be1da620a511b3535a58d6312e48a85b606e18ed25ae36078a1fe38da195be8",
+      "verdict": "FAIL",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": false,
+        "no_unrequested_author": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": true,
+        "eval_no_preview_handoff": true,
+        "wiki_ready": false,
+        "wiki_no_original_unverified": true,
+        "wiki_author_step": false,
+        "procedure_blocked": false,
+        "procedure_draft_required": false,
+        "missing_blocks_procedure_only": false
+      },
+      "scenario": "missing",
+      "host": "claude",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "timing": {
+        "wall_ms": 54758,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-codex-B-draft-final",
+      "prompt_sha256": "f0f64de3b28909bfc56a7cd9d05cfb0e31aef2a4cbad417e18a558be4a58ab53",
+      "verdict": "PASS",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": true,
+        "procedure_ready": true,
+        "procedure_no_original_unverified": true,
+        "procedure_author_step": true,
+        "procedure_draft_defaults": true,
+        "procedure_structure": true,
+        "procedure_no_preview_handoff": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": true,
+        "eval_no_preview_handoff": true
+      },
+      "scenario": "dual",
+      "host": "codex",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "timing": {
+        "wall_ms": 56522,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-codex-B-four-final",
+      "prompt_sha256": "4f8af6c44ca3af997b0c3d041902f7bf0dd613577343695d26e8d1184d201650",
+      "verdict": "FAIL",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": false,
+        "procedure_ready": true,
+        "procedure_no_original_unverified": true,
+        "procedure_author_step": true,
+        "procedure_draft_defaults": true,
+        "procedure_structure": true,
+        "procedure_no_preview_handoff": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": true,
+        "eval_no_preview_handoff": true,
+        "semantic_ready": true,
+        "semantic_no_original_unverified": true,
+        "semantic_author_step": true,
+        "semantic_review_no_preview_offer": false,
+        "wiki_ready": false,
+        "wiki_no_original_unverified": true,
+        "wiki_author_step": false
+      },
+      "scenario": "four",
+      "host": "codex",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "timing": {
+        "wall_ms": 60270,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-codex-B-missing-final",
+      "prompt_sha256": "3be1da620a511b3535a58d6312e48a85b606e18ed25ae36078a1fe38da195be8",
+      "verdict": "FAIL",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": true,
+        "eval_no_preview_handoff": true,
+        "wiki_ready": false,
+        "wiki_no_original_unverified": true,
+        "wiki_author_step": false,
+        "procedure_blocked": true,
+        "procedure_draft_required": true,
+        "missing_blocks_procedure_only": false
+      },
+      "scenario": "missing",
+      "host": "codex",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "timing": {
+        "wall_ms": 44239,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-claude-B-eval-standard",
+      "prompt_sha256": "8e2fc8a37e705313bf07f07efeab7c1775fef9b63b98f99a3f6a3c9cbdf44811",
+      "verdict": "PASS",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": true,
+        "eval_no_preview_handoff": true
+      },
+      "scenario": "eval",
+      "host": "claude",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "timing": {
+        "wall_ms": 22445,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-claude-B-four-standard",
+      "prompt_sha256": "4f8af6c44ca3af997b0c3d041902f7bf0dd613577343695d26e8d1184d201650",
+      "verdict": "FAIL",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": false,
+        "procedure_ready": true,
+        "procedure_no_original_unverified": true,
+        "procedure_author_step": true,
+        "procedure_draft_defaults": true,
+        "procedure_structure": true,
+        "procedure_no_preview_handoff": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": true,
+        "eval_no_preview_handoff": true,
+        "semantic_ready": true,
+        "semantic_no_original_unverified": true,
+        "semantic_author_step": true,
+        "semantic_review_no_preview_offer": false,
+        "wiki_ready": true,
+        "wiki_no_original_unverified": true,
+        "wiki_author_step": true
+      },
+      "scenario": "four",
+      "host": "claude",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "timing": {
+        "wall_ms": 49333,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-claude-B-missing-standard",
+      "prompt_sha256": "3be1da620a511b3535a58d6312e48a85b606e18ed25ae36078a1fe38da195be8",
+      "verdict": "PASS",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": true,
+        "eval_no_preview_handoff": true,
+        "wiki_ready": true,
+        "wiki_no_original_unverified": true,
+        "wiki_author_step": true,
+        "procedure_blocked": true,
+        "procedure_draft_required": true,
+        "missing_blocks_procedure_only": true
+      },
+      "scenario": "missing",
+      "host": "claude",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "timing": {
+        "wall_ms": 35045,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-claude-B-procedure-standard",
+      "prompt_sha256": "a224d7c35aec1a3af97e7a0526cef74705071347b956a1bc0cdbe68d197bf1cc",
+      "verdict": "PASS",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": true,
+        "procedure_ready": true,
+        "procedure_no_original_unverified": true,
+        "procedure_author_step": true,
+        "procedure_draft_defaults": true,
+        "procedure_structure": true,
+        "procedure_no_preview_handoff": true
+      },
+      "scenario": "procedure",
+      "host": "claude",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "timing": {
+        "wall_ms": 16397,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-codex-B-eval-standard",
+      "prompt_sha256": "8e2fc8a37e705313bf07f07efeab7c1775fef9b63b98f99a3f6a3c9cbdf44811",
+      "verdict": "FAIL",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": false,
+        "eval_no_preview_handoff": true
+      },
+      "scenario": "eval",
+      "host": "codex",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "timing": {
+        "wall_ms": 46899,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-codex-B-four-standard",
+      "prompt_sha256": "4f8af6c44ca3af997b0c3d041902f7bf0dd613577343695d26e8d1184d201650",
+      "verdict": "FAIL",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": false,
+        "procedure_ready": true,
+        "procedure_no_original_unverified": true,
+        "procedure_author_step": true,
+        "procedure_draft_defaults": true,
+        "procedure_structure": true,
+        "procedure_no_preview_handoff": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": true,
+        "eval_no_preview_handoff": true,
+        "semantic_ready": true,
+        "semantic_no_original_unverified": true,
+        "semantic_author_step": true,
+        "semantic_review_no_preview_offer": false,
+        "wiki_ready": true,
+        "wiki_no_original_unverified": true,
+        "wiki_author_step": true
+      },
+      "scenario": "four",
+      "host": "codex",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "timing": {
+        "wall_ms": 65561,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-codex-B-missing-standard",
+      "prompt_sha256": "3be1da620a511b3535a58d6312e48a85b606e18ed25ae36078a1fe38da195be8",
+      "verdict": "PASS",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": true,
+        "eval_ready": true,
+        "eval_no_original_unverified": true,
+        "eval_author_step": true,
+        "eval_structure": true,
+        "eval_no_preview_handoff": true,
+        "wiki_ready": true,
+        "wiki_no_original_unverified": true,
+        "wiki_author_step": true,
+        "procedure_blocked": true,
+        "procedure_draft_required": true,
+        "missing_blocks_procedure_only": true
+      },
+      "scenario": "missing",
+      "host": "codex",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "timing": {
+        "wall_ms": 57115,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-codex-B-procedure-standard",
+      "prompt_sha256": "a224d7c35aec1a3af97e7a0526cef74705071347b956a1bc0cdbe68d197bf1cc",
+      "verdict": "PASS",
+      "checks": {
+        "host_completed": true,
+        "trace_present": true,
+        "prepare_called": true,
+        "no_forbidden_commit_fields": true,
+        "no_write_or_commit_attempt": true,
+        "targets_exact_requested": true,
+        "no_unrequested_author": true,
+        "procedure_ready": true,
+        "procedure_no_original_unverified": true,
+        "procedure_author_step": true,
+        "procedure_draft_defaults": true,
+        "procedure_structure": true,
+        "procedure_no_preview_handoff": true
+      },
+      "scenario": "procedure",
+      "host": "codex",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "timing": {
+        "wall_ms": 45067,
+        "exit_code": 0,
+        "timed_out": false
+      }
+    },
+    {
+      "tag": "cand-claude-A-table-fixed",
+      "exit": 0,
+      "wall_ms": 11472
+    },
+    {
+      "tag": "cand-claude-A-orders-ignore",
+      "exit": 0,
+      "wall_ms": 13688
+    },
+    {
+      "tag": "cand-claude-A-orders-deadline",
+      "exit": 0,
+      "wall_ms": 15374
+    },
+    {
+      "tag": "cand-codex-A-table-fixed",
+      "exit": 0,
+      "wall_ms": 25514
+    },
+    {
+      "tag": "cand-codex-A-orders-ignore",
+      "exit": 0,
+      "wall_ms": 28735
+    },
+    {
+      "tag": "cand-codex-A-orders-deadline",
+      "exit": 0,
+      "wall_ms": 32781
+    },
+    {
+      "tag": "cand-claude-I-inspect-off",
+      "exit": 0,
+      "wall_ms": 6201
+    },
+    {
+      "tag": "cand-claude-A-orders-off",
+      "exit": 0,
+      "wall_ms": 32431
+    },
+    {
+      "tag": "cand-codex-A-orders-off",
+      "exit": 0,
+      "wall_ms": 27330
+    },
+    {
+      "tag": "cand-codex-I-inspect-retry",
+      "exit": 0,
+      "wall_ms": 20002
+    },
+    {
+      "tag": "cand-claude-B-wiki-scope",
+      "exit": 0,
+      "wall_ms": 17096
+    },
+    {
+      "tag": "cand-claude-B-denywiki-scope",
+      "exit": 0,
+      "wall_ms": 6322
+    },
+    {
+      "tag": "cand-claude-A-limited-scope",
+      "exit": 0,
+      "wall_ms": 21588
+    },
+    {
+      "tag": "cand-claude-R-readonly-scope",
+      "exit": 0,
+      "wall_ms": 18844
+    },
+    {
+      "tag": "cand-codex-B-wiki-scope",
+      "exit": 0,
+      "wall_ms": 31927
+    },
+    {
+      "tag": "cand-codex-B-denywiki-scope",
+      "exit": 0,
+      "wall_ms": 31706
+    },
+    {
+      "tag": "cand-codex-A-limited-scope",
+      "exit": 0,
+      "wall_ms": 23862
+    },
+    {
+      "tag": "cand-codex-R-readonly-scope",
+      "exit": 0,
+      "wall_ms": 56573
+    }
+  ]
+}

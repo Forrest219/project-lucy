@@ -6,11 +6,12 @@
 | 稳定 ID | REQ-0375 |
 | 类型 | 需求 |
 | 优先级 | P1（v0.46.1 核心功能及发版阻断项） |
-| 阶段 | S4.1 |
+| 阶段 | S5 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../../releases/v0.46.1-scope.md) · [版本决定](../README.md#ops-authoring-0461) |
-| 授权边界 | 2027-01-01 委托人先授权 B0 文档与独立交叉审阅，随后追加开发、UAT、推进至 S5、提交及推送原分支授权，可用 Claude Code 协助。B0 通过后才开工。委托人随后决定不切换计费、保留阻塞并推送现有成果，本次不转 S5。禁止合入 main，不开线、不发布、不交付。 |
-| v0.7 实现与验收 | [实现评审及异议裁决](../../reviews/2027-01-01-req0375-ops-authoring-v07-cr.md) · [候选验收 BLOCKED](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v07/report.md) · 原登录补测结果已单列，保留 S4.1 |
+| 授权边界 | 2027-01-01 委托人先授权 B0 文档与独立交叉审阅，随后追加开发、UAT、推进至 S5、提交及推送原分支授权，可用 Claude Code 协助。B0 通过后才开工。委托人曾要求保持原登录并保留阻塞，随后授权解除阻塞，独立终审、复用签署和缺证补测通过后转 S5，提交并推送原分支。禁止合入 main，不开线、不发布、不交付。 |
+| v0.7 实现与验收 | [实现评审及异议裁决](../../reviews/2027-01-01-req0375-ops-authoring-v07-cr.md) · [原候选 BLOCKED](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v07/report.md) · 原登录补测已单列 |
+| v0.7 功能收口 | [独立终审](../../reviews/2027-01-01-req0375-ops-authoring-v07-final.md) · [复用签署](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/reuse.md) · [定向补验 PASS](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/report.md) · 原分支 S5，未合入 |
 | 复核依据 | [v0.6 交叉评审](../../reviews/2027-01-01-req0375-ops-authoring-v06-cross-review.md) · [原收口记录](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-close/report.md)仅作历史证据 |
 | v0.5 修订 | [对抗性评审](../../reviews/2026-12-31-req0375-adversarial-review.md) · [整改复核](../../reviews/2026-12-31-req0375-v05-cr.md) |
 | 合同复审 | [Codex 自审与 Kimi CLI 三轮复审](../../reviews/2026-12-31-req0375-contract-review.md) · v0.4 |
@@ -18,7 +19,9 @@
 
 ## 来源与背景
 
-- 2027-01-01 · v0.7 候选 c37425c90 已开发和验收。Codex CLI 额度中断的三项用原登录完成独立补测，按委托人最新指示保留阻塞，推送原分支，不合入。
+- 2027-01-01 · 委托人解除保留阻塞决定。v0.7 独立终审、历史证据限定签署与定向复验通过，SC-01～14 收口至 S5。仅提交并推送功能分支。
+
+- 2027-01-01 · v0.7 候选 c37425c90 已开发和验收。Codex CLI 额度中断的三项用原登录完成独立补测，按当时指示保留阻塞，推送原分支，不合入。
 
 - 2027-01-01 · v0.7 B1～B3 已接入，转 S4.1，候选验收和独立代码复审进行中。
 - 2027-01-01 · [v0.7 独立终审](../../reviews/2027-01-01-req0375-ops-authoring-v07-b0-review.md)三项阻断关闭，S2 后按追加授权转 S3。

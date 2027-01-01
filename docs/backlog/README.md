@@ -11,7 +11,7 @@
 <a id="ops-authoring-0461"></a>
 ## v0.46.1 配置作者 Skill 自动调用 · 2026-12-31
 
-委托人批准将 [REQ-0375](entries/REQ-0375-ops-authoring.md) 列为 [v0.46.1 范围单](../releases/v0.46.1-scope.md)的核心功能及发版阻断项，优先级 P1。六项作者按同一需求计入核心分母。用户只接入 Lucy Ops MCP 即可按任务自动调用，无需另装或点名。保持 [v0.46.0](#neutral-046) 六项范围不变。S4.1｜v0.7 UAT BLOCKED，按委托人决定保留阻塞。[v0.6 交叉评审](../reviews/2027-01-01-req0375-ops-authoring-v06-cross-review.md)后暂停以原 S5 放行，追加授权开发、UAT、提交与推送原分支，不合入。
+委托人批准将 [REQ-0375](entries/REQ-0375-ops-authoring.md) 列为 [v0.46.1 范围单](../releases/v0.46.1-scope.md)的核心功能及发版阻断项，优先级 P1。六项作者按同一需求计入核心分母。用户只接入 Lucy Ops MCP 即可按任务自动调用，无需另装或点名。保持 [v0.46.0](#neutral-046) 六项范围不变。S5｜v0.7 功能验收 PASS，未合入。[v0.6 交叉评审](../reviews/2027-01-01-req0375-ops-authoring-v06-cross-review.md)后暂停以原 S5 放行，追加授权开发、UAT、提交与推送原分支，不合入。
 
 <a id="neutral-046"></a>
 ## v0.46.0 受治理的数据消费 · 2026-12-30
@@ -129,7 +129,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0375 | — | 需求 | P1（v0.46.1 核心功能及发版阻断项） | Lucy Ops MCP 自动调用配置作者 Skill | S4.1｜ | v0.46.1 | [正文](entries/REQ-0375-ops-authoring.md) · [范围单](../releases/v0.46.1-scope.md) · [Spec](../specs/lucy-20261231-ops-authoring-spec.md) · [Plan](../plans/lucy-20261231-ops-authoring-plan.md) · [UAT](../qa/uat/suites/req0375-ops-authoring/suite.md) |
+| REQ-0375 | — | 需求 | P1（v0.46.1 核心功能及发版阻断项） | Lucy Ops MCP 自动调用配置作者 Skill | S5｜ | v0.46.1 | [正文](entries/REQ-0375-ops-authoring.md) · [范围单](../releases/v0.46.1-scope.md) · [Spec](../specs/lucy-20261231-ops-authoring-spec.md) · [Plan](../plans/lucy-20261231-ops-authoring-plan.md) · [UAT](../qa/uat/suites/req0375-ops-authoring/suite.md) |
 | REQ-0373 | — | 概念 | P1（建议，优先级待定，不入既有核心分母） | Agent 生成的交互式 HTML 快照与数据应用托管 | S0｜ | — | [正文](entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · [路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [产品与架构决策](../design/design-2026-12-30-agent-app-hosting-decisions.md) · [ADJ-019～028](../governance/arch-decisions.md) |
 | REQ-0372 | — | 缺陷 | P1（不入既有核心分母） | 指标绑定规范来源输出、`data_query_run` 字符串过滤前缀规范化、上游错误留痕与 `op=between` 契约对齐 | S5｜ | v0.45.1 | [正文](entries/REQ-0372-string-filter-prefix-and-between-contract.md) · [Spec](../specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [Plan](../plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md) · [终审](../reviews/2026-12-30-req0372-s2-independent-review.md) · [UAT](../qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) · [收口](../reviews/2026-12-30-req0372-s5-closure-record.md) |
 | REQ-0363 | LUCY-057 | 事故修复 | P0（不入既有核心分母） | 语义资产完整性、逐源装载与故障恢复 | S5｜ | v0.45.1 | [正文](entries/REQ-0363-semantic-source-recovery.md) · [Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [Plan](../plans/lucy-20261229-semantic-source-recovery-plan.md) · [UAT](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) |
