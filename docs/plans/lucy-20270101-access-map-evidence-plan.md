@@ -4,9 +4,9 @@
 |---|---|
 | 文档类型 / 版本 | Plan / v1.0 · 2027-01-01 |
 | 阶段 | S5 |
-| 收口证据 | [第四轮独立复验](../qa/uat/suites/req0400-access-map-evidence/runs/2027-01-01-codex-amev.md#amev-r4) · [代码审查](../reviews/2027-01-01-req0400-delivery.md) · 仅功能合同，未定版本 |
+| 收口证据 | [第四轮独立复验](../qa/uat/suites/req0400-access-map-evidence/runs/2027-01-01-codex-amev.md#amev-r4) · [代码审查](../reviews/2027-01-01-req0400-delivery.md) · 仅功能合同，跑次时未定版本 |
 | 状态 | S5｜开发授权已获得（2027-01-01），功能合同已收口，测试台 PASS |
-| 需求 | [REQ-0400](../backlog/entries/REQ-0400-access-map-evidence.md#来源与背景) · P1 · 目标版本未定 |
+| 需求 | [REQ-0400](../backlog/entries/REQ-0400-access-map-evidence.md#来源与背景) · P1 · 目标版本 v0.46.0 |
 | 台账号 | 无 |
 | 独立终审 | [2027-01-01 终审通过，阻断项清零](../reviews/2027-01-01-access-map-decision-review.md) |
 | 稳定 ID | REQ-0400 |
@@ -14,7 +14,7 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AUTH-01 · AUTH-06 |
 | 设计章节 | [颜色](../../webui/docs/design-system/01-foundations-color.md) · [表格](../../webui/docs/design-system/11-components-data-grid.md) · [状态](../../webui/docs/design-system/16-patterns-states.md) · [治理](../../webui/docs/design-system/99-governance.md) |
-| 授权边界 | 2027-01-01 委托人授权 Claude Code 开发、独立复核、验收及本地提交，禁止合入 main，版本未定 |
+| 授权边界 | 2027-01-01 委托人授权 Claude Code 开发、独立复核、验收及本地提交，当次未授权合入 main，当时版本未定 |
 | 验收 | [套件](../qa/uat/suites/req0400-access-map-evidence/suite.md) · [用例](../qa/uat/suites/req0400-access-map-evidence/cases.md) · [夹具](../qa/uat/suites/req0400-access-map-evidence/fixtures.md) |
 | 对应合同 | [Spec](../specs/lucy-20270101-access-map-evidence-spec.md) |
 

@@ -5,7 +5,7 @@
 | 字段 | 值 |
 | --- | --- |
 | 套件 ID | `UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING` |
-| 覆盖需求 | `REQ-0199`（`v0.46.0` AI 飞轮 `0.46-AI-W1` 第一顺位 `P1-0`；2026-12-28 自 `v0.45.0` 推迟；硬前置 `P1-26`／`REQ-030-047`） |
+| 覆盖需求 | `REQ-0199`（`v0.47.0` AI 飞轮净表候选 第一顺位 `P1-0`；2027-01-02 自 `v0.46.0` 调整；硬前置 `P1-26`／`REQ-030-047`） |
 | 对应 Spec | [REQ-0199 Spec](../../../../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md)（`S2｜v1.0`） |
 | 对应 Plan | [REQ-0199 Plan](../../../../plans/lucy-20261225-req0199-ai-data-pruning-and-profiling-plan.md)（`S2｜v1.0`） |
 | 验收面 | `suite-faces.json`：`faces=[webui, api, mcp]`、`tier=strict`、`mip linked`（关联 [`UAT-SUITE-MCP-INQUIRY-PERFORMANCE`](../mcp-inquiry-performance/suite.md)，验证未裁剪表零回归及探查并发舱壁不拖慢数据面查数） |

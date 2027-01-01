@@ -7,8 +7,8 @@
 | 稳定 ID | REQ-0397 |
 | 台账号 | 无 |
 | 日期 | 2027-01-01 |
-| 目标版本 | 待排 |
-| 需求台 | [缺陷正文](../backlog/entries/REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md) · P1（待排） |
+| 目标版本 | —（0.46.0 条件候选） · [2027-01-02 规划](../backlog/README.md#plan-046-0102) |
+| 需求台 | [缺陷正文](../backlog/entries/REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md) · P1 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AR-05 · 治理面 §2 |
