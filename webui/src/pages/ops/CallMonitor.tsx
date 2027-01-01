@@ -7,6 +7,7 @@ import {
   type CallMonitorBucket,
   type CallMonitorRange
 } from "../../lib/callMonitorWindow";
+import { MONITOR_SNAPSHOT_PARAM } from "../../lib/monitorSnapshotContract";
 import { PageHeader } from "../../components/PageHeader";
 import { MetricCard } from "../../components/MetricCard";
 import { ToolNameEvidence, type ToolNameEvidenceInput } from "../../components/ToolNameEvidence";
@@ -69,6 +70,8 @@ type CallMonitorResponse = {
     capabilityId?: string | null;
     /** REQ-0378 F05 — recorded values merged into this capability bucket. */
     recordedTools?: string[];
+    /** REQ-0397 — server-verifiable ranking snapshot reference for this item. */
+    snapshotRef?: string | null;
   }>;
   recentFailures: Array<{
     id: number;
@@ -162,6 +165,8 @@ export function buildAuditCallsHref(options: {
   tool?: string;
   toolMode?: ToolSearchMode;
   slowOnly?: boolean;
+  /** REQ-0397 — ranking snapshot reference; marks the Audit link as a snapshot entry. */
+  monitorSnapshot?: string;
 }): string {
   const params = new URLSearchParams();
   params.set("view", "calls");
@@ -173,6 +178,7 @@ export function buildAuditCallsHref(options: {
   if (options.tool) params.set("tool", options.tool);
   if (options.tool && options.toolMode) params.set("toolMode", options.toolMode);
   if (options.slowOnly) params.set("slowOnly", "1");
+  if (options.monitorSnapshot) params.set(MONITOR_SNAPSHOT_PARAM, options.monitorSnapshot);
   return `/admin/audit?${params.toString()}`;
 }
 
@@ -436,20 +442,10 @@ export function CallMonitor() {
             <p className="text-sm text-fg-muted">暂无排行数据</p>
           ) : (
             <ul className="space-y-2">
-              {data!.topTools.map((row) => (
-                <li key={row.tool}>
-                  <Link
-                    className="pl-usage-rank-link block"
-                    to={buildAuditCallsHref({
-                      range,
-                      since: data?.window.since,
-                      until: data?.window.until,
-                      channel: "mcp",
-                      tool: row.tool,
-                      toolMode: row.capabilityId ? "capability" : "record"
-                    })}
-                    data-testid={`call-monitor-tool-${row.tool}`}
-                  >
+              {data!.topTools.map((row) => {
+                const snapshotRef = typeof row.snapshotRef === "string" ? row.snapshotRef.trim() : "";
+                const body = (
+                  <>
                     <div className="flex items-center justify-between gap-2 text-sm">
                       <span className="notranslate truncate" translate="no">
                         {row.tool}
@@ -476,9 +472,48 @@ export function CallMonitor() {
                     <div className="mt-1 text-xs text-fg-muted">
                       错误 {row.errors} · 拒绝 {row.denied}
                     </div>
-                  </Link>
-                </li>
-              ))}
+                    {snapshotRef ? null : (
+                      <div
+                        className="mt-1 text-xs text-fg-muted"
+                        data-testid={`call-monitor-tool-snapshot-missing-${row.tool}`}
+                      >
+                        快照引用缺失，暂不可下钻
+                      </div>
+                    )}
+                  </>
+                );
+                return (
+                  <li key={row.tool}>
+                    {snapshotRef ? (
+                      <Link
+                        className="pl-usage-rank-link block"
+                        to={buildAuditCallsHref({
+                          range,
+                          since: data?.window.since,
+                          until: data?.window.until,
+                          channel: "mcp",
+                          tool: row.tool,
+                          toolMode: row.capabilityId ? "capability" : "record",
+                          monitorSnapshot: snapshotRef
+                        })}
+                        data-testid={`call-monitor-tool-${row.tool}`}
+                      >
+                        {body}
+                      </Link>
+                    ) : (
+                      <div
+                        className="pl-usage-rank-link block opacity-60 cursor-not-allowed"
+                        role="link"
+                        aria-disabled="true"
+                        data-snapshot-ref-missing="true"
+                        data-testid={`call-monitor-tool-${row.tool}`}
+                      >
+                        {body}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

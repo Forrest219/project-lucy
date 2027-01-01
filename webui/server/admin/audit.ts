@@ -43,6 +43,13 @@ import {
   type ReadonlySecurityReader
 } from "./audit-inquiry-trace-query-core.js";
 import {
+  MONITOR_SNAPSHOT_PAGE_LOAD_CHUNK_SIZE,
+  MonitorSnapshotExpiredError,
+  isMonitorSnapshotExpiredError,
+  scanMonitorSnapshotPageYielding,
+  type MonitorSnapshotSelection
+} from "../ops/monitor-snapshot-core.js";
+import {
   applyToolEchoHeaders,
   applyToolEchoHeadersFromBinding,
   decodeBoundExportCursor,
@@ -415,7 +422,8 @@ const EXPORT_ERROR_MESSAGES: Record<string, string> = {
   AUDIT_READ_VIEW_INVALIDATED: "访问日志已更新，请刷新后继续",
   AUDIT_TRACE_QUERY_INVALID: "请求参数无效，请检查筛选条件后重试",
   AUDIT_TRACE_SCHEMA_UNSUPPORTED: "增强记录暂不可用，请使用原访问日志列表",
-  AUDIT_TRACE_READ_UNAVAILABLE: "增强记录暂不可用，请使用原访问日志列表"
+  AUDIT_TRACE_READ_UNAVAILABLE: "增强记录暂不可用，请使用原访问日志列表",
+  MONITOR_SNAPSHOT_EXPIRED: "调用监控快照已失效，请返回调用监控重新查询"
 };
 
 function exportErrorResponse(
@@ -430,7 +438,7 @@ function exportErrorResponse(
     error: {
       code,
       message: EXPORT_ERROR_MESSAGES[code] ?? "请求未完成",
-      retryable: code === "AUDIT_READ_TOKEN_INVALID" || code === "AUDIT_READ_VIEW_EXPIRED" || code === "AUDIT_READ_VIEW_INVALIDATED"
+      retryable: code === "AUDIT_READ_TOKEN_INVALID" || code === "AUDIT_READ_VIEW_EXPIRED" || code === "AUDIT_READ_VIEW_INVALIDATED" || code === "MONITOR_SNAPSHOT_EXPIRED"
     }
   };
 }
@@ -5339,6 +5347,23 @@ async function exportTraceCallsCsv(input: {
   if (boundCursor && boundCursor.maxAccessLogId !== effectiveMaxId) {
     return exportErrorResponse(reply, 400, "AUDIT_READ_TOKEN_INVALID");
   }
+  if (scope.monitorSnapshot) {
+    if (scope.monitorSnapshot.maxAccessLogId !== effectiveMaxId) {
+      return exportErrorResponse(reply, 409, "MONITOR_SNAPSHOT_EXPIRED");
+    }
+    return exportMonitorSnapshotCallsCsv({
+      reply,
+      q,
+      database,
+      scope,
+      selection: scope.monitorSnapshot,
+      subjectHash,
+      membershipGeneration,
+      toolBinding,
+      boundCursor,
+      effectiveMaxId
+    });
+  }
   const exportQuery = buildTraceCallsExportQuery(database, scope.filters, scope.watermark);
   const conditions = [...exportQuery.conditions];
   const exportParams: Record<string, unknown> = { ...exportQuery.params };
@@ -5393,6 +5418,115 @@ async function exportTraceCallsCsv(input: {
     return postBatchStateError.body;
   }
   const last = fetched[pageSize - 1] ?? fetched[fetched.length - 1];
+  const nextCursor = hasMore && last
+    ? encodeBoundExportCursor({
+        v: 1,
+        view: "calls",
+        pos: { ts: String(last.ts), id: Number(last.id) },
+        subjectHash,
+        filterHash: scope.filterHash,
+        mappingVersion: MCP_TOOL_MAPPING_VERSION,
+        tool: toolBinding,
+        membershipGeneration,
+        maxAccessLogId: effectiveMaxId,
+        asOf: scope.watermark.asOfNow,
+        filters: scope.filters as Record<string, unknown>
+      })
+    : undefined;
+  return sendCallsCsvResponse(reply, q, rows, { nextCursor, maxId: effectiveMaxId, toolBinding });
+}
+
+/**
+ * REQ-0397 — comparable CSV export bound to a call-monitor snapshot.
+ * Replays the exact ranking predicate, verifies the bound set digest before and
+ * after batching, and binds continuation cursors to the same snapshot.
+ */
+async function exportMonitorSnapshotCallsCsv(input: {
+  reply: any;
+  q: AccessLogFilterQuery & { bom?: string; cursor?: string; limit?: string; maxId?: string };
+  database: Database.Database;
+  scope: TraceExportReadScope;
+  selection: MonitorSnapshotSelection;
+  subjectHash: string;
+  membershipGeneration: number;
+  toolBinding: ToolEchoBinding | null;
+  boundCursor: BoundExportCursorPayload | null;
+  effectiveMaxId: number;
+}) {
+  const {
+    reply,
+    q,
+    database,
+    scope,
+    selection,
+    subjectHash,
+    membershipGeneration,
+    toolBinding,
+    boundCursor,
+    effectiveMaxId
+  } = input;
+  const pageSize = Math.min(
+    Math.max(parseInt(q.limit ?? "", 10) || auditExportMaxRows(), 1),
+    auditExportMaxRows()
+  );
+  let pageRaw: QueryRow[] = [];
+  let hasMore = false;
+  try {
+    const scanned = await scanMonitorSnapshotPageYielding(database, selection, {
+      kind: "after",
+      after: boundCursor ? boundCursor.pos : null,
+      limit: pageSize + 1
+    });
+    hasMore = scanned.pageIds.length > pageSize;
+    const pageIds = hasMore ? scanned.pageIds.slice(0, pageSize) : scanned.pageIds;
+    const byId = new Map<number, QueryRow>();
+    for (let start = 0; start < pageIds.length; start += MONITOR_SNAPSHOT_PAGE_LOAD_CHUNK_SIZE) {
+      const chunk = pageIds.slice(start, start + MONITOR_SNAPSHOT_PAGE_LOAD_CHUNK_SIZE);
+      const placeholders = chunk.map(() => "?").join(", ");
+      const loaded = database
+        .prepare(`SELECT * FROM access_log WHERE id IN (${placeholders})`)
+        .all(...chunk) as QueryRow[];
+      for (const row of loaded) byId.set(Number(row.id), row);
+      await yieldToEventLoop();
+    }
+    for (const id of pageIds) {
+      const row = byId.get(id);
+      if (!row) throw new MonitorSnapshotExpiredError("monitor snapshot set changed");
+      pageRaw.push(row);
+    }
+  } catch (error) {
+    if (isMonitorSnapshotExpiredError(error)) {
+      return exportErrorResponse(reply, 409, "MONITOR_SNAPSHOT_EXPIRED");
+    }
+    throw error;
+  }
+  const rows = await presentCallRowsYielding(database, pageRaw);
+  const postStateError = verifyTraceExportScopeState(scope, database);
+  if (postStateError) {
+    reply.code(postStateError.status);
+    for (const [key, value] of Object.entries(postStateError.headers ?? {})) reply.header(key, value);
+    reply.header("Cache-Control", "private, no-store");
+    return postStateError.body;
+  }
+  // Re-verify the snapshot set after yielding and row presentation.
+  try {
+    await scanMonitorSnapshotPageYielding(database, selection, { kind: "offset", offset: 0, limit: 0 });
+  } catch (error) {
+    if (isMonitorSnapshotExpiredError(error)) {
+      return exportErrorResponse(reply, 409, "MONITOR_SNAPSHOT_EXPIRED");
+    }
+    throw error;
+  }
+  const postStateError2 = verifyTraceExportScopeState(scope, database);
+  if (postStateError2) {
+    reply.code(postStateError2.status);
+    for (const [key, value] of Object.entries(postStateError2.headers ?? {})) {
+      reply.header(key, value);
+    }
+    reply.header("Cache-Control", "private, no-store");
+    return postStateError2.body;
+  }
+  const last = pageRaw[pageRaw.length - 1];
   const nextCursor = hasMore && last
     ? encodeBoundExportCursor({
         v: 1,
@@ -5981,6 +6115,18 @@ export function registerAuditRoutes(app: FastifyInstance) {
     }
 
     const schemaMode = traceSchemaMode(q as Record<string, any>);
+    if (schemaMode !== "trace" && Object.prototype.hasOwnProperty.call(q, "monitorSnapshot")) {
+      reply.code(409);
+      reply.header("Cache-Control", "private, no-store");
+      return {
+        ok: false,
+        error: {
+          code: "MONITOR_SNAPSHOT_EXPIRED",
+          message: "调用监控快照已失效，请返回调用监控重新查询",
+          retryable: true
+        }
+      };
+    }
     if (schemaMode === "unsupported") {
       const result = traceSchemaUnsupportedResult();
       reply.code(result.status);
@@ -6357,6 +6503,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
       const schemaMode = declaredSchema === "legacy" && rawQuery.readToken !== undefined
         ? "trace"
         : declaredSchema;
+      if (schemaMode !== "trace" && Object.prototype.hasOwnProperty.call(rawQuery, "monitorSnapshot")) {
+        return exportErrorResponse(reply, 409, "MONITOR_SNAPSHOT_EXPIRED");
+      }
       if (schemaMode === "trace") {
         return exportTraceCallsCsv({ request, reply, q });
       }

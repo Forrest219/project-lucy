@@ -200,7 +200,8 @@ function monitorPayload() {
         denied: 1,
         canonicalName: "data_query_run",
         capabilityId: "cap.data.query.run",
-        recordedTools: ["data_query_run", "lucy_query"]
+        recordedTools: ["data_query_run", "lucy_query"],
+        snapshotRef: "snap-cap-1"
       },
       {
         tool: "custom_probe",
@@ -208,7 +209,8 @@ function monitorPayload() {
         errors: 0,
         denied: 1,
         canonicalName: null,
-        capabilityId: null
+        capabilityId: null,
+        snapshotRef: "snap-record-1"
       }
     ],
     recentFailures: [

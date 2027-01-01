@@ -63,6 +63,8 @@ import {
   withAllocatedInquiryNo
 } from "../admin/audit-inquiry-serial.js";
 import { pauseAfterStretch } from "../admin/yield-slices.js";
+import type { TraceObserverBinding } from "../admin/audit-observer-binding.js";
+import { signMonitorSnapshotRef } from "../ops/monitor-snapshot.js";
 import { ensureAuditTraceIndexes } from "../admin/audit-index-maintenance.js";
 import { SESSION_VISIT_SUMMARY_PREFIX, sessionVisitSummary } from "../audit-session-visit-summary.js";
 import {
@@ -2919,6 +2921,8 @@ export type CallMonitorSnapshot = {
     canonicalName: string | null;
     capabilityId: string | null;
     recordedTools?: string[];
+    /** REQ-0397 — verifiable snapshot reference for this ranking item. */
+    snapshotRef?: string;
   }>;
   recentFailures: Array<{
     id: number;
@@ -2939,6 +2943,17 @@ export type CallMonitorSnapshot = {
     recordedTool: string | null;
     evidenceState: "verified" | "legacy_mapped" | "unmapped" | "protocol" | "non_mcp" | "unknown";
   }>;
+  /** REQ-0397 — worker-private snapshot metadata; stripped before API response. */
+  __monitorSnapshot?: {
+    maxAccessLogId: number;
+    membershipGeneration: number;
+    tools: Record<string, {
+      toolMode: "capability" | "record";
+      capabilityId: string | null;
+      count: number;
+      digest: string;
+    }>;
+  };
 };
 
 /** Spec 143 + Spec 165: MCP-only call monitor aggregate (no Eval / Hermes fields). */
@@ -2948,6 +2963,7 @@ export async function readCallMonitorSnapshot(options: {
   now?: Date;
   signal?: AbortSignal;
   ticket?: AdmitTicket;
+  observer?: TraceObserverBinding;
 } = {}): Promise<CallMonitorSnapshot> {
   const range = parseCallMonitorRange(options.range);
   const slowMs = Math.max(
@@ -2955,7 +2971,7 @@ export async function readCallMonitorSnapshot(options: {
     1
   );
   const now = options.now ?? new Date();
-  return runCallMonitor(async () => ({
+  const snapshot = await runCallMonitor(async () => ({
     dbPath: db?.name ?? resolveAuditDbFilePath(
       process.env.LUCY_AUDIT_DB?.trim() ? "" : await resolveProjectRoot()
     ),
@@ -2967,6 +2983,31 @@ export async function readCallMonitorSnapshot(options: {
       maxDeniedRate: Number(process.env.LUCY_OBSERVABILITY_MAX_DENIED_RATE ?? 0.1)
     }
   }), options.signal, options.ticket);
+  const internal = snapshot.__monitorSnapshot;
+  delete snapshot.__monitorSnapshot;
+  if (internal) {
+    for (const tool of snapshot.topTools) {
+      const meta = internal.tools[tool.tool];
+      if (!meta) continue;
+      tool.snapshotRef = signMonitorSnapshotRef({
+        selection: {
+          tool: tool.tool,
+          toolMode: meta.toolMode,
+          capabilityId: meta.capabilityId,
+          since: snapshot.window.since,
+          until: snapshot.window.until,
+          maxAccessLogId: internal.maxAccessLogId,
+          membershipGeneration: internal.membershipGeneration,
+          count: meta.count,
+          setDigest: meta.digest
+        },
+        observer: options.observer,
+        membershipGeneration: internal.membershipGeneration,
+        nowMs: Date.now()
+      });
+    }
+  }
+  return snapshot;
 }
 
 export async function searchAccessLogs(options: {
