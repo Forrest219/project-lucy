@@ -101,8 +101,15 @@ function accessMapEdgeTitleText(
   labelOf: (id: string) => string
 ): string {
   const relation = `${labelOf(edge.source)} → ${labelOf(edge.target)}`;
-  const state = accessMapEdgeStateLabelForMode(edge.state, options);
   const calls = accessMapEdgeHoverCallsText(edge, options.accessOk);
+  if (options.accessOk && evidence.signal === "confirmed_unauthorized") {
+    // 确证时不拼原始 state（可能含「需复核」），只拼确证结论与可用当前差异。
+    const diff = evidence.currentDiff
+      ? ` · 当前差异：${accessMapCurrentDiffLabel(evidence.currentDiff)}`
+      : "";
+    return `${relation}：授权路径 ${edge.grantPaths} 条 · ${calls} · ${accessMapSignalLabel(evidence.signal)}${diff}`;
+  }
+  const state = accessMapEdgeStateLabelForMode(edge.state, options);
   const signal =
     options.accessOk && evidence.signal !== "none"
       ? ` · ${accessMapSignalLabel(evidence.signal)}`
@@ -186,9 +193,11 @@ function AccessMapEdgeDetailBlock({
             {edge.accessCalls} 次
           </li>
         )}
-        <li className="notranslate" translate="no">
-          状态：{stateLabel}
-        </li>
+        {evidence.signal !== "confirmed_unauthorized" ? (
+          <li className="notranslate" translate="no">
+            状态：{stateLabel}
+          </li>
+        ) : null}
         {options.accessOk ? (
           <>
             <li data-testid={`access-map-edge-signal-${edge.id}`}>证据结论：{signalLabel}</li>

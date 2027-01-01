@@ -836,7 +836,7 @@ export function accessMapEvidenceHoverConclusion(
       evidence.edge.state === "overflow"
         ? "窗口内有调用，且超出当前授权"
         : evidence.edge.state === "needs_review"
-          ? "窗口内有调用，当前授权对不上（需复核）"
+          ? "窗口内有调用，当前授权对不上"
           : "有授权，窗口内有调用";
     return `${base}（确凿越权：调用当时授权亦不覆盖）`;
   }

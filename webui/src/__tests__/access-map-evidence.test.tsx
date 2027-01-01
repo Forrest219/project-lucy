@@ -794,6 +794,44 @@ describe("SC-02 同一差异换快照：前四种只有复核中线与相应解�
     expect(summary).not.toMatch(/需复核\s*[1-9]\s*条/);
   });
 
+  it("确证成员抽屉不出现原始状态「需复核」/「（需复核）」，保留当前差异与证据结论", async () => {
+    stubAccessMap(snapshotScenario("confirmed"));
+    renderPage();
+    await waitFor(() => expect(screen.getByTestId("access-map-svg")).toBeInTheDocument());
+
+    for (const [edgeId, label] of [
+      [OVERFLOW_EDGE_ID, "G1/A2"],
+      [NEEDS_REVIEW_EDGE_ID, "G0/A1"]
+    ] as const) {
+      const ribbon = screen.getByTestId(`access-map-ribbon-${edgeId}`);
+      fireEvent.mouseOver(ribbon);
+      const hoverTip = await screen.findByTestId("access-map-hover-tip");
+      expect(hoverTip.textContent ?? "", `${label} hover-tip`).not.toContain("需复核");
+      expect(hoverTip.textContent ?? "", `${label} hover-tip`).toContain("确凿越权");
+      fireEvent.mouseOut(ribbon);
+
+      fireEvent.click(screen.getByTestId(`access-map-edge-badge-button-${edgeId}`));
+      await waitFor(() =>
+        expect(screen.getByTestId("access-map-edge-detail")).toBeInTheDocument()
+      );
+      const detail = screen.getByTestId("access-map-edge-detail");
+      expect(detail.textContent ?? "", label).not.toContain("状态：需复核");
+      expect(detail.textContent ?? "", label).not.toContain("（需复核）");
+      expect(detail.textContent ?? "", label).toContain("证据结论：");
+      expect(detail.textContent ?? "", label).toContain("调用当时授权亦不覆盖");
+      expect(detail.textContent ?? "", label).toContain("当前差异：");
+      const ribbonTitle =
+        screen.getByTestId(`access-map-ribbon-${edgeId}`).querySelector("title")?.textContent ?? "";
+      expect(ribbonTitle, `${label} title`).toContain("确凿越权");
+      expect(ribbonTitle, `${label} title`).toContain("当前差异：");
+      expect(ribbonTitle, `${label} title`).not.toContain("需复核");
+      fireEvent.keyDown(document, { key: "Escape" });
+      await waitFor(() =>
+        expect(screen.queryByTestId("access-map-edge-drawer")).not.toBeInTheDocument()
+      );
+    }
+  });
+
   it("混合调用：一条路径含确证与未知调用，逐调用依据保真，未知项仍未知", async () => {
     const response = snapshotScenario("confirmed");
     const mixedEval = makeEval({
