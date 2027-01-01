@@ -1344,6 +1344,12 @@ export type RoleDetail = Role & {
     description?: string;
     allow: RoleAllowConfig;
   };
+  /**
+   * REQ-0389 SC-04/E7 — 服务端基于角色原件 `allow.tools` 给出的历史未分类工具
+   * 名单（去重保序）。优先于前端按 `/api/admin/mcp-tools` 目录投影推断；旧端缺省
+   * 该字段时前端保留兼容回退。
+   */
+  unclassifiedTools?: string[];
   effectivePermissions?: EffectivePermissionsPreview;
   skillAccess?: {
     discoverEnabled: boolean;

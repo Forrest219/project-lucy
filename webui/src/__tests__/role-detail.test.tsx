@@ -1564,4 +1564,85 @@ describe("REQ-0389 角色保存无损（前端最小载荷与边界提示）", (
     await waitFor(() => expect(screen.getAllByText(/原键 ops_semantic_publish/).length).toBeGreaterThan(0));
     expect(screen.queryByTestId("role-unclassified-tools-warning")).not.toBeInTheDocument();
   });
+
+  it("E7 /api/admin/mcp-tools 503：角色详情 unclassifiedTools 字段仍驱动历史未分类提示与确认抽屉", async () => {
+    const bodies: any[] = [];
+    const role = makeRole({
+      version: "v-e7-503",
+      unclassifiedTools: ["unknown_custom_x"],
+      role: {
+        description: "历史工具角色",
+        allow: {
+          connections: ["mysql-aliyun"],
+          tableSelectors: [{ connection: "mysql-aliyun", schema: "dataforai", names: ["superstore_orders"] }],
+          tools: ["lucy_query", "unknown_custom_x"],
+        },
+      },
+    });
+    installFetch(role, (url, init) => {
+      if (url === "/api/admin/mcp-tools") {
+        return new Response(
+          JSON.stringify({ ok: false, error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置读取暂不可用" } }),
+          { status: 503 }
+        );
+      }
+      if (url === "/api/admin/roles/analyst" && init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body));
+        bodies.push(body);
+        if (body.dryRun) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                diff: "- description: 历史工具角色\n+ description: 仅备注",
+                proposedYaml: "roles: {}",
+                version: "v-e7-503",
+              },
+            })
+          );
+        }
+        return new Response(JSON.stringify({ ok: true, data: { written: true, status: "committed", runtimeAck: true } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tools");
+    const warning = await screen.findByTestId("role-unclassified-tools-warning");
+    expect(warning).toHaveTextContent("unknown_custom_x");
+    expect(warning).not.toHaveTextContent("lucy_query");
+    fireEvent.click(screen.getByRole("tab", { name: "概览" }));
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "仅备注" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    const drawer = await screen.findByTestId("role-permission-review-drawer");
+    expect(await within(drawer).findByTestId("role-review-unclassified-tools")).toHaveTextContent(
+      "unknown_custom_x"
+    );
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]!.patch).toEqual({ description: "仅备注" });
+    expect(bodies[0]!.patch).not.toHaveProperty("allow");
+  });
+
+  it("E7 详情 unclassifiedTools 为空时目录 503 也不误报已知别名", async () => {
+    const role = makeRole({
+      version: "v-e7-empty",
+      unclassifiedTools: [],
+      role: {
+        description: "别名角色",
+        allow: {
+          connections: ["mysql-aliyun"],
+          tableSelectors: [{ connection: "mysql-aliyun", schema: "dataforai", names: ["superstore_orders"] }],
+          tools: ["sl_validate", "ops_semantic_publish"],
+        },
+      },
+    });
+    installFetch(role, (url) => {
+      if (url === "/api/admin/mcp-tools") {
+        return new Response(
+          JSON.stringify({ ok: false, error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置读取暂不可用" } }),
+          { status: 503 }
+        );
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tools");
+    await screen.findByTestId("role-tools-field");
+    await waitFor(() => expect(screen.queryByTestId("role-unclassified-tools-warning")).not.toBeInTheDocument());
+  });
 });

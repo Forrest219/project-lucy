@@ -85,6 +85,23 @@ const ACCESS_YAML = `roles:
       tools:
         - lucy_query
         - ops_role_apply
+  mixed_unknown_alias_role:
+    description: Mixed unknown and known aliases
+    permission_model_version: 2
+    allow:
+      connections:
+        - mysql-aliyun
+      tableSelectors:
+        - connection: mysql-aliyun
+          schema: dataforai
+          names:
+            - superstore_orders
+          row_access: all
+      tools:
+        - lucy_query
+        - sl_validate
+        - unknown_custom_x
+        - unknown_custom_x
 users:
   - id: only_unknown_agent
     name: Only Unknown Agent
@@ -285,6 +302,53 @@ defaults:
       });
       expect(res.statusCode, res.payload).toBe(400);
       expect(res.json().error.code).toBe("INVALID_ROLE");
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("REQ-0389 SC-04/E7 GET 角色详情：基于原件的 unclassifiedTools 名单", () => {
+  it("仅含历史未分类工具的原件返回该名单，不依赖 /api/admin/mcp-tools 目录", async () => {
+    const app = buildServer();
+    await app.ready();
+    try {
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/roles/only_unknown_role"
+      });
+      expect(res.statusCode, res.payload).toBe(200);
+      expect(res.json().data.unclassifiedTools).toEqual(["unknown_custom_x"]);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("混合角色只列出真正未分类工具并去重，已知工具与别名不误报", async () => {
+    const app = buildServer();
+    await app.ready();
+    try {
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/roles/mixed_unknown_alias_role"
+      });
+      expect(res.statusCode, res.payload).toBe(200);
+      expect(res.json().data.unclassifiedTools).toEqual(["unknown_custom_x"]);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("已登记但不在策略已知列表的别名不算历史未分类，名单为空", async () => {
+    const app = buildServer();
+    await app.ready();
+    try {
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/roles/registered_alias_role"
+      });
+      expect(res.statusCode, res.payload).toBe(200);
+      expect(res.json().data.unclassifiedTools).toEqual([]);
     } finally {
       await app.close();
     }

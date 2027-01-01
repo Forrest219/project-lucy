@@ -822,13 +822,16 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   /**
    * REQ-0389 E7 / SC-04 — 历史未分类工具（目录未映射，服务端分类表无法识别）。
    * 仅作边界提示，绝不改写草稿，也不替代运行时 ACL fail-closed。
+   * 优先使用角色详情服务端基于原件给出的名单（目录投影 503 时仍可用）；
+   * 旧端无该字段时保留前端按目录推断的兼容回退。
    */
   const unclassifiedTools = useMemo(() => {
+    if (Array.isArray(detail?.unclassifiedTools)) return detail.unclassifiedTools;
     if (!toolIndex.hasCapabilityMetadata) return [];
     return groupToolsByCapability(draft.tools, toolIndex)
       .filter((group) => group.isUnmapped)
       .flatMap((group) => group.recordedKeys);
-  }, [draft.tools, toolIndex]);
+  }, [detail?.unclassifiedTools, draft.tools, toolIndex]);
   const connectionCandidates = connectionsQuery.data?.connections ?? [];
   const connectionIds = useMemo(() => connectionCandidates.map((connection) => connection.id), [connectionCandidates]);
   // REQ-0151 — 候选表 /tables 仅在「可访问的表」需要编辑候选时启用；概览挂载与

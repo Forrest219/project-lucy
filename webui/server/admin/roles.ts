@@ -200,6 +200,41 @@ function bodyHasOwn(value: unknown, key: string): boolean {
 }
 
 /**
+ * REQ-0389 E9 — 角色 PATCH 专用行 diff。
+ *
+ * 新增说明键或把说明改成多行会改变总行数；逐行按下标比较会把后续角色、
+ * 用户与默认项整体误报成授权变更。行数相同时沿用 makeDiff；行数不同时先
+ * 剥离完全相同的尾部行，仅对前缀做行 diff，再把尾部原样作为空格上下文
+ * 拼回，保证每行完整可重建，也不隐藏 v1 迁移等真实新增/删除行。
+ */
+function rolePatchDiff(oldYaml: string, newYaml: string): string {
+  const oldLines = oldYaml.split("\n");
+  const newLines = newYaml.split("\n");
+  if (oldLines.length === newLines.length) {
+    return makeDiff(oldYaml, newYaml);
+  }
+  let suffixCount = 0;
+  const maxSuffix = Math.min(oldLines.length, newLines.length);
+  while (
+    suffixCount < maxSuffix
+    && oldLines[oldLines.length - 1 - suffixCount] === newLines[newLines.length - 1 - suffixCount]
+  ) {
+    suffixCount += 1;
+  }
+  const oldPrefix = oldLines.slice(0, oldLines.length - suffixCount);
+  const newPrefix = newLines.slice(0, newLines.length - suffixCount);
+  const prefixDiff = oldPrefix.length === 0
+    ? newPrefix.map((line) => `+${line}`)
+    : newPrefix.length === 0
+      ? oldPrefix.map((line) => `-${line}`)
+      : makeDiff(oldPrefix.join("\n"), newPrefix.join("\n")).split("\n");
+  const suffixDiff = oldLines
+    .slice(oldLines.length - suffixCount)
+    .map((line) => ` ${line}`);
+  return [...prefixDiff, ...suffixDiff].join("\n");
+}
+
+/**
  * REQ-0161 §5.3 — 普通编辑保留已存的 `allow.ops`。
  *
  * 表单化草稿整体替换 `allow` 且不携带 `ops` 键：直接采用草稿会静默丢掉控制面
@@ -265,7 +300,24 @@ function preserveUnexaminedAllowLiterals(args: {
   const existingAllow = existing.allow;
   if (!existingAllow || !validated.allow) return validated;
   if (patchAllow === undefined && !migrationChanged) {
-    return { ...validated, allow: existingAllow };
+    // E9 — 保留 existing 原键序（v2 合法原件可能为 description、allow、
+    // permission_model_version），仅原位更新说明；缺失说明键时末尾新增。
+    // 不得把 allow 重排到 permission_model_version 之后造成虚假授权差异。
+    const ordered: YamlRole = {};
+    for (const key of Object.keys(existing)) {
+      if (key === "description") {
+        const description = validated.description ?? existing.description;
+        if (description !== undefined) ordered.description = description;
+      } else if (key === "allow") {
+        ordered.allow = existingAllow;
+      } else if (key === "permission_model_version") {
+        ordered.permission_model_version = existing.permission_model_version;
+      }
+    }
+    if (!bodyHasOwn(existing, "description") && validated.description !== undefined) {
+      ordered.description = validated.description;
+    }
+    return ordered;
   }
   const allowTouched = patchAllow !== undefined;
   // 仅按键存在不能证明显式编辑：原值深相同的 ops 回传（含 gov_semantic_publish
@@ -1137,6 +1189,27 @@ export function validateLucyConfigCopyCandidate(
 function isHistoricalUnclassifiedTool(tool: string): boolean {
   return absoluteDenyOrUnclassifiedReason(tool)?.startsWith("tool_unclassified:") === true
     && resolveToolOrAlias(tool) === undefined;
+}
+
+/**
+ * REQ-0389 SC-04/E7 — 角色详情直接基于原件 `allow.tools` 给出真正历史未分类
+ * 工具名单（去重保序），不依赖 `/api/admin/mcp-tools` 目录投影是否可用；
+ * 已知工具及其已登记别名、绝对禁止工具均不在此列。
+ */
+function historicalUnclassifiedTools(role: YamlRole | undefined): string[] {
+  const tools = role?.allow?.tools;
+  if (!Array.isArray(tools)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const tool of tools) {
+    if (typeof tool !== "string") continue;
+    const name = tool.trim();
+    if (!name || seen.has(name)) continue;
+    if (!isHistoricalUnclassifiedTool(name)) continue;
+    seen.add(name);
+    result.push(name);
+  }
+  return result;
 }
 
 /** REQ-0376 documentation alias: validate a Role's allow block (same shape/deny checks). */
@@ -2655,7 +2728,7 @@ async function handleSplitWalRoleDescriptionPatch(
     );
     return {
       ok: true,
-      data: { diff: makeDiff(snapshot.raw, proposedYaml), proposedYaml, version: snapshot.version, policyRev: snapshot.policyRev }
+      data: { diff: rolePatchDiff(snapshot.raw, proposedYaml), proposedYaml, version: snapshot.version, policyRev: snapshot.policyRev }
     };
   }
   if (typeof version !== "string" || !version) {
@@ -2919,7 +2992,7 @@ async function handleWalRolePatch(
       return { kind: "template_error" as const, blocking: templateDiagnostics.blocking };
     }
     const proposedYaml = await stringifyAccessYamlDocument(newConfig);
-    const diff = makeDiff(initial.raw, proposedYaml);
+    const diff = rolePatchDiff(initial.raw, proposedYaml);
     const gateInput = await buildRoleGateInput({
       targetKind: "role",
       targetId: roleId,
@@ -4495,6 +4568,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           description: resolved.role.description,
           allow: resolved.role.allow ?? {}
         },
+        unclassifiedTools: historicalUnclassifiedTools(resolved.role),
         effectivePermissions: preview.ok ? effectivePermissionsToPreview(preview.permissions) : undefined,
         ...(resolved.source === "yaml" && resolved.role.allow && !options?.splitWalRoleWrite
           ? {
@@ -5121,7 +5195,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       });
     }
     const proposedYaml = await stringifyAccessYamlDocument(newConfig);
-    const diff = makeDiff(raw, proposedYaml);
+    const diff = rolePatchDiff(raw, proposedYaml);
 
     // Access Governance Gate — Tiered Access Governance Gate (P1 / 64).
     const gateInput = await buildRoleGateInput({
@@ -5450,7 +5524,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       // serialization, disk write, and runtime reload (counts remain readable).
       phaseWindow.dispose();
       stampWikiInitialReaders(freshPersistedRole, request, freshExisting);
-      const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
+      const freshDiff = rolePatchDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
       const freshAttribution = buildRowPolicyAuditAttribution(
         request.params.roleId,
         freshExisting,
