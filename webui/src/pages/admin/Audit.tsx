@@ -23,7 +23,6 @@ import type {
   AuditTurnDetailResponse,
   AuditTurnEntry,
   AuditTurnsResponse,
-  ToolQueryMeta,
   ToolSearchMode
 } from "../../lib/types";
 import {
@@ -31,6 +30,15 @@ import {
   TOOL_SEARCH_MODE_LABELS,
   TOOL_SEARCH_MODES
 } from "../../lib/mcpToolNames";
+import {
+  annotateToolEcho,
+  expectedToolChannelScope,
+  inspectToolFilterSearchParams,
+  validateToolExportHeaders,
+  type ExpectedToolExportContract,
+  type ToolEchoMismatch,
+  type ToolEchoRequest
+} from "../../lib/auditToolFilterContract";
 import { ToolNameEvidence } from "../../components/ToolNameEvidence";
 import { callMonitorWindow } from "../../lib/callMonitorWindow";
 import { PageHeader } from "../../components/PageHeader";
@@ -60,6 +68,7 @@ import {
   type CallStoryInput
 } from "../../lib/audit-call-storyline";
 import { ApiDownloadLink } from "../../components/ApiDownloadLink";
+import type { DownloadApiFileHeaders } from "../../lib/downloadApiFile";
 import {
   TRACE_ACCESS_CLASS_LABELS,
   TRACE_DELIVERY_STATE_LABELS,
@@ -98,6 +107,7 @@ type TraceTurnsData = AuditTurnsResponse & {
   traceRead?: TraceReadBlock;
   entries: TraceEntryLike[];
   __traceFallback?: boolean;
+  __toolEchoMismatch?: ToolEchoMismatch | null;
 };
 type TraceCallEntryLike = AuditLogEntry & {
   trace?: TraceCallSummaryBlock & { step?: TraceStepDTO };
@@ -106,6 +116,7 @@ type TraceCallsData = AuditResponse & {
   traceRead?: TraceReadBlock;
   entries: TraceCallEntryLike[];
   __traceFallback?: boolean;
+  __toolEchoMismatch?: ToolEchoMismatch | null;
 };
 type TraceTurnDetailData = AuditTurnDetailResponse & {
   trace?: TraceTurnDetailBlock;
@@ -119,6 +130,7 @@ type ReadTokenAnchor = {
   filterSignature: string;
   readToken: string;
   canonicalFilters: Record<string, unknown>;
+  mappingVersion: string | null;
 };
 
 const TRACE_QUERY_ERROR_CODES = new Set([
@@ -745,25 +757,14 @@ function parseAuditView(searchParams: URLSearchParams): AuditTab {
   return tab === "calls" ? "calls" : "turns";
 }
 
-/**
- * REQ-0378 F05 / R2-04 — a response may only be treated as a filtered hit set
- * when the server echoes the explicitly requested tool mode (`toolQueryMeta.mode`)
- * and declares support for that mode. Older servers silently ignore `toolMode`
- * and answer HTTP 200 without the echo; those results must not be presented as
- * matched.
- */
-function hasToolModeEchoMismatch(
-  data: { toolQueryMeta?: ToolQueryMeta; supportedToolModes?: readonly string[] } | undefined,
-  rawToolMode: string
-): boolean {
-  if (!rawToolMode) return false;
-  if (!data) return false;
-  if (!isToolSearchMode(rawToolMode)) return true;
-  const meta = data.toolQueryMeta;
-  if (!meta || meta.mode !== rawToolMode) return true;
-  const supported = data.supportedToolModes ?? meta.supportedToolModes;
-  if (!Array.isArray(supported) || !supported.includes(rawToolMode)) return true;
-  return false;
+/** Convert an absolute URL bound (ISO, including ms) to the local input display value. */
+function absoluteBoundToLocalInput(raw: string | null): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const date = new Date(trimmed);
+  if (Number.isNaN(date.getTime())) return undefined;
+  return toLocalDateTimeValue(date);
 }
 
 /** Local `YYYY-MM-DDTHH:mm` for datetime-local inputs (browser timezone). */
@@ -2189,6 +2190,7 @@ export function Audit() {
   const [listMode, setListMode] = useState<"enhanced" | "stale" | "legacy">("enhanced");
   const [reloadNonce, setReloadNonce] = useState(0);
   const [readTokenAnchor, setReadTokenAnchor] = useState<ReadTokenAnchor | null>(null);
+  const [exportRejected, setExportRejected] = useState<string | null>(null);
   const [hasHydratedFromStorage, setHasHydratedFromStorage] = useState(false);
   const hydrationTargetRef = useRef<string | null>(null);
   const [selectedTurnId, setSelectedTurnId] = useState<string | null>(searchParams.get("turnId"));
@@ -2208,8 +2210,19 @@ export function Audit() {
   const rawToolMode = searchParams.get("toolMode") ?? "";
   const explicitToolMode: ToolSearchMode | null = isToolSearchMode(rawToolMode) ? rawToolMode : null;
   const toolModeQueryValue = rawToolMode || undefined;
+  const rawChannelParam = (searchParams.get("channel") ?? "").trim();
+  const channelQueryValue = rawChannelParam || undefined;
+  const toolRequestIssue = inspectToolFilterSearchParams(searchParams);
   const activeToolMode: ToolSearchMode | null = tool ? (explicitToolMode ?? "record") : null;
+  const toolModeSelectValue = tool
+    ? explicitToolMode ?? (rawToolMode ? rawToolMode : "record")
+    : "capability";
   const legacyToolLink = Boolean(tool) && !rawToolMode;
+  const urlSinceRaw = searchParams.get("since");
+  const urlUntilRaw = searchParams.get("until");
+  const hasUrlAbsoluteBounds = Boolean(
+    (urlSinceRaw !== null && urlSinceRaw !== "") || (urlUntilRaw !== null && urlUntilRaw !== "")
+  );
   const outcome = searchParams.get("outcome") ?? "";
   const tokenHashPrefix = searchParams.get("tokenHashPrefix") ?? "";
   const tableSearch = searchParams.get("tableSearch") ?? "";
@@ -2441,22 +2454,62 @@ export function Audit() {
     }
   }, [hasHydratedFromStorage, searchParams]);
 
-  const sinceDefault = sinceForRange(range);
-  const [since, setSince] = useState(sinceDefault);
-  const [until, setUntil] = useState("");
+  const [since, setSince] = useState(
+    () => absoluteBoundToLocalInput(urlSinceRaw) ?? sinceForRange(parseRangePreset(searchParams))
+  );
+  const [until, setUntil] = useState(() => absoluteBoundToLocalInput(urlUntilRaw) ?? "");
+  // REQ-0378 SC-05 — absolute URL bounds keep the exact millisecond instant; the
+  // datetime-local inputs only mirror them for display/editing.
+  const effectiveSinceIso = urlSinceRaw !== null && urlSinceRaw !== ""
+    ? urlSinceRaw
+    : localDateTimeValueToIso(since);
+  const effectiveUntilIso = urlUntilRaw !== null && urlUntilRaw !== ""
+    ? urlUntilRaw
+    : localDateTimeValueToIso(until);
   // Preset clicks set `since` synchronously together with the URL range, so
   // this effect must only react to range changes from outside (deep link,
   // browser back/forward) or it re-fires a second query with a re-generated
   // `since` and trips the heavy-query concurrency limit.
   const lastSyncedRangeRef = useRef<RangePreset | null>(range);
+  const lastUrlBoundsKeyRef = useRef(`${urlSinceRaw ?? ""}\u0000${urlUntilRaw ?? ""}`);
+  const skipUrlBoundsSyncRef = useRef(false);
+
+  useEffect(() => {
+    const key = `${urlSinceRaw ?? ""}\u0000${urlUntilRaw ?? ""}`;
+    if (lastUrlBoundsKeyRef.current === key) return;
+    lastUrlBoundsKeyRef.current = key;
+    if (skipUrlBoundsSyncRef.current) {
+      skipUrlBoundsSyncRef.current = false;
+      return;
+    }
+    const nextSince = absoluteBoundToLocalInput(urlSinceRaw);
+    const nextUntil = absoluteBoundToLocalInput(urlUntilRaw);
+    if (urlSinceRaw !== null && urlSinceRaw !== "") {
+      if (nextSince) setSince(nextSince);
+    } else {
+      setSince(sinceForRange(range));
+    }
+    if (urlUntilRaw !== null && urlUntilRaw !== "") {
+      if (nextUntil) setUntil(nextUntil);
+    } else {
+      setUntil("");
+    }
+    setPage(0);
+    setReadTokenAnchor(null);
+  }, [urlSinceRaw, urlUntilRaw, range]);
 
   useEffect(() => {
     if (lastSyncedRangeRef.current === range) return;
     lastSyncedRangeRef.current = range;
+    if (hasUrlAbsoluteBounds) {
+      setTimePreset(range);
+      setPage(0);
+      return;
+    }
     setSince(sinceForRange(range));
     setTimePreset(range);
     setPage(0);
-  }, [hours, range]);
+  }, [hours, range, hasUrlAbsoluteBounds]);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1000);
@@ -2514,11 +2567,14 @@ export function Audit() {
 
   function setToolMode(nextMode: ToolSearchMode) {
     if (!tool.trim()) return;
-    const next = new URLSearchParams(searchParams);
-    next.set("toolMode", nextMode);
-    setSearchParams(next);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("toolMode", nextMode);
+      return next;
+    });
     setPage(0);
     setReadTokenAnchor(null);
+    setExportRejected(null);
     persistFilterSnapshot("toolMode", nextMode);
   }
 
@@ -2543,12 +2599,15 @@ export function Audit() {
   /** R2-04 — explicit legacy exact-record re-query after a capability mismatch. */
   function requeryLegacyToolRecord() {
     if (!tool.trim()) return;
-    const next = new URLSearchParams(searchParams);
-    next.delete("toolMode");
     setReadTokenAnchor(null);
     setListMode("enhanced");
     setPage(0);
-    setSearchParams(next);
+    setExportRejected(null);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete("toolMode");
+      return next;
+    });
     persistFilterSnapshot("toolMode", "");
   }
 
@@ -2576,17 +2635,30 @@ export function Audit() {
   }
 
   function setCallSource(nextSource: string) {
-    const next = new URLSearchParams(searchParams);
-    if (nextSource) next.set("callSource", nextSource);
-    else next.delete("callSource");
-    if (nextSource === "playground") next.set("includeProtocol", "true");
-    else next.delete("includeProtocol");
-    setSearchParams(next);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextSource) next.set("callSource", nextSource);
+      else next.delete("callSource");
+      if (nextSource === "playground") next.set("includeProtocol", "true");
+      else next.delete("includeProtocol");
+      return next;
+    });
     setPage(0);
     const snapshot = readFilterSnapshot();
     if (nextSource) snapshot.callSource = nextSource;
     else delete snapshot.callSource;
     writeFilterSnapshot(snapshot);
+  }
+
+  function clearUrlAbsoluteBounds() {
+    if (!searchParams.has("since") && !searchParams.has("until")) return;
+    skipUrlBoundsSyncRef.current = true;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete("since");
+      next.delete("until");
+      return next;
+    });
   }
 
   function applyTimePreset(preset: TimePreset) {
@@ -2597,12 +2669,25 @@ export function Audit() {
       // state update fires a stale-hours request before the URL catches up.
       lastSyncedRangeRef.current = preset;
       const nextSince = sinceForRange(preset);
+      if (searchParams.has("since") || searchParams.has("until")) {
+        skipUrlBoundsSyncRef.current = true;
+      }
       startTransition(() => {
         setTimePreset(preset);
         setSince(nextSince);
         setUntil("");
         setReadTokenAnchor(null);
-        updateParam("range", preset);
+        setExportRejected(null);
+        setPage(0);
+        setSearchParams((prev) => {
+          const next = new URLSearchParams(prev);
+          next.set("range", preset);
+          next.delete("hours");
+          next.delete("since");
+          next.delete("until");
+          return next;
+        });
+        persistFilterSnapshot("range", preset);
       });
       return;
     }
@@ -2614,6 +2699,7 @@ export function Audit() {
       setSince(toLocalDateTimeValue(todayStart));
       setUntil(toLocalDateTimeValue(todayEnd));
       setPage(0);
+      clearUrlAbsoluteBounds();
     } else if (preset === "custom") {
       // Show the custom datetime inputs; no auto-calculation
     }
@@ -2676,6 +2762,8 @@ export function Audit() {
     user
       || tool
       || rawToolMode
+      || rawChannelParam
+      || hasUrlAbsoluteBounds
       || outcome
       || tokenHashPrefix
       || tableSearch
@@ -2697,10 +2785,14 @@ export function Audit() {
   );
 
   function clearFilters() {
+    if (searchParams.has("since") || searchParams.has("until")) {
+      skipUrlBoundsSyncRef.current = true;
+    }
     setUntil("");
     setSince(sinceForRange(range));
     setPage(0);
     setAdvancedOpen(false);
+    setExportRejected(null);
     const next = new URLSearchParams();
     if (range) next.set("range", range);
     if (tab === "calls") next.set("view", "calls");
@@ -2758,13 +2850,14 @@ export function Audit() {
     user: resolvedUserFilter || undefined,
     source: turnSource === "inferred" || turnSource === "reported" ? turnSource : "all",
     hours,
-    since: localDateTimeValueToIso(since),
-    until: localDateTimeValueToIso(until),
+    since: effectiveSinceIso,
+    until: effectiveUntilIso,
     // 消费点规范化：URL 与输入框保留原文，发请求前再 trim（SC-23）。
     tableSearch: queryTableSearch.trim() || undefined,
     turnId: queryKeySearch.trim() || undefined,
     tool: debouncedTool || undefined,
     toolMode: toolModeQueryValue,
+    channel: channelQueryValue,
     outcome: outcome || undefined,
     q: queryTurnSearch.trim() || undefined,
     inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined
@@ -2785,9 +2878,10 @@ export function Audit() {
     tokenHashPrefix: tokenHashPrefix || undefined,
     tool: debouncedTool || undefined,
     toolMode: toolModeQueryValue,
+    channel: channelQueryValue,
     outcome: outcome || undefined,
-    since: localDateTimeValueToIso(since),
-    until: localDateTimeValueToIso(until),
+    since: effectiveSinceIso,
+    until: effectiveUntilIso,
     tableSearch: queryTableSearch.trim() || undefined,
     sessionId: debouncedSessionId || undefined,
     clientIp: debouncedClientIp || undefined,
@@ -2866,16 +2960,31 @@ export function Audit() {
         offset: turnsRequestPage * PAGE_SIZE
       });
 
+  // REQ-0378 S5 — validate the echo against the request that produced THIS
+  // response (keyed query), never against the live URL while input is pending.
+  const turnsEchoRequest: ToolEchoRequest = {
+    toolMode: rawToolMode,
+    tool: debouncedTool,
+    channel: rawChannelParam
+  };
+  const callsEchoRequest: ToolEchoRequest = {
+    toolMode: rawToolMode,
+    tool: debouncedTool,
+    channel: rawChannelParam
+  };
   const turnsQuery = useQuery({
     queryKey: ["admin", "audit", "turns", turnsQueryStr, reloadNonce, useLegacyList],
-    queryFn: ({ signal }) => useLegacyList
-      ? apiGet<TraceTurnsData>(`/api/admin/audit/turns${turnsLegacyQueryStr}`, { signal })
-      : fetchTraceWithLegacyFallback<TraceTurnsData>(
-        `/api/admin/audit/turns${turnsQueryStr}`,
-        `/api/admin/audit/turns${turnsLegacyQueryStr}`,
-        signal
-      ),
-    enabled: hasHydratedFromStorage && !auditTextPending && !conflictPaused && tab === "turns",
+    queryFn: async ({ signal }) => {
+      const data = useLegacyList
+        ? await apiGet<TraceTurnsData>(`/api/admin/audit/turns${turnsLegacyQueryStr}`, { signal })
+        : await fetchTraceWithLegacyFallback<TraceTurnsData>(
+          `/api/admin/audit/turns${turnsQueryStr}`,
+          `/api/admin/audit/turns${turnsLegacyQueryStr}`,
+          signal
+        );
+      return annotateToolEcho(data, turnsEchoRequest);
+    },
+    enabled: hasHydratedFromStorage && !auditTextPending && !conflictPaused && !toolRequestIssue && tab === "turns",
     retry: false,
     refetchInterval: (query) => {
       if (refreshPaused || conflictPaused) return false;
@@ -2906,14 +3015,17 @@ export function Audit() {
 
   const callsQuery = useQuery({
     queryKey: ["admin", "audit", "calls", callsQueryStr, slowOnly, reloadNonce, useLegacyList],
-    queryFn: ({ signal }) => useLegacyList
-      ? apiGet<TraceCallsData>(`/api/admin/audit${callsLegacyQueryStr}`, { signal })
-      : fetchTraceWithLegacyFallback<TraceCallsData>(
-        `/api/admin/audit${callsQueryStr}`,
-        `/api/admin/audit${callsLegacyQueryStr}`,
-        signal
-      ),
-    enabled: hasHydratedFromStorage && !auditTextPending && !conflictPaused && tab === "calls",
+    queryFn: async ({ signal }) => {
+      const data = useLegacyList
+        ? await apiGet<TraceCallsData>(`/api/admin/audit${callsLegacyQueryStr}`, { signal })
+        : await fetchTraceWithLegacyFallback<TraceCallsData>(
+          `/api/admin/audit${callsQueryStr}`,
+          `/api/admin/audit${callsLegacyQueryStr}`,
+          signal
+        );
+      return annotateToolEcho(data, callsEchoRequest);
+    },
+    enabled: hasHydratedFromStorage && !auditTextPending && !conflictPaused && !toolRequestIssue && tab === "calls",
     retry: false,
     refetchInterval: (query) => {
       if (refreshPaused || conflictPaused) return false;
@@ -2922,11 +3034,19 @@ export function Audit() {
     }
   });
 
-  // REQ-0378 R2-04 — explicit toolMode responses must echo the same mode and
-  // declare support; otherwise they are NOT presented as matched, cached, or exported.
-  const turnsToolModeMismatch = hasToolModeEchoMismatch(turnsQuery.data, rawToolMode);
-  const callsToolModeMismatch = hasToolModeEchoMismatch(callsQuery.data, rawToolMode);
-  const toolFilterMismatch = tab === "turns" ? turnsToolModeMismatch : callsToolModeMismatch;
+  // REQ-0378 S5 (R2-04) — explicit toolMode responses must echo the same mode,
+  // input, channel and mapping version; otherwise they are NOT presented as
+  // matched, cached, or exported.
+  const toolRequestInvalid = toolRequestIssue !== null;
+  const toolEchoMismatch: ToolEchoMismatch | null = tab === "turns"
+    ? (turnsQuery.data?.__toolEchoMismatch ?? null)
+    : (callsQuery.data?.__toolEchoMismatch ?? null);
+  const toolFilterMismatch = toolRequestInvalid || toolEchoMismatch !== null;
+  const toolFilterMismatchMessage = toolRequestIssue
+    ? `工具筛选参数无效或冲突：${toolRequestIssue.message}`
+    : toolEchoMismatch
+      ? `工具检索模式能力不匹配：${toolEchoMismatch.message}`
+      : "";
 
   useEffect(() => {
     if (!toolFilterMismatch) return;
@@ -2941,12 +3061,14 @@ export function Audit() {
     if (!data || data.__traceFallback) return;
     const traceRead = data.traceRead;
     if (!traceRead || !traceRead.readToken) return;
+    const mappingVersion = data.mappingVersion ?? data.toolQueryMeta?.mappingVersion ?? null;
     setReadTokenAnchor((prev) => {
       if (
         prev
         && prev.view === tab
         && prev.filterSignature === activeFilterSignature
         && prev.readToken === traceRead.readToken
+        && prev.mappingVersion === mappingVersion
       ) {
         return prev;
       }
@@ -2954,7 +3076,8 @@ export function Audit() {
         view: tab,
         filterSignature: activeFilterSignature,
         readToken: traceRead.readToken,
-        canonicalFilters: { ...(traceRead.filters ?? {}) }
+        canonicalFilters: { ...(traceRead.filters ?? {}) },
+        mappingVersion
       };
     });
   }, [page, tab, activeFilterSignature, turnsQuery.data, callsQuery.data, toolFilterMismatch]);
@@ -2972,7 +3095,7 @@ export function Audit() {
     queryKey: ["admin", "audit", "calls-summary", callsSummaryQueryStr],
     queryFn: ({ signal }) => apiGet<TraceCallsData>(`/api/admin/audit${callsSummaryQueryStr}`, { signal }),
     // 仅在列表查询成功后才触发（列表先行）且非直链模式
-    enabled: tab === "calls" && !conflictPaused && !isDirectEventMode && callsQuery.isSuccess && !callsToolModeMismatch,
+    enabled: tab === "calls" && !conflictPaused && !isDirectEventMode && callsQuery.isSuccess && !toolFilterMismatch,
     staleTime: 30_000,
     retry: false,
   });
@@ -3127,43 +3250,108 @@ export function Audit() {
       ? turnsQuery.data?.toolQueryMeta ?? null
       : callsQuery.data?.toolQueryMeta ?? null;
 
-  const turnExportFilterQuery = buildQuery({
-    user: resolvedUserFilterCurrent || undefined,
-    source: turnSource === "inferred" || turnSource === "reported" ? turnSource : "all",
-    hours,
-    since: localDateTimeValueToIso(since),
-    until: localDateTimeValueToIso(until),
-    tableSearch: tableSearch.trim() || undefined,
-    turnId: keySearch.trim() || undefined,
-    tool: tool || undefined,
-    toolMode: toolModeQueryValue,
-    outcome: outcome || undefined,
-    q: turnSearch.trim() || undefined,
-    inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined
-  });
-  const callExportFilterQuery = buildQuery({
-    user: resolvedUserFilterCurrent || user || undefined,
-    tokenHashPrefix: tokenHashPrefix || undefined,
-    tool: tool || undefined,
-    toolMode: toolModeQueryValue,
-    outcome: outcome || undefined,
-    since: localDateTimeValueToIso(since),
-    until: localDateTimeValueToIso(until),
-    tableSearch: tableSearch.trim() || undefined,
-    sessionId: sessionId || undefined,
-    clientIp: clientIp || undefined,
-    deviceName: deviceNameFilter || undefined,
-    key: keySearch.trim() || undefined,
-    eventId: eventId.trim() || undefined,
-    platform: platform || undefined,
-    callSource: callSource || undefined,
-    accessGrade: accessGrade && accessGrade !== "exclude_connect" ? accessGrade : undefined,
-    includeProtocol
-  });
-  const turnExportUrl = `/api/admin/audit/turns/export${turnExportFilterQuery}`;
-  const callExportUrl = `/api/admin/audit/export${callExportFilterQuery}`;
-  const packV2From = localDateTimeValueToIso(since) || undefined;
-  const packV2Until = localDateTimeValueToIso(until) || undefined;
+  /**
+   * REQ-0378 S5 — filtered CSV exports reuse the list snapshot: its canonical
+   * filters (including frozen absolute since/until with ms) and its readToken.
+   * Never recompute a relative window at click time.
+   */
+  function frozenListBounds(): { since?: string; until?: string } {
+    const anchor = tab === "turns" ? turnsAnchor : callsAnchor;
+    const canonical = (anchor?.canonicalFilters ?? {}) as Record<string, unknown>;
+    const traceFilters = (activeTraceRead?.filters ?? {}) as Record<string, unknown>;
+    const pick = (key: "since" | "until"): string | undefined => {
+      for (const source of [canonical, traceFilters]) {
+        const value = source[key];
+        if (typeof value === "string" && value.length > 0) return value;
+      }
+      if (tab === "calls") {
+        const fromWindow = effectiveWindow?.[key];
+        if (typeof fromWindow === "string" && fromWindow.length > 0) return fromWindow;
+      }
+      return key === "since" ? effectiveSinceIso : effectiveUntilIso;
+    };
+    return { since: pick("since"), until: pick("until") };
+  }
+
+  function buildFilterExportParams(
+    extra?: Record<string, string | number | boolean | undefined>
+  ): string {
+    const anchor = tab === "turns" ? turnsAnchor : callsAnchor;
+    const bounds = frozenListBounds();
+    if (anchor) {
+      const frozen: Record<string, unknown> = { ...anchor.canonicalFilters };
+      delete frozen.limit;
+      delete frozen.offset;
+      delete frozen.readToken;
+      if (frozen.since === undefined || frozen.since === null || frozen.since === "") {
+        frozen.since = bounds.since;
+      }
+      if (frozen.until === undefined || frozen.until === null || frozen.until === "") {
+        frozen.until = bounds.until;
+      }
+      frozen.readToken = anchor.readToken;
+      if (extra) {
+        for (const [key, value] of Object.entries(extra)) {
+          if (value !== undefined && value !== "" && value !== null) frozen[key] = value;
+        }
+      }
+      // REQ-0378 S5 — readToken-bound exports must declare traceSchema=1;
+      // without it the server uses the legacy path and drops the watermark.
+      frozen.traceSchema = "1";
+      return buildRawQuery(frozen);
+    }
+    const base: Record<string, string | number | boolean | undefined> = tab === "turns"
+      ? {
+          user: resolvedUserFilterCurrent || undefined,
+          source: turnSource === "inferred" || turnSource === "reported" ? turnSource : "all",
+          hours,
+          since: bounds.since,
+          until: bounds.until,
+          tableSearch: tableSearch.trim() || undefined,
+          turnId: keySearch.trim() || undefined,
+          tool: tool || undefined,
+          toolMode: toolModeQueryValue,
+          channel: channelQueryValue,
+          outcome: outcome || undefined,
+          q: turnSearch.trim() || undefined,
+          inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined
+        }
+      : {
+          user: resolvedUserFilterCurrent || user || undefined,
+          tokenHashPrefix: tokenHashPrefix || undefined,
+          tool: tool || undefined,
+          toolMode: toolModeQueryValue,
+          channel: channelQueryValue,
+          outcome: outcome || undefined,
+          since: bounds.since,
+          until: bounds.until,
+          tableSearch: tableSearch.trim() || undefined,
+          sessionId: sessionId || undefined,
+          clientIp: clientIp || undefined,
+          deviceName: deviceNameFilter || undefined,
+          key: keySearch.trim() || undefined,
+          eventId: eventId.trim() || undefined,
+          platform: platform || undefined,
+          callSource: callSource || undefined,
+          accessGrade: accessGrade && accessGrade !== "exclude_connect" ? accessGrade : undefined,
+          includeProtocol
+        };
+    if (extra) {
+      for (const [key, value] of Object.entries(extra)) {
+        if (value !== undefined && value !== "" && value !== null) base[key] = value;
+      }
+    }
+    // REQ-0378 S5 — when the list readToken anchor is not ready yet, keep the
+    // export on the trace schema instead of silently falling back to the
+    // legacy export path (which would lose the frozen watermark).
+    base.traceSchema = "1";
+    if (activeTraceRead?.readToken) base.readToken = activeTraceRead.readToken;
+    return buildQuery(base);
+  }
+
+  const currentExportFilterQuery = buildFilterExportParams();
+  const packV2From = effectiveSinceIso || undefined;
+  const packV2Until = effectiveUntilIso || undefined;
   const packV2UserId = resolvedUserFilterCurrent || user || undefined;
   const exportPackUrl = `/api/admin/audit/export-pack-v2${buildPackV2ExportQuery({
     mode: "diagnostic",
@@ -3199,15 +3387,43 @@ export function Audit() {
           || (inquiryKind && inquiryKind !== "management")))
   );
   const metadataUrl = `/api/admin/audit/export-metadata?kind=${tab === "turns" ? "turns" : "calls"}`;
-  const currentExport = tab === "turns"
-    ? {
-        href: turnExportUrl,
-        title: "导出当前筛选的问询记录"
-      }
-    : {
-        href: callExportUrl,
-        title: "导出当前筛选的调用流水"
-      };
+  const currentExportPath = tab === "turns"
+    ? "/api/admin/audit/turns/export"
+    : "/api/admin/audit/export";
+  const currentExport = {
+    href: `${currentExportPath}${currentExportFilterQuery}`,
+    title: tab === "turns" ? "导出当前筛选的问询记录" : "导出当前筛选的调用流水"
+  };
+
+  const exportAnchor = tab === "turns" ? turnsAnchor : callsAnchor;
+
+  function currentExpectedExportContract(): ExpectedToolExportContract | null {
+    if (!rawToolMode || !explicitToolMode) return null;
+    const canonical = (exportAnchor?.canonicalFilters ?? {}) as Record<string, unknown>;
+    const canonicalMode = typeof canonical.toolMode === "string" && isToolSearchMode(canonical.toolMode)
+      ? canonical.toolMode
+      : explicitToolMode;
+    const canonicalInput = typeof canonical.tool === "string" ? canonical.tool : "";
+    const input = (canonicalInput || tool).trim();
+    const canonicalChannel = typeof canonical.channel === "string" ? canonical.channel : "";
+    const channel = expectedToolChannelScope(canonicalMode, canonicalChannel || rawChannelParam);
+    const mappingVersion =
+      exportAnchor?.mappingVersion
+      ?? activeToolQueryMeta?.mappingVersion
+      ?? (tab === "turns" ? turnsQuery.data?.mappingVersion : callsQuery.data?.mappingVersion)
+      ?? "";
+    if (!input || !channel || !mappingVersion) return null;
+    return { mode: canonicalMode, input, channel, mappingVersion };
+  }
+
+  const currentExportExpectation = rawToolMode ? currentExpectedExportContract() : null;
+  const exportBlockedReason = toolFilterMismatch
+    ? toolFilterMismatchMessage
+    : auditTextPending
+      ? "筛选条件尚未提交，请稍候再导出"
+      : rawToolMode && (!exportAnchor || !currentExportExpectation)
+        ? "等待列表快照读取令牌就绪"
+        : null;
 
   // ── D11 export follow-up page state ───────────────────────────────────────
   const [exportPrompt, setExportPrompt] = useState<{
@@ -3219,55 +3435,51 @@ export function Audit() {
   } | null>(null);
   const exportGenerationRef = useRef(0);
   const exportSnapshotRef = useRef<{ baseQs: string; generation: number } | null>(null);
+  const exportExpectationRef = useRef<ExpectedToolExportContract | null>(null);
 
   // Filter changes clear the follow-up prompt and invalidate in-flight responses.
   useEffect(() => {
     exportGenerationRef.current += 1;
     exportSnapshotRef.current = null;
     setExportPrompt(null);
-  }, [tab, callExportFilterQuery]);
+  }, [tab, currentExportFilterQuery]);
 
-  function buildCallExportSnapshotBase(): string {
-    const clickNow = Date.now();
-    const snapshotSince = localDateTimeValueToIso(since)
-      || new Date(clickNow - hours * 3_600_000).toISOString();
-    const snapshotUntil = localDateTimeValueToIso(until)
-      || new Date(clickNow).toISOString();
-    return buildQuery({
-      user: resolvedUserFilterCurrent || user || undefined,
-      tokenHashPrefix: tokenHashPrefix || undefined,
-      tool: tool || undefined,
-      toolMode: toolModeQueryValue,
-      outcome: outcome || undefined,
-      since: snapshotSince,
-      until: snapshotUntil,
-      tableSearch: tableSearch.trim() || undefined,
-      sessionId: sessionId || undefined,
-      clientIp: clientIp || undefined,
-      deviceName: deviceNameFilter || undefined,
-      key: keySearch.trim() || undefined,
-      eventId: eventId.trim() || undefined,
-      platform: platform || undefined,
-      callSource: callSource || undefined,
-      accessGrade: accessGrade && accessGrade !== "exclude_connect" ? accessGrade : undefined,
-      includeProtocol
-    });
+  useEffect(() => {
+    setExportRejected(null);
+  }, [activeFilterSignature]);
+
+  function resolveCurrentExportHref(): string {
+    exportExpectationRef.current = currentExpectedExportContract();
+    const full = buildFilterExportParams();
+    const baseQs = full.startsWith("?") ? full.slice(1) : full;
+    if (tab === "calls") {
+      const generation = ++exportGenerationRef.current;
+      exportSnapshotRef.current = { baseQs, generation };
+      setExportPrompt(null);
+    }
+    return `${currentExportPath}${full}`;
   }
 
-  function resolveCallsExportHref(): string {
-    const baseQs = buildCallExportSnapshotBase();
-    const generation = ++exportGenerationRef.current;
-    exportSnapshotRef.current = { baseQs, generation };
-    setExportPrompt(null);
-    return `/api/admin/audit/export?${baseQs}`;
-  }
-
-  function resolveCallsNextPageHref(): string | null {
+  function resolveNextPageExportHref(): string | null {
     const current = exportPrompt;
     if (!current?.nextHref) return null;
+    exportExpectationRef.current = currentExpectedExportContract();
     const generation = ++exportGenerationRef.current;
     exportSnapshotRef.current = { baseQs: current.baseQs, generation };
     return current.nextHref;
+  }
+
+  function validateFilterExportHeaders(headers: DownloadApiFileHeaders | undefined): string | null {
+    const expected = exportExpectationRef.current ?? currentExpectedExportContract();
+    if (!expected) {
+      return rawToolMode ? "导出快照工具契约缺失，已拒绝下载" : null;
+    }
+    return validateToolExportHeaders(headers, expected);
+  }
+
+  function handleExportRejected(message: string) {
+    setReadTokenAnchor(null);
+    setExportRejected(message);
   }
 
   function handleCallsExportDownloaded(
@@ -3336,13 +3548,17 @@ export function Audit() {
             >
               {conflictPaused ? "手动刷新列表" : refreshPaused ? "恢复刷新" : "暂停刷新"}
             </button>
-            {toolFilterMismatch ? (
+            {exportBlockedReason ? (
               <button
                 type="button"
                 className="pl-btn pl-btn--secondary text-sm"
                 disabled
                 data-testid="audit-export-current-blocked"
-                title="工具检索模式能力不匹配，结果未作为命中，不能导出"
+                title={
+                  toolFilterMismatch
+                    ? "工具检索模式能力不匹配，结果未作为命中，不能导出"
+                    : exportBlockedReason
+                }
               >
                 导出不可用
               </button>
@@ -3354,7 +3570,9 @@ export function Audit() {
                 className="pl-btn pl-btn--secondary text-sm"
                 data-testid="audit-export-current"
                 title={currentExport.title}
-                resolveHref={tab === "calls" ? resolveCallsExportHref : undefined}
+                resolveHref={resolveCurrentExportHref}
+                validateDownloadHeaders={validateFilterExportHeaders}
+                onDownloadRejected={handleExportRejected}
                 onDownloaded={tab === "calls" ? handleCallsExportDownloaded : undefined}
               >
                 导出
@@ -3371,7 +3589,7 @@ export function Audit() {
           data-testid="audit-tool-capability-mismatch"
         >
           <span>
-            工具检索模式能力不匹配：服务端未按请求的模式回显结果，以下内容不作为命中展示，也不缓存或导出。
+            {toolFilterMismatchMessage || "工具检索模式能力不匹配"}：服务端未按请求的模式回显结果，以下内容不作为命中展示，也不缓存或导出。
           </span>
           {tool.trim() ? (
             <button
@@ -3458,6 +3676,16 @@ export function Audit() {
             </button>
           </div>
         )
+      ) : null}
+
+      {exportRejected ? (
+        <div
+          className="pl-notice pl-notice--error text-sm"
+          role="alert"
+          data-testid="audit-export-rejected"
+        >
+          导出已拒绝：{exportRejected}。已清除本次读取令牌，请刷新列表后重试。
+        </div>
       ) : null}
 
       {summaryDegraded ? (
@@ -3559,7 +3787,9 @@ export function Audit() {
                 failurePrefix="导出失败"
                 className="pl-btn pl-btn--secondary text-xs"
                 data-testid="audit-export-next-page"
-                resolveHref={resolveCallsNextPageHref}
+                resolveHref={resolveNextPageExportHref}
+                validateDownloadHeaders={validateFilterExportHeaders}
+                onDownloadRejected={handleExportRejected}
                 onDownloaded={handleCallsExportDownloaded}
               >
                 下载下一页
@@ -3776,6 +4006,8 @@ export function Audit() {
           onChange={(e) => {
             setSince(e.target.value);
             setPage(0);
+            setReadTokenAnchor(null);
+            clearUrlAbsoluteBounds();
           }}
         />
         {timePreset === "custom" ? <span className="text-fg-muted self-center">—</span> : null}
@@ -3788,6 +4020,8 @@ export function Audit() {
           onChange={(e) => {
             setUntil(e.target.value);
             setPage(0);
+            setReadTokenAnchor(null);
+            clearUrlAbsoluteBounds();
           }}
         />
         <button
@@ -3870,10 +4104,15 @@ export function Audit() {
                 className="pl-input w-36"
                 aria-label="工具匹配方式"
                 data-testid="audit-tool-mode"
-                value={activeToolMode ?? "capability"}
+                value={toolModeSelectValue}
                 disabled={!tool.trim()}
                 onChange={(e) => setToolMode(e.target.value as ToolSearchMode)}
               >
+                {rawToolMode && !explicitToolMode ? (
+                  <option value={rawToolMode} disabled>
+                    不支持的匹配方式（{rawToolMode}）
+                  </option>
+                ) : null}
                 {TOOL_SEARCH_MODES.map((mode) => (
                   <option key={mode} value={mode}>
                     {TOOL_SEARCH_MODE_LABELS[mode]}

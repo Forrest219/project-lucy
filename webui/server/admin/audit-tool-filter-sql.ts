@@ -53,15 +53,30 @@ export function detectAccessLogToolColumns(db: Database.Database): AccessLogTool
   };
 }
 
+export const TOOL_CHANNEL_SCOPES = ["mcp", "all"] as const;
+export type ToolChannelScope = (typeof TOOL_CHANNEL_SCOPES)[number];
+
+export function isValidToolChannelScope(value: unknown): value is ToolChannelScope {
+  return typeof value === "string" && (TOOL_CHANNEL_SCOPES as readonly string[]).includes(value);
+}
+
 export type ToolModeQueryErrorReason =
   | "duplicate_tool"
   | "duplicate_tool_mode"
+  | "duplicate_channel"
   | "tool_mode_without_tool"
   | "invalid_tool_mode"
+  | "invalid_channel"
+  | "channel_conflict"
   | "tool_mode_auth_failures_conflict";
 
 export type ParsedToolModeQuery =
-  | { ok: true; active: false }
+  | {
+      ok: true;
+      active: false;
+      channel: ToolChannelScope | null;
+      channelScope: ToolChannelScope | null;
+    }
   | {
       ok: true;
       active: true;
@@ -69,6 +84,10 @@ export type ParsedToolModeQuery =
       mode: ToolSearchMode;
       input: string;
       resolved: ResolvedToolSearchFilter;
+      /** Explicit valid `channel` query value, or null when omitted. */
+      channel: ToolChannelScope | null;
+      /** Effective channel scope echoed to clients. */
+      channelScope: ToolChannelScope;
     }
   | { ok: false; reason: ToolModeQueryErrorReason };
 
@@ -109,16 +128,28 @@ function includeAuthFailuresForced(raw: unknown): boolean {
 export function parseToolModeQuery(
   rawTool: unknown,
   rawToolMode: unknown,
-  rawIncludeAuthFailures?: unknown
+  rawIncludeAuthFailures?: unknown,
+  rawChannel?: unknown
 ): ParsedToolModeQuery {
   const toolValue = readSingleQueryValue(rawTool, "duplicate_tool");
   if (!toolValue.ok) return toolValue;
   const modeValue = readSingleQueryValue(rawToolMode, "duplicate_tool_mode");
   if (!modeValue.ok) return modeValue;
+  const channelValue = readSingleQueryValue(rawChannel, "duplicate_channel");
+  if (!channelValue.ok) return channelValue;
+
+  const rawChannelText = channelValue.value;
+  const channelInvalid = rawChannelText.length > 0 && !isValidToolChannelScope(rawChannelText);
+  const explicitChannel: ToolChannelScope | null = rawChannelText.length === 0
+    ? null
+    : isValidToolChannelScope(rawChannelText)
+      ? rawChannelText
+      : null;
 
   const input = toolValue.value;
   if (!input) {
     if (modeValue.value) return { ok: false, reason: "tool_mode_without_tool" };
+    if (channelInvalid) return { ok: false, reason: "invalid_channel" };
     // REQ-0391 SC-01: legacy `?tool=%20%20` (non-empty raw string, no explicit
     // toolMode) must still filter `tool = '  '` (0 rows) rather than silently
     // dropping the filter.
@@ -138,27 +169,41 @@ export function parseToolModeQuery(
           matchToolValues: [toolValue.rawValue],
           fallbackToRecordWithinMcp: false,
           mappingVersion: MCP_TOOL_MAPPING_VERSION
-        }
+        },
+        channel: explicitChannel,
+        channelScope: explicitChannel ?? "all"
       };
     }
-    return { ok: true, active: false };
+    return {
+      ok: true,
+      active: false,
+      channel: explicitChannel,
+      channelScope: explicitChannel
+    };
   }
 
   if (!modeValue.value) {
+    if (channelInvalid) return { ok: false, reason: "invalid_channel" };
     return {
       ok: true,
       active: true,
       explicitMode: false,
       mode: "record",
       input,
-      resolved: resolveToolSearchFilter(input, "record")
+      resolved: resolveToolSearchFilter(input, "record"),
+      channel: explicitChannel,
+      channelScope: explicitChannel ?? "all"
     };
   }
 
   if (!isValidToolSearchMode(modeValue.value)) {
     return { ok: false, reason: "invalid_tool_mode" };
   }
+  if (channelInvalid) return { ok: false, reason: "invalid_channel" };
   const mode = modeValue.value;
+  if (mode !== "record" && explicitChannel === "all") {
+    return { ok: false, reason: "channel_conflict" };
+  }
   if (includeAuthFailuresForced(rawIncludeAuthFailures)) {
     return { ok: false, reason: "tool_mode_auth_failures_conflict" };
   }
@@ -168,7 +213,9 @@ export function parseToolModeQuery(
     explicitMode: true,
     mode,
     input,
-    resolved: resolveToolSearchFilter(input, mode)
+    resolved: resolveToolSearchFilter(input, mode),
+    channel: explicitChannel,
+    channelScope: explicitChannel ?? (mode === "record" ? "all" : "mcp")
   };
 }
 
@@ -327,19 +374,23 @@ export interface ToolQueryMeta {
 
 export function buildToolQueryMeta(
   resolved: ResolvedToolSearchFilter | null,
-  explicitMode: boolean
+  explicitMode: boolean,
+  channel?: ToolChannelScope | string | null
 ): ToolQueryMeta {
+  const explicitChannel = isValidToolChannelScope(channel) ? channel : null;
+  const mode = resolved?.mode ?? null;
+  const channelScope: ToolChannelScope | null =
+    explicitChannel ?? (mode === null ? null : mode === "record" ? "all" : "mcp");
   return {
     explicitMode: explicitMode === true && resolved !== null,
-    mode: resolved?.mode ?? null,
+    mode,
     input: resolved?.input ?? null,
     mapped: resolved?.mapped ?? false,
     capabilityId: resolved?.capabilityId ?? null,
     canonicalName: resolved?.canonicalName ?? null,
     fallbackToRecordWithinMcp: resolved?.fallbackToRecordWithinMcp ?? false,
     mappingVersion: MCP_TOOL_MAPPING_VERSION,
-    channelScope:
-      resolved === null ? null : resolved.mode === "record" ? "all" : "mcp",
+    channelScope,
     supportedToolModes: [...SUPPORTED_TOOL_SEARCH_MODES]
   };
 }

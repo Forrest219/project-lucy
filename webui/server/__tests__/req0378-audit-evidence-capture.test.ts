@@ -32,6 +32,10 @@ import {
 import { closeRebuildWriteWorker } from "../proxy/audit-rebuild-write.js";
 import { insertReconstructedIngressRow } from "../proxy/ingress-reconcile.js";
 import {
+  configureAuditTestFaultsForTests,
+  resetAuditTestFaultsForTests
+} from "../proxy/audit-test-faults.js";
+import {
   loadCallRows,
   mapLegacyCallEntry,
   type CanonicalFilters
@@ -49,6 +53,27 @@ const MCP_EVIDENCE = {
   mcpRequestedName: "data_query_run",
   mcpCapabilityId: "cap.data.query.run",
   mcpMappingVersion: MCP_TOOL_MAPPING_VERSION,
+  mcpExecutionName: "lucy_query"
+} as const;
+
+const METRIC_ALIAS_EVIDENCE = {
+  mcpRequestedName: "lucy_metric_read",
+  mcpCapabilityId: "cap.metric.get",
+  mcpMappingVersion: MCP_TOOL_MAPPING_VERSION,
+  mcpExecutionName: "metric_get"
+} as const;
+
+const CATALOG_DISPATCH_EVIDENCE = {
+  mcpRequestedName: "data_catalog_list",
+  mcpCapabilityId: "cap.data.catalog.list",
+  mcpMappingVersion: MCP_TOOL_MAPPING_VERSION,
+  mcpExecutionName: "lucy_catalog"
+} as const;
+
+const REPLAY_OVERWRITE_ATTEMPT = {
+  mcpRequestedName: "lucy_query",
+  mcpCapabilityId: "cap.data.query.run",
+  mcpMappingVersion: "replay-must-not-overwrite",
   mcpExecutionName: "lucy_query"
 } as const;
 
@@ -122,6 +147,71 @@ async function columnNames(dbPath: string, table = "access_log"): Promise<string
   }
 }
 
+function evidenceSpan(operationId: string): NonNullable<AccessLogEntry["spans"]>[number] {
+  return {
+    spanId: `span-${operationId}`,
+    traceId: operationId,
+    parentSpanId: null,
+    seq: 1,
+    stage: "admission",
+    status: "ok",
+    startedAtMs: 0,
+    durationMs: 1,
+    reasonCode: null,
+    reasonParam: null,
+    errorCategory: null,
+    attrsJson: null,
+    derivationVersion: "v2p5-2"
+  };
+}
+
+function readEvidenceRow(dbPath: string, operationId: string): Record<string, unknown> | undefined {
+  const db = new Database(dbPath, { readonly: true });
+  try {
+    return db
+      .prepare(
+        `SELECT id, tool, mcp_requested_name, mcp_capability_id, mcp_mapping_version, mcp_execution_name, reconstructed_from_ledger
+         FROM access_log WHERE operation_id = ?`
+      )
+      .get(operationId) as Record<string, unknown> | undefined;
+  } finally {
+    db.close();
+  }
+}
+
+function countRows(dbPath: string, table: "access_log" | "access_trace_span", column: string, value: string): number {
+  const db = new Database(dbPath, { readonly: true });
+  try {
+    return (db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = ?`).get(value) as { n: number }).n;
+  } finally {
+    db.close();
+  }
+}
+
+async function startDailyRelay(root: string): Promise<Array<{ op?: string; state?: string; ticket?: string }>> {
+  const ticket = randomBytes(32).toString("hex");
+  const messages: Array<{ op?: string; state?: string; ticket?: string }> = [];
+  const relay = createNetServer((socket) => {
+    socket.once("data", (data) => {
+      let reply = "";
+      try {
+        const message = JSON.parse(data.toString()) as { op?: string; state?: string; ticket?: string };
+        messages.push(message);
+        if (message.op === "begin") reply = `${JSON.stringify({ ticket })}\n`;
+        else if (message.op === "finish") reply = '{"settled":true}\n';
+        else reply = '{"open":true}\n';
+      } catch {
+        reply = "";
+      }
+      socket.end(reply);
+    });
+  });
+  await new Promise<void>((resolve) => relay.listen(path.join(root, "background.sock"), resolve));
+  dailyRelays.push(relay);
+  await chmod(path.join(root, "background.sock"), 0o600);
+  return messages;
+}
+
 function legacyWatermark(): TraceReadWatermark {
   const now = new Date().toISOString();
   return {
@@ -148,6 +238,7 @@ afterEach(async () => {
   }
   await closeRebuildWriteWorker();
   closeAuditDb();
+  resetAuditTestFaultsForTests();
   vi.unstubAllEnvs();
   for (const dir of tempDirs.splice(0)) {
     await rm(dir, { recursive: true, force: true, maxRetries: 3 });
@@ -410,6 +501,136 @@ describe("REQ-0378 Batch B — access_log schema and writers", () => {
     } finally {
       db.close();
     }
+  });
+
+  it("sync writer rolls back a pre-commit abort, recovers on same-key replay, and keeps the four original columns", async () => {
+    const base = await realpath("/tmp");
+    const root = await makeTempDir("req0378-sync-recovery-", base);
+    const dbPath = path.join(root, "audit.sqlite");
+    const relayMessages = await startDailyRelay(root);
+
+    vi.stubEnv("KTX_PROJECT_ROOT", root);
+    vi.stubEnv("LUCY_AUDIT_DB", dbPath);
+    vi.stubEnv("LUCY_DAILY_WRITER_DIR", root);
+    vi.stubEnv("LUCY_DAILY_GATEWAY_PEER", "192.0.2.14");
+    vi.stubEnv("LUCY_AUDIT_TEST_FAULTS", "1");
+
+    const operationId = "op-sync-abort-1";
+    const entry = baseEntry(operationId, {
+      tool: "lucy_catalog",
+      ...CATALOG_DISPATCH_EVIDENCE,
+      spans: [evidenceSpan(operationId)]
+    });
+
+    expect(configureAuditTestFaultsForTests({ auditTxAbortFailures: 1 })).toBe(true);
+    await expect(writeLog(entry)).rejects.toThrow(/audit_tx_abort_failure/);
+
+    // Pre-commit interruption rolls back the access_log row and its span atomically.
+    expect(countRows(dbPath, "access_log", "operation_id", operationId)).toBe(0);
+    expect(countRows(dbPath, "access_trace_span", "trace_id", operationId)).toBe(0);
+    expect(relayMessages.filter((message) => message.op === "finish" && message.state === "aborted")).toHaveLength(1);
+    expect(relayMessages.filter((message) => message.op === "finish" && message.state === "committed")).toHaveLength(0);
+
+    // Recovery: replaying the same key after the fault commits the original event.
+    const committedId = await writeLog(entry);
+    expect(committedId).toBeGreaterThan(0);
+    expect(relayMessages.filter((message) => message.op === "finish" && message.state === "committed")).toHaveLength(1);
+    expect(readEvidenceRow(dbPath, operationId)).toEqual({
+      id: committedId,
+      tool: "lucy_catalog",
+      mcp_requested_name: "data_catalog_list",
+      mcp_capability_id: "cap.data.catalog.list",
+      mcp_mapping_version: MCP_TOOL_MAPPING_VERSION,
+      mcp_execution_name: "lucy_catalog",
+      reconstructed_from_ledger: null
+    });
+    const spanDb = new Database(dbPath, { readonly: true });
+    try {
+      expect(spanDb.prepare("SELECT access_log_id FROM access_trace_span WHERE trace_id = ?").all(operationId))
+        .toEqual([{ access_log_id: committedId }]);
+    } finally {
+      spanDb.close();
+    }
+
+    // Same-key replay with different evidence returns the committed row and
+    // preserves the four original column values untouched.
+    const replayId = await writeLog(baseEntry(operationId, {
+      tool: "lucy_query",
+      ...REPLAY_OVERWRITE_ATTEMPT
+    }));
+    expect(replayId).toBe(committedId);
+    expect(countRows(dbPath, "access_log", "operation_id", operationId)).toBe(1);
+    expect(countRows(dbPath, "access_trace_span", "trace_id", operationId)).toBe(1);
+    expect(readEvidenceRow(dbPath, operationId)).toEqual({
+      id: committedId,
+      tool: "lucy_catalog",
+      mcp_requested_name: "data_catalog_list",
+      mcp_capability_id: "cap.data.catalog.list",
+      mcp_mapping_version: MCP_TOOL_MAPPING_VERSION,
+      mcp_execution_name: "lucy_catalog",
+      reconstructed_from_ledger: null
+    });
+  });
+
+  it("worker writer rolls back a pre-commit abort, recovers on same-key replay, and keeps the four original columns", async () => {
+    const root = await makeTempDir("req0378-worker-recovery-");
+    const dbPath = path.join(root, "audit.sqlite");
+    vi.stubEnv("KTX_PROJECT_ROOT", root);
+    vi.stubEnv("LUCY_AUDIT_DB", dbPath);
+    vi.stubEnv("LUCY_AUDIT_TEST_FAULTS", "1");
+
+    const operationId = "op-worker-abort-1";
+    const entry = baseEntry(operationId, {
+      tool: "metric_get",
+      ...METRIC_ALIAS_EVIDENCE,
+      spans: [evidenceSpan(operationId)]
+    });
+
+    expect(configureAuditTestFaultsForTests({ auditTxAbortFailures: 1 })).toBe(true);
+    await expect(writeLog(entry)).rejects.toThrow(/audit_tx_abort_failure/);
+
+    // Pre-commit interruption rolls back the access_log row and its span atomically.
+    expect(countRows(dbPath, "access_log", "operation_id", operationId)).toBe(0);
+    expect(countRows(dbPath, "access_trace_span", "trace_id", operationId)).toBe(0);
+
+    // Recovery: replaying the same key after the fault commits the original event.
+    const committedId = await writeLog(entry);
+    expect(committedId).toBeGreaterThan(0);
+    expect(readEvidenceRow(dbPath, operationId)).toEqual({
+      id: committedId,
+      tool: "metric_get",
+      mcp_requested_name: "lucy_metric_read",
+      mcp_capability_id: "cap.metric.get",
+      mcp_mapping_version: MCP_TOOL_MAPPING_VERSION,
+      mcp_execution_name: "metric_get",
+      reconstructed_from_ledger: null
+    });
+    const spanDb = new Database(dbPath, { readonly: true });
+    try {
+      expect(spanDb.prepare("SELECT access_log_id FROM access_trace_span WHERE trace_id = ?").all(operationId))
+        .toEqual([{ access_log_id: committedId }]);
+    } finally {
+      spanDb.close();
+    }
+
+    // Same-key replay with different evidence returns the committed row and
+    // preserves the four original column values untouched.
+    const replayId = await writeLog(baseEntry(operationId, {
+      tool: "lucy_query",
+      ...REPLAY_OVERWRITE_ATTEMPT
+    }));
+    expect(replayId).toBe(committedId);
+    expect(countRows(dbPath, "access_log", "operation_id", operationId)).toBe(1);
+    expect(countRows(dbPath, "access_trace_span", "trace_id", operationId)).toBe(1);
+    expect(readEvidenceRow(dbPath, operationId)).toEqual({
+      id: committedId,
+      tool: "metric_get",
+      mcp_requested_name: "lucy_metric_read",
+      mcp_capability_id: "cap.metric.get",
+      mcp_mapping_version: MCP_TOOL_MAPPING_VERSION,
+      mcp_execution_name: "metric_get",
+      reconstructed_from_ledger: null
+    });
   });
 
   it("reads a legacy DB without the four columns through the trace query core as NULL", async () => {
