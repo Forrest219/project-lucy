@@ -1,0 +1,968 @@
+{
+  "status": "SEED_ONLY",
+  "runId": "mip-mybrjc6o-0sns0e",
+  "trigger": "pr",
+  "tier": "pr",
+  "lane": "mcp",
+  "reasons": [],
+  "attemptCount": 340,
+  "attemptsDigest": "sha256:6ab0bc04ee68e3a55e6e2adfb4861be787fc4a6adab87d547c975c6b22ef28a2",
+  "perScenario": {
+    "SIMPLE_WARM": {
+      "scenarioId": "SIMPLE_WARM",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "FOLLOW_WARM": {
+      "scenarioId": "FOLLOW_WARM",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "FOLLOW_REGION_WARM": {
+      "scenarioId": "FOLLOW_REGION_WARM",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "FOLLOW_JOIN_WARM": {
+      "scenarioId": "FOLLOW_JOIN_WARM",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "JOIN_WARM": {
+      "scenarioId": "JOIN_WARM",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_NO_QUERY_WARM": {
+      "scenarioId": "DENIAL_NO_QUERY_WARM",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": {
+      "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_READONLY_OPS_WARM": {
+      "scenarioId": "DENIAL_READONLY_OPS_WARM",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01": {
+      "scenarioId": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_OPS_SUPERSTORE_WARM": {
+      "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+      "scenarioId": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_FROZEN_W0_WARM": {
+      "scenarioId": "DENIAL_FROZEN_W0_WARM",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06": {
+      "scenarioId": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_UNKNOWN_JOIN_WARM": {
+      "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01": {
+      "scenarioId": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_CROSS_CONN_WARM": {
+      "scenarioId": "DENIAL_CROSS_CONN_WARM",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    },
+    "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01": {
+      "scenarioId": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+      "lane": "mcp",
+      "verdict": "PASS",
+      "reasons": [],
+      "counts": {
+        "planned": 20,
+        "started": 20,
+        "completed": 20,
+        "correct": 20,
+        "failed": 0,
+        "timeout": 0,
+        "missingEvidence": 0,
+        "judgmentSamples": 20
+      },
+      "claims": {
+        "p95Formal": true
+      },
+      "absolute": {
+        "verdict": "PASS",
+        "reasons": []
+      },
+      "relative": {
+        "verdict": "SEED_ONLY",
+        "reasons": [
+          "no accepted baseline for this key"
+        ],
+        "deltas": null
+      },
+      "provider": null,
+      "effectiveVerdict": "SEED_ONLY"
+    }
+  },
+  "digests": {
+    "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+    "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+    "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+    "fixtureDigest": null,
+    "candidateFingerprint": "git:f83298183d3809f85c37b94d4c6802f2b4a43e9d+dirty",
+    "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51"
+  },
+  "sentinel": {
+    "mode": "gate",
+    "continuityMode": "http",
+    "startedAt": "2026-12-31T16:13:09.293Z",
+    "endedAt": "2026-12-31T16:16:18.588Z",
+    "verdict": "PASS",
+    "sampleCount": 13,
+    "thresholds": {
+      "p99ThresholdMs": 250,
+      "p99Consecutive": 3,
+      "maxEventLoopMs": 1000
+    },
+    "continuityVerified": true,
+    "metrics": {
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "uncleanExitSignals": 0,
+      "continuityUnverifiedTicks": 0,
+      "selfHealTriggers": 0,
+      "degradedTicks": 13,
+      "maxObservedP99Ms": 96.141,
+      "maxObservedEventLoopMs": 302.776,
+      "maxConsecutiveP99Breach": 0
+    },
+    "violations": []
+  },
+  "msByScenario": {
+    "SIMPLE_WARM": [
+      974.753,
+      682.737,
+      643.826,
+      466.046,
+      418.781,
+      415.024,
+      426.787,
+      467.657,
+      530.084,
+      443.73,
+      463.948,
+      430.727,
+      448.555,
+      447.76,
+      447.466,
+      442.008,
+      530.609,
+      476.982,
+      570.637,
+      555.567
+    ],
+    "FOLLOW_WARM": [
+      1628.763,
+      1443.157,
+      1385.306,
+      1379.28,
+      1284.453,
+      1292.2,
+      1534.03,
+      1235.406,
+      1342.19,
+      1312.193,
+      1324.698,
+      1203.173,
+      1136.464,
+      1155.56,
+      1222.885,
+      1219.664,
+      1140.338,
+      1033.873,
+      1210.755,
+      1182.252
+    ],
+    "FOLLOW_REGION_WARM": [
+      1165.18,
+      1243.679,
+      1149.885,
+      1209.292,
+      1366.961,
+      1060.723,
+      1125.378,
+      1124.006,
+      1072.437,
+      1136.4,
+      1099.516,
+      1074.131,
+      1240.77,
+      1385.063,
+      1190.025,
+      1115.123,
+      1257.826,
+      1158.109,
+      1069.174,
+      1253.859
+    ],
+    "FOLLOW_JOIN_WARM": [
+      1093.983,
+      1174.308,
+      1222.68,
+      1138.923,
+      1208.243,
+      1126.354,
+      1235.329,
+      1200.402,
+      1169.967,
+      1244.021,
+      1299.615,
+      1198.498,
+      1342.629,
+      1148.687,
+      1138.314,
+      1374.205,
+      1198.639,
+      1984.363,
+      2277.463,
+      1423.43
+    ],
+    "JOIN_WARM": [
+      432.737,
+      488.692,
+      454.162,
+      465.261,
+      607.58,
+      517.356,
+      423.528,
+      464.852,
+      463.574,
+      447.692,
+      427.676,
+      432.749,
+      526.359,
+      684.882,
+      502.396,
+      454.307,
+      494.597,
+      439.868,
+      707.556,
+      614.138
+    ],
+    "DENIAL_NO_QUERY_WARM": [
+      27.993,
+      17.831,
+      15.183,
+      17.583,
+      26.348,
+      31.017,
+      26.214,
+      27.149,
+      17.493,
+      29.594,
+      48.775,
+      50.511,
+      25.123,
+      43.281,
+      52.512,
+      21.449,
+      27.19,
+      17.346,
+      25.029,
+      24.225
+    ],
+    "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": [
+      778.941,
+      487.85,
+      423.467,
+      438.177,
+      538.418,
+      499.611,
+      536.949,
+      536.968,
+      633.849,
+      621.354,
+      548.327,
+      645.392,
+      500.626,
+      521.492,
+      630.642,
+      464.625,
+      443.237,
+      404.672,
+      425.406,
+      399.73
+    ],
+    "DENIAL_READONLY_OPS_WARM": [
+      44.452,
+      15.726,
+      43.307,
+      26.198,
+      33.009,
+      50.265,
+      34.384,
+      27.877,
+      48.288,
+      22.742,
+      39.113,
+      49.174,
+      67.497,
+      82.145,
+      60.847,
+      50.593,
+      44.468,
+      52.699,
+      59.351,
+      54.104
+    ],
+    "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01": [
+      517.085,
+      452.783,
+      553.066,
+      521.706,
+      495.563,
+      518.993,
+      504.624,
+      524.204,
+      561.444,
+      510.499,
+      539.278,
+      597.751,
+      674.251,
+      745.161,
+      650.658,
+      576.953,
+      584.86,
+      700.546,
+      778.936,
+      665.237
+    ],
+    "DENIAL_OPS_SUPERSTORE_WARM": [
+      91.603,
+      52.787,
+      40.11,
+      81.561,
+      58.683,
+      55.047,
+      57.149,
+      32.195,
+      21.099,
+      21.782,
+      19.957,
+      15.398,
+      17.185,
+      25.436,
+      28.6,
+      36.326,
+      22.894,
+      49.498,
+      22.139,
+      13.838
+    ],
+    "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": [
+      850.058,
+      805.214,
+      779.614,
+      1162.76,
+      1147.234,
+      857.863,
+      693.961,
+      511.037,
+      498.136,
+      465.484,
+      498.212,
+      449.758,
+      443.831,
+      509.073,
+      487.985,
+      645.068,
+      479.297,
+      674.865,
+      453.068,
+      438.266
+    ],
+    "DENIAL_FROZEN_W0_WARM": [
+      81.633,
+      39.03,
+      47.494,
+      22.851,
+      39.082,
+      42.671,
+      41.021,
+      23.507,
+      45.785,
+      23.867,
+      21.129,
+      50.269,
+      45.932,
+      40.694,
+      54.117,
+      78.362,
+      54.025,
+      61.839,
+      69.853,
+      83.579
+    ],
+    "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06": [
+      869.427,
+      525.654,
+      511.955,
+      481.271,
+      486.007,
+      503.961,
+      451.631,
+      478.879,
+      504.639,
+      454.142,
+      476.814,
+      553.267,
+      513.591,
+      659.338,
+      589.795,
+      711.966,
+      811.688,
+      1045.2,
+      1017.859,
+      888.571
+    ],
+    "DENIAL_UNKNOWN_JOIN_WARM": [
+      56.596,
+      42.247,
+      35.651,
+      39.836,
+      23.079,
+      42.327,
+      22.788,
+      35.807,
+      26.478,
+      32.227,
+      29.757,
+      35.253,
+      36.381,
+      33.286,
+      47.706,
+      35.053,
+      19.161,
+      27.976,
+      34.868,
+      32.607
+    ],
+    "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01": [
+      623.619,
+      647.689,
+      566.426,
+      585.417,
+      475.454,
+      470.136,
+      493.354,
+      469.401,
+      488.028,
+      514.401,
+      537.611,
+      461.185,
+      497.747,
+      526.148,
+      530.234,
+      511.729,
+      474.108,
+      450.491,
+      495.697,
+      481.66
+    ],
+    "DENIAL_CROSS_CONN_WARM": [
+      34.109,
+      51.362,
+      74.111,
+      46.533,
+      25.88,
+      30.11,
+      170.597,
+      48.743,
+      97.21,
+      44.743,
+      78.037,
+      361.138,
+      59.344,
+      37.8,
+      104.205,
+      125.201,
+      319.472,
+      94.363,
+      72.373,
+      139.039
+    ],
+    "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01": [
+      1013.315,
+      1021.007,
+      1110.218,
+      942.921,
+      968.576,
+      1022.403,
+      1211.176,
+      930.077,
+      1023.294,
+      1157.168,
+      1312.046,
+      1508.743,
+      1090.534,
+      1142.889,
+      1714.975,
+      1421.885,
+      4327.752,
+      1894.732,
+      2493.134,
+      1815.711
+    ]
+  }
+}

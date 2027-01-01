@@ -124,6 +124,19 @@ POST /mcp (client)
 
 **Kill switch**：环境变量 `LUCY_ENABLE_INSTRUCTIONS_INJECTION`（默认 `!== "false"` 即启用）。关闭时 `initialize` 走原有透传分支，行为等价于 v1.3 上线前。
 
+**Current Identity 段（REQ-0179）**：开启注入且握手成功写出 `instructions` 时，下列三条路径均包含机器可识别的 `## Current Identity` 段——interactive 完整指引、interactive 基础指引（截止／容量满／构建失败／陈旧证明／协议回退），以及 `workloadClass=integration` 的静态极简指引——字段合同一致：
+
+```text
+## Current Identity
+- Agent: <displayName> (`<agentId>`)
+- Roles: <description> (<roleId>), <roleId> | (none)
+```
+
+- 字段来自 `access.yaml` 中该 Token 对应 Agent 与已提交角色表：`displayName` 取 `users[].name`（缺失／空白回退 `agentId`）；`roles` 为 `resolveRoleIds` 解析后的角色标识（去重、按 Unicode 码点升序），角色有非空 `description` 时写 `<description> (<roleId>)`，否则只写 `<roleId>`，无绑定写 `(none)`。
+- 身份投影只读进程内已提交策略快照（`acl.getCommittedCurrentIdentity`，零 I/O），不触发 catalog／skill 扫描，不占用 `INSTRUCTIONS_WORK_MAX_CONCURRENT` 动态指引重活槽；`buildBasicInstructions()` 仍保持身份无关的进程级预构建缓存，身份段按请求在工具名过滤**之后**拼装（避免角色标识被工具名过滤器误改写）。
+- 插入位置：存在 `## Visible Scope` 时置于其正上方；否则置于顶层去代号标题 `# MCP Gateway Data QA Runtime Instructions`（不随 `branding.yaml` 改写）之后、首个 `## ` 小节之前。
+- 本段是 `initialize` 握手时点的身份快照，**不是**实时授权证明，也**不是** WebUI whoami：WebUI 登录账户与站点角色不进入本段；段内不含 Token 原文、明文密钥、完整 hash、Token label／设备名。后续调用权限仍由网关 ACL 实时裁决，撤权／断连／授权代次失效沿用既有拒绝路径，不发出过期身份卡。`LUCY_ENABLE_INSTRUCTIONS_INJECTION=false` 时整段关闭，无半截身份段。身份段自带一句宿主旁白：询问「我是谁／什么角色／哪个 Agent」时直接依据本段回答，不必另调工具；本条不新增 MCP 工具。
+
 ### 4.5 撤销发送屏障与 `/mcp/skills` passthrough（企业安全整改 T04-3，Spec §3.3）
 
 **屏障**（`webui/server/proxy/authorization-barrier.ts`）。Token 吊销、Agent 停用 / 删除 / 权限编辑、Role 编辑属于**收窄操作**。admin 写入先把收窄**持久化并编译**（`revoked_tokens` / `access.yaml` + `commitEffectivePolicy`），然后调用 `narrowAuthorization(scope)`，依次：

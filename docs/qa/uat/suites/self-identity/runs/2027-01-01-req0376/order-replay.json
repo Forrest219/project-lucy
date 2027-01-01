@@ -1,0 +1,246 @@
+{
+  "base": [
+    {
+      "digest": "bcce6f927c514ab987446cc64ee96016072083d221c2c841687680daa7ea2d97",
+      "tests": [
+        {
+          "mode": "original",
+          "isError": true,
+          "reason": "invalid_arguments",
+          "rows": [],
+          "elapsed": 54.29
+        },
+        {
+          "mode": "omit",
+          "isError": false,
+          "reason": null,
+          "rows": [
+            [
+              "Central South",
+              "12808.3974"
+            ],
+            [
+              "East",
+              "12409.4956"
+            ],
+            [
+              "Northeast",
+              "4274.1399"
+            ],
+            [
+              "Southwest",
+              "6358.1566"
+            ]
+          ],
+          "elapsed": 2456.27
+        },
+        {
+          "mode": "canonical",
+          "isError": false,
+          "reason": null,
+          "rows": [
+            [
+              "Central South",
+              "12808.3974"
+            ],
+            [
+              "East",
+              "12409.4956"
+            ],
+            [
+              "Northeast",
+              "4274.1399"
+            ],
+            [
+              "Southwest",
+              "6358.1566"
+            ]
+          ],
+          "elapsed": 482.48
+        }
+      ]
+    },
+    {
+      "digest": "9ead9f0ff3b91b9ee79cffcbcf2ad95954bf373c2b62361a47635c3a795e4eac",
+      "tests": [
+        {
+          "mode": "original",
+          "isError": true,
+          "reason": "invalid_arguments",
+          "rows": [],
+          "elapsed": 28.96
+        },
+        {
+          "mode": "omit",
+          "isError": false,
+          "reason": null,
+          "rows": [
+            [
+              "Central South",
+              "12808.3974"
+            ],
+            [
+              "East",
+              "12409.4956"
+            ],
+            [
+              "Northeast",
+              "4274.1399"
+            ],
+            [
+              "Southwest",
+              "6358.1566"
+            ]
+          ],
+          "elapsed": 480.07
+        },
+        {
+          "mode": "canonical",
+          "isError": false,
+          "reason": null,
+          "rows": [
+            [
+              "Central South",
+              "12808.3974"
+            ],
+            [
+              "East",
+              "12409.4956"
+            ],
+            [
+              "Northeast",
+              "4274.1399"
+            ],
+            [
+              "Southwest",
+              "6358.1566"
+            ]
+          ],
+          "elapsed": 551.3
+        }
+      ]
+    }
+  ],
+  "candidate": [
+    {
+      "digest": "bcce6f927c514ab987446cc64ee96016072083d221c2c841687680daa7ea2d97",
+      "tests": [
+        {
+          "mode": "original",
+          "isError": true,
+          "reason": "invalid_arguments",
+          "rows": [],
+          "elapsed": 15.68
+        },
+        {
+          "mode": "omit",
+          "isError": false,
+          "reason": null,
+          "rows": [
+            [
+              "Central South",
+              "12808.3974"
+            ],
+            [
+              "East",
+              "12409.4956"
+            ],
+            [
+              "Northeast",
+              "4274.1399"
+            ],
+            [
+              "Southwest",
+              "6358.1566"
+            ]
+          ],
+          "elapsed": 350.52
+        },
+        {
+          "mode": "canonical",
+          "isError": false,
+          "reason": null,
+          "rows": [
+            [
+              "Central South",
+              "12808.3974"
+            ],
+            [
+              "East",
+              "12409.4956"
+            ],
+            [
+              "Northeast",
+              "4274.1399"
+            ],
+            [
+              "Southwest",
+              "6358.1566"
+            ]
+          ],
+          "elapsed": 388.82
+        }
+      ]
+    },
+    {
+      "digest": "9ead9f0ff3b91b9ee79cffcbcf2ad95954bf373c2b62361a47635c3a795e4eac",
+      "tests": [
+        {
+          "mode": "original",
+          "isError": true,
+          "reason": "invalid_arguments",
+          "rows": [],
+          "elapsed": 9.14
+        },
+        {
+          "mode": "omit",
+          "isError": false,
+          "reason": null,
+          "rows": [
+            [
+              "Central South",
+              "12808.3974"
+            ],
+            [
+              "East",
+              "12409.4956"
+            ],
+            [
+              "Northeast",
+              "4274.1399"
+            ],
+            [
+              "Southwest",
+              "6358.1566"
+            ]
+          ],
+          "elapsed": 377.57
+        },
+        {
+          "mode": "canonical",
+          "isError": false,
+          "reason": null,
+          "rows": [
+            [
+              "Central South",
+              "12808.3974"
+            ],
+            [
+              "East",
+              "12409.4956"
+            ],
+            [
+              "Northeast",
+              "4274.1399"
+            ],
+            [
+              "Southwest",
+              "6358.1566"
+            ]
+          ],
+          "elapsed": 392.37
+        }
+      ]
+    }
+  ]
+}

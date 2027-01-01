@@ -105,6 +105,17 @@ export interface AccessConfig {
   defaults?: Defaults;
 }
 
+/**
+ * REQ-0376 — minimal, request-local credential metadata for `self_identity_get`.
+ * Non-sensitive only: no key, full hash, match fragment or `token_hint`.
+ * Never written to ordinary logs.
+ */
+export interface CredentialMeta {
+  createdRaw: string | null;
+  expiresAtRaw: string | null;
+  recordKey: string;
+}
+
 export interface Identity {
   userId: string;
   tokenLabel: string;
@@ -118,13 +129,16 @@ export interface Identity {
   evalMark?: boolean;
   /** REQ-0119 — resolved from Agent config on each admission (hot-read). */
   workloadClass?: "interactive" | "integration";
+  /** REQ-0376 — request-local, non-sensitive credential projection metadata. */
+  credentialMeta?: CredentialMeta;
 }
 
 export type IdentifyFailureReason =
   | "missing_bearer"
   | "token_unrecognized"
   | "token_revoked"
-  | "token_expired";
+  | "token_expired"
+  | "token_ambiguous";
 
 export type IdentifyResult =
   | { ok: true; identity: Identity }
@@ -349,6 +363,7 @@ type IndexedToken = {
   userId: string;
   token: UserToken;
   workloadClass: Identity["workloadClass"];
+  recordKey: string;
 };
 
 function bearerToken(authHeader: string | undefined): string | undefined {
@@ -360,8 +375,23 @@ export function hashRequestBearer(authHeader: string | undefined): string | unde
   return value ? hashToken(value) : undefined;
 }
 
+function credentialCreatedRaw(token: UserToken): string | null {
+  const value = token.created as unknown;
+  if (value === undefined || value === null) return null;
+  if (typeof value === "string") return value;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? String(value) : value.toISOString();
+  return String(value);
+}
+
+function credentialExpiresAtRaw(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? String(value) : value.toISOString();
+  if (typeof value === "string") return value;
+  return String(value);
+}
+
 function identifyMatchedToken(
-  { userId, token, workloadClass }: IndexedToken,
+  { userId, token, workloadClass, recordKey }: IndexedToken,
   tokenHashPrefix: string,
   sessionId?: string
 ): IdentifyResult {
@@ -382,7 +412,12 @@ function identifyMatchedToken(
       actorId: actor.actorId,
       actorKind: actor.actorKind,
       evalMark: evalMarkFromToken(token) || undefined,
-      workloadClass: workloadClass === "integration" ? "integration" : "interactive"
+      workloadClass: workloadClass === "integration" ? "integration" : "interactive",
+      credentialMeta: {
+        createdRaw: credentialCreatedRaw(token),
+        expiresAtRaw: credentialExpiresAtRaw(token.expires_at),
+        recordKey
+      }
     }
   };
 }
@@ -394,17 +429,27 @@ export function createConfirmedTokenHashResolver(
 ): (tokenHash: string, sessionId?: string) => IdentifyResult {
   const revoked = new Set(revokedTokenHashes);
   const tokenIndex = new Map<string, IndexedToken>();
-  for (const user of config.users) {
-    for (const token of user.tokens ?? []) {
-      const hashes = configuredTokenHashes(token).map((value) => value.toLowerCase());
-      if (token.value) hashes.push(hashToken(token.value));
+  const ambiguousHashes = new Set<string>();
+  for (const [userIndex, user] of config.users.entries()) {
+    for (const [entryIndex, token] of (user.tokens ?? []).entries()) {
+      const recordKey = `${user.id}#${userIndex}:${entryIndex}`;
+      const hashes = new Set(configuredTokenHashes(token).map((value) => value.toLowerCase()));
+      if (token.value) hashes.add(hashToken(token.value));
       for (const hash of hashes) {
-        if (tokenIndex.has(hash)) continue;
+        const existing = tokenIndex.get(hash);
+        if (existing) {
+          // Same record's multiple representations were deduplicated above; a
+          // collision across distinct records rejects the whole card.
+          if (existing.recordKey !== recordKey) ambiguousHashes.add(hash);
+          continue;
+        }
         tokenIndex.set(hash, {
           userId: user.id,
           workloadClass: user.workloadClass,
+          recordKey,
           token: {
             label: token.label,
+            created: token.created,
             expires_at: token.expires_at instanceof Date ? new Date(token.expires_at) : token.expires_at,
             device_name: token.device_name,
             actor_id: token.actor_id,
@@ -418,6 +463,7 @@ export function createConfirmedTokenHashResolver(
   return (tokenHash, sessionId) => {
     const tokenHashPrefix = tokenHash.slice(0, 19);
     if (revoked.has(tokenHash)) return { ok: false, reason: "token_revoked", tokenHashPrefix };
+    if (ambiguousHashes.has(tokenHash)) return { ok: false, reason: "token_ambiguous", tokenHashPrefix };
     const matched = tokenIndex.get(tokenHash);
     return matched
       ? identifyMatchedToken(matched, tokenHashPrefix, sessionId)
@@ -448,19 +494,23 @@ export async function identifyRequestDetailed(
   }
 
   const config = await loadConfig();
-  for (const user of config.users) {
-    for (const t of user.tokens ?? []) {
+  const matches: IndexedToken[] = [];
+  for (const [userIndex, user] of config.users.entries()) {
+    for (const [tokenIndex, t] of (user.tokens ?? []).entries()) {
       const hashes = configuredTokenHashes(t);
       const hashHit = hashes.some((candidate) => candidate === tokenHash || candidate.toLowerCase() === tokenHash);
       const legacyHit = !hashHit && plaintextTokenMatches(t.value, token);
       if (!hashHit && !legacyHit) continue;
-      return identifyMatchedToken(
-        { userId: user.id, token: t, workloadClass: user.workloadClass },
-        tokenHashPrefix,
-        sessionId
-      );
+      matches.push({
+        userId: user.id,
+        token: t,
+        workloadClass: user.workloadClass,
+        recordKey: `${user.id}#${userIndex}:${tokenIndex}`
+      });
     }
   }
+  if (matches.length > 1) return { ok: false, reason: "token_ambiguous", tokenHashPrefix };
+  if (matches.length === 1) return identifyMatchedToken(matches[0], tokenHashPrefix, sessionId);
   return { ok: false, reason: "token_unrecognized", tokenHashPrefix };
 }
 

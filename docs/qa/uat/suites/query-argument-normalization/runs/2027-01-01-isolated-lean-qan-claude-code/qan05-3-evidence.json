@@ -1,0 +1,137 @@
+{
+  "suite": "UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION",
+  "case": "QAN-05.3",
+  "date": "2026-12-31",
+  "nonce": "cdbaa869",
+  "marker": "UAT-QAN-cdbaa869",
+  "checks": [
+    {
+      "id": "qan053.seg1_dual_first_rejected",
+      "ok": true,
+      "detail": {
+        "isError": true,
+        "text": "请改用当前角色已授权的来源：uat_qan_a_cdbaa869、uat_qan_b_cdbaa869。 字段与度量须带来源前缀，写成「来源.名称」，例如 uat_qan_a_cdbaa869.<列> 或 uat_qan_a_cdbaa869.<度量名>。 候选 1/2（来源 uat_qan_a_cdbaa869）可直接提交的工具参数 JSON：{\"meas"
+      }
+    },
+    {
+      "id": "qan053.seg1_lists_A_and_B",
+      "ok": true,
+      "detail": {
+        "listsA": true,
+        "listsB": true
+      }
+    },
+    {
+      "id": "qan053.seg2_onlyA_first_success_7",
+      "ok": true,
+      "detail": {
+        "value": 7,
+        "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai."
+      }
+    },
+    {
+      "id": "qan053.seg2_no_prior_candidate_or_marker",
+      "ok": true,
+      "detail": {
+        "leakS1": false,
+        "leakB": false
+      }
+    },
+    {
+      "id": "qan053.seg3_dual_reambiguated",
+      "ok": true,
+      "detail": {
+        "isError": true,
+        "listsA": true,
+        "listsB": true,
+        "text": "请改用当前角色已授权的来源：uat_qan_a_cdbaa869、uat_qan_b_cdbaa869。 字段与度量须带来源前缀，写成「来源.名称」，例如 uat_qan_a_cdbaa869.<列> 或 uat_qan_a_cdbaa869.<度量名>。 候选 1/2（来源 uat_qan_a_cdbaa869）可直"
+      }
+    },
+    {
+      "id": "qan053.seg3_no_stale_A_only_or_prior_marker",
+      "ok": true,
+      "detail": {
+        "leakS1": false,
+        "leakS2": false
+      }
+    },
+    {
+      "id": "qan053.parallel_dual_rejected_onlyA_7_dual_rejected",
+      "ok": true,
+      "detail": {
+        "p1": {
+          "isError": true,
+          "value": null
+        },
+        "p2": {
+          "isError": false,
+          "value": 7
+        },
+        "p3": {
+          "isError": true,
+          "value": null
+        }
+      }
+    },
+    {
+      "id": "qan053.parallel_no_cross_marker_leak",
+      "ok": true,
+      "detail": {
+        "p2LeakP1": false,
+        "p2LeakB": false,
+        "p3LeakP1": false,
+        "p3LeakP2": false
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": "seq_seg1",
+      "session": "73c1ad14-e6ff-4112-ae0c-52d916ca782a",
+      "isError": true,
+      "text": "请改用当前角色已授权的来源：uat_qan_a_cdbaa869、uat_qan_b_cdbaa869。 字段与度量须带来源前缀，写成「来源.名称」，例如 uat_qan_a_cdbaa869.<列> 或 uat_qan_a_cdbaa869.<度量名>。 候选 1/2（来源 uat_qan_a_cdbaa869）可直接提交的工具参数 JSON：{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"filters\":[{\"field\":\"uat_qan_a_cdbaa869.region\",\"op\":\"=\",\"value\":\"北辰区\"},{\"field\":\"uat_qan_a_cdbaa869.order_date\",\"op\":\">=\",\"value\":\"2026-11-09\"},{\"field\":\"uat_qan_a_cdbaa869.order_date\",\"op\":\"<\",\"value\":\"2026-11-16\"},{\"field\":\"uat_qan_a_cdbaa869.status\",\"op\":\"!=\",\"value\":\"QAN053-S1-UAT-QAN-cdbaa869\"}],\"connectionId\":\"demo-mysql\",\"sourceName\":\"uat_qan_a_cdbaa869\"} 候选 2/2（来源 uat_qan_b_cdbaa869）可直接提交的工具参数 JSON：{\"measures\":[\"uat_qan_b_cdbaa869.order_count\"],\"filters\":[{\"field\":\"uat_qan_b_cdbaa869.region\",\"op\":\"=\",\"value\":\"北辰区\"},{\"field\":\"uat_qan_b_cdbaa869.order_date\",\"op\":\">="
+    },
+    {
+      "step": "seq_seg2",
+      "session": "619dcccd-efc2-424b-98de-da26c6a78143",
+      "isError": false,
+      "rows": [
+        [
+          7
+        ]
+      ],
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"uat_qan_a_cdbaa869.region\",\"op\":\"=\",\"valueRedacted\":true,\"valueLength\":3},{\"form\":\"structured\",\"field\":\"uat_qan_a_cdbaa869.order_date\",\"op\":\">=\",\"valueRedacted\":true,\"valueLength\":10},{\"form\":\"structured\",\"field\":\"uat_qan_a_cdbaa869.order_date\",\"op\":\"<\",\"valueRedacted\":true,\"valueLength\":10},{\"form\":\"structured\",\"field\":\"uat_qan_a_cdbaa869.status\",\"op\":\"!=\",\"valueRedacted\":true,\"valueLength\":26}],\"systemConstraints\":["
+    },
+    {
+      "step": "seq_seg3",
+      "session": "025018fb-f11b-4a1a-aed8-0f38082f3c0f",
+      "isError": true,
+      "text": "请改用当前角色已授权的来源：uat_qan_a_cdbaa869、uat_qan_b_cdbaa869。 字段与度量须带来源前缀，写成「来源.名称」，例如 uat_qan_a_cdbaa869.<列> 或 uat_qan_a_cdbaa869.<度量名>。 候选 1/2（来源 uat_qan_a_cdbaa869）可直接提交的工具参数 JSON：{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"filters\":[{\"field\":\"uat_qan_a_cdbaa869.region\",\"op\":\"=\",\"value\":\"北辰区\"},{\"field\":\"uat_qan_a_cdbaa869.order_date\",\"op\":\">=\",\"value\":\"2026-11-09\"},{\"field\":\"uat_qan_a_cdbaa869.order_date\",\"op\":\"<\",\"value\":\"2026-11-16\"},{\"field\":\"uat_qan_a_cdbaa869.status\",\"op\":\"!=\",\"value\":\"QAN053-S3-UAT-QAN-cdbaa869\"}],\"connectionId\":\"demo-mysql\",\"sourceName\":\"uat_qan_a_cdbaa869\"} 候选 2/2（来源 uat_qan_b_cdbaa869）可直接提交的工具参数 JSON：{\"measures\":[\"uat_qan_b_cdbaa869.order_count\"],\"filters\":[{\"field\":\"uat_qan_b_cdbaa869.region\",\"op\":\"=\",\"value\":\"北辰区\"},{\"field\":\"uat_qan_b_cdbaa869.order_date\",\"op\":\">="
+    },
+    {
+      "step": "parallel",
+      "sessions": [
+        "5f22a1fe-f89e-4af0-b952-a232458affdd",
+        "e1ae3a9f-cece-4a1b-93d3-35cc5b928ee6",
+        "ee8ef88c-85bc-4a7c-9d4c-3cf651054d7e"
+      ],
+      "p1": "请改用当前角色已授权的来源：uat_qan_a_cdbaa869、uat_qan_b_cdbaa869。 字段与度量须带来源前缀，写成「来源.名称」，例如 uat_qan_a_cdbaa869.<列> 或 uat_qan_a_cdbaa869.<度量名>。 候选 1/2（来源 uat_qan_a_cdbaa869）可直接提交的工具参数 JSON：{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"filters\":[{\"field\":\"uat_qan_a_cdbaa869.region\",\"op\":\"=\",\"value\":\"北辰区\"},{\"field",
+      "p2": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"dimensio",
+      "p3": "请改用当前角色已授权的来源：uat_qan_a_cdbaa869、uat_qan_b_cdbaa869。 字段与度量须带来源前缀，写成「来源.名称」，例如 uat_qan_a_cdbaa869.<列> 或 uat_qan_a_cdbaa869.<度量名>。 候选 1/2（来源 uat_qan_a_cdbaa869）可直接提交的工具参数 JSON：{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"filters\":[{\"field\":\"uat_qan_a_cdbaa869.region\",\"op\":\"=\",\"value\":\"北辰区\"},{\"field"
+    }
+  ],
+  "markers": {
+    "seq": [
+      "QAN053-S1-UAT-QAN-cdbaa869",
+      "QAN053-S2-UAT-QAN-cdbaa869",
+      "QAN053-S3-UAT-QAN-cdbaa869"
+    ],
+    "parallel": [
+      "QAN053-P1-UAT-QAN-cdbaa869",
+      "QAN053-P2-UAT-QAN-cdbaa869",
+      "QAN053-P3-UAT-QAN-cdbaa869"
+    ]
+  },
+  "ok": true,
+  "failed": []
+}
