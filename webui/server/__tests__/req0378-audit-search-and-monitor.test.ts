@@ -660,8 +660,8 @@ describe("REQ-0378 Batch C — SC-04 / SC-13 tool modes, facets and 401 boundary
         url: `/api/admin/audit/export?since=${encodeURIComponent(WINDOW_SINCE)}&until=${encodeURIComponent(WINDOW_UNTIL)}&user=trace_user&tool=lucy_query&toolMode=capability&limit=100`
       });
       expect(exportRes.statusCode).toBe(200);
-      expect(exportRes.headers["x-lucy-tool-mode"]).toBe("capability");
-      expect(exportRes.headers["x-lucy-tool-mapping-version"]).toBe(MCP_TOOL_MAPPING_VERSION);
+      expect(exportRes.headers["x-mcp-tool-mode"]).toBe("capability");
+      expect(exportRes.headers["x-mcp-tool-mapping-version"]).toBe(MCP_TOOL_MAPPING_VERSION);
       expect(exportRes.body).toContain("lucy_query");
       expect(exportRes.body.split("\n").filter((line) => line.trim().length > 0)).toHaveLength(2);
 
@@ -670,8 +670,8 @@ describe("REQ-0378 Batch C — SC-04 / SC-13 tool modes, facets and 401 boundary
         url: `/api/admin/audit/turns/export?since=${encodeURIComponent(WINDOW_SINCE)}&until=${encodeURIComponent(WINDOW_UNTIL)}&user=trace_user&tool=lucy_query&toolMode=capability`
       });
       expect(turnsExport.statusCode).toBe(200);
-      expect(turnsExport.headers["x-lucy-tool-mode"]).toBe("capability");
-      expect(turnsExport.headers["x-lucy-tool-mapping-version"]).toBe(MCP_TOOL_MAPPING_VERSION);
+      expect(turnsExport.headers["x-mcp-tool-mode"]).toBe("capability");
+      expect(turnsExport.headers["x-mcp-tool-mapping-version"]).toBe(MCP_TOOL_MAPPING_VERSION);
       expect(turnsExport.body).toContain("lucy_turn_multi");
     } finally {
       await app.close();

@@ -6173,8 +6173,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
       const responseMaxId = boundMaxId ?? (database.prepare("SELECT COALESCE(MAX(id), 0) AS m FROM access_log").get() as { m: number }).m;
       reply.header("X-Export-Max-Id", String(responseMaxId));
       if (toolParsed.active) {
-        reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
-        reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+        reply.header("X-MCP-Tool-Mode", toolParsed.mode);
+        reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
       }
       return reply.send(stream);
     });
@@ -6495,8 +6495,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
         reply.header("Content-Disposition", `attachment; filename="${packFilenameStamp()}"`);
         reply.header("Cache-Control", "private, no-store");
         if (toolParsed.active) {
-          reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
-          reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+          reply.header("X-MCP-Tool-Mode", toolParsed.mode);
+          reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
         }
         return sendTempZipStream(reply, tmpPath);
       } catch (error) {
@@ -6691,8 +6691,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
       reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("turns", "csv")}"`);
       reply.header("Cache-Control", "private, no-store");
       if (toolParsed.active) {
-        reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
-        reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+        reply.header("X-MCP-Tool-Mode", toolParsed.mode);
+        reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
       }
       return reply.send(stream);
     });
@@ -6765,8 +6765,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
         reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("inquiry-pack", "csv").replace(/\.csv$/, ".zip")}"`);
         reply.header("Cache-Control", "private, no-store");
         if (toolParsed.active) {
-          reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
-          reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+          reply.header("X-MCP-Tool-Mode", toolParsed.mode);
+          reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
         }
         return sendTempZipStream(reply, tmpPath);
       } catch (error) {
@@ -7462,8 +7462,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
           reply.header("X-Audit-Upper-Seq", String(result.upperSeq));
           reply.header("x-lucy-audit-upper-seq", String(result.upperSeq));
           if (toolParsed.active) {
-            reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
-            reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+            reply.header("X-MCP-Tool-Mode", toolParsed.mode);
+            reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
           }
           return result.csv;
         } catch (err) {
@@ -7580,8 +7580,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
           reply.header("X-Audit-Upper-Seq", String(pack.manifest.ledgerUpperSeq));
           reply.header("x-lucy-audit-upper-seq", String(pack.manifest.ledgerUpperSeq));
           if (toolParsed.active) {
-            reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
-            reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+            reply.header("X-MCP-Tool-Mode", toolParsed.mode);
+            reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
           }
           return sendTempZipStream(reply, pack.tmpPath);
         } catch (err) {

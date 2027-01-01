@@ -285,49 +285,46 @@ export function RoleToolGrants({
     const display = formatToolDisplay(tool.name, index);
     const selected = value.includes(tool.name);
     return (
-      <div
+      <label
         key={group.key}
+        className="flex items-center gap-2 text-sm"
         data-testid={groupTestId(group)}
         data-capability-id={group.capabilityId ?? undefined}
         data-config-keys={group.recordedKeys.join(",")}
         data-selection-state={selected ? "all" : "none"}
+        data-tool-key={tool.name}
+        title={tool.description || undefined}
       >
-        <label
-          className="flex items-center gap-2 text-sm"
-          data-tool-key={tool.name}
-          title={tool.description || undefined}
-        >
-          <input
-            type="checkbox"
-            className="mt-0.5"
-            checked={selected}
-            onChange={(e) => toggleTool(tool.name, e.target.checked)}
-            disabled={disabled}
-          />
-          <span>
-            {hasProjection ? (
-              <>
-                <span className="notranslate font-mono text-xs" translate="no">
-                  {display.primaryName}
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={selected}
+          onChange={(e) => toggleTool(tool.name, e.target.checked)}
+          disabled={disabled}
+        />
+        <span>
+          {hasProjection ? (
+            <>
+              <span className="notranslate font-mono text-xs" translate="no">
+                {display.primaryName}
+              </span>
+              <ConfigKeyAnnotations group={group} />
+            </>
+          ) : (
+            <>
+              <span className="notranslate font-mono text-xs" translate="no">
+                {tool.name}
+              </span>
+              {tool.canonicalName && tool.canonicalName !== tool.name ? (
+                <span className="notranslate ml-1.5 font-mono text-[11px] text-fg-muted" translate="no">
+                  ({tool.canonicalName})
                 </span>
-                <ConfigKeyAnnotations group={group} />
-              </>
-            ) : (
-              <>
-                <span className="notranslate font-mono text-xs" translate="no">
-                  {tool.name}
-                </span>
-                {tool.canonicalName && tool.canonicalName !== tool.name ? (
-                  <span className="notranslate ml-1.5 font-mono text-[11px] text-fg-muted" translate="no">
-                    ({tool.canonicalName})
-                  </span>
-                ) : null}
-              </>
-            )}
-            {tool.name === "sl_validate" ? <span className="ml-1 text-xs text-fg-muted">建模能力</span> : null}
-          </span>
-        </label>
-      </div>
+              ) : null}
+            </>
+          )}
+          {tool.name === "sl_validate" ? <span className="ml-1 text-xs text-fg-muted">建模能力</span> : null}
+        </span>
+      </label>
     );
   }
 
