@@ -6,6 +6,12 @@ import { resolveProjectRoot } from "../project.js";
 import type { YamlAccessConfig } from "./agents.js";
 import { ABSOLUTE_DENY_TOOLS } from "../proxy/acl.js";
 import { TOOL_REGISTRY, type ToolDomain } from "../mcp/tool-registry.js";
+import {
+  MCP_TOOL_MAPPING_VERSION,
+  SUPPORTED_TOOL_SEARCH_MODES,
+  listCanonicalCapabilityProjections,
+  resolveCapabilityRecord
+} from "../mcp/tool-name-projection.js";
 
 const ACCESS_YAML_REL = "webui/config/access.yaml";
 
@@ -47,8 +53,8 @@ function buildKnownToolsFromRegistry(): KnownToolEntry[] {
 
   for (const reg of TOOL_REGISTRY) {
     const aliasNames = reg.legacyAliases.map((a) => a.alias);
-    for (const aliasSpec of reg.legacyAliases) {
-      if (aliasSpec.callOnly) continue;
+    const listedAliases = reg.legacyAliases.filter((a) => !a.callOnly);
+    for (const aliasSpec of listedAliases) {
       if (seen.has(aliasSpec.alias)) continue;
       seen.add(aliasSpec.alias);
       entries.push({
@@ -62,8 +68,9 @@ function buildKnownToolsFromRegistry(): KnownToolEntry[] {
     }
     // REQ-0175 — canonical-only control-plane tools (no legacy alias, e.g.
     // gov_wiki_content_apply / gov_wiki_access_apply) must still appear in the
-    // admin tool catalog.
-    if (reg.legacyAliases.length === 0 && !seen.has(reg.canonicalName)) {
+    // admin tool catalog. REQ-0378 — entries whose aliases are all `callOnly`
+    // (metric_search / metric_get) must not be lost either.
+    if (listedAliases.length === 0 && !seen.has(reg.canonicalName)) {
       seen.add(reg.canonicalName);
       entries.push({
         name: reg.canonicalName,
@@ -71,7 +78,7 @@ function buildKnownToolsFromRegistry(): KnownToolEntry[] {
         canonicalName: reg.canonicalName,
         capabilityId: reg.capabilityId,
         domain: reg.domain,
-        legacyAliases: []
+        legacyAliases: aliasNames
       });
     }
   }
@@ -81,7 +88,28 @@ function buildKnownToolsFromRegistry(): KnownToolEntry[] {
 
 export const KNOWN_TOOLS: readonly KnownToolEntry[] = buildKnownToolsFromRegistry();
 
+const REGISTRY_BY_CAPABILITY_ID = new Map(
+  TOOL_REGISTRY.map((entry) => [entry.capabilityId, entry] as const)
+);
+
 export function registerMcpToolsRoutes(app: FastifyInstance) {
+  const projectKnownTool = (t: KnownToolEntry, denyTools: readonly string[]) => ({
+    name: t.name,
+    description: t.description || undefined,
+    globalDenied: denyTools.includes(t.name),
+    ...(t.canonicalName ? { canonicalName: t.canonicalName } : {}),
+    ...(t.capabilityId ? { capabilityId: t.capabilityId } : {}),
+    ...(t.domain ? { domain: t.domain } : {}),
+    ...(t.legacyAliases ? { legacyAliases: t.legacyAliases } : {})
+  });
+
+  const buildMcpToolsData = (tools: ReturnType<typeof projectKnownTool>[]) => ({
+    tools,
+    mappingVersion: MCP_TOOL_MAPPING_VERSION,
+    supportedToolModes: [...SUPPORTED_TOOL_SEARCH_MODES],
+    capabilities: listCanonicalCapabilityProjections()
+  });
+
   app.get("/api/admin/mcp-tools", async () => {
     const projectRoot = await resolveProjectRoot();
     const filePath = path.join(projectRoot, ACCESS_YAML_REL);
@@ -108,32 +136,29 @@ export function registerMcpToolsRoutes(app: FastifyInstance) {
       // Merge user tools into known tools list (avoid duplicates)
       const toolMap = new Map<string, KnownToolEntry>(KNOWN_TOOLS.map((t) => [t.name, t]));
       for (const t of userTools) {
-        if (!toolMap.has(t)) toolMap.set(t, { name: t, description: "" });
+        if (toolMap.has(t)) continue;
+        const record = resolveCapabilityRecord(t);
+        if (record) {
+          toolMap.set(t, {
+            name: t,
+            description: REGISTRY_BY_CAPABILITY_ID.get(record.capabilityId)?.description ?? "",
+            canonicalName: record.canonicalName,
+            capabilityId: record.capabilityId,
+            domain: record.domain,
+            legacyAliases: [...record.legacyAliases]
+          });
+        } else {
+          // Unknown tools stay unmapped; never guess a capability.
+          toolMap.set(t, { name: t, description: "" });
+        }
       }
 
-      const tools = [...toolMap.values()].map((t) => ({
-        name: t.name,
-        description: t.description || undefined,
-        globalDenied: denyTools.includes(t.name),
-        ...(t.canonicalName ? { canonicalName: t.canonicalName } : {}),
-        ...(t.capabilityId ? { capabilityId: t.capabilityId } : {}),
-        ...(t.domain ? { domain: t.domain } : {}),
-        ...(t.legacyAliases ? { legacyAliases: t.legacyAliases } : {})
-      }));
-
-      return { ok: true, data: { tools } };
+      const tools = [...toolMap.values()].map((t) => projectKnownTool(t, denyTools));
+      return { ok: true, data: buildMcpToolsData(tools) };
     } catch {
       // Fallback: return known tools with baseline deny list
-      const tools = KNOWN_TOOLS.map((t) => ({
-        name: t.name,
-        description: t.description || undefined,
-        globalDenied: denyTools.includes(t.name),
-        ...(t.canonicalName ? { canonicalName: t.canonicalName } : {}),
-        ...(t.capabilityId ? { capabilityId: t.capabilityId } : {}),
-        ...(t.domain ? { domain: t.domain } : {}),
-        ...(t.legacyAliases ? { legacyAliases: t.legacyAliases } : {})
-      }));
-      return { ok: true, data: { tools } };
+      const tools = KNOWN_TOOLS.map((t) => projectKnownTool(t, denyTools));
+      return { ok: true, data: buildMcpToolsData(tools) };
     }
   });
 }

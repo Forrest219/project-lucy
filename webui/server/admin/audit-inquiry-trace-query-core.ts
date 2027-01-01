@@ -71,6 +71,22 @@ import {
 } from "../proxy/audit-reconcile.js";
 import { presentStoredClient } from "../proxy/request-client-meta.js";
 import { SESSION_VISIT_SUMMARY_PREFIX, sessionVisitSummary } from "../audit-session-visit-summary.js";
+import {
+  MCP_TOOL_MAPPING_VERSION,
+  SUPPORTED_TOOL_SEARCH_MODES,
+  isValidToolSearchMode,
+  projectAuditToolDisplay,
+  resolveToolSearchFilter,
+  type ResolvedToolSearchFilter,
+  type ToolSearchMode
+} from "../mcp/tool-name-projection.js";
+import {
+  EMPTY_ACCESS_LOG_TOOL_COLUMNS,
+  buildToolFilterSql,
+  buildToolQueryMeta,
+  detectAccessLogToolColumns,
+  matchesToolFilterInMemory
+} from "./audit-tool-filter-sql.js";
 
 type AnyRow = Record<string, any>;
 
@@ -78,6 +94,8 @@ export type CanonicalFilters = Record<string, unknown> & {
   since: string | null;
   until: string | null;
   accessClass: TraceAccessClassFilter;
+  tool?: string;
+  toolMode?: string;
 };
 
 const TRACE_ACCESS_LOG_FIELDS = [
@@ -97,6 +115,9 @@ const TRACE_ACCESS_LOG_FIELDS = [
   "user_agent",
   "device_name",
   "tool",
+  // REQ-0378 F03 — channel attribution columns (additive; NULL on legacy DBs).
+  "endpoint_id",
+  "channel",
   "tables",
   "args_summary",
   "args_exec",
@@ -160,7 +181,26 @@ const TRACE_ACCESS_LOG_FIELDS = [
   "question_truncated",
   "question_original_length",
   "question_summary",
+  // REQ-0378 F04 — MCP 名称取证列（additive；旧库缺列时按 NULL 读出）。
+  "mcp_requested_name",
+  "mcp_capability_id",
+  "mcp_mapping_version",
+  "mcp_execution_name",
 ] as const;
+
+/**
+ * REQ-0378 F04 — additive MCP evidence columns. Old SQLite snapshots may not
+ * have them yet; the projection substitutes typed NULLs so reads never fail
+ * with `no such column`.
+ */
+const TRACE_ACCESS_LOG_OPTIONAL_NULL_FIELDS = new Set<string>([
+  "endpoint_id",
+  "channel",
+  "mcp_requested_name",
+  "mcp_capability_id",
+  "mcp_mapping_version",
+  "mcp_execution_name"
+]);
 
 const accessLogProjectionCache = new WeakMap<Database.Database, string>();
 
@@ -173,7 +213,10 @@ function accessLogProjection(database: Database.Database): string {
         (row) => row.name
       )
     );
-    const selected = TRACE_ACCESS_LOG_FIELDS.filter((field) => available.has(field));
+    const selected = TRACE_ACCESS_LOG_FIELDS.flatMap((field) => {
+      if (available.has(field)) return [field];
+      return TRACE_ACCESS_LOG_OPTIONAL_NULL_FIELDS.has(field) ? [`NULL AS ${field}`] : [];
+    });
     const projection = selected.length > 0 ? selected.join(", ") : "*";
     accessLogProjectionCache.set(database, projection);
     return projection;
@@ -182,10 +225,15 @@ function accessLogProjection(database: Database.Database): string {
   }
 }
 
+function qualifyAccessLogProjectionColumn(alias: string, column: string): string {
+  // Substituted `NULL AS <field>` expressions are already self-contained.
+  return column.includes(" AS ") ? column : `${alias}.${column}`;
+}
+
 function qualifiedAccessLogProjection(database: Database.Database, alias = "access_log"): string {
   const projection = accessLogProjection(database);
   if (projection === "*") return `${alias}.*`;
-  return projection.split(", ").map((column) => `${alias}.${column}`).join(", ");
+  return projection.split(", ").map((column) => qualifyAccessLogProjectionColumn(alias, column)).join(", ");
 }
 
 export class TraceUnavailableError extends Error {}
@@ -608,7 +656,58 @@ export type CallLite = {
   deliveryState: (typeof TRACE_DELIVERY_STATE_VALUES)[number];
   isQueryTool: boolean;
   responseTruncatedBoolean: boolean | null;
+  // REQ-0378 — MCP evidence + channel attribution carried for tool filtering/display.
+  mcpRequestedName: string | null;
+  mcpCapabilityId: string | null;
+  mcpMappingVersion: string | null;
+  mcpExecutionName: string | null;
+  endpointId: string | null;
+  channel: string | null;
 };
+
+/** Resolve the active canonical tool filter from trace filters (legacy `tool` ⇒ record). */
+export function canonicalToolFilter(filters: CanonicalFilters): ResolvedToolSearchFilter | null {
+  const rawTool = typeof filters.tool === "string" ? filters.tool.trim() : "";
+  if (!rawTool) return null;
+  const mode: ToolSearchMode = isValidToolSearchMode(filters.toolMode) ? filters.toolMode : "record";
+  return resolveToolSearchFilter(rawTool, mode);
+}
+
+/** Additive tool metadata echoed on calls / turns / facets responses. */
+export function buildTraceToolResponseMeta(filters: CanonicalFilters): {
+  toolQueryMeta: ReturnType<typeof buildToolQueryMeta>;
+  supportedToolModes: ToolSearchMode[];
+  mappingVersion: string;
+} {
+  const resolved = canonicalToolFilter(filters);
+  const explicitMode = resolved !== null && isValidToolSearchMode(filters.toolMode);
+  return {
+    toolQueryMeta: buildToolQueryMeta(resolved, explicitMode),
+    supportedToolModes: [...SUPPORTED_TOOL_SEARCH_MODES],
+    mappingVersion: MCP_TOOL_MAPPING_VERSION
+  };
+}
+
+function callToolMatcherRow(call: {
+  tool: string;
+  mcpRequestedName: string | null;
+  mcpCapabilityId: string | null;
+  endpointId: string | null;
+  channel: string | null;
+}) {
+  return {
+    tool: call.tool,
+    mcp_requested_name: call.mcpRequestedName,
+    mcp_capability_id: call.mcpCapabilityId,
+    endpoint_id: call.endpointId,
+    channel: call.channel
+  };
+}
+
+/** Canonical display bucket for one call row (capability grouped before top-N). */
+function callDisplayToolName(call: CallLite): string {
+  return projectAuditToolDisplay(callToolMatcherRow(call)).displayName;
+}
 
 function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value is T {
   return typeof value === "string" && (allowed as readonly string[]).includes(value);
@@ -684,7 +783,13 @@ export function buildCallLite(
     isQueryTool: TRACE_QUERY_TOOL_SET.has(String(row.tool ?? "")),
     responseTruncatedBoolean: row.response_truncated === null || row.response_truncated === undefined
       ? null
-      : (Number(row.response_truncated) === 1 || row.response_truncated === true)
+      : (Number(row.response_truncated) === 1 || row.response_truncated === true),
+    mcpRequestedName: typeof row.mcp_requested_name === "string" ? row.mcp_requested_name : null,
+    mcpCapabilityId: typeof row.mcp_capability_id === "string" ? row.mcp_capability_id : null,
+    mcpMappingVersion: typeof row.mcp_mapping_version === "string" ? row.mcp_mapping_version : null,
+    mcpExecutionName: typeof row.mcp_execution_name === "string" ? row.mcp_execution_name : null,
+    endpointId: typeof row.endpoint_id === "string" ? row.endpoint_id : null,
+    channel: typeof row.channel === "string" ? row.channel : null
   };
 }
 
@@ -746,7 +851,9 @@ function loadLinkedCallsForTurns(
   }
   for (let offset = 0; offset < inferredIds.length; offset += chunk) {
     const ids = inferredIds.slice(offset, offset + chunk);
-    const qualified = projection === "*" ? "al.*" : projection.split(", ").map((c) => `al.${c}`).join(", ");
+    const qualified = projection === "*"
+      ? "al.*"
+      : projection.split(", ").map((c) => qualifyAccessLogProjectionColumn("al", c)).join(", ");
     const rows = database
       .prepare(
         `SELECT ${qualified}, ital.inferred_turn_id AS __link_turn_id
@@ -797,6 +904,8 @@ export function turnAccessClassOf(base: "interactive" | "integration" | null, ca
 
 type CallFilterSet = {
   tool?: string;
+  toolMode?: ToolSearchMode;
+  toolFilter?: ResolvedToolSearchFilter;
   outcome?: string;
   truncated?: TraceTruncatedValue;
   sqlSent?: TraceSqlSentValue;
@@ -807,8 +916,20 @@ type CallFilterSet = {
 const CALL_FILTER_KEYS = ["tool", "outcome", "truncated", "sqlSent", "sqlExec", "deliveryState"] as const;
 type CallFilterKey = (typeof CALL_FILTER_KEYS)[number];
 
+function omitCallFilter(set: CallFilterSet, key: string): void {
+  if ((CALL_FILTER_KEYS as readonly string[]).includes(key)) {
+    delete (set as Record<string, unknown>)[key];
+  }
+  if (key === "tool") {
+    delete set.toolFilter;
+    delete set.toolMode;
+  }
+}
+
 function callMatchesFilters(call: CallLite, filters: CallFilterSet, omit?: string): boolean {
-  if (omit !== "tool" && filters.tool && call.tool !== filters.tool) return false;
+  if (omit !== "tool" && filters.toolFilter) {
+    if (!matchesToolFilterInMemory(callToolMatcherRow(call), filters.toolFilter)) return false;
+  }
   if (omit !== "outcome" && filters.outcome && call.effectiveOutcome !== filters.outcome) return false;
   if (omit !== "truncated" && filters.truncated && call.truncated !== filters.truncated) return false;
   if (omit !== "sqlSent" && filters.sqlSent && call.sqlSentEffective !== filters.sqlSent) return false;
@@ -819,7 +940,14 @@ function callMatchesFilters(call: CallLite, filters: CallFilterSet, omit?: strin
 
 export function turnCallFilterSet(filters: CanonicalFilters): CallFilterSet {
   const set: CallFilterSet = {};
-  if (typeof filters.tool === "string" && filters.tool) set.tool = filters.tool;
+  if (typeof filters.tool === "string" && filters.tool.trim()) {
+    const resolved = canonicalToolFilter(filters);
+    if (resolved) {
+      set.tool = resolved.input;
+      set.toolMode = resolved.mode;
+      set.toolFilter = resolved;
+    }
+  }
   if (typeof filters.outcome === "string" && filters.outcome) set.outcome = filters.outcome;
   if (isOneOf(filters.truncated, TRACE_TRUNCATED_VALUES)) set.truncated = filters.truncated;
   if (isOneOf(filters.sqlSent, TRACE_SQL_SENT_VALUES)) set.sqlSent = filters.sqlSent;
@@ -1297,7 +1425,8 @@ function countFacetFromTurns(
       const seen = new Set<string>();
       for (const call of turn.calls) {
         if (!callMatchesFilters(call, callSet, "tool")) continue;
-        seen.add(call.tool);
+        // REQ-0378 — group by capability bucket; a multi-alias turn counts at most once.
+        seen.add(callDisplayToolName(call));
       }
       for (const value of seen) counts.set(value, (counts.get(value) ?? 0) + 1);
     }
@@ -1413,10 +1542,18 @@ function buildCallFilterConditions(
   alias: string,
   set: CallFilterSet,
   params: Record<string, unknown>,
-  prefix: string
+  prefix: string,
+  database?: Database.Database
 ): string[] {
   const conditions: string[] = [];
-  if (set.tool !== undefined) {
+  if (set.toolFilter) {
+    const cols = database
+      ? detectAccessLogToolColumns(database)
+      : EMPTY_ACCESS_LOG_TOOL_COLUMNS;
+    const built = buildToolFilterSql({ alias, resolved: set.toolFilter, cols, paramPrefix: prefix });
+    conditions.push(...built.conditions);
+    Object.assign(params, built.params);
+  } else if (set.tool !== undefined) {
     conditions.push(`${alias}.tool = @${prefix}Tool`);
     params[`${prefix}Tool`] = set.tool;
   }
@@ -1460,9 +1597,19 @@ function buildCallsWhere(
     conditions.push("access_log.token_hash_prefix = @tokenHashPrefix");
     params.tokenHashPrefix = filters.tokenHashPrefix;
   }
-  if (omit !== "tool" && typeof filters.tool === "string" && filters.tool) {
-    conditions.push("access_log.tool = @tool");
-    params.tool = filters.tool;
+  if (omit !== "tool") {
+    const toolFilter = canonicalToolFilter(filters);
+    if (toolFilter) {
+      const cols = detectAccessLogToolColumns(database);
+      const built = buildToolFilterSql({
+        alias: "access_log",
+        resolved: toolFilter,
+        cols,
+        paramPrefix: "toolF"
+      });
+      conditions.push(...built.conditions);
+      Object.assign(params, built.params);
+    }
   }
   if (typeof filters.primaryStatus === "string" && filters.primaryStatus) {
     conditions.push(
@@ -1702,7 +1849,10 @@ function countFacetFromCalls(
   if (performance.now() > deadline) return { status: "unavailable", reason: "timeout" };
   if (facet === "tool") {
     const counts = new Map<string, number>();
-    for (const lite of lites) counts.set(lite.tool, (counts.get(lite.tool) ?? 0) + 1);
+    for (const lite of lites) {
+      const value = callDisplayToolName(lite);
+      counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
     const values = [...counts.keys()];
     if (!checkToolCardinality(values)) return { status: "unavailable", reason: "cardinality_limit" };
     return {
@@ -1744,8 +1894,10 @@ function callMatchesTraceFilters(lite: CallLite, filters: CanonicalFilters, omit
   if (omit !== "deliveryState" && deliveryState && lite.deliveryState !== deliveryState) return false;
   const outcome = typeof filters.outcome === "string" && filters.outcome ? filters.outcome : undefined;
   if (omit !== "outcome" && outcome && lite.effectiveOutcome !== outcome) return false;
-  const tool = typeof filters.tool === "string" && filters.tool ? filters.tool : undefined;
-  if (omit !== "tool" && tool && lite.tool !== tool) return false;
+  if (omit !== "tool") {
+    const toolFilter = canonicalToolFilter(filters);
+    if (toolFilter && !matchesToolFilterInMemory(callToolMatcherRow(lite), toolFilter)) return false;
+  }
   return true;
 }
 
@@ -2340,6 +2492,22 @@ export function mapLegacyCallEntry(database: Database.Database, row: AnyRow): An
       tool: row.tool,
       durationMs: Number(row.duration_ms ?? 0),
       ts: row.ts
+    }),
+    // REQ-0378 F04 — additive MCP evidence; legacy rows (and DBs lacking the
+    // columns) read cleanly as null.
+    mcpRequestedName: row.mcp_requested_name ?? null,
+    mcpCapabilityId: row.mcp_capability_id ?? null,
+    mcpMappingVersion: row.mcp_mapping_version ?? null,
+    mcpExecutionName: row.mcp_execution_name ?? null,
+    // REQ-0378 F05 — server-side display projection (recorded `tool` stays verbatim).
+    toolDisplay: projectAuditToolDisplay({
+      tool: row.tool,
+      mcp_requested_name: row.mcp_requested_name ?? null,
+      mcp_capability_id: row.mcp_capability_id ?? null,
+      mcp_mapping_version: row.mcp_mapping_version ?? null,
+      mcp_execution_name: row.mcp_execution_name ?? null,
+      endpoint_id: row.endpoint_id ?? null,
+      channel: row.channel ?? null
     })
   };
 }
@@ -2915,12 +3083,13 @@ function turnTableSearchSql(alias: string, params: Record<string, unknown>): str
 }
 
 function turnsLinkedCallFilterSql(
+  database: Database.Database,
   alias: string,
   callSet: CallFilterSet,
   params: Record<string, unknown>
 ): string | null {
   if (!hasAnyCallFilter(callSet)) return null;
-  const callConditions = buildCallFilterConditions("al", callSet, params, "tc");
+  const callConditions = buildCallFilterConditions("al", callSet, params, "tc", database);
   const whereCall = ["al.id <= @maxCallId", ...callConditions].join(" AND ");
   const reported = `${alias}.source = 'reported' AND EXISTS (SELECT 1 FROM access_log al WHERE al.lucy_turn_id = ${alias}.id AND ${whereCall})`;
   const inferred = `${alias}.source = 'inferred' AND EXISTS (
@@ -3054,10 +3223,8 @@ function buildTurnsUnionSql(
 
   const callSet = turnCallFilterSet(filters);
   delete callSet.deliveryState;
-  if (omit && (CALL_FILTER_KEYS as readonly string[]).includes(omit)) {
-    delete (callSet as Record<string, unknown>)[omit];
-  }
-  const callExists = turnsLinkedCallFilterSql("q", callSet, params);
+  if (omit) omitCallFilter(callSet, omit);
+  const callExists = turnsLinkedCallFilterSql(database, "q", callSet, params);
   if (callExists) outer.push(callExists);
 
   if (omit !== "accessClass" && filters.accessClass !== "all") {
@@ -3324,7 +3491,8 @@ function buildTurnsResultPayload(
       writeHealthFailures,
       args.token,
       args.hiddenCounts
-    )
+    ),
+    ...buildTraceToolResponseMeta(filters)
   };
 }
 
@@ -3640,7 +3808,10 @@ function mergeCallsWithAuthFailures(
   limit: number,
   offset: number
 ): { authFailureCount: number; entries: AnyRow[] } {
-  const includeAuthFailures = filters.includeAuthFailures !== "0" && filters.includeAuthFailures !== "false";
+  // R2-04 — any explicit tool mode excludes standalone 401 rows unconditionally.
+  const explicitToolMode = isValidToolSearchMode(filters.toolMode);
+  const includeAuthFailures =
+    !explicitToolMode && filters.includeAuthFailures !== "0" && filters.includeAuthFailures !== "false";
   const auth = includeAuthFailures
     ? loadAuthFailuresPaged(database, filters, watermark, limit, offset)
     : { count: 0, entries: [] };
@@ -3683,7 +3854,8 @@ function runCallsStep(
     authFailureCount: 0,
     projection: projectionStatusSafe(database, reader),
     summary: summarizeCalls([], 0),
-    traceRead: callsTraceRead(ctx)
+    traceRead: callsTraceRead(ctx),
+    ...buildTraceToolResponseMeta(filters)
   };
 }
 
@@ -3788,7 +3960,8 @@ function runCallsFastPath(
     authFailureCount,
     projection: projectionStatusSafe(database, reader),
     summary,
-    traceRead: callsTraceRead(ctx)
+    traceRead: callsTraceRead(ctx),
+    ...buildTraceToolResponseMeta(filters)
   };
 }
 
@@ -3894,7 +4067,8 @@ function runCallsStream(
     authFailureCount,
     projection: projectionStatusSafe(database, reader),
     summary: summarizeCalls(matchedLites),
-    traceRead: callsTraceRead(ctx)
+    traceRead: callsTraceRead(ctx),
+    ...buildTraceToolResponseMeta(filters)
   };
 }
 
@@ -3958,6 +4132,58 @@ export type TraceFacetsQueryInput = {
   maxRows?: number;
 };
 
+function toolFacetGroupingColumnsSql(
+  alias: string,
+  cols: { hasMcpCapability: boolean; hasEndpoint: boolean; hasChannel: boolean }
+): string {
+  const cap = cols.hasMcpCapability ? `${alias}.mcp_capability_id` : "NULL";
+  const endpoint = cols.hasEndpoint ? `${alias}.endpoint_id` : "NULL";
+  const channel = cols.hasChannel ? `${alias}.channel` : "NULL";
+  return `COALESCE(${alias}.tool, '') AS value, ${cap} AS capability_id, ${endpoint} AS endpoint_id, ${channel} AS channel`;
+}
+
+function groupToolFacetRowsByCapability(
+  rows: Array<{
+    value?: string | null;
+    capability_id?: string | null;
+    endpoint_id?: string | null;
+    channel?: string | null;
+    cnt?: number | null;
+  }>,
+  byTurn: boolean
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  if (byTurn) {
+    const buckets = new Map<string, Set<string>>();
+    for (const row of rows) {
+      const key = projectAuditToolDisplay({
+        tool: typeof row.value === "string" && row.value.length > 0 ? row.value : null,
+        mcp_capability_id: row.capability_id ?? null,
+        endpoint_id: row.endpoint_id ?? null,
+        channel: row.channel ?? null
+      }).displayName;
+      let set = buckets.get(key);
+      if (!set) {
+        set = new Set<string>();
+        buckets.set(key, set);
+      }
+      set.add(String((row as { turn_id?: unknown }).turn_id ?? ""));
+    }
+    for (const [key, set] of buckets) counts.set(key, set.size);
+    return counts;
+  }
+  for (const row of rows) {
+    const key = projectAuditToolDisplay({
+      tool: typeof row.value === "string" && row.value.length > 0 ? row.value : null,
+      mcp_capability_id: row.capability_id ?? null,
+      endpoint_id: row.endpoint_id ?? null,
+      channel: row.channel ?? null
+    }).displayName;
+    counts.set(key, (counts.get(key) ?? 0) + Number(row.cnt ?? 0));
+  }
+  return counts;
+}
+
 function runCallsFacetSql(
   database: Database.Database,
   filters: CanonicalFilters,
@@ -3966,6 +4192,23 @@ function runCallsFacetSql(
 ): FacetComputeResult {
   const bag = emptyJoinBag();
   const where = buildCallsWhere(database, filters, watermark, facet, bag);
+  if (facet === "tool") {
+    const fromSql = callsFromSql(bag);
+    const cols = detectAccessLogToolColumns(database);
+    const rows = database
+      .prepare(
+        `SELECT ${toolFacetGroupingColumnsSql("access_log", cols)}, COUNT(*) AS cnt
+           FROM ${fromSql} WHERE ${where.conditions.join(" AND ")} GROUP BY 1, 2, 3, 4`
+      )
+      .all(where.params) as Array<{
+        value?: string | null;
+        capability_id?: string | null;
+        endpoint_id?: string | null;
+        channel?: string | null;
+        cnt?: number | null;
+      }>;
+    return facetResultFromToolCounts(groupToolFacetRowsByCapability(rows, false));
+  }
   let expr: string | null;
   if (facet === "questionState") expr = callQuestionStateSql(database, "access_log", bag);
   else expr = facetValueSql(facet, "access_log");
@@ -3990,7 +4233,7 @@ function accumulateCallFacetCounts(counts: Map<string, number>, lites: CallLite[
     else if (facet === "truncated") value = lite.truncated;
     else if (facet === "sqlSent") value = lite.sqlSentEffective;
     else if (facet === "sqlExec") value = lite.sqlExecEffective;
-    else if (facet === "tool") value = lite.tool;
+    else if (facet === "tool") value = callDisplayToolName(lite);
     else value = lite.deliveryState;
     counts.set(value, (counts.get(value) ?? 0) + 1);
   }
@@ -4091,7 +4334,8 @@ function accumulateTurnFacetCounts(
       const seen = new Set<string>();
       for (const call of turn.calls) {
         if (!callMatchesFilters(call, callSet, "tool")) continue;
-        seen.add(call.tool);
+        // REQ-0378 — capability bucket; multi-alias turns count at most once.
+        seen.add(callDisplayToolName(call));
       }
       for (const value of seen) counts.set(value, (counts.get(value) ?? 0) + 1);
     }
@@ -4115,17 +4359,44 @@ function runTurnsFacetSql(
       .all(built.params) as Array<{ value?: string | null; cnt?: number | null }>;
     return facetResultFromDomainCounts(facet, domainCountsFromRows(facet, rows));
   }
-  const valueExpr = facet === "tool" ? "COALESCE(al.tool, '')" : facetValueSql(facet, "al");
-  if (!valueExpr) return { status: "unavailable", reason: "read_failed" };
   const params = { ...built.params };
   const callSet = turnCallFilterSet(filters);
   delete callSet.deliveryState;
   if ((CALL_FILTER_KEYS as readonly string[]).includes(facet)) {
-    delete (callSet as Record<string, unknown>)[facet];
+    omitCallFilter(callSet, facet);
   }
-  const otherConds = buildCallFilterConditions("al", callSet, params, "fc");
+  const otherConds = buildCallFilterConditions("al", callSet, params, "fc", database);
   const reportedWhere = ["bt.source = 'reported'", ...otherConds].join(" AND ");
   const inferredWhere = ["bt.source = 'inferred'", ...otherConds].join(" AND ");
+  if (facet === "tool") {
+    // REQ-0378 — group by capability bucket BEFORE top-N; DISTINCT (turn, raw
+    // value) rows are folded per capability with one count per turn.
+    const cols = detectAccessLogToolColumns(database);
+    const valueExpr = toolFacetGroupingColumnsSql("al", cols);
+    const query = `SELECT f.turn_id AS turn_id, f.value AS value, f.capability_id AS capability_id,
+      f.endpoint_id AS endpoint_id, f.channel AS channel FROM (
+      SELECT DISTINCT bt.id AS turn_id, ${valueExpr}
+        FROM (${built.sql}) AS bt
+        JOIN access_log al ON al.lucy_turn_id = bt.id AND al.id <= @maxCallId
+       WHERE ${reportedWhere}
+      UNION ALL
+      SELECT DISTINCT bt.id AS turn_id, ${valueExpr}
+        FROM (${built.sql}) AS bt
+        JOIN inferred_turn_access_logs ital ON ital.inferred_turn_id = bt.id
+        JOIN access_log al ON al.id = ital.access_log_id AND al.id <= @maxCallId
+       WHERE ${inferredWhere}
+    ) AS f`;
+    const rows = database.prepare(query).all(params) as Array<{
+      turn_id?: string | null;
+      value?: string | null;
+      capability_id?: string | null;
+      endpoint_id?: string | null;
+      channel?: string | null;
+    }>;
+    return facetResultFromToolCounts(groupToolFacetRowsByCapability(rows, true));
+  }
+  const valueExpr = facetValueSql(facet, "al");
+  if (!valueExpr) return { status: "unavailable", reason: "read_failed" };
   const query = `SELECT f.value AS value, COUNT(*) AS cnt FROM (
     SELECT DISTINCT bt.id AS turn_id, ${valueExpr} AS value
       FROM (${built.sql}) AS bt

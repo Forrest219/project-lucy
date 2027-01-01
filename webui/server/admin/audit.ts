@@ -91,6 +91,18 @@ import {
 import { readQueryArtifact } from "../audit/query-artifact-store.js";
 import { accessGrade, accessGradeSql, protocolConditionSql, type AccessGrade } from "../proxy/usage-classification.js";
 import {
+  MCP_TOOL_MAPPING_VERSION,
+  SUPPORTED_TOOL_SEARCH_MODES,
+  projectAuditToolDisplay
+} from "../mcp/tool-name-projection.js";
+import {
+  buildToolFilterSql,
+  buildToolQueryMeta,
+  detectAccessLogToolColumns,
+  parseToolModeQuery,
+  type ParsedToolModeQuery
+} from "./audit-tool-filter-sql.js";
+import {
   appendClientObservations,
   resolveAdapterFromToken,
   validateAgentAuditBody,
@@ -170,6 +182,10 @@ type AccessLogFilterQuery = {
   user?: string;
   tokenHashPrefix?: string;
   tool?: string;
+  /** REQ-0378 F05 — capability | request | record; omitted = legacy exact record. */
+  toolMode?: string;
+  /** REQ-0378 R2-04 — explicit tool modes conflict with includeAuthFailures=1. */
+  includeAuthFailures?: string;
   outcome?: string;
   /** B27：汇总主状态八桶筛选（`succeeded` / `failed` / `denied` / `budget_stopped` / `cancelled` / `timeout` / `indeterminate` / `unknown`）。 */
   primaryStatus?: string;
@@ -326,15 +342,54 @@ function chunksOf<T>(items: T[], size = 400): T[][] {
   return chunks;
 }
 
+function toolFilterErrorResponse(
+  reply: { code: (status: number) => unknown; header: (name: string, value: string) => unknown },
+  reason: string
+) {
+  reply.code(400);
+  reply.header("Cache-Control", "private, no-store");
+  return {
+    ok: false,
+    error: {
+      code: "AUDIT_QUERY_INVALID",
+      message: "工具筛选参数无效，请检查 tool 与 toolMode 后重试。",
+      detail: { reason }
+    }
+  };
+}
+
+function toolFilterResponseFields(parsed: ParsedToolModeQuery): {
+  toolQueryMeta: ReturnType<typeof buildToolQueryMeta>;
+  supportedToolModes: string[];
+  mappingVersion: string;
+} {
+  const active = parsed.ok && parsed.active ? parsed : null;
+  return {
+    toolQueryMeta: buildToolQueryMeta(
+      active ? active.resolved : null,
+      Boolean(active && active.explicitMode)
+    ),
+    supportedToolModes: [...SUPPORTED_TOOL_SEARCH_MODES],
+    mappingVersion: MCP_TOOL_MAPPING_VERSION
+  };
+}
+
 function buildAccessLogFilter(
   q: AccessLogFilterQuery,
-  options: { applyAccessGrade?: boolean } = {}
+  options: {
+    applyAccessGrade?: boolean;
+    database?: Database.Database;
+    parsedTool?: ParsedToolModeQuery;
+  } = {}
 ): {
   conditions: string[];
   baseConditions: string[];
   params: Record<string, string | null>;
   includeProtocol: boolean;
 } {
+  const parsedTool =
+    options.parsedTool ?? parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+  if (!parsedTool.ok) throw new Error(`invalid_tool_filter:${parsedTool.reason}`);
   const params: Record<string, string | null> = {
     user: q.user ?? null,
     tokenHashPrefix: q.tokenHashPrefix ?? null,
@@ -361,7 +416,20 @@ function buildAccessLogFilter(
   const baseConditions: string[] = [];
   if (params.user) baseConditions.push("user_id = @user");
   if (params.tokenHashPrefix) baseConditions.push("token_hash_prefix = @tokenHashPrefix");
-  if (params.tool) baseConditions.push("tool = @tool");
+  if (parsedTool.active) {
+    const cols = options.database
+      ? detectAccessLogToolColumns(options.database)
+      : { hasMcpRequested: false, hasMcpCapability: false, hasEndpoint: false, hasChannel: false };
+    const built = buildToolFilterSql({ resolved: parsedTool.resolved, cols });
+    baseConditions.push(...built.conditions);
+    for (const [key, value] of Object.entries(built.params)) {
+      params[key] = typeof value === "string" ? value : value == null ? null : String(value);
+    }
+    // The legacy `@tool` placeholder is replaced by the mode-aware predicate.
+    params.tool = null;
+  } else {
+    params.tool = null;
+  }
   if (params.outcome) baseConditions.push("outcome = @outcome");
   if (params.primaryStatus) {
     baseConditions.push(
@@ -2269,6 +2337,7 @@ function filterSnapshotForManifest(
     user: q.user ?? null,
     tokenHashPrefix: q.tokenHashPrefix ?? null,
     tool: q.tool ?? null,
+    toolMode: q.toolMode ?? null,
     outcome: q.outcome ?? null,
     since: q.since ?? null,
     until: q.until ?? null,
@@ -2365,6 +2434,11 @@ type TurnFilterQuery = {
   turnId?: string;
   tableSearch?: string;
   outcome?: string;
+  /** REQ-0378 F05 — turn tool filter (matched calls) + mode. */
+  tool?: string;
+  toolMode?: string;
+  /** REQ-0378 R2-04 — explicit tool modes conflict with includeAuthFailures=1. */
+  includeAuthFailures?: string;
   q?: string;
   inquiryKind?: string;
   lookbackHours?: string;
@@ -3315,6 +3389,53 @@ function loadWindowTurnOutcomeCounts(
   return counts;
 }
 
+/**
+ * REQ-0378 F05 — window turn ids linked to at least one call matching the tool
+ * filter. Uses the exact same shared predicate as calls/exports.
+ */
+function loadWindowTurnToolMatches(
+  database: Database.Database,
+  windowParams: { user: string | null; since: string | null; until: string | null },
+  source: "all" | "inferred" | "reported",
+  parsedTool: ParsedToolModeQuery
+): Set<string> | null {
+  if (!parsedTool.ok || !parsedTool.active) return null;
+  const cols = detectAccessLogToolColumns(database);
+  const built = buildToolFilterSql({
+    alias: "al",
+    resolved: parsedTool.resolved,
+    cols,
+    paramPrefix: "turnTool"
+  });
+  const where = built.conditions.join(" AND ");
+  const params = { ...windowParams, ...built.params };
+  const matched = new Set<string>();
+  if (source !== "reported") {
+    const rows = database
+      .prepare(
+        `SELECT DISTINCT l.inferred_turn_id AS tid
+           FROM inferred_turn_access_logs l
+           JOIN access_log al ON al.id = l.access_log_id
+          WHERE l.inferred_turn_id IN (${turnWindowSqlSubquery("inferred_turns", windowParams, "inferred_turn_id", "started_at")})
+            AND ${where}`
+      )
+      .all(params) as Array<{ tid: string }>;
+    for (const row of rows) matched.add(String(row.tid));
+  }
+  if (source !== "inferred") {
+    const rows = database
+      .prepare(
+        `SELECT DISTINCT al.lucy_turn_id AS tid
+           FROM access_log al
+          WHERE al.lucy_turn_id IN (${turnWindowSqlSubquery("conversation_turns", windowParams, "turn_id", "created_at")})
+            AND ${where}`
+      )
+      .all(params) as Array<{ tid: string }>;
+    for (const row of rows) matched.add(String(row.tid));
+  }
+  return matched;
+}
+
 /** inquiry_no serials for window turns whose stored column is still null (turnId numeric search). */
 function loadMissingInquiryNos(
   database: Database.Database,
@@ -3358,6 +3479,9 @@ function buildLightTurnCandidates(
     ? loadWindowTurnOutcomeCounts(database, windowParams, ctx.source)
     : new Map<string, { denied: number; error: number }>();
   const serials = needsSerials ? loadMissingInquiryNos(database, windowParams) : new Map<string, number>();
+  const parsedTool = parseToolModeQuery(q.tool, q.toolMode);
+  if (!parsedTool.ok) return [];
+  const toolMatches = loadWindowTurnToolMatches(database, windowParams, ctx.source, parsedTool);
 
   const candidates: LightTurnCandidate[] = [];
   const emptyTables = new Set<string>();
@@ -3386,6 +3510,7 @@ function buildLightTurnCandidates(
         : row.question_summary;
       hay = buildHay(summary, null, row.user_id, storedTables);
     }
+    if (toolMatches && !toolMatches.has(row.inferred_turn_id)) continue;
     candidates.push({
       id: row.inferred_turn_id,
       source: "inferred",
@@ -3410,6 +3535,7 @@ function buildLightTurnCandidates(
         : row.question_summary;
       hay = buildHay(summary, row.question_preview, row.user_id, tables);
     }
+    if (toolMatches && !toolMatches.has(row.turn_id)) continue;
     candidates.push({
       id: row.turn_id,
       source: "reported",
@@ -3435,7 +3561,8 @@ function canUseSqlTurnPage(q: TurnFilterQuery): boolean {
   const summaryNeedle = (q.q ?? "").trim();
   const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
   const user = (q.user ?? "").trim();
-  return !turnIdRaw && !tableNeedle && !summaryNeedle && !outcomeFilter && !user;
+  const tool = (q.tool ?? "").trim();
+  return !turnIdRaw && !tableNeedle && !summaryNeedle && !outcomeFilter && !user && !tool;
 }
 
 function sqlSessionVisitPredicate(column: string): string {
@@ -3839,7 +3966,23 @@ async function listAuditTurnEntriesFull(
   const entries = attachPresentedInquiries(database, built);
   entries.sort(compareTurnsByStartedDesc);
 
+  const parsedTool = parseToolModeQuery(q.tool, q.toolMode);
+  if (!parsedTool.ok) return {
+    total: 0,
+    entries: [],
+    kindCounts: { real: 0, unreportedQuery: 0, sessionVisit: 0 },
+    summary: { reportedCount: 0, inferredCount: 0, reportedShare: 0 },
+    referenceLatency: {
+      windowHours: ctx.windowHours,
+      p95Ms: ctx.p95Ms,
+      totalCallsInWindow: 0,
+      slowCallsInFilter: 0
+    }
+  };
+  const toolMatches = loadWindowTurnToolMatches(database, windowParams, ctx.source, parsedTool);
+
   const filtered = entries.filter((entry) => {
+    if (toolMatches && !toolMatches.has(entry.id)) return false;
     if (!matchesTurnIdFilter(entry, turnIdRaw)) return false;
     if (tableNeedle) {
       const hay = entry.sources.map((s) => s.physicalTable).join(" ").toLowerCase();
@@ -4347,13 +4490,14 @@ export async function* auditTurnExportBatches(
   const summaryNeedle = (q.q ?? "").trim();
   const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
   const user = (q.user ?? "").trim();
+  const toolRaw = (q.tool ?? "").trim();
 
   // REQ-0314 PR2 R4: `turnId` deep-links (e.g. `?turnId=lucy_...`) used to fall
   // back to the synchronous paged loader (33k turns materialized on the main
   // thread, >8s livez stall). Exact/serial turn ids are now resolved in SQL via
   // the PKs; only non-ASCII fuzzy substrings keep the legacy fallback.
   const fastTurnId = !/[^\x00-\x7F]/.test(turnIdRaw);
-  if (!tableNeedle && !summaryNeedle && !outcomeFilter && fastTurnId) {
+  if (!tableNeedle && !summaryNeedle && !outcomeFilter && fastTurnId && !toolRaw) {
     // Fast SQL keyset path (supports the common `user` filter too).
     const since = q.since ?? ctx.sinceDefault;
     const until = q.until ?? null;
@@ -5555,6 +5699,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
     }
 
     // ─── Non-trace path uses pre-validated effectiveWindow ───────────────────
+    const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+    if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
+
     const qWithWindow: AccessLogFilterQuery = exactEventLookup || effectiveWindow === null
       ? q
       : { ...q, since: effectiveWindow.since, until: effectiveWindow.until };
@@ -5568,11 +5715,16 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // columns; when the caller filters by call-only dimensions without explicitly
     // requesting includeAuthFailures=1, exclude unrelated auth failures so the
     // filtered call count and rendered list stay consistent.
-    const includeAuthFailures = shouldIncludeAuthFailures(qWithWindow);
+    // R2-04 — explicit tool modes never mix standalone 401 rows.
+    const includeAuthFailures =
+      toolParsed.active && toolParsed.explicitMode ? false : shouldIncludeAuthFailures(qWithWindow);
 
     const database = await getAuditDb();
     const resolved = resolveCallIdentityQuery(database, qWithWindow);
-    const { conditions, baseConditions, params } = buildAccessLogFilter(resolved);
+    const { conditions, baseConditions, params } = buildAccessLogFilter(resolved, {
+      database,
+      parsedTool: toolParsed
+    });
     const baseWhere = baseConditions.length > 0 ? `WHERE ${baseConditions.join(" AND ")}` : "";
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
@@ -5723,6 +5875,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
       userAgent: row.user_agent ?? undefined,
       deviceName: row.device_name ?? undefined,
       tool: row.tool,
+      // REQ-0378 F05 — additive display projection (recorded `tool` stays verbatim).
+      toolDisplay: projectAuditToolDisplay(row),
       tables: row.tables ? (JSON.parse(row.tables) as string[]) : undefined,
       argsSummary: row.args_summary ? (redactSensitive(JSON.parse(row.args_summary)) as Record<string, unknown>) : undefined,
       queryHash: row.query_hash ?? undefined,
@@ -5818,7 +5972,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
         authFailureCount,
         effectiveWindow,
         summary,
-        summaryDegraded
+        summaryDegraded,
+        ...toolFilterResponseFields(toolParsed)
       }
     };
   });
@@ -5876,6 +6031,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
   }>("/api/admin/audit/export", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
+      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+      if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
       // Window guard for first-page export (cursor-resumed pages carry since/until from the UI).
       const exportWindow = resolveAuditWindow(q.since, q.until);
       if ("invalid" in exportWindow) {
@@ -5908,7 +6065,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
       const qExport: AccessLogFilterQuery = { ...q, since: exportWindow.since, until: exportWindow.until };
       const database = await getAuditDb();
       const resolved = resolveCallIdentityQuery(database, qExport);
-      const { conditions, params } = buildAccessLogFilter(resolved);
+      const { conditions, params } = buildAccessLogFilter(resolved, {
+        database,
+        parsedTool: toolParsed
+      });
 
       // REQ-0220 D11 — optional inclusive upper bound so a large download and
       // its follow-up pages share one frozen snapshot upper edge. CSV columns
@@ -6012,6 +6172,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
       }
       const responseMaxId = boundMaxId ?? (database.prepare("SELECT COALESCE(MAX(id), 0) AS m FROM access_log").get() as { m: number }).m;
       reply.header("X-Export-Max-Id", String(responseMaxId));
+      if (toolParsed.active) {
+        reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
+        reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+      }
       return reply.send(stream);
     });
   });
@@ -6022,9 +6186,15 @@ export function registerAuditRoutes(app: FastifyInstance) {
   }>("/api/admin/audit/export-pack", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
+      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+      if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
       const database = await getAuditDb();
       const resolved = resolveCallIdentityQuery(database, q);
-      const { conditions, params, includeProtocol } = buildAccessLogFilter(resolved, { applyAccessGrade: false });
+      const { conditions, params, includeProtocol } = buildAccessLogFilter(resolved, {
+        applyAccessGrade: false,
+        database,
+        parsedTool: toolParsed
+      });
       const maxRows = auditExportMaxRows();
       const maxBytes = auditExportMaxBytes();
       const resumed = applyAuditExportCursor(conditions, params, decodeAuditExportCursor(q.cursor));
@@ -6324,6 +6494,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
         reply.header("Content-Type", "application/zip");
         reply.header("Content-Disposition", `attachment; filename="${packFilenameStamp()}"`);
         reply.header("Cache-Control", "private, no-store");
+        if (toolParsed.active) {
+          reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
+          reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+        }
         return sendTempZipStream(reply, tmpPath);
       } catch (error) {
         await writer?.abort().catch(() => undefined);
@@ -6439,6 +6613,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
       reply.header("Cache-Control", "private, no-store");
       return result.body;
     }
+    const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+    if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
     const limit = Math.min(parseInt(q.limit ?? "50", 10) || 50, 500);
     const offset = parseInt(q.offset ?? "0", 10) || 0;
 
@@ -6458,7 +6634,12 @@ export function registerAuditRoutes(app: FastifyInstance) {
 
     return {
       ok: true,
-      data: { ...result, projection, inferredRebuild: inferredRebuildStatus() }
+      data: {
+        ...result,
+        projection,
+        inferredRebuild: inferredRebuildStatus(),
+        ...toolFilterResponseFields(toolParsed)
+      }
     };
   });
 
@@ -6487,6 +6668,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
   }>("/api/admin/audit/turns/export", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
+      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+      if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
       const database = await getAuditDb();
       const withBom = q.bom === "1" || q.bom === "true";
       const header = TURN_CSV_HEADERS.join(",");
@@ -6507,6 +6690,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
       reply.header("Content-Type", "text/csv; charset=utf-8");
       reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("turns", "csv")}"`);
       reply.header("Cache-Control", "private, no-store");
+      if (toolParsed.active) {
+        reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
+        reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+      }
       return reply.send(stream);
     });
   });
@@ -6517,6 +6704,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
   }>("/api/admin/audit/export-inquiry-pack", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
+      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+      if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
       const database = await getAuditDb();
       const maxBytes = auditExportMaxBytes();
       const tmpPath = newAuditExportTempZipPath();
@@ -6543,9 +6732,15 @@ export function registerAuditRoutes(app: FastifyInstance) {
           until: q.until,
           outcome: q.outcome,
           tableSearch: q.tableSearch,
+          tool: q.tool,
+          toolMode: q.toolMode,
           includeProtocol: "true"
         };
-        const { conditions, params } = buildAccessLogFilter(callFilter, { applyAccessGrade: false });
+        const { conditions, params } = buildAccessLogFilter(callFilter, {
+          applyAccessGrade: false,
+          database,
+          parsedTool: toolParsed
+        });
         const callHeader = ACCESS_LOG_CSV_HEADERS.join(",");
         await writer.beginFile("calls.csv");
         await writer.appendChunk(`\uFEFF${callHeader}`);
@@ -6569,6 +6764,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
         reply.header("Content-Type", "application/zip");
         reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("inquiry-pack", "csv").replace(/\.csv$/, ".zip")}"`);
         reply.header("Cache-Control", "private, no-store");
+        if (toolParsed.active) {
+          reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
+          reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+        }
         return sendTempZipStream(reply, tmpPath);
       } catch (error) {
         await writer?.abort().catch(() => undefined);
@@ -7176,6 +7375,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
       from?: string;
       until?: string;
       userId?: string;
+      tool?: string;
+      toolMode?: string;
+      includeAuthFailures?: string;
       exportedBy?: string;
       exportReason?: string;
       exportApprovalRef?: string;
@@ -7191,6 +7393,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
         error: { code: "DIAGNOSTIC_REQUIRES_CONFIRM", message: "confirmDiagnostic=true is required" }
       };
     }
+    const toolParsed = parseToolModeQuery(query.tool, query.toolMode, query.includeAuthFailures);
+    if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
 
     // N26-6 / P1-62: T3 starts at request arrival so capacity wait counts into the deadline.
     const catchUpStartedAt = Date.now();
@@ -7224,7 +7428,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
             fixedFilter: {
               from: query.from,
               until: query.until,
-              userId: query.userId
+              userId: query.userId,
+              tool: toolParsed.active ? toolParsed.input : undefined,
+              toolMode: toolParsed.active && toolParsed.explicitMode ? toolParsed.mode : undefined
             },
             fixedZone: "UTC",
             projectionLag,
@@ -7255,6 +7461,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
           reply.header("content-type", "text/csv; charset=utf-8");
           reply.header("X-Audit-Upper-Seq", String(result.upperSeq));
           reply.header("x-lucy-audit-upper-seq", String(result.upperSeq));
+          if (toolParsed.active) {
+            reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
+            reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+          }
           return result.csv;
         } catch (err) {
           const message = String((err as Error).message ?? err);
@@ -7273,6 +7483,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
       from?: string;
       until?: string;
       userId?: string;
+      tool?: string;
+      toolMode?: string;
+      includeAuthFailures?: string;
       exportedBy?: string;
       exportReason?: string;
       exportApprovalRef?: string;
@@ -7288,6 +7501,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
         error: { code: "DIAGNOSTIC_REQUIRES_CONFIRM", message: "confirmDiagnostic=true is required" }
       };
     }
+    const toolParsed = parseToolModeQuery(query.tool, query.toolMode, query.includeAuthFailures);
+    if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
 
     // N26-6 / P1-62: T3 starts at request arrival so capacity wait counts into the deadline.
     const catchUpStartedAt = Date.now();
@@ -7327,7 +7542,13 @@ export function registerAuditRoutes(app: FastifyInstance) {
           const pack = await buildExportPackV2ToFile({
             mode,
             confirmDiagnostic: query.confirmDiagnostic === "true",
-            fixedFilter: { from: query.from, until: query.until, userId: query.userId },
+            fixedFilter: {
+              from: query.from,
+              until: query.until,
+              userId: query.userId,
+              tool: toolParsed.active ? toolParsed.input : undefined,
+              toolMode: toolParsed.active && toolParsed.explicitMode ? toolParsed.mode : undefined
+            },
             fixedZone: "UTC",
             projectionLag,
             auditStoreAvailable: true,
@@ -7358,6 +7579,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
           reply.header("content-type", "application/zip");
           reply.header("X-Audit-Upper-Seq", String(pack.manifest.ledgerUpperSeq));
           reply.header("x-lucy-audit-upper-seq", String(pack.manifest.ledgerUpperSeq));
+          if (toolParsed.active) {
+            reply.header("X-Lucy-Tool-Mode", toolParsed.mode);
+            reply.header("X-Lucy-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
+          }
           return sendTempZipStream(reply, pack.tmpPath);
         } catch (err) {
           if (err instanceof ZipSizeLimitExceededError) {

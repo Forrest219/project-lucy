@@ -18,6 +18,7 @@ import {
   isMcpProtocolMethod,
   protocolConditionSql
 } from "../proxy/usage-classification.js";
+import { projectAuditToolDisplay } from "../mcp/tool-name-projection.js";
 
 type AppLike = Awaited<ReturnType<typeof import("../index").buildServer>>;
 
@@ -347,6 +348,19 @@ function facetDomainOf(facet: string): readonly string[] | null {
   }
 }
 
+/** REQ-0378 F05 — tool facets group MCP rows under the canonical capability name. */
+function oracleDisplayToolName(call: any): string {
+  return projectAuditToolDisplay({
+    tool: call.tool ?? null,
+    mcp_requested_name: call.mcpRequestedName ?? call.row?.mcp_requested_name ?? null,
+    mcp_capability_id: call.mcpCapabilityId ?? call.row?.mcp_capability_id ?? null,
+    mcp_mapping_version: call.mcpMappingVersion ?? call.row?.mcp_mapping_version ?? null,
+    mcp_execution_name: call.mcpExecutionName ?? call.row?.mcp_execution_name ?? null,
+    endpoint_id: call.endpointId ?? call.row?.endpoint_id ?? null,
+    channel: call.channel ?? call.row?.channel ?? null
+  }).displayName;
+}
+
 function callFacetValue(lite: any, facet: string): string {
   if (facet === "accessClass") return lite.accessClass;
   if (facet === "questionState") return lite.questionState;
@@ -355,7 +369,7 @@ function callFacetValue(lite: any, facet: string): string {
   if (facet === "sqlSent") return lite.sqlSentEffective;
   if (facet === "sqlExec") return lite.sqlExecEffective;
   if (facet === "deliveryState") return lite.deliveryState;
-  return lite.tool;
+  return oracleDisplayToolName(lite);
 }
 
 function oracleCallsFacetCounts(lites: any[], facet: string): Map<string, number> {
@@ -444,7 +458,7 @@ async function oracleTurnsFacetCounts(
           : facet === "sqlSent" ? call.sqlSentEffective
             : facet === "sqlExec" ? call.sqlExecEffective
               : facet === "deliveryState" ? call.deliveryState
-                : call.tool;
+                : oracleDisplayToolName(call);
       seen.add(value);
     }
     for (const value of seen) counts.set(value, (counts.get(value) ?? 0) + 1);

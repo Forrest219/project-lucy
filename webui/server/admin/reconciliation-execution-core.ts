@@ -54,6 +54,11 @@ import {
   tableListRowsFrom,
   type ReconciliationCsvBundle
 } from "./reconciliation-csv.js";
+import {
+  projectAuditToolDisplay,
+  type AuditToolDisplayProjection
+} from "../mcp/tool-name-projection.js";
+import { buildToolFilterSql, parseToolModeQuery } from "./audit-tool-filter-sql.js";
 
 function appendAsOfBound(
   conditions: string[],
@@ -102,6 +107,7 @@ export type UsageRow = {
   unitId: string;
   ts: string;
   tool: string;
+  toolDisplay?: AuditToolDisplayProjection;
   turnId: string | null;
   tokenIdentity: string | null;
   tokenIdentityKind: "hash_prefix" | "credential_principal_id" | null;
@@ -136,8 +142,28 @@ export function collectUsageRows(
     params.user = context.filter.user;
   }
   if (context.filter.tool) {
-    filterConditions.push("tool = @tool");
-    params.tool = context.filter.tool;
+    const parsedTool = parseToolModeQuery(context.filter.tool, context.filter.toolMode);
+    if (!parsedTool.ok) {
+      const error = new Error(parsedTool.reason) as Error & { code?: string };
+      error.code = "RECONCILIATION_TOOL_MODE_INVALID";
+      throw error;
+    }
+    if (parsedTool.active) {
+      const cols = {
+        hasMcpRequested: info.has("mcp_requested_name"),
+        hasMcpCapability: info.has("mcp_capability_id"),
+        hasEndpoint: info.has("endpoint_id"),
+        hasChannel: info.has("channel")
+      };
+      const built = buildToolFilterSql({
+        alias: "access_log",
+        resolved: parsedTool.resolved,
+        cols,
+        paramPrefix: "toolF"
+      });
+      filterConditions.push(...built.conditions);
+      Object.assign(params, built.params);
+    }
   }
   if (context.filter.outcome) {
     filterConditions.push("outcome = @outcome");
@@ -201,7 +227,14 @@ export function collectUsageRows(
     "reported_role",
     "reported_client",
     "inferred_client",
-    "tables"
+    "tables",
+    // REQ-0378 — optional channel attribution + MCP evidence columns.
+    "endpoint_id",
+    "channel",
+    "mcp_requested_name",
+    "mcp_capability_id",
+    "mcp_mapping_version",
+    "mcp_execution_name"
   ]
     .map((column) => (info.has(column) ? column : `NULL AS ${column}`))
     .join(", ");
@@ -255,10 +288,20 @@ export function collectUsageRows(
         const tool = String(row.tool ?? "");
         const principal = row.credential_principal_id ?? null;
         const prefix = row.token_hash_prefix ?? null;
+        const evidence = row as unknown as Record<string, unknown>;
         return {
           unitId: String(row.id),
           ts: String(row.ts ?? ""),
           tool,
+          toolDisplay: projectAuditToolDisplay({
+            tool,
+            mcp_requested_name: (evidence.mcp_requested_name as string | null) ?? null,
+            mcp_capability_id: (evidence.mcp_capability_id as string | null) ?? null,
+            mcp_mapping_version: (evidence.mcp_mapping_version as string | null) ?? null,
+            mcp_execution_name: (evidence.mcp_execution_name as string | null) ?? null,
+            endpoint_id: (evidence.endpoint_id as string | null) ?? null,
+            channel: (evidence.channel as string | null) ?? null
+          }),
           turnId: row.lucy_turn_id ? String(row.lucy_turn_id) : null,
           tokenIdentity: principal ?? prefix,
           tokenIdentityKind: principal ? "credential_principal_id" : prefix ? "hash_prefix" : null,
@@ -382,7 +425,13 @@ const ROW_STRING_COLUMNS = [
   "reported_role",
   "reported_client",
   "inferred_client",
-  "tables"
+  "tables",
+  "endpoint_id",
+  "channel",
+  "mcp_requested_name",
+  "mcp_capability_id",
+  "mcp_mapping_version",
+  "mcp_execution_name"
 ] as const;
 
 function estimateRowBytesUpperBound(row: Record<string, unknown>): number {
