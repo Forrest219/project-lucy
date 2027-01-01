@@ -176,6 +176,50 @@ function policyGrantsTool(perms: EffectivePermissions, canonical: string, aliase
   return aliases.some((a) => allowed.has(a));
 }
 
+function sourceMatchesName(candidate: string | undefined, target: string): boolean {
+  if (!candidate) return false;
+  if (candidate === "*" || candidate === target) return true;
+  return candidate.endsWith(`.${target}`);
+}
+
+function policyAllowsSource(
+  perms: EffectivePermissions,
+  connectionId: string,
+  sourceName: string,
+  acceptedTools?: readonly string[]
+): boolean {
+  const toolSet = acceptedTools ? new Set(acceptedTools) : null;
+  if (toolSet && perms.capabilities && perms.capabilities.length > 0) {
+    const matchedCap = perms.capabilities.some(
+      (c) =>
+        (c.tool === "*" || toolSet.has(c.tool)) &&
+        (c.connectionId === "*" || c.connectionId === connectionId) &&
+        (sourceMatchesName(c.sourceName, sourceName) || sourceMatchesName(c.physicalTable, sourceName))
+    );
+    if (matchedCap) return true;
+    // Some meta/catalog tools may not appear in data capabilities; fall through only if toolSet includes data_catalog_list
+    if (!toolSet.has("data_catalog_list")) return false;
+  }
+
+  if (perms.sources && perms.sources.length > 0) {
+    const matchedSrc = perms.sources.some(
+      (s) =>
+        (s.connectionId === "*" || s.connectionId === connectionId) &&
+        (sourceMatchesName(s.sourceName, sourceName) || sourceMatchesName(s.table, sourceName))
+    );
+    if (matchedSrc) return true;
+  }
+
+  const allowedTables = new Set(perms.tables);
+  if (allowedTables.has("*")) return true;
+  for (const t of allowedTables) {
+    if (t === sourceName || t === `${connectionId}.${sourceName}` || t.endsWith(`.${sourceName}`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function computePermissionSnapshotHash(perms: EffectivePermissions): string {
   const canonical = JSON.stringify({
     roles: [...perms.roleIds].sort(),
@@ -454,15 +498,18 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
         .sort((a, b) => a.connectionId.localeCompare(b.connectionId));
 
       const allowedConnIdSet = new Set(visibleConns.map((c) => c.connectionId));
-      const allowedTables = new Set(perms.tables);
-      const allowAllTables = allowedTables.has("*");
-
       const allSources = await discoverSemanticSourcesOnDisk(projectRoot);
       const visibleSources = allSources
         .filter((s) => {
           if (!allowedConnIdSet.has(s.connectionId)) return false;
-          if (allowAllTables) return true;
-          return allowedTables.has(s.name) || allowedTables.has(`${s.connectionId}.${s.name}`);
+          return policyAllowsSource(perms, s.connectionId, s.name, [
+            "data_catalog_list",
+            "lucy_catalog",
+            "kx_catalog",
+            "data_query_run",
+            "lucy_query",
+            "sl_query"
+          ]);
         })
         .sort((a, b) => {
           const ca = a.connectionId.localeCompare(b.connectionId);
@@ -490,7 +537,10 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
           const rawYaml = await readFile(matched.filePath, "utf8");
           const doc = parseYaml(rawYaml) as Record<string, unknown> | null;
           const rawMeasures = Array.isArray(doc?.measures) ? (doc.measures as Record<string, unknown>[]) : [];
-          const rawDims = Array.isArray(doc?.dimensions) ? (doc.dimensions as Record<string, unknown>[]) : [];
+          const rawDims = [
+            ...(Array.isArray(doc?.dimensions) ? (doc.dimensions as Record<string, unknown>[]) : []),
+            ...(Array.isArray(doc?.columns) ? (doc.columns as Record<string, unknown>[]) : [])
+          ];
           const rawSegs = Array.isArray(doc?.segments) ? (doc.segments as Record<string, unknown>[]) : [];
 
           for (const m of rawMeasures) {
@@ -615,16 +665,14 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
         return { ok: false, httpStatus: 403, code: "ACCESS_DENIED", message: "当前角色无权访问目标连接。" };
       }
 
-      // Check referenced sources from measures/dimensions/filters
+      // Check referenced sources from measures/dimensions/filters via per-Role capabilities & EffectiveSource
       const referencedSources = new Set<string>();
       for (const m of query.measures) referencedSources.add(m.split(".", 1)[0]);
       for (const d of query.dimensions ?? []) referencedSources.add(d.field.split(".", 1)[0]);
-      const allowedTables = new Set(perms.tables);
-      if (!allowedTables.has("*")) {
-        for (const src of referencedSources) {
-          if (!allowedTables.has(src) && !allowedTables.has(`${query.connectionId}.${src}`)) {
-            return { ok: false, httpStatus: 403, code: "ACCESS_DENIED", message: "查询引用了未授权的语义源。" };
-          }
+      const queryTools = ["data_query_run", "lucy_query", "sl_query"];
+      for (const src of referencedSources) {
+        if (!policyAllowsSource(perms, query.connectionId, src, queryTools)) {
+          return { ok: false, httpStatus: 403, code: "ACCESS_DENIED", message: "查询引用了未授权的语义源。" };
         }
       }
 
@@ -695,7 +743,7 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
           measures: query.measures,
           ...(query.dimensions
             ? {
-                dimensions: query.dimensions.map((d) => d.field)
+                dimensions: query.dimensions.map((d) => ({ field: d.field }))
               }
             : {}),
           ...(query.filters
@@ -757,9 +805,11 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
         const rawRows = Array.isArray(dataEnvelope.rows) ? dataEnvelope.rows : [];
         const rawCols = Array.isArray(dataEnvelope.columns)
           ? dataEnvelope.columns
-          : rawRows.length > 0 && rawRows[0] && typeof rawRows[0] === "object" && !Array.isArray(rawRows[0])
-            ? Object.keys(rawRows[0] as Record<string, unknown>)
-            : [];
+          : Array.isArray(dataEnvelope.headers)
+            ? dataEnvelope.headers
+            : rawRows.length > 0 && rawRows[0] && typeof rawRows[0] === "object" && !Array.isArray(rawRows[0])
+              ? Object.keys(rawRows[0] as Record<string, unknown>)
+              : [];
 
         const measureMeta = await loadMeasureMetadataForSources(ctx.projectRoot, query.connectionId, referencedSources);
         const columns = rawCols.map((c) => {
