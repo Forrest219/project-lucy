@@ -1,9 +1,11 @@
 import { recipients, taskCheck, type DutyMigrationTask } from "../../../shared/duty-migration";
 import { metricActionNames, metricActions, metricActionTuple } from "../../../shared/metric-actions";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { apiGet, apiPost } from "../../lib/apiClient";
+import type { McpToolsResponse } from "../../lib/types";
+import { buildToolNameIndex, groupToolsByCapability, type ToolNameIndex } from "../../lib/mcpToolNames";
 import { AsyncRegion } from "../AsyncRegion";
 import { Button, requestConfirm } from "../ui";
 
@@ -60,6 +62,27 @@ const choices = [
   ["受托变更 · 发布语义批次", "semantic.publish", "consume", "change", "batch"],
   ...writeTasks
 ] as const;
+/**
+ * REQ-0378 — display-only direct tool list for the owner's duty panel.
+ * Canonical primary names sit beside the original config keys; unmapped keys
+ * are tagged and never dropped. Without server projection the raw keys stay.
+ */
+function formatDirectTools(tools: string[], index: ToolNameIndex): string {
+  if (tools.length === 0) return "无";
+  if (!index.hasCapabilityMetadata) return tools.join("、");
+  const groups = groupToolsByCapability(tools, index);
+  return groups.map((group) => {
+    const aliasKeys = group.recordedKeys.filter((key) => key !== group.primaryName);
+    const details = [
+      aliasKeys.length > 0 ? `原键 ${aliasKeys.join("、")}` : null,
+      group.configItemCount > 1 ? `${group.configItemCount} 个配置项` : null,
+      group.isUnmapped ? "未映射" : null
+    ].filter(Boolean);
+    if (details.length === 0) return group.primaryName;
+    return `${group.primaryName}（${details.join(" · ")}）`;
+  }).join("、");
+}
+
 function describe(t: Tuple) {
   return choices.find(([, c, a, v]) => c === t.capability_id && a === t.action && v === t.view)?.[0]
     ?? [t.capability_id, t.action, t.view].join(" / ");
@@ -93,6 +116,21 @@ export function DutyPanel({ actor }: { actor: string }) {
 }
 
 function Editor({ actor, policy, reload }: { actor: string; policy: Policy; reload: () => Promise<unknown> }) {
+  const mcpToolsQuery = useQuery({
+    queryKey: ["admin", "mcp-tools"],
+    queryFn: () => apiGet<McpToolsResponse>("/api/admin/mcp-tools"),
+    retry: false,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false
+  });
+  const toolIndex = useMemo(
+    () =>
+      buildToolNameIndex(mcpToolsQuery.data?.tools ?? [], mcpToolsQuery.data?.capabilities, {
+        mappingVersion: mcpToolsQuery.data?.mappingVersion ?? null,
+        supportedToolModes: mcpToolsQuery.data?.supportedToolModes
+      }),
+    [mcpToolsQuery.data]
+  );
   const [choice, setChoice] = useState(0);
   const [uid, setUid] = useState("");
   const [scopeText, setScope] = useState("");
@@ -237,7 +275,7 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
       </details>
       <details><summary>核对现有助手及问数职责（{policy.agents.length}）</summary>
         <p>本次保留原有助手授权。请到角色权限页核对实际范围，站点停工不会吊销凭证。</p>
-        {policy.agents.map(a=><p key={a.id} translate="no">{a.id} · {a.enabled ? "启用" : "已停用"} · 角色 {a.roles.join("、") || "无"} · 直接工具 {a.direct_tools.join("、") || "无"} · 直接连接 {a.direct_connections.join("、") || "无"}</p>)}
+        {policy.agents.map(a=><p key={a.id} className="notranslate" translate="no">{a.id} · {a.enabled ? "启用" : "已停用"} · 角色 {a.roles.join("、") || "无"} · 直接工具 {formatDirectTools(a.direct_tools, toolIndex)} · 直接连接 {a.direct_connections.join("、") || "无"}</p>)}
       </details>
     </div>}
     {awaiting && <div role="status">

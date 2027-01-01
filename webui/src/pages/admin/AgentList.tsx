@@ -28,8 +28,10 @@ import type {
   AgentRosterSummaryRow,
   AgentStats,
   CreateAgentBody,
-  EffectivePermissionsPreview
+  EffectivePermissionsPreview,
+  McpToolsResponse
 } from "../../lib/types";
+import { buildToolNameIndex } from "../../lib/mcpToolNames";
 import { buildMcpConfig, clientServerName } from "../../lib/mcpEndpoint";
 import { AgentRoleCapability, AgentRoleField, agentRoleIds, roleSelectionSavable } from "../../components/AgentRoleField";
 import { PageHeader } from "../../components/PageHeader";
@@ -488,6 +490,22 @@ function NewAgentModal({
       agent: buildAgent()
     })
   });
+  // REQ-0378 — display-only tool-name projection; failure falls back to raw.
+  const mcpToolsQuery = useQuery({
+    queryKey: ["admin", "mcp-tools"],
+    queryFn: () => apiGet<McpToolsResponse>("/api/admin/mcp-tools"),
+    retry: false,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false
+  });
+  const toolIndex = useMemo(
+    () =>
+      buildToolNameIndex(mcpToolsQuery.data?.tools ?? [], mcpToolsQuery.data?.capabilities, {
+        mappingVersion: mcpToolsQuery.data?.mappingVersion ?? null,
+        supportedToolModes: mcpToolsQuery.data?.supportedToolModes
+      }),
+    [mcpToolsQuery.data]
+  );
 
   function handlePreview() {
     if (!canSubmit) {
@@ -602,6 +620,7 @@ function NewAgentModal({
                   loading={capabilityQuery.isFetching}
                   error={capabilityQuery.error ? (capabilityQuery.error as Error).message : undefined}
                   permissions={capabilityQuery.data?.effectivePermissions}
+                  toolIndex={toolIndex}
                 />
               )}
               {selectedRoles.length > 0 && !canSubmit && (

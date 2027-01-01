@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -18,11 +18,59 @@ import type {
   AuditResponse,
   EvalRun,
   EvalRunWithResults,
+  McpToolsResponse,
   RoleDetail as RoleDetailType,
   SourceSummary,
   SourcesResponse
 } from "../lib/types";
 import { adminAgentDrawerQueryOptions, formatListLoadError } from "../lib/displayQueryOptions";
+import {
+  buildToolNameIndex,
+  formatToolDisplayProjection,
+  formatToolNameLabel,
+  groupToolsByCapability,
+  type ToolNameIndex
+} from "../lib/mcpToolNames";
+
+/** REQ-0378 — read-only projection shared by the drawer bodies. */
+function useMcpToolNameIndex(): ToolNameIndex {
+  const query = useQuery({
+    queryKey: ["admin", "mcp-tools"],
+    queryFn: () => apiGet<McpToolsResponse>("/api/admin/mcp-tools"),
+    retry: false,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false
+  });
+  return useMemo(
+    () =>
+      buildToolNameIndex(query.data?.tools ?? [], query.data?.capabilities, {
+        mappingVersion: query.data?.mappingVersion ?? null,
+        supportedToolModes: query.data?.supportedToolModes
+      }),
+    [query.data]
+  );
+}
+
+function formatRoleToolsForDrawer(tools: readonly string[], index: ToolNameIndex): string {
+  if (!index.hasCapabilityMetadata) return `${tools.length} 个 (${tools.join(", ")})`;
+  const groups = groupToolsByCapability(tools, index);
+  const labels = groups.map((group) => {
+    const aliasKeys = group.recordedKeys.filter((key) => key !== group.primaryName);
+    const annotation = [
+      aliasKeys.length > 0 ? `原键 ${aliasKeys.join("、")}` : null,
+      group.configItemCount > 1 ? `${group.configItemCount} 项` : null,
+      group.isUnmapped ? "未映射" : null
+    ].filter(Boolean).join(" · ");
+    return annotation ? `${group.primaryName}（${annotation}）` : group.primaryName;
+  });
+  return `${groups.length} 个主项 / ${tools.length} 个配置项 (${labels.join(", ")})`;
+}
+
+function formatAuditToolForDrawer(entry: AuditLogEntry, index: ToolNameIndex): string {
+  if (entry.toolDisplay) return formatToolDisplayProjection(entry.toolDisplay);
+  if (!entry.tool) return "";
+  return formatToolNameLabel(entry.tool, index);
+}
 
 type AgentsResponse = { agents: Agent[]; version?: string };
 
@@ -353,6 +401,7 @@ function isRoleDetail(value: unknown): value is RoleDetailType {
 }
 
 function RoleDetailBody({ target }: { target: RoleTarget }) {
+  const toolIndex = useMcpToolNameIndex();
   const roleQuery = useQuery({
     queryKey: ["admin", "roles", target.roleId],
     queryFn: () => apiGet<RoleDetailType>(`/api/admin/roles/${encodeURIComponent(target.roleId)}`),
@@ -416,7 +465,7 @@ function RoleDetailBody({ target }: { target: RoleTarget }) {
       />
       <DetailRow
         label="MCP 工具"
-        value={role.tools.length > 0 ? `${role.tools.length} 个 (${role.tools.join(", ")})` : "无"}
+        value={role.tools.length > 0 ? formatRoleToolsForDrawer(role.tools, toolIndex) : "无"}
         notranslate
       />
       <DetailRow
@@ -510,6 +559,7 @@ function AuditEventDetailBody({
   target: AuditEventTarget;
   initialEntry?: AuditLogEntry;
 }) {
+  const toolIndex = useMcpToolNameIndex();
   // We still attempt a fetch in case the entry is missing from the
   // current page slice — but we now prefer the caller-provided
   // `initialEntry` (M36 review follow-up) so the drawer does not flash
@@ -551,7 +601,7 @@ function AuditEventDetailBody({
     <div className="grid gap-3" data-testid="object-detail-audit-body">
       <DetailRow label="时间" value={new Date(entry.ts).toLocaleString("zh-CN")} />
       <DetailRow label="用户" value={entry.userId ?? ""} notranslate />
-      <DetailRow label="工具" value={entry.tool ?? ""} notranslate />
+      <DetailRow label="工具" value={formatAuditToolForDrawer(entry, toolIndex)} notranslate />
       <DetailRow label="状态" value={entry.outcome ?? ""} />
       <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3">
         <span className="text-xs font-semibold tracking-wider text-fg-muted uppercase">裁决原因</span>

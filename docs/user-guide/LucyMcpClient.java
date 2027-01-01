@@ -218,7 +218,7 @@ public final class LucyMcpClient {
   }
 
   private JsonObject query(JsonObject arguments) throws IOException, InterruptedException {
-    JsonObject result = callTool("lucy_query", arguments);
+    JsonObject result = callTool("data_query_run", arguments);
     JsonElement headers = result.get("headers");
     JsonElement rows = result.get("rows");
     if (!(headers instanceof JsonArray) || !(rows instanceof JsonArray)) {
@@ -317,7 +317,7 @@ public final class LucyMcpClient {
     LucyMcpClient client = new LucyMcpClient(System.getenv("LUCY_MCP_URL"), System.getenv("LUCY_MCP_TOKEN"));
     JsonObject cases = JsonParser.parseString(Files.readString(Path.of(args[0]))).getAsJsonObject();
     JsonObject result = new JsonObject();
-    result.add("catalog", client.callTool("lucy_catalog", new JsonObject()));
+    result.add("catalog", client.callTool("data_catalog_list", new JsonObject()));
     JsonObject queries = new JsonObject();
     boolean mergeShards = args.length > 1 && "--merge".equals(args[1]);
     JsonObject definitions = mergeShards ? cases.getAsJsonObject("cases") : cases;

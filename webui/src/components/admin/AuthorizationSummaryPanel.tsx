@@ -27,6 +27,7 @@ import { AuthorizationRowBoundary } from "./AuthorizationRowBoundary";
 import { AuthorizationTechnicalDetails } from "./AuthorizationTechnicalDetails";
 import { AuthorizationToolGroupsView } from "./AuthorizationToolGroups";
 import type { AuthorizationSummary } from "./AuthorizationTypes";
+import type { ToolNameIndex } from "../../lib/mcpToolNames";
 
 /**
  * 「受影响 Agent」各自的摘要路由。
@@ -121,7 +122,7 @@ function AuthorizationRelatedLinks({ summary }: { summary: AuthorizationSummary 
   );
 }
 
-export function AuthorizationSummaryPanel({ summary }: { summary: AuthorizationSummary }) {
+export function AuthorizationSummaryPanel({ summary, toolIndex }: { summary: AuthorizationSummary; toolIndex?: ToolNameIndex }) {
   const unavailable = summary.summaryContext.state === "unavailable";
 
   return (
@@ -129,8 +130,8 @@ export function AuthorizationSummaryPanel({ summary }: { summary: AuthorizationS
       <AuthorizationHeadline summary={summary} />
       {unavailable ? null : (
         <>
-          <AuthorizationResourceCard summary={summary} />
-          <AuthorizationToolGroupsView summary={summary} />
+          <AuthorizationResourceCard summary={summary} toolIndex={toolIndex} />
+          <AuthorizationToolGroupsView summary={summary} toolIndex={toolIndex} />
           <AuthorizationRowBoundary summary={summary} />
         </>
       )}

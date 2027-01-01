@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import type { RefObject } from "react";
 import type { PermissionImpactSummary } from "../lib/rolePermissionDraft";
+import { formatToolNameLabel, type ToolNameIndex } from "../lib/mcpToolNames";
 
 /** REQ-0161 §5.3 — 配置运维复制在确认面展示的控制面授权摘要（完整连接 ID 可核对）。 */
 export type ControlPlaneCopySummary = {
@@ -24,6 +25,8 @@ export type RolePermissionReviewDrawerProps = {
   pending?: boolean;
   deleteMode?: boolean;
   returnFocusRef?: RefObject<HTMLElement | null>;
+  /** REQ-0378 — read-only tool-name projection. Raw YAML/diff stays verbatim. */
+  toolIndex?: ToolNameIndex;
 };
 
 const RISK_LABEL: Record<PermissionImpactSummary["risk"], string> = {
@@ -33,13 +36,13 @@ const RISK_LABEL: Record<PermissionImpactSummary["risk"], string> = {
   unchanged: "未检测到范围变化",
 };
 
-function ChangeList({ title, values, empty = "无", className, translate }: { title: string; values: string[]; empty?: string; className?: string; translate?: "no" }) {
+function ChangeList({ title, values, empty = "无", className, translate, formatValue }: { title: string; values: string[]; empty?: string; className?: string; translate?: "no"; formatValue?: (value: string) => string }) {
   return (
     <div className={className} translate={translate}>
       <p className="text-sm font-medium">{title}</p>
       {values.length === 0 ? <p className="mt-1 text-xs text-fg-muted">{empty}</p> : (
         <ul className="mt-1 grid gap-1 text-xs text-fg-muted">
-          {values.map((value) => <li key={value} className="notranslate" translate="no">{value}</li>)}
+          {values.map((value) => <li key={value} className="notranslate" translate="no">{formatValue ? formatValue(value) : value}</li>)}
         </ul>
       )}
     </div>
@@ -58,7 +61,9 @@ export function RolePermissionReviewDrawer({
   pending = false,
   deleteMode = false,
   returnFocusRef,
+  toolIndex,
 }: RolePermissionReviewDrawerProps) {
+  const formatToolValue = (value: string) => formatToolNameLabel(value, toolIndex);
   return (
     <Dialog.Root open={open} onOpenChange={(next) => { if (!next && !pending) onClose(); }}>
       <Dialog.Portal>
@@ -98,7 +103,7 @@ export function RolePermissionReviewDrawer({
                 <ul className="grid gap-2">
                   {controlPlaneCopy.grants.map((grant) => (
                     <li key={grant.tools.join(",")} className="rounded-md border border-border-default p-3 text-xs">
-                      <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.join("、")}</code></p>
+                      <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.map(formatToolValue).join("、")}</code></p>
                       <p className="mt-1 text-fg-muted">资产种类：<code className="notranslate" translate="no">{grant.asset_kinds.join("、")}</code></p>
                       <p className="mt-1 text-fg-muted">授权连接：<code className="notranslate" translate="no">{grant.connections?.join("、") || "未配置"}</code></p>
                     </li>
@@ -111,8 +116,8 @@ export function RolePermissionReviewDrawer({
               <div className="grid gap-3 sm:grid-cols-2">
                 <ChangeList title="新增表" values={impact.tablesAdded} />
                 <ChangeList title="移除表" values={impact.tablesRemoved} />
-                <ChangeList title="新增 MCP 工具" values={impact.toolsAdded} className="notranslate" translate="no" />
-                <ChangeList title="移除 MCP 工具" values={impact.toolsRemoved} className="notranslate" translate="no" />
+                <ChangeList title="新增 MCP 工具" values={impact.toolsAdded} className="notranslate" translate="no" formatValue={formatToolValue} />
+                <ChangeList title="移除 MCP 工具" values={impact.toolsRemoved} className="notranslate" translate="no" formatValue={formatToolValue} />
                 <ChangeList title="行级策略变化" values={impact.rowPoliciesChanged} />
                 <div>
                   <p className="text-sm font-medium">启用目录绑定</p>

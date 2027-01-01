@@ -9,6 +9,8 @@ import {
 } from "../../lib/callMonitorWindow";
 import { PageHeader } from "../../components/PageHeader";
 import { MetricCard } from "../../components/MetricCard";
+import { ToolNameEvidence, type ToolNameEvidenceInput } from "../../components/ToolNameEvidence";
+import type { ToolSearchMode } from "../../lib/types";
 
 type CallMonitorSeriesPoint = {
   start: string;
@@ -58,10 +60,20 @@ type CallMonitorResponse = {
     status: "ok" | "warn" | "no_data";
     violations: Array<"latency_p95" | "error_rate" | "denied_rate">;
   };
-  topTools: Array<{ tool: string; calls: number; errors: number; denied: number }>;
+  topTools: Array<{
+    tool: string;
+    calls: number;
+    errors: number;
+    denied: number;
+    canonicalName?: string | null;
+    capabilityId?: string | null;
+    /** REQ-0378 F05 — recorded values merged into this capability bucket. */
+    recordedTools?: string[];
+  }>;
   recentFailures: Array<{
     id: number;
     ts: string;
+    /** Recorded `tool` value (verbatim). */
     tool: string;
     outcome: "error" | "denied";
     durationMs: number;
@@ -69,6 +81,14 @@ type CallMonitorResponse = {
     decisionReason?: string;
     requestId: string;
     traceId?: string;
+    /** REQ-0378 F05 — additive server display/evidence fields. */
+    displayName?: string;
+    canonicalName?: string | null;
+    capabilityId?: string | null;
+    requestedName?: string | null;
+    requestedNameKnown?: boolean;
+    recordedTool?: string | null;
+    evidenceState?: "verified" | "legacy_mapped" | "unmapped" | "protocol" | "non_mcp" | "unknown";
   }>;
 };
 
@@ -134,6 +154,7 @@ export function buildAuditCallsHref(options: {
   range: CallMonitorRange;
   outcome?: "error" | "denied" | "ok";
   tool?: string;
+  toolMode?: ToolSearchMode;
   slowOnly?: boolean;
 }): string {
   const params = new URLSearchParams();
@@ -141,8 +162,26 @@ export function buildAuditCallsHref(options: {
   params.set("range", options.range);
   if (options.outcome) params.set("outcome", options.outcome);
   if (options.tool) params.set("tool", options.tool);
+  if (options.tool && options.toolMode) params.set("toolMode", options.toolMode);
   if (options.slowOnly) params.set("slowOnly", "1");
   return `/admin/audit?${params.toString()}`;
+}
+
+function failureEvidence(row: CallMonitorResponse["recentFailures"][number]): ToolNameEvidenceInput | null {
+  if (
+    !row.displayName
+    && row.evidenceState === undefined
+    && row.requestedNameKnown === undefined
+  ) {
+    return null;
+  }
+  return {
+    displayName: row.displayName ?? row.tool,
+    recordedTool: row.recordedTool ?? row.tool,
+    requestedName: row.requestedName ?? null,
+    requestedNameKnown: row.requestedNameKnown === true,
+    evidenceState: row.evidenceState ?? "unknown"
+  };
 }
 
 function FailureTimeLink({
@@ -162,7 +201,8 @@ function FailureTimeLink({
       to={buildAuditCallsHref({
         range,
         outcome: row.outcome,
-        tool: row.tool
+        tool: row.tool,
+        toolMode: "record"
       })}
       data-testid={`call-monitor-failure-${row.id}`}
     >
@@ -360,7 +400,8 @@ export function CallMonitor() {
 
       <p className="pl-notice" data-testid="call-monitor-usage-slow-mark">
         问询慢标记自 <span className="notranslate" translate="no">2026-10-12</span> 起生效。
-        <span className="notranslate" translate="no">lucy_query</span> 达到 5 秒，或问询墙钟达到 120 秒，记入问询慢标记。
+        <span className="notranslate" translate="no">data_query_run</span>
+        （兼容旧名 <span className="notranslate" translate="no">lucy_query</span>）达到 5 秒，或问询墙钟达到 120 秒，记入问询慢标记。
       </p>
 
       {noData && !query.isPending && !failedWithoutSnapshot ? (
@@ -383,7 +424,11 @@ export function CallMonitor() {
                 <li key={row.tool}>
                   <Link
                     className="pl-usage-rank-link block"
-                    to={buildAuditCallsHref({ range, tool: row.tool })}
+                    to={buildAuditCallsHref({
+                      range,
+                      tool: row.tool,
+                      toolMode: row.capabilityId ? "capability" : "record"
+                    })}
                     data-testid={`call-monitor-tool-${row.tool}`}
                   >
                     <div className="flex items-center justify-between gap-2 text-sm">
@@ -392,6 +437,17 @@ export function CallMonitor() {
                       </span>
                       <span className="tabular-nums text-fg-muted shrink-0">{row.calls}</span>
                     </div>
+                    {row.recordedTools && row.recordedTools.length > 0 ? (
+                      <div
+                        className="mt-0.5 text-xs text-fg-muted"
+                        data-testid={`call-monitor-tool-recorded-${row.tool}`}
+                      >
+                        记录值{" "}
+                        <span className="notranslate" translate="no">
+                          {row.recordedTools.join("、")}
+                        </span>
+                      </div>
+                    ) : null}
                     <div className="mt-1 h-1.5 rounded bg-bg-muted overflow-hidden">
                       <div
                         className="h-full bg-fg-muted/40"
@@ -448,9 +504,11 @@ export function CallMonitor() {
                         <FailureTimeLink row={row} range={range} />
                       </td>
                       <td>
-                        <span className="notranslate" translate="no">
-                          {row.tool}
-                        </span>
+                        <ToolNameEvidence
+                          projection={failureEvidence(row)}
+                          fallback={row.tool}
+                          testId={`call-monitor-failure-tool-${row.id}`}
+                        />
                       </td>
                       <td>{row.outcome === "denied" ? "拒绝" : "错误"}</td>
                       <td className="tabular-nums">{formatDurationMs(row.durationMs)}</td>
