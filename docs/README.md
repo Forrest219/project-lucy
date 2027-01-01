@@ -1,5 +1,9 @@
 # docs/ 文档地图
 
+- [REQ-0400 访问关系图按审计证据呈现风险与闲置授权](specs/lucy-20270101-access-map-evidence-spec.md) · S3 开发中
+
+- [REQ-0401 设计系统临时决策复核与退出](specs/lucy-20270101-design-decision-exit-spec.md) · S3 开发中
+
 [v0.45.1 已批准增补范围](backlog/README.md#p0-0451) · 原六项、0363 与四项 P0 合计 11 项，0318 已顺延，见[0.46 现行范围](backlog/README.md#req0378-scope)。
 
 产品迭代参考　[用户故事库与写法](stories/README.md) · [从 Lucy 问数到 Moz 定时加工再分析](stories/LUS-001-query-to-daily-analysis.md) · [LUS-003 程序化数据消费](stories/LUS-003-programmatic-data-consumption.md) · [0.46 指标接入及优化](backlog/README.md#req0378-scope) · [历史 B0 裁定](backlog/README.md#req0198-b0)

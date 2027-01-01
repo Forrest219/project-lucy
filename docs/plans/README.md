@@ -1,5 +1,9 @@
 # docs/plans Index
 
+- [REQ-0400 访问关系图按审计证据呈现风险与闲置授权](lucy-20270101-access-map-evidence-plan.md) · S3 开发中
+
+- [REQ-0401 设计系统临时决策复核与退出](lucy-20270101-design-decision-exit-plan.md) · S3 开发中
+
 [v0.45.1 已批准增补范围](../backlog/README.md#p0-0451) · 原六项、0363 与四项 P0 合计 11 项，0318 已顺延至 0.47～0.48 评估。
 
 This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slug>-plan.md`) that are not scoped to WebUI alone.
