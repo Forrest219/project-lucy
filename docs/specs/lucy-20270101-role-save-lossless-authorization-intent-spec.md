@@ -7,13 +7,14 @@
 | 稳定 ID | REQ-0389 |
 | 台账号 | 无 |
 | 日期 | 2027-01-01 |
-| 目标版本 | 待排 |
-| 需求台 | [缺陷正文](../backlog/entries/REQ-0389-role-save-lossless-authorization-intent.md) · P1（待排） |
+| 目标版本 | v0.46.0 |
+| 版本归属 | [2027-01-01 批准的非核心缺陷修复](../backlog/README.md#非核心范围勘误)，不入既有核心分母 |
+| 需求台 | [缺陷正文](../backlog/entries/REQ-0389-role-save-lossless-authorization-intent.md) · P1（不入既有核心分母） |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AUTH-03 · AUTH-06 · ADJ-004 · ADJ-005 · AR-02 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S5｜功能合同已收口，版本待排（v0.3） |
+| 状态 | S5｜功能合同已收口，v0.46.0 非核心缺陷修复（v0.3） |
 | 授权边界 | 2027-01-01 委托人明示推进至 S2。同日委托人授权 Claude Code 开发、独立 CR、本地验收及提交至 S5，不合并 main，不发布。 |
 | 终稿确权 | [终审记录](../reviews/2027-01-01-req0389-0397-s2.md#req-0389) |
 | 验收 | [SC-01～04](../qa/uat/suites/req0389-role-save/suite.md) · [测试台](../qa/uat/INDEX.md) |

@@ -39,7 +39,9 @@ export const OPS_EVIDENCE_STOCK_DIGESTS: Readonly<Record<string, readonly string
     // REQ-0228 A2 之前的当前模板（排除集与探针路由只含 A1 两个探针）。
     "66721966dedb768c5cebfde7201a1ab8299d810bfc2222fe3d929f7d9e972c9c",
     // REQ-0228 B 之前的当前模板（排除集与路由不含 lucy_ops_diagnose）。
-    "24120a8b6bf1b1071adccf1f6a009ba6ad4ac5b27840d9a0c428c9e5c858b2e1"
+    "24120a8b6bf1b1071adccf1f6a009ba6ad4ac5b27840d9a0c428c9e5c858b2e1",
+    // REQ-0374 拆分瘦身之前的当前模板（单文件含混合问题与榜名全文）。
+    "09e10afd0259f2b0ec4548d910e679d44dc94c629b4c77621dba38e1670ccad3"
   ],
   "wiki/ops-questioning": [
     "a286bcda4a18f0f4af28691b7e4d75f4d9973d7bb22a86d9001235ecc3fff2fe",
@@ -50,7 +52,9 @@ export const OPS_EVIDENCE_STOCK_DIGESTS: Readonly<Record<string, readonly string
     // REQ-0228 A2 之前的当前模板。
     "919765aa44bc88279b727617c767ee7b941bdc5c419e0bbedbf84754a5ee4541",
     // REQ-0228 B 之前的当前模板。
-    "bfb8de18d73ee3810f06a09e2b5db5d51442749017524da8be1807bf4ac043d3"
+    "bfb8de18d73ee3810f06a09e2b5db5d51442749017524da8be1807bf4ac043d3",
+    // REQ-0374 拆分瘦身之前的当前模板（单文件含混合问题与榜名全文）。
+    "bd19acf3652c323dc488f86a4edd3a326128c368f79aba7f663e69231997ddea"
   ]
 };
 

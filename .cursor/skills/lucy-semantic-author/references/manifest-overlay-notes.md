@@ -45,3 +45,44 @@ descriptions:
 ```yaml
 ai: Server-side new users. Usually greater than AF count.
 ```
+
+## Manifest 模板示例
+
+目标文件名：`<schema>.yaml`（上传后落到 `semantic-layer/<connection>/_schema/`）。
+
+```yaml
+tables:
+  <source_name>:
+    table: <schema>.<physical_table>
+    columns:
+      - name: <col>
+        type: time|string|number|boolean
+        pk: true          # 若主键
+        nullable: false   # 若非空
+        descriptions:
+          db: <中文：单位、口径、别名、陷阱>
+          ai: <中文：给 Agent 的短说明，可含关键词>
+    descriptions:
+      db: <中文：表角色、grain、关联键>
+      ai: <中文>
+    joins:
+      - to: <other_source>
+        "on": <等值条件>
+        relationship: many_to_one   # 仅 many_to_one / one_to_many / one_to_one
+        source: formal
+```
+
+## 默认行数度量 `row_count` 示例（REQ-0232）
+
+```yaml
+measures:
+  - name: row_count
+    expr: count(1)
+    description: "行数：表记录数（count(1)），不是业务对象去重数；分区表必须带分区过滤。"
+```
+
+## 上下文容量基线（与 WebUI 导入同口径）
+
+- 统一估算公式：`estTokens = ceil(UTF-8 字节 / 3)`，与 WebUI 及 `webui/config/context-capacity.json` 同源。
+- 建议单文件 `≤ 4,000 estTokens`（约 12 KB UTF-8）；超过 `4,000` 触发 `CAPACITY_ADVISE` 提示拆分（保留核心列与口径摘要，长篇业务细则拆入关联 Wiki）。
+- 风险红线 `> 16,000 estTokens`（约 48 KB UTF-8）触发 `CAPACITY_CLIFF_RISK`：实测部分主流 Agent 客户端在约 5 万字符处截断单次 MCP 工具回包，超此线在纯 MCP 环境下极易消费失效。

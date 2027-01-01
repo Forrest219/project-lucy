@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { CapacityAdviceNotice } from "./CapacityAdviceNotice";
 import { DiffViewer } from "./DiffViewer";
 import { WikiAccessEditor } from "./WikiAccessEditor";
 import type { WikiAccessSource } from "./WikiAccessEditor";
@@ -204,6 +205,8 @@ export function WikiUploadPreflight({
                   {preview.exists ? "将覆盖现有 Markdown 文档" : "将新建 Markdown 文档"}
                 </span>
               </section>
+
+              <CapacityAdviceNotice capacity={preview.capacity} className="mt-2" />
 
               <section className="pl-wiki-preflight-section" data-testid="wiki-upload-summary">
                 <h3 className="pl-wiki-preflight-section-title">解析摘要</h3>

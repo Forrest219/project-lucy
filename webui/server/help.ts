@@ -307,7 +307,8 @@ export const SECTION_ID_CONTRACT = new Map<string, string>([
   ["数据库类型与只读账号", "database-support-matrix"],
   ["质量评测的元治理定位", "eval-meta-governance"],
   ["四个可复跑的查数场景", "mcp-python-java-cases"],
-  ["运行参考客户端", "mcp-python-java-clients"]
+  ["运行参考客户端", "mcp-python-java-clients"],
+  ["Agent 客户端与模型选型建议", "agent-client-model-guidance"]
 ]);
 
 /**

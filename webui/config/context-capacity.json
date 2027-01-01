@@ -1,0 +1,13 @@
+{
+  "configVersion": "v2027-01-01-1",
+  "reportId": "2027-01-01-req0374-capacity-probe",
+  "matrixId": "req0374-local-3combo-v1",
+  "measuredAt": "2027-01-01T07:18:54.505Z",
+  "estimatorDivisor": 3,
+  "recommendTokens": 4000,
+  "decidedBy": [
+    "claude-deepseek"
+  ],
+  "binding": "budget",
+  "staleAfterDays": 90
+}

@@ -444,6 +444,11 @@ export type TablePatch = {
   }>;
 };
 
+import type {
+  CapacityAssessment,
+  MultiYamlCapacityAssessment
+} from "../../shared/context-capacity";
+
 export type SourcePreview = {
   diff: string;
   proposedYaml: string;
@@ -452,6 +457,7 @@ export type SourcePreview = {
     diff: string;
     proposedYaml: string;
   }>;
+  capacity?: CapacityAssessment | MultiYamlCapacityAssessment;
 };
 
 export type ValidationResult = {
@@ -983,6 +989,7 @@ export type WikiPreview = {
   currentFileVersion?: string | null;
   diff: string;
   proposedMarkdown: string;
+  capacity?: CapacityAssessment;
 };
 
 export type WikiUploadMode = "create" | "replace";
@@ -3312,6 +3319,7 @@ export type SemanticBatchPlanResponse = {
   impact?: PublishImpact;
   queryBindRisks?: QueryBindRisk[];
   riskDigest?: string;
+  capacity?: MultiYamlCapacityAssessment;
 };
 
 /** The staged state of an imported maintenance package (L25-11 §5 / §7.2). */

@@ -119,6 +119,28 @@ class AuthoringCli(unittest.TestCase):
         self.assertEqual(self.run_lint(physical=physical)[0], 1)
         self.assertEqual(self.run_lint(physical=physical, extra=["--connection-id", "test-a"])[0], 0)
 
+    def test_capacity_ok_advise_and_cliff_warnings(self):
+        code_ok, rep_ok = self.run_lint()
+        self.assertEqual(code_ok, 0)
+        self.assertEqual(rep_ok["capacity"]["recommendTokens"], 4000)
+        self.assertEqual(rep_ok["capacity"]["totalExceeded"], 0)
+
+        adv_source = copy.deepcopy(SOURCE)
+        adv_source["descriptions"] = {"db": "业务口径说明段落。" * 520}  # ~14KB => >4000, <=16000
+        code_adv, rep_adv = self.run_lint(adv_source)
+        self.assertEqual(code_adv, 0)
+        self.assertEqual(rep_adv["capacity"]["totalExceeded"], 1)
+        self.assertEqual(rep_adv["capacity"]["cliffRiskCount"], 0)
+        self.assertTrue(any("CAPACITY_ADVISE" in w for w in rep_adv["warnings"]))
+
+        cliff_source = copy.deepcopy(SOURCE)
+        cliff_source["descriptions"] = {"db": "超长业务说明段落。" * 2000}  # ~54KB => >16000
+        code_cliff, rep_cliff = self.run_lint(cliff_source)
+        self.assertEqual(code_cliff, 0)
+        self.assertEqual(rep_cliff["capacity"]["totalExceeded"], 1)
+        self.assertEqual(rep_cliff["capacity"]["cliffRiskCount"], 1)
+        self.assertTrue(any("CAPACITY_CLIFF_RISK" in w for w in rep_cliff["warnings"]))
+
     def test_partition_evidence_must_reference_physical_column(self):
         physical = copy.deepcopy(PHYSICAL)
         physical["sources"][0]["partitionKeys"] = ["not_real"]

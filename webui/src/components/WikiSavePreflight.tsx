@@ -2,11 +2,13 @@ import * as Dialog from "@radix-ui/react-dialog";
 import clsx from "clsx";
 import { useState } from "react";
 import { DiffViewer } from "./DiffViewer";
+import { CapacityAdviceNotice, type CapacityNoticeData } from "./CapacityAdviceNotice";
 import type { SavePreflightState } from "../lib/wiki";
 
 export type WikiSavePreflightProps = {
   open: boolean;
   state: SavePreflightState;
+  capacity?: CapacityNoticeData;
   /** `true` when the parent is mid-save. The confirm button shows a spinner. */
   isSaving: boolean;
   onCancel: () => void;
@@ -24,6 +26,7 @@ export type WikiSavePreflightProps = {
 export function WikiSavePreflight({
   open,
   state,
+  capacity,
   isSaving,
   onCancel,
   onConfirmSave
@@ -70,6 +73,8 @@ export function WikiSavePreflight({
               </p>
             ) : null}
           </section>
+
+          <CapacityAdviceNotice capacity={capacity} className="mt-2" />
 
           <section
             aria-label="校验结果"

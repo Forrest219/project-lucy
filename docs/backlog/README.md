@@ -11,29 +11,30 @@
 <a id="req0378-scope"></a>
 ## v0.46.0 现行范围单增补 · 2027-01-01
 
-委托人批准纳入 [REQ-0378](entries/REQ-0378-webui-mcp-tool-names.md)。2027-01-01 委托人授权按 MECE 聚焦工具名称统一，修订至 [Spec v0.5](../specs/lucy-20270101-webui-mcp-tool-names-spec.md) 和 [Plan v0.5](../plans/lucy-20270101-webui-mcp-tool-names-plan.md)，同日确权并授权 S3 开发（PR #368 已合入，[收口复核](../qa/uat/suites/req0378-webui-mcp-tool-names/runs/2027-01-01-req0378-s5-review.md)）。角色保存、凭据最近业务使用与碰撞、排行下钻快照与鉴权失败合并口径拆为 [REQ-0389](entries/REQ-0389-role-save-lossless-authorization-intent.md)、[REQ-0390](entries/REQ-0390-credential-last-mcp-call-attribution.md)、[REQ-0397](entries/REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md)，目标版本待排，不占用 0.46 范围。
+委托人批准纳入 [REQ-0378](entries/REQ-0378-webui-mcp-tool-names.md)。2027-01-01 委托人授权按 MECE 聚焦工具名称统一，修订至 [Spec v0.5](../specs/lucy-20270101-webui-mcp-tool-names-spec.md) 和 [Plan v0.5](../plans/lucy-20270101-webui-mcp-tool-names-plan.md)，同日确权并授权 S3 开发（PR #368 已合入，[收口复核](../qa/uat/suites/req0378-webui-mcp-tool-names/runs/2027-01-01-req0378-s5-review.md)）。角色保存、凭据最近业务使用与碰撞、排行下钻快照与鉴权失败合并口径拆为 [REQ-0389](entries/REQ-0389-role-save-lossless-authorization-intent.md)、[REQ-0390](entries/REQ-0390-credential-last-mcp-call-attribution.md)、[REQ-0397](entries/REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md)。拆出时三项均待排。2027-01-01 委托人批准 0389、0397 随 v0.46.0 发布，均为 P1 非核心缺陷修复，不入既有核心分母。0390 在 0198 合入后已重评，继续 S1 / P2 暂缓，未授权开发。详见[非核心范围勘误](#非核心范围勘误)。
 
-**七项跟踪，一项核心，六项非核心。** REQ-0198 指标接入为唯一功能发版阻断项。非核心跟踪 REQ-0199、0116、0179、030-098、0143、0378。REQ-0207 仅修复验证，0311、0318 保持顺延。
+**按目标版本精确登记 11 项，1 项核心、10 项非核心。** REQ-0198 指标接入为唯一功能发版阻断项。非核心跟踪 REQ-0199、0116、0179、030-098、0143、0376、0378、0391、0389、0397。另按[独立勘误](#req0374-errata)保留 REQ-0374 第一期，目标列为「0.46 第一期」，不计入上述精确匹配数。REQ-0375 仍为 S0 缺陷通道，0207 仅修复验证，0311、0318 保持顺延。
+
+按[愿景 §1、§5、§6](../governance/vision.md)优先保护合法问数与审计一致性。两项修复均已 S5。版本组合验证重点核对角色备注保存后的授权与纯 MCP 调用、REST 与 MCP 事件隔离、排行续页与 CSV 一致性。版本放行、合并与交付仍独立决定。
 
 | [范围单原件](../releases/v0.46.0-scope.md)位置及旧值 | 本版采用的边界 |
 |---|---|
 | L16–44、L64–74 原 REST 整包与明细分页验收 | 按 REQ-0198 v1.7 保留协议签发、授权目录续查、只读语义指标、OpenAPI、Python／Java 首查与日报判断。拒绝明细和明细分页请求。共用权限、撤权、隔离、审计及纯 MCP 合法路径继续验。 |
 | L35–38、L78–81 原 F6 及整包估算 | REQ-0385 单次明细、REQ-0386 受控明细分页与批量对账独立，均不挂 0.46。F4／F6、分页资格和重开归 0386。原 8＋1 人周仅作历史记录，拆分后分别重估。 |
 | L46–54 原五项非核心 | 增列 `0.46-MCP` · P1 REQ-0378，聚焦工具名称统一：历史检索、监控合并及 14 条 WebUI 路由的显示统一。v0.5 起不再依赖 0198 D7 联验，也不要求主干已有 `channel` 列，不反向扩大 0198 的功能分母。 |
-| L81 原 1＋5 | 本次 1＋6，超过五项容量提示线。0378 增量及可用余量待核，不承诺交期。各项仍按自身授权和验收执行。 |
+| L81 原 1＋5 | 精确登记由 9 项增至 11 项。两项均计入[容量提示](../governance/spec-and-ledger-governance.md#train-lightweight)，不作轻量豁免。超过 5 项提示线，余量待核，优先验证在途项，不承诺交期。 |
 
-**依据与优先级。** 主干 `4b583cec1` 尚存拆分前的 v1.4 文档。拆分依据为独立提交 `docs/req0198-split@cd6e58e459d06ab6d10ac46fcaedc853c2eb7db0` 的 `docs/backlog/README.md#req0198-split` 及 `docs/specs/lucy-20261206-governed-semantic-data-api-spec.md` v1.7 D7、SC-09。该提交未合入上述主干。按[开发总纲](../governance/DEVELOPMENT.md#core-standards)通过[原件关联的勘误](#scope-errata-20261228)登记。本表取代早期记录中的六项计数、整包交付和 F6 约束。旧合同链接留作追溯，保留显式 split＋WAL 和原有直接依赖。
+**依据与优先级。** 按[开发总纲](../governance/DEVELOPMENT.md#core-standards)通过[原件关联的勘误](#scope-errata-20261228)登记。以本节、非核心勘误和各需求现值为准。早期六、七、八项统计均为当时记录。REQ-0198 v1.7 已通过 PR #369 合入并达 S5，见[现行合同](../specs/lucy-20261206-governed-semantic-data-api-spec.md)。保留显式 split＋WAL 和原有直接依赖。
 
 <a id="neutral-046"></a>
 ## v0.46.0 受治理的数据消费 · 2026-12-31
 
-<<<<<<< HEAD
-**12 月 31 日现值**　按[非核心范围勘误](#非核心范围勘误)补列 [REQ-0376](entries/REQ-0376-self-identity.md)，与 REQ-0179 分别覆盖握手和按需自查。共七项独立功能 Spec（一项核心、六项非核心），超出五项容量提示线；`v0.46.0-preview` 已于 12 月 31 日（PR #349）开线，开发中按优先级复核七项并行投入。唯一功能阻断项仍为 REQ-0198 Phase 1。下列 12 月 30 日六项为当日基线。
-=======
+2026-12-31 按[非核心范围勘误](#非核心范围勘误)补列 [REQ-0376](entries/REQ-0376-self-identity.md)，与 REQ-0179 分别覆盖握手和按需自查。v0.46.0-preview 已于当日通过 PR #349 开线。当前范围见[1 月 1 日增补](#req0378-scope)。
+
 <a id="req0198-split"></a>
 ### 2026-12-31 按用户结果拆分 · 当前裁定
 
-委托人批准拆分。[0.46.0 原范围单](../releases/v0.46.0-scope.md)保留，以下勘误取代与之冲突的 12 月 29–30 日整包安排。版本已开线（Preview）。六项独立功能 Spec 的列车计数不变，唯一功能阻断项仍是 REQ-0198，承诺缩至指标接入。详见[交付顺序与验收迁移](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md)。
+委托人批准拆分。[0.46.0 原范围单](../releases/v0.46.0-scope.md)保留，以下勘误取代与之冲突的 12 月 29–30 日整包安排。版本已开线（Preview）。当次拆分不增加独立功能 Spec，唯一功能阻断项仍是 REQ-0198，承诺缩至指标接入。详见[交付顺序与验收迁移](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md)。
 
 | 原范围单位置 | 批准后的交付边界 |
 |---|---|
@@ -44,9 +45,8 @@
 2027-01-01，REQ-0198 v1.7 [增量独立终审](../reviews/2027-01-01-req0198-v1.7-incremental-final-review.md)通过（S2），完成 [S3 开工前核对](../reviews/2027-01-01-req0198-s3-readiness-check.md)并获委托人批准推进至 **S3**（开发授权已获得）。REQ-0385、REQ-0386 仍为 S1，未授权开发。三项 UAT NOT RUN。原 v1.4 S2 为拆分前历史确权，v1.5 为整包评审稿。各份分别复审、授权、验收和收口。
 
 ### 2026-12-30 列车记录（0198 范围以上文为准）
->>>>>>> origin/main
 
-以下保留 12 月 30 日原裁定与 B0 对照。现行指标接入、验收边界及第七项优化见[1 月 1 日范围单增补](#req0378-scope)。
+以下保留 12 月 30 日原裁定与 B0 对照。现行指标接入、验收边界及非核心增补见[1 月 1 日范围单增补](#req0378-scope)。
 
 - **唯一功能阻断项**为 REQ-0198 指标接入（P1）。另跟踪 REQ-0143、0199、030-098、0179、0116，保留各自阶段和既有门禁。REQ-0207 仅修复验证。
 - **顺延** REQ-0311、0318。两项仍为 P1、S2，目标版本列记「—」，在 0.47～0.48 评估，未指定具体列车。先核对凭据管理和企业身份边界，再评估自助工作台。先验证同步分页的实际适用范围，再评估异步导出。
@@ -65,6 +65,20 @@
 | L80 · 原估 5.3 人周，T9 待估 | D4 预留 8 人周及 1 人周目录复用风险余量。可用人周待核，未承诺交期 |
 
 B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未授权开线、开发、实测、发布或交付。
+
+<a id="req0374-errata"></a>
+### 0.46 范围勘误：并入 REQ-0374 第一期 · 2026-12-31 委托人裁定
+
+按 [版本合同 §2.1](../specs/lucy-20261118-version-axis-naming-spec.md) 保留[范围单 v0.4](../releases/v0.46.0-scope.md)原件，增量只登记在本节。
+
+| 项 | 裁定 |
+|---|---|
+| 并入 | [REQ-0374](entries/REQ-0374-agent-context-capacity-guard.md)，P0，不入既有核心分母，不改 REQ-0198 唯一阻断项地位 |
+| 0.46 范围（第一期） | 容量探针与报告（取本机 3 组主流组合中最保守值）、`lucy-ops` skill 与内置 wiki 瘦身、CI lint、导入与保存的软提示，且预览与入库口径一致 |
+| 不在 0.46 | 硬拒绝门禁、存量超限资产迁移与豁免、整源 manifest 写入与读取探测，另行排期。阈值来自实测，未测出前不硬编码 |
+| 容量 | 当时按原六项加第一期估算为 7 项，超过[容量提示线](../governance/spec-and-ledger-governance.md) 5 项。人周待估，须与 REQ-0198 的 8 人周预留分列。容量不足时先降 REQ-0374 软提示范围，不动 REQ-0198 必验能力。改期另行裁定 |
+
+2027-01-01 完成 S2 终稿确权、S3 开发、本机 3 组主流 Agent（`claude-deepseek`、`codex-gpt`、`kimi-k32`）方案 A 正式采集（推导建议值 `4000` estTokens）与隔离 Docker `lean` + 前台 Chrome 全量 UAT，已达成 S5 功能合同收口（[S5 收口记录](../reviews/2027-01-01-req0374-s5-closure-record.md)；≠ 可上线）。
 
 <a id="p0-0451"></a>
 
@@ -89,17 +103,13 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 
 ## 范围单勘误
 
-**v0.46.0 现值**　按[2027 年 1 月 1 日增补](#req0378-scope)跟踪七项。核心限指标接入，明细与分页另列。
+**v0.46.0 现值**　按[2027 年 1 月 1 日增补](#req0378-scope)精确登记 11 项，另保留 0374 第一期。核心限指标接入，明细与分页另列。
 
 ### 历史范围记录
 
 > 下方 0.46 旧值仅存档，已由[现行增补](#req0378-scope)替代。其他版本仍按各自勘误执行。
 
-<<<<<<< HEAD
-**0.46.0** 的当前范围见[12 月 31 日增补](#neutral-046)。此前六项范围及 REQ-0198 现行前置、运行模式、F6 与工时见[12 月 30 日 B0 裁定](#req0198-b0)。核对本版时以该表对应的 v1.4 合同为准。
-=======
-**0.46.0** 的六项范围与 0198 阻断边界按[12 月 31 日拆分裁定](#req0198-split)，原 B0 未冲突条款继续有效。
->>>>>>> origin/main
+0.46.0 的历史六项范围与 0198 阻断边界按[12 月 31 日拆分裁定](#req0198-split)，原 B0 未冲突条款继续有效。现值见[1 月 1 日增补](#req0378-scope)。
 
 [0.45.0](../releases/v0.45.0-scope.md) 和 [0.50.0](../releases/v0.50.0-scope.md) 的“关联制品”均指向本需求台。对下列行，拉取需求和核算验收分母时采用已批准的现值。原件保留开线及规划历史，行号按 `7a3691e67`。依[版本合同 §2.1](../specs/lucy-20261118-version-axis-naming-spec.md)，开发中不能单独改写发布保留区正文。版本负责人在后续允许修订时核销对应差异，未列项仍按原合同。
 
@@ -118,7 +128,10 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 
 | 原列车 | 需求 | 处理 | 目标版本 | 依据与边界 |
 |---|---|---|---|---|
-| v0.46.0 | REQ-0391 | 补列 | v0.46.0 | 2027-01-01 委托人批准保留并挂 `v0.46.0`（同列车非核心缺陷修复，预估 ≤ 0.5 人周；列车独立 Spec 增至 8 项，超出 5 项容量提示线但不改核心分母与 `REQ-0198` 唯一功能阻断项地位）；同日完成终稿确权（v1.0）、Claude Code 落地、独立 CR 与隔离 Docker `lean` + 前台 Chrome 6/6 UAT PASS，推进至 S5 功能合同收口（[收口记录](../reviews/2027-01-01-req0391-s5-closure-record.md)；≠ 可上线） |
+| v0.46.0 | REQ-0389 | 补列 | v0.46.0 | 2027-01-01 委托人批准，P1 非核心缺陷修复。仅改角色备注保留授权，合法 MCP 仍可用。[复验 5/5](../qa/uat/suites/req0389-role-save/runs/2027-01-01-candidate.md) |
+| v0.46.0 | REQ-0397 | 补列 | v0.46.0 | 2027-01-01 委托人批准，P1 非核心缺陷修复。排行、续页和导出核对同批记录，失效后主动重查。[复验 4/4](../qa/uat/suites/req0397-ranking-snapshot/runs/2027-01-01-candidate.md) |
+| v0.46.0 | REQ-0378 | 补列 | v0.46.0 | 补登记[已批准的工具名称统一](#req0378-scope)，保持原边界，不重复计入拆出项。 |
+| v0.46.0 | REQ-0391 | 补列 | v0.46.0 | 2027-01-01 委托人批准保留并挂 `v0.46.0`（同列车非核心缺陷修复，预估 ≤ 0.5 人周；当时估算列车独立 Spec 增至 8 项，超出 5 项容量提示线但不改核心分母与 `REQ-0198` 唯一功能阻断项地位）；同日完成终稿确权（v1.0）、Claude Code 落地、独立 CR 与隔离 Docker `lean` + 前台 Chrome 6/6 UAT PASS，推进至 S5 功能合同收口（[收口记录](../reviews/2027-01-01-req0391-s5-closure-record.md)；≠ 可上线） |
 | v0.46.0 | REQ-0376 | 补列 | v0.46.0 | 2026-12-31 委托人指定与 REQ-0179 统筹。[当前身份自查](entries/REQ-0376-self-identity.md)已完成四轮独立终审定稿（v1.1），同日获开发授权，2027-01-01 功能合同收口（S5），不改变核心分母及 0.46.0 Preview 开发周期 |
 | v0.45.0 | REQ-030-099 | 补列 | v0.45.0 | 从 v0.41.0 顺延，A 类工程修复和 B 类升级复验归入同列车非核心，C 类仅归档。保留正式性能验收阻断，见[续办范围](#mip-045) |
 | v0.45.0 | REQ-0230 | 补列 | v0.45.0 | 原范围单遗漏。保留[已合入的治理统计修复](entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md)，专项 UAT 独立跟进 |
@@ -169,10 +182,11 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 
 ## 活跃需求与概念表
 
-0.46 版本归属以[现行七项范围](#req0378-scope)为准。拆分合同另在独立分支。表内 REQ-0198 旧稿版本与 F6 备注保留为来源记录，0.46 只核对 v1.7 指标接入，F6 仅归 0386。
+0.46 版本归属以[现行增补](#req0378-scope)及对应勘误为准。0.46 只核对 REQ-0198 v1.7 指标接入，F6 仅归 0386。
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0398 | — | 需求 | P1（建议，待排期，不入既有核心分母） | Agent 上下文容量门禁二期（三档分级阻断、受审计豁免与写入口全覆盖） | S0｜ | — | [正文](entries/REQ-0398-agent-context-capacity-guard-phase2.md) · 承接 [REQ-0374](entries/REQ-0374-agent-context-capacity-guard.md) · [一期实测报告](../reviews/2027-01-01-req0374-capacity-probe.md) |
 | REQ-0396 | — | 概念 | P2（占位，不入既有核心分母） | 指标类型与粒度校验、REST 目录对齐 | S0｜ | —（候选 0.48） | [正文](entries/REQ-0396-metric-type-grain-validation-and-rest-catalog.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
 | REQ-0395 | — | 概念 | P1（占位，不入既有核心分母） | 指标与 MCP 问数的连通优化 | S0｜ | 0.47（迭代优化，不入核心分母） | [正文](entries/REQ-0395-metric-query-connectivity.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
 | REQ-0394 | — | 概念 | P1（占位，不入既有核心分母） | 指标多绑定与组件指标 | S0｜ | —（0.47 迭代优化候选） | [正文](entries/REQ-0394-metric-multi-binding-and-components.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
@@ -183,11 +197,12 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 | REQ-0385 | — | 需求 | P1，下一独立交付候选，尚未挂车 | 受治理原始明细单次查询 | S1｜ | — | [正文](entries/REQ-0385-rest-semantic-detail.md) · [Spec](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-detail-plan.md) · [UAT](../qa/uat/suites/rest-semantic-detail/suite.md) · [拆分裁定](#req0198-split) · v0.1 待复审，NOT RUN |
 | REQ-0376 | — | 需求 | P1（0.46-MCP，非核心） | MCP 当前身份与权限自查 self_identity_get | S5｜ | v0.46.0 | [正文](entries/REQ-0376-self-identity.md) · [Spec](../specs/lucy-20261231-self-identity-spec.md) · [Plan](../plans/lucy-20261231-self-identity-plan.md) · [独立终审](../reviews/2026-12-31-req0376-s2-independent-review.md) · [收口记录](../reviews/2027-01-01-req0376-s5-closure-record.md) · [UAT](../qa/uat/suites/self-identity/suite.md) · [首轮跑次](../qa/uat/suites/self-identity/runs/2026-12-31-codex-di.md) · [补证跑次](../qa/uat/suites/self-identity/runs/2026-12-31-req0376-supplementary-uat.md) · [2027-01-01 受影响场景复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376.md) · [归因复核](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md) · [受控负载复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-controlled.md) · [配对 60 轮与存量归因](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-paired60.md) |
 | REQ-0375 | — | 缺陷 | P1（不入既有核心分母） | 指标发现的搜索匹配、规范来源失败提示与仅表达式绑定可查性缺陷 | S0｜ | 0.46（缺陷通道，待复现与基线；见正文） | [正文](entries/REQ-0375-metric-discovery-match-and-failure-hints.md) |
+| REQ-0374 | — | 需求 | P0（不入既有核心分母） | Agent 上下文容量基线探查与 wiki／skill／语义 YAML 导入门禁、ops skill 集成 | S5｜ | 0.46 第一期（见[勘误](#req0374-errata)） | [正文](entries/REQ-0374-agent-context-capacity-guard.md) · [Spec](../specs/lucy-20270101-agent-context-capacity-guard-spec.md) · [Plan](../plans/lucy-20270101-agent-context-capacity-guard-plan.md) · [S2 终审](../reviews/2027-01-01-req0374-s2-independent-review.md) · [UAT](../qa/uat/suites/req0374-agent-context-capacity-guard/suite.md) · [收口](../reviews/2027-01-01-req0374-s5-closure-record.md) |
 | REQ-0373 | — | 概念 | P1（建议，优先级待定，不入既有核心分母） | Agent 生成的交互式 HTML 快照与数据应用托管 | S0｜ | — | [正文](entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · [路线图](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md) · [产品与架构决策](../design/design-2026-12-30-agent-app-hosting-decisions.md) · [ADJ-019～028](../governance/arch-decisions.md) |
 | REQ-0378 | — | 缺陷 | P1（非核心优化） | WebUI 统一 MCP 工具名称，兼容历史日志检索 | S5｜ | v0.46.0 | [正文](entries/REQ-0378-webui-mcp-tool-names.md) · [Spec](../specs/lucy-20270101-webui-mcp-tool-names-spec.md) · [Plan](../plans/lucy-20270101-webui-mcp-tool-names-plan.md) · [UAT](../qa/uat/suites/req0378-webui-mcp-tool-names/suite.md)（[2027-01-01 PASS](../qa/uat/suites/req0378-webui-mcp-tool-names/runs/2027-01-01-req0378-lean-docker-browser.md)） · [v0.5 范围](#req0378-scope)；[收口复核](../qa/uat/suites/req0378-webui-mcp-tool-names/runs/2027-01-01-req0378-s5-review.md) |
-| REQ-0389 | — | 缺陷 | P1（待排） | 角色保存无损与非授权编辑隔离（自 0378 拆出） | S5｜ | — | [正文](entries/REQ-0389-role-save-lossless-authorization-intent.md) · [Spec](../specs/lucy-20270101-role-save-lossless-authorization-intent-spec.md) · [Plan](../plans/lucy-20270101-role-save-lossless-authorization-intent-plan.md) · [UAT](../qa/uat/suites/req0389-role-save/suite.md) |
+| REQ-0389 | — | 缺陷 | P1（不入既有核心分母） | 角色保存无损与非授权编辑隔离（自 0378 拆出） | S5｜ | v0.46.0 | [正文](entries/REQ-0389-role-save-lossless-authorization-intent.md) · [Spec](../specs/lucy-20270101-role-save-lossless-authorization-intent-spec.md) · [Plan](../plans/lucy-20270101-role-save-lossless-authorization-intent-plan.md) · [UAT](../qa/uat/suites/req0389-role-save/suite.md) |
 | REQ-0390 | — | 需求 | P2（0198 已合入，重评后继续暂缓） | 凭据最近业务使用与前缀碰撞归属（自 0378 拆出） | S1｜ | — | [正文](entries/REQ-0390-credential-last-mcp-call-attribution.md) · [Spec](../specs/lucy-20270101-credential-last-mcp-call-attribution-spec.md) · [Plan](../plans/lucy-20270101-credential-last-mcp-call-attribution-plan.md) |
-| REQ-0397 | — | 缺陷 | P1（待排） | 调用监控排行与访问日志下钻一致性（自 0378 拆出） | S5｜ | — | [正文](entries/REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md) · [Spec](../specs/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-spec.md) · [Plan](../plans/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) · [UAT](../qa/uat/suites/req0397-ranking-snapshot/suite.md) |
+| REQ-0397 | — | 缺陷 | P1（不入既有核心分母） | 调用监控排行与访问日志下钻一致性（自 0378 拆出） | S5｜ | v0.46.0 | [正文](entries/REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md) · [Spec](../specs/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-spec.md) · [Plan](../plans/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) · [UAT](../qa/uat/suites/req0397-ranking-snapshot/suite.md) |
 | REQ-0372 | — | 缺陷 | P1（不入既有核心分母） | 指标绑定规范来源输出、`data_query_run` 字符串过滤前缀规范化、上游错误留痕与 `op=between` 契约对齐 | S5｜ | v0.45.1 | [正文](entries/REQ-0372-string-filter-prefix-and-between-contract.md) · [Spec](../specs/lucy-20261230-string-filter-prefix-and-between-contract-spec.md) · [Plan](../plans/lucy-20261230-string-filter-prefix-and-between-contract-plan.md) · [终审](../reviews/2026-12-30-req0372-s2-independent-review.md) · [UAT](../qa/uat/suites/req0372-string-filter-prefix-and-between/suite.md) · [收口](../reviews/2026-12-30-req0372-s5-closure-record.md) |
 | REQ-0363 | LUCY-057 | 事故修复 | P0（不入既有核心分母） | 语义资产完整性、逐源装载与故障恢复 | S5｜ | v0.45.1 | [正文](entries/REQ-0363-semantic-source-recovery.md) · [Spec](../specs/lucy-20261229-semantic-source-recovery-spec.md) · [Plan](../plans/lucy-20261229-semantic-source-recovery-plan.md) · [UAT](../qa/uat/suites/req0363-semantic-source-recovery/suite.md) |
 | REQ-0362 | — | 需求 | 核心（优先级待定） | 企业 OIDC 单点登录与 MCP OAuth 授权、双向服务身份 | S2｜ | v0.50.0 | [正文](entries/REQ-0362-enterprise-oauth.md) · [架构](../access-control/enterprise-oauth-architecture.md) · [Spec](../specs/lucy-20261229-enterprise-oauth-spec.md) · [Plan](../plans/lucy-20261229-enterprise-oauth-plan.md) · [终审](../reviews/2026-12-29-enterprise-oauth-final-review.md) · Moz US-058～060 |

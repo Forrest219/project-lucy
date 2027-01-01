@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0397-RANKING-SNAPSHOT
 
-REQ-0397 · 调用监控排行与访问日志下钻一致性 · 目标版本待排 · [**PASS**](runs/2027-01-01-candidate.md)
+REQ-0397 · 调用监控排行与访问日志下钻一致性 · v0.46.0 非核心缺陷修复 · [**PASS**](runs/2027-01-01-candidate.md)
 
 [Spec v0.3](../../../../specs/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-spec.md) · [Plan v0.3](../../../../plans/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 
