@@ -275,7 +275,9 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
       </details>
       <details><summary>核对现有助手及问数职责（{policy.agents.length}）</summary>
         <p>本次保留原有助手授权。请到角色权限页核对实际范围，站点停工不会吊销凭证。</p>
-        {policy.agents.map(a=><p key={a.id} className="notranslate" translate="no">{a.id} · {a.enabled ? "启用" : "已停用"} · 角色 {a.roles.join("、") || "无"} · 直接工具 {formatDirectTools(a.direct_tools, toolIndex)} · 直接连接 {a.direct_connections.join("、") || "无"}</p>)}
+        {policy.agents.length === 0
+          ? <p>当前接入配置尚未登记助手，暂无可核对的助手。</p>
+          : policy.agents.map(a=><p key={a.id} className="notranslate" translate="no">{a.id} · {a.enabled ? "启用" : "已停用"} · 角色 {a.roles.join("、") || "无"} · 直接工具 {formatDirectTools(a.direct_tools, toolIndex)} · 直接连接 {a.direct_connections.join("、") || "无"}</p>)}
       </details>
     </div>}
     {awaiting && <div role="status">

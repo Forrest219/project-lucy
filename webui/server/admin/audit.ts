@@ -28,9 +28,33 @@ import {
   handleTraceFacets,
   handleTraceTurnDetail,
   handleTraceTurnsList,
+  prepareTraceExportReadScope,
   traceSchemaMode,
-  traceSchemaUnsupportedResult
+  traceSchemaUnsupportedResult,
+  traceSubjectHashOf,
+  verifyTraceExportScopeState,
+  type TraceExportReadScope
 } from "./audit-inquiry-trace-read.js";
+import {
+  buildTraceCallsExportQuery,
+  runTraceTurnsQueryCore,
+  traceWindowMaxRows,
+  type CanonicalFilters,
+  type ReadonlySecurityReader
+} from "./audit-inquiry-trace-query-core.js";
+import {
+  applyToolEchoHeaders,
+  applyToolEchoHeadersFromBinding,
+  decodeBoundExportCursor,
+  encodeBoundExportCursor,
+  exportFilterHash,
+  isBoundExportCursor,
+  toolEchoBinding,
+  toolEchoBindingFromFilters,
+  verifyBoundExportCursor,
+  type BoundExportCursorPayload,
+  type ToolEchoBinding
+} from "./audit-export-binding.js";
 import {
   shouldIncludeAuthFailures,
   type AuthFailureWhereFilter
@@ -68,6 +92,7 @@ import {
   ensureInquirySerialSchema,
   ensureMembershipGeneration,
   lookupInquiryNo,
+  readMembershipGeneration,
   resolveTurnCorrelationKey
 } from "./audit-inquiry-serial.js";
 import { presentStoredClient, type ResolvedClientIdentity } from "../proxy/request-client-meta.js";
@@ -101,6 +126,7 @@ import {
   projectAuditToolDisplay
 } from "../mcp/tool-name-projection.js";
 import {
+  buildMcpChannelSql,
   buildToolFilterSql,
   buildToolQueryMeta,
   detectAccessLogToolColumns,
@@ -191,6 +217,8 @@ type AccessLogFilterQuery = {
   toolMode?: string;
   /** REQ-0378 R2-04 — explicit tool modes conflict with includeAuthFailures=1. */
   includeAuthFailures?: string;
+  /** REQ-0378 S5 — optional channel narrowing (`mcp` | `all`). */
+  channel?: string;
   outcome?: string;
   /** B27：汇总主状态八桶筛选（`succeeded` / `failed` / `denied` / `budget_stopped` / `cancelled` / `timeout` / `indeterminate` / `unknown`）。 */
   primaryStatus?: string;
@@ -330,7 +358,7 @@ export function decodeAuditExportCursor(raw: string | undefined): AuditExportCur
  */
 export function applyAuditExportCursor(
   conditions: string[],
-  params: Record<string, string | null>,
+  params: Record<string, string | number | null>,
   cursor: AuditExportCursor | null,
 ): { conditions: string[]; params: Record<string, string | number | null> } {
   if (!cursor) return { conditions, params };
@@ -357,7 +385,7 @@ function toolFilterErrorResponse(
     ok: false,
     error: {
       code: "AUDIT_QUERY_INVALID",
-      message: "工具筛选参数无效，请检查 tool 与 toolMode 后重试。",
+      message: "工具筛选参数无效，请检查 tool、toolMode 与 channel 后重试。",
       detail: { reason }
     }
   };
@@ -372,11 +400,105 @@ function toolFilterResponseFields(parsed: ParsedToolModeQuery): {
   return {
     toolQueryMeta: buildToolQueryMeta(
       active ? active.resolved : null,
-      Boolean(active && active.explicitMode)
+      Boolean(active && active.explicitMode),
+      parsed.ok ? parsed.channel : null
     ),
     supportedToolModes: [...SUPPORTED_TOOL_SEARCH_MODES],
     mappingVersion: MCP_TOOL_MAPPING_VERSION
   };
+}
+
+const EXPORT_ERROR_MESSAGES: Record<string, string> = {
+  AUDIT_READ_TOKEN_INVALID: "读取凭证无效或与筛选不符，请刷新后重试",
+  AUDIT_READ_TOKEN_SUBJECT_MISMATCH: "读取凭证与当前登录主体不符",
+  AUDIT_READ_VIEW_EXPIRED: "访问日志已更新，请刷新后继续",
+  AUDIT_READ_VIEW_INVALIDATED: "访问日志已更新，请刷新后继续",
+  AUDIT_TRACE_QUERY_INVALID: "请求参数无效，请检查筛选条件后重试",
+  AUDIT_TRACE_SCHEMA_UNSUPPORTED: "增强记录暂不可用，请使用原访问日志列表",
+  AUDIT_TRACE_READ_UNAVAILABLE: "增强记录暂不可用，请使用原访问日志列表"
+};
+
+function exportErrorResponse(
+  reply: { code: (status: number) => unknown; header: (name: string, value: string) => unknown },
+  status: number,
+  code: string
+): { ok: false; error: { code: string; message: string; retryable: boolean } } {
+  reply.code(status);
+  reply.header("Cache-Control", "private, no-store");
+  return {
+    ok: false,
+    error: {
+      code,
+      message: EXPORT_ERROR_MESSAGES[code] ?? "请求未完成",
+      retryable: code === "AUDIT_READ_TOKEN_INVALID" || code === "AUDIT_READ_VIEW_EXPIRED" || code === "AUDIT_READ_VIEW_INVALIDATED"
+    }
+  };
+}
+
+type ResolvedExportCursor =
+  | { ok: true; kind: "none" }
+  | { ok: true; kind: "legacy"; cursor: AuditExportCursor }
+  | { ok: true; kind: "bound"; payload: BoundExportCursorPayload }
+  | { ok: false; status: number; code: string };
+
+function resolveExportCursor(raw: unknown): ResolvedExportCursor {
+  if (raw === undefined || raw === null) return { ok: true, kind: "none" };
+  const text = typeof raw === "string" ? raw : String(raw);
+  if (text.length === 0) return { ok: true, kind: "none" };
+  if (isBoundExportCursor(text)) {
+    const payload = decodeBoundExportCursor(text);
+    if (!payload) return { ok: false, status: 400, code: "AUDIT_READ_TOKEN_INVALID" };
+    return { ok: true, kind: "bound", payload };
+  }
+  const legacy = decodeAuditExportCursor(text);
+  if (!legacy) return { ok: false, status: 400, code: "AUDIT_READ_TOKEN_INVALID" };
+  return { ok: true, kind: "legacy", cursor: legacy };
+}
+
+function parseExportMaxId(raw: string | undefined): { ok: true; value: number | null } | { ok: false } {
+  if (raw === undefined || raw === "") return { ok: true, value: null };
+  const trimmed = String(raw).trim();
+  if (!/^(0|[1-9]\d*)$/.test(trimmed)) return { ok: false };
+  const value = Number(trimmed);
+  if (!Number.isSafeInteger(value)) return { ok: false };
+  return { ok: true, value };
+}
+
+const LEGACY_EXPORT_FILTER_KEYS = [
+  "user",
+  "tokenHashPrefix",
+  "tool",
+  "toolMode",
+  "channel",
+  "outcome",
+  "primaryStatus",
+  "tableSearch",
+  "sessionId",
+  "turnId",
+  "eventId",
+  "key",
+  "platform",
+  "callSource",
+  "includeProtocol",
+  "accessGrade",
+  "clientIp",
+  "deviceName"
+] as const;
+
+function legacyExportFiltersForBinding(
+  q: AccessLogFilterQuery & { includeProtocol?: string },
+  window: { since: string; until: string }
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {
+    since: window.since,
+    until: window.until
+  };
+  for (const key of LEGACY_EXPORT_FILTER_KEYS) {
+    const value = (q as Record<string, unknown>)[key];
+    if (value === undefined || value === null || String(value) === "") continue;
+    out[key] = String(value);
+  }
+  return out;
 }
 
 function buildAccessLogFilter(
@@ -393,7 +515,7 @@ function buildAccessLogFilter(
   includeProtocol: boolean;
 } {
   const parsedTool =
-    options.parsedTool ?? parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+    options.parsedTool ?? parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures, q.channel);
   if (!parsedTool.ok) throw new Error(`invalid_tool_filter:${parsedTool.reason}`);
   const params: Record<string, string | null> = {
     user: q.user ?? null,
@@ -434,6 +556,17 @@ function buildAccessLogFilter(
     params.tool = null;
   } else {
     params.tool = null;
+  }
+  // REQ-0378 S5 — optional channel narrowing. MCP tool modes already embed the
+  // channel predicate; record/no-tool paths add it as an outer narrowing.
+  if (
+    parsedTool.channelScope === "mcp"
+    && (!parsedTool.active || parsedTool.mode === "record")
+  ) {
+    const cols = options.database
+      ? detectAccessLogToolColumns(options.database)
+      : { hasMcpRequested: false, hasMcpCapability: false, hasEndpoint: false, hasChannel: false };
+    baseConditions.push(buildMcpChannelSql("", cols));
   }
   if (params.outcome) baseConditions.push("outcome = @outcome");
   if (params.primaryStatus) {
@@ -2444,6 +2577,8 @@ type TurnFilterQuery = {
   toolMode?: string;
   /** REQ-0378 R2-04 — explicit tool modes conflict with includeAuthFailures=1. */
   includeAuthFailures?: string;
+  /** REQ-0378 S5 — optional channel narrowing (`mcp` | `all`). */
+  channel?: string;
   q?: string;
   inquiryKind?: string;
   lookbackHours?: string;
@@ -3404,16 +3539,27 @@ function loadWindowTurnToolMatches(
   source: "all" | "inferred" | "reported",
   parsedTool: ParsedToolModeQuery
 ): Set<string> | null {
-  if (!parsedTool.ok || !parsedTool.active) return null;
+  if (!parsedTool.ok) return null;
+  const needsChannel = parsedTool.channelScope === "mcp"
+    && (!parsedTool.active ? true : parsedTool.mode === "record");
+  if (!parsedTool.active && !needsChannel) return null;
   const cols = detectAccessLogToolColumns(database);
-  const built = buildToolFilterSql({
-    alias: "al",
-    resolved: parsedTool.resolved,
-    cols,
-    paramPrefix: "turnTool"
-  });
-  const where = built.conditions.join(" AND ");
-  const params = { ...windowParams, ...built.params };
+  const conditions: string[] = [];
+  const params: Record<string, unknown> = { ...windowParams };
+  if (parsedTool.active) {
+    const built = buildToolFilterSql({
+      alias: "al",
+      resolved: parsedTool.resolved,
+      cols,
+      paramPrefix: "turnTool"
+    });
+    conditions.push(...built.conditions);
+    Object.assign(params, built.params);
+  }
+  if (needsChannel) {
+    conditions.push(buildMcpChannelSql("al", cols));
+  }
+  const where = conditions.join(" AND ");
   const matched = new Set<string>();
   if (source !== "reported") {
     const rows = database
@@ -3484,7 +3630,7 @@ function buildLightTurnCandidates(
     ? loadWindowTurnOutcomeCounts(database, windowParams, ctx.source)
     : new Map<string, { denied: number; error: number }>();
   const serials = needsSerials ? loadMissingInquiryNos(database, windowParams) : new Map<string, number>();
-  const parsedTool = parseToolModeQuery(q.tool, q.toolMode);
+  const parsedTool = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures, q.channel);
   if (!parsedTool.ok) return [];
   const toolMatches = loadWindowTurnToolMatches(database, windowParams, ctx.source, parsedTool);
 
@@ -3567,7 +3713,8 @@ function canUseSqlTurnPage(q: TurnFilterQuery): boolean {
   const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
   const user = (q.user ?? "").trim();
   const tool = (q.tool ?? "").trim();
-  return !turnIdRaw && !tableNeedle && !summaryNeedle && !outcomeFilter && !user && !tool;
+  const channel = (q.channel ?? "").trim();
+  return !turnIdRaw && !tableNeedle && !summaryNeedle && !outcomeFilter && !user && !tool && !channel;
 }
 
 function sqlSessionVisitPredicate(column: string): string {
@@ -3971,7 +4118,7 @@ async function listAuditTurnEntriesFull(
   const entries = attachPresentedInquiries(database, built);
   entries.sort(compareTurnsByStartedDesc);
 
-  const parsedTool = parseToolModeQuery(q.tool, q.toolMode);
+  const parsedTool = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures, q.channel);
   if (!parsedTool.ok) return {
     total: 0,
     entries: [],
@@ -4496,13 +4643,14 @@ export async function* auditTurnExportBatches(
   const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
   const user = (q.user ?? "").trim();
   const toolRaw = (q.tool ?? "").trim();
+  const channelRaw = (q.channel ?? "").trim();
 
   // REQ-0314 PR2 R4: `turnId` deep-links (e.g. `?turnId=lucy_...`) used to fall
   // back to the synchronous paged loader (33k turns materialized on the main
   // thread, >8s livez stall). Exact/serial turn ids are now resolved in SQL via
   // the PKs; only non-ASCII fuzzy substrings keep the legacy fallback.
   const fastTurnId = !/[^\x00-\x7F]/.test(turnIdRaw);
-  if (!tableNeedle && !summaryNeedle && !outcomeFilter && fastTurnId && !toolRaw) {
+  if (!tableNeedle && !summaryNeedle && !outcomeFilter && fastTurnId && !toolRaw && !channelRaw) {
     // Fast SQL keyset path (supports the common `user` filter too).
     const since = q.since ?? ctx.sinceDefault;
     const until = q.until ?? null;
@@ -5073,6 +5221,194 @@ export function forcedUatProjectionLag(headers: { [key: string]: string | string
   const n = Number(text);
   if (!Number.isFinite(n) || n <= 0) return 0;
   return Math.min(Math.floor(n), 60);
+}
+
+function sendCallsCsvResponse(
+  reply: { header: (name: string, value: string) => unknown; send: (body: unknown) => unknown },
+  q: { bom?: string },
+  rows: QueryRow[],
+  options: { nextCursor?: string; maxId: number; toolBinding: ToolEchoBinding | null }
+) {
+  const withBom = q.bom === "1" || q.bom === "true";
+  const header = ACCESS_LOG_CSV_HEADERS.join(",");
+  const headerLen = header.length;
+  const stream = Readable.from(
+    (async function* () {
+      if (withBom) yield String.fromCharCode(0xfeff);
+      yield header;
+      for (let index = 0; index < rows.length; index += AUDIT_EXPORT_BATCH_SIZE) {
+        const slice = rows.slice(index, index + AUDIT_EXPORT_BATCH_SIZE);
+        const rendered = renderAccessLogCsv(slice);
+        yield `${String.fromCharCode(10)}${rendered.slice(headerLen + 1)}`;
+        await yieldToEventLoop();
+      }
+    })()
+  );
+  reply.header("Content-Type", "text/csv; charset=utf-8");
+  reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("calls", "csv")}"`);
+  reply.header("Cache-Control", "private, no-store");
+  reply.header("X-Audit-Export-Row-Count", String(rows.length));
+  reply.header("X-Lucy-Export-Row-Count", String(rows.length));
+  if (options.nextCursor) {
+    reply.header("X-Audit-Export-Next-Cursor", options.nextCursor);
+    reply.header("X-Lucy-Export-Next-Cursor", options.nextCursor);
+  }
+  reply.header("X-Export-Max-Id", String(options.maxId));
+  applyToolEchoHeadersFromBinding(reply, options.toolBinding);
+  return reply.send(stream);
+}
+
+/**
+ * REQ-0378 F05 / S5 — filtered calls CSV export bound to the list readToken.
+ * Reuses the canonical filters, frozen time window and watermark bounds of the
+ * original list view; continuation cursors stay bound to the same snapshot.
+ */
+async function exportTraceCallsCsv(input: {
+  request: any;
+  reply: any;
+  q: AccessLogFilterQuery & { bom?: string; cursor?: string; limit?: string; maxId?: string };
+}) {
+  const { request, reply, q } = input;
+  const prepared = await prepareTraceExportReadScope({
+    view: "calls",
+    query: q as Record<string, any>,
+    request
+  });
+  if (!prepared.ok) {
+    reply.code(prepared.result.status);
+    for (const [key, value] of Object.entries(prepared.result.headers ?? {})) {
+      reply.header(key, value);
+    }
+    reply.header("Cache-Control", "private, no-store");
+    return prepared.result.body;
+  }
+  const database = await getAuditDb();
+  const scope = prepared.scope;
+  const stateError = verifyTraceExportScopeState(scope, database);
+  if (stateError) {
+    reply.code(stateError.status);
+    for (const [key, value] of Object.entries(stateError.headers ?? {})) reply.header(key, value);
+    reply.header("Cache-Control", "private, no-store");
+    return stateError.body;
+  }
+  // SC-13 — deliveryState is a JS-side as-of settlement filter that never
+  // enters the SQL predicate; the keyset CSV query cannot express it, so
+  // reject explicitly instead of silently widening the exported row set.
+  if (typeof scope.filters.deliveryState === "string" && scope.filters.deliveryState) {
+    return exportErrorResponse(reply, 400, "AUDIT_TRACE_QUERY_INVALID");
+  }
+  const toolBinding = toolEchoBindingFromFilters(scope.filters as Record<string, unknown>);
+  const subjectHash = traceSubjectHashOf(prepared.subjectId);
+  const membershipGeneration = readMembershipGeneration(database);
+  const cursorResolved = resolveExportCursor(q.cursor);
+  if (!cursorResolved.ok) return exportErrorResponse(reply, cursorResolved.status, cursorResolved.code);
+  if (cursorResolved.kind === "legacy") {
+    return exportErrorResponse(reply, 400, "AUDIT_READ_TOKEN_INVALID");
+  }
+  let boundCursor: BoundExportCursorPayload | null = null;
+  if (cursorResolved.kind === "bound") {
+    const payload = cursorResolved.payload;
+    if (payload.view !== "calls") {
+      return exportErrorResponse(reply, 400, "AUDIT_READ_TOKEN_INVALID");
+    }
+    const mismatch = verifyBoundExportCursor({
+      cursor: payload,
+      view: "calls",
+      subjectHash,
+      currentMembershipGeneration: membershipGeneration,
+      currentFilterHash: scope.filterHash,
+      currentTool: toolBinding
+    });
+    if (mismatch) return exportErrorResponse(reply, mismatch.status, mismatch.code);
+    if (
+      payload.maxAccessLogId !== scope.watermark.maxCallId ||
+      payload.asOf !== scope.watermark.asOfNow
+    ) {
+      return exportErrorResponse(reply, 400, "AUDIT_READ_TOKEN_INVALID");
+    }
+    boundCursor = payload;
+  }
+  const maxIdParsed = parseExportMaxId(q.maxId);
+  if (!maxIdParsed.ok) return exportErrorResponse(reply, 400, "AUDIT_TRACE_QUERY_INVALID");
+  // SC-13 — the trace export snapshot is the token watermark; an explicit
+  // maxId is only an echo of that watermark, never a different (smaller) cut.
+  const effectiveMaxId = scope.watermark.maxCallId;
+  if (maxIdParsed.value !== null && maxIdParsed.value !== effectiveMaxId) {
+    return exportErrorResponse(reply, 400, "AUDIT_READ_TOKEN_INVALID");
+  }
+  if (boundCursor && boundCursor.maxAccessLogId !== effectiveMaxId) {
+    return exportErrorResponse(reply, 400, "AUDIT_READ_TOKEN_INVALID");
+  }
+  const exportQuery = buildTraceCallsExportQuery(database, scope.filters, scope.watermark);
+  const conditions = [...exportQuery.conditions];
+  const exportParams: Record<string, unknown> = { ...exportQuery.params };
+  if (boundCursor) {
+    conditions.push(
+      "(access_log.ts < @exportCursorTs OR (access_log.ts = @exportCursorTs AND access_log.id < @exportCursorId))"
+    );
+    exportParams.exportCursorTs = boundCursor.pos.ts;
+    exportParams.exportCursorId = boundCursor.pos.id;
+  }
+  const pageSize = Math.min(
+    Math.max(parseInt(q.limit ?? "", 10) || auditExportMaxRows(), 1),
+    auditExportMaxRows()
+  );
+  const fetchLimit = pageSize + 1;
+  const fetched: QueryRow[] = [];
+  let batchCursor: { ts: string; id: number } | null = null;
+  while (fetched.length < fetchLimit) {
+    const batchConds = [...conditions];
+    const batchLimit = Math.min(AUDIT_EXPORT_BATCH_SIZE, fetchLimit - fetched.length);
+    const batchParams: Record<string, unknown> = { ...exportParams, batchLimit };
+    if (batchCursor) {
+      batchConds.push("(access_log.ts < @batchCursorTs OR (access_log.ts = @batchCursorTs AND access_log.id < @batchCursorId))");
+      batchParams.batchCursorTs = batchCursor.ts;
+      batchParams.batchCursorId = batchCursor.id;
+    }
+    const batchWhere = batchConds.length > 0 ? `WHERE ${batchConds.join(" AND ")}` : "";
+    const batchRows = database
+      .prepare(
+        `SELECT ${exportQuery.selectSql} FROM ${exportQuery.fromSql} ${batchWhere}
+          ORDER BY access_log.ts DESC, access_log.id DESC LIMIT @batchLimit`
+      )
+      .all(batchParams) as QueryRow[];
+    if (batchRows.length === 0) break;
+    fetched.push(...batchRows);
+    const lastBatch = batchRows[batchRows.length - 1]!;
+    batchCursor = { ts: String(lastBatch.ts), id: Number(lastBatch.id) };
+    await yieldToEventLoop();
+    if (batchRows.length < batchLimit) break;
+  }
+  const hasMore = fetched.length > pageSize;
+  const rows = await presentCallRowsYielding(database, hasMore ? fetched.slice(0, pageSize) : fetched);
+  // SC-13 — batching and row presentation yield; re-check expiry, history
+  // floor and permission generation before committing any CSV bytes/headers.
+  const postBatchStateError = verifyTraceExportScopeState(scope, database);
+  if (postBatchStateError) {
+    reply.code(postBatchStateError.status);
+    for (const [key, value] of Object.entries(postBatchStateError.headers ?? {})) {
+      reply.header(key, value);
+    }
+    reply.header("Cache-Control", "private, no-store");
+    return postBatchStateError.body;
+  }
+  const last = fetched[pageSize - 1] ?? fetched[fetched.length - 1];
+  const nextCursor = hasMore && last
+    ? encodeBoundExportCursor({
+        v: 1,
+        view: "calls",
+        pos: { ts: String(last.ts), id: Number(last.id) },
+        subjectHash,
+        filterHash: scope.filterHash,
+        mappingVersion: MCP_TOOL_MAPPING_VERSION,
+        tool: toolBinding,
+        membershipGeneration,
+        maxAccessLogId: effectiveMaxId,
+        asOf: scope.watermark.asOfNow,
+        filters: scope.filters as Record<string, unknown>
+      })
+    : undefined;
+  return sendCallsCsvResponse(reply, q, rows, { nextCursor, maxId: effectiveMaxId, toolBinding });
 }
 
 export function registerAuditRoutes(app: FastifyInstance) {
@@ -5675,7 +6011,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     }
 
     // ─── Non-trace path uses pre-validated effectiveWindow ───────────────────
-    const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+    const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures, q.channel);
     if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
 
     const qWithWindow: AccessLogFilterQuery = exactEventLookup || effectiveWindow === null
@@ -5692,8 +6028,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // requesting includeAuthFailures=1, exclude unrelated auth failures so the
     // filtered call count and rendered list stay consistent.
     // R2-04 — explicit tool modes never mix standalone 401 rows.
+    // S5 — channel=mcp narrowing also excludes unattributed 401 rows.
     const includeAuthFailures =
-      toolParsed.active && toolParsed.explicitMode
+      (toolParsed.active && toolParsed.explicitMode) || toolParsed.channelScope === "mcp"
         ? false
         : shouldIncludeAuthFailures(qWithWindow, { mode: "legacy" });
 
@@ -6009,10 +6346,40 @@ export function registerAuditRoutes(app: FastifyInstance) {
   }>("/api/admin/audit/export", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
-      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+      const rawQuery = q as Record<string, any>;
+      const declaredSchema = traceSchemaMode(rawQuery);
+      if (declaredSchema === "unsupported") {
+        const result = traceSchemaUnsupportedResult();
+        reply.code(result.status);
+        reply.header("Cache-Control", "private, no-store");
+        return result.body;
+      }
+      const schemaMode = declaredSchema === "legacy" && rawQuery.readToken !== undefined
+        ? "trace"
+        : declaredSchema;
+      if (schemaMode === "trace") {
+        return exportTraceCallsCsv({ request, reply, q });
+      }
+      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures, q.channel);
       if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
+      const cursorResolved = resolveExportCursor(q.cursor);
+      if (!cursorResolved.ok) return exportErrorResponse(reply, cursorResolved.status, cursorResolved.code);
+      if (cursorResolved.kind === "legacy" && q.toolMode !== undefined) {
+        // Legacy position cursors are only compatible with the original path.
+        return exportErrorResponse(reply, 400, "AUDIT_READ_TOKEN_INVALID");
+      }
+      const boundCursor = cursorResolved.kind === "bound" ? cursorResolved.payload : null;
+      if (boundCursor && boundCursor.view !== "calls") {
+        return exportErrorResponse(reply, 400, "AUDIT_READ_TOKEN_INVALID");
+      }
+      const frozenSince = boundCursor && typeof boundCursor.filters.since === "string"
+        ? boundCursor.filters.since
+        : undefined;
+      const frozenUntil = boundCursor && typeof boundCursor.filters.until === "string"
+        ? boundCursor.filters.until
+        : undefined;
       // Window guard for first-page export (cursor-resumed pages carry since/until from the UI).
-      const exportWindow = resolveAuditWindow(q.since, q.until);
+      const exportWindow = resolveAuditWindow(q.since ?? frozenSince, q.until ?? frozenUntil);
       if ("invalid" in exportWindow) {
         reply.code(400);
         reply.header("Cache-Control", "private, no-store");
@@ -6043,49 +6410,72 @@ export function registerAuditRoutes(app: FastifyInstance) {
       const qExport: AccessLogFilterQuery = { ...q, since: exportWindow.since, until: exportWindow.until };
       const database = await getAuditDb();
       const resolved = resolveCallIdentityQuery(database, qExport);
-      const { conditions, params } = buildAccessLogFilter(resolved, {
+      const { conditions, params: filterParams } = buildAccessLogFilter(resolved, {
         database,
         parsedTool: toolParsed
       });
+      const params: Record<string, string | number | null> = filterParams;
 
-      // REQ-0220 D11 — optional inclusive upper bound so a large download and
+      // REQ-0220 D11 — inclusive snapshot upper bound so a large download and
       // its follow-up pages share one frozen snapshot upper edge. CSV columns
       // and bytes are unchanged.
-      let boundMaxId: number | null = null;
-      if (q.maxId !== undefined && q.maxId !== "") {
-        const rawMaxId = String(q.maxId).trim();
-        if (!/^(0|[1-9]\d*)$/.test(rawMaxId)) {
-          reply.code(400);
-          reply.header("Cache-Control", "private, no-store");
-          return {
-            ok: false,
-            error: {
-              code: "AUDIT_TRACE_QUERY_INVALID",
-              message: "请求参数无效，请检查筛选条件后重试",
-              retryable: false
-            }
-          };
-        }
-        boundMaxId = Number(rawMaxId);
-        if (!Number.isSafeInteger(boundMaxId)) {
-          reply.code(400);
-          reply.header("Cache-Control", "private, no-store");
-          return {
-            ok: false,
-            error: {
-              code: "AUDIT_TRACE_QUERY_INVALID",
-              message: "请求参数无效，请检查筛选条件后重试",
-              retryable: false
-            }
-          };
-        }
-        conditions.push(`id <= ${boundMaxId}`);
+      const maxIdParsed = parseExportMaxId(q.maxId);
+      if (!maxIdParsed.ok) {
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: "AUDIT_TRACE_QUERY_INVALID",
+            message: "请求参数无效，请检查筛选条件后重试",
+            retryable: false
+          }
+        };
       }
+      const normalizedFilters = legacyExportFiltersForBinding(
+        { ...qExport, includeProtocol: q.includeProtocol },
+        exportWindow
+      );
+      const toolBinding = toolEchoBinding(toolParsed);
+      const subjectHash = traceSubjectHashOf(trustedActorFromRequest(request).actorId);
+      const membershipGeneration = readMembershipGeneration(database);
+      const filterHash = exportFilterHash("calls", normalizedFilters);
+      let effectiveMaxId: number | null = maxIdParsed.value;
+      if (boundCursor) {
+        // Continuation cursors stay bound to viewer identity, permission
+        // version, mode / input / mapping version and the full filter set.
+        const mismatch = verifyBoundExportCursor({
+          cursor: boundCursor,
+          view: "calls",
+          subjectHash,
+          currentMembershipGeneration: membershipGeneration,
+          currentFilterHash: filterHash,
+          currentTool: toolBinding
+        });
+        if (mismatch) return exportErrorResponse(reply, mismatch.status, mismatch.code);
+        if (maxIdParsed.value !== null && maxIdParsed.value !== boundCursor.maxAccessLogId) {
+          return exportErrorResponse(reply, 400, "AUDIT_READ_TOKEN_INVALID");
+        }
+        effectiveMaxId = boundCursor.maxAccessLogId;
+      }
+      if (effectiveMaxId === null) {
+        effectiveMaxId = (database.prepare("SELECT COALESCE(MAX(id), 0) AS m FROM access_log").get() as { m: number }).m;
+      }
+      conditions.push("id <= @exportSnapshotMaxId");
+      params.exportSnapshotMaxId = effectiveMaxId;
 
       // SC-18 — page size defaults to 10,000; `cursor` resumes after the last
       // row of the previous page so the second page can read row 10,001.
       const pageSize = Math.min(Math.max(parseInt(q.limit ?? "", 10) || auditExportMaxRows(), 1), auditExportMaxRows());
-      const resumed = applyAuditExportCursor(conditions, params, decodeAuditExportCursor(q.cursor));
+      const legacyCursor = cursorResolved.kind === "legacy" ? cursorResolved.cursor : null;
+      const resumed = applyAuditExportCursor(conditions, params, legacyCursor);
+      if (boundCursor) {
+        resumed.conditions.push(
+          "(ts < @exportCursorTs OR (ts = @exportCursorTs AND id < @exportCursorId))"
+        );
+        resumed.params.exportCursorTs = boundCursor.pos.ts;
+        resumed.params.exportCursorId = boundCursor.pos.id;
+      }
       // Fetch one extra row to learn whether a next page exists without
       // dropping the overflow. REQ-0314 PR2 ASPG-10: keyset-batched in 100-row
       // slices with a macrotask yield between slices so `/api/livez` stays
@@ -6117,44 +6507,25 @@ export function registerAuditRoutes(app: FastifyInstance) {
       const rows = await presentCallRowsYielding(database, hasMore ? fetched.slice(0, pageSize) : fetched);
       const last = fetched[pageSize - 1] ?? fetched[fetched.length - 1];
       const nextCursor = hasMore && last
-        ? encodeAuditExportCursor({ ts: last.ts, id: last.id })
+        ? encodeBoundExportCursor({
+            v: 1,
+            view: "calls",
+            pos: { ts: String(last.ts), id: Number(last.id) },
+            subjectHash,
+            filterHash,
+            mappingVersion: MCP_TOOL_MAPPING_VERSION,
+            tool: toolBinding,
+            membershipGeneration,
+            maxAccessLogId: effectiveMaxId,
+            asOf: new Date().toISOString(),
+            filters: normalizedFilters
+          })
         : undefined;
-
-      const withBom = q.bom === "1" || q.bom === "true";
-      const header = ACCESS_LOG_CSV_HEADERS.join(",");
-      const headerLen = header.length;
-      // REQ-0314 T8: chunked CSV stream (identical bytes to renderAccessLogCsv).
-      const stream = Readable.from(
-        (async function* () {
-          if (withBom) yield "\uFEFF";
-          yield header;
-          for (let index = 0; index < rows.length; index += AUDIT_EXPORT_BATCH_SIZE) {
-            const slice = rows.slice(index, index + AUDIT_EXPORT_BATCH_SIZE);
-            const rendered = renderAccessLogCsv(slice);
-            yield `\n${rendered.slice(headerLen + 1)}`;
-            await yieldToEventLoop();
-          }
-        })()
-      );
-      reply.header("Content-Type", "text/csv; charset=utf-8");
-      reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("calls", "csv")}"`);
-      reply.header("Cache-Control", "private, no-store");
-      // The resume cursor rides in headers so a plain CSV download can be paged
-      // without switching client.
-      // REQ-0262 SC-02: canonical X-Audit-* headers dual-written with legacy X-Lucy-*.
-      reply.header("X-Audit-Export-Row-Count", String(rows.length));
-      reply.header("X-Lucy-Export-Row-Count", String(rows.length));
-      if (nextCursor) {
-        reply.header("X-Audit-Export-Next-Cursor", nextCursor);
-        reply.header("X-Lucy-Export-Next-Cursor", nextCursor);
-      }
-      const responseMaxId = boundMaxId ?? (database.prepare("SELECT COALESCE(MAX(id), 0) AS m FROM access_log").get() as { m: number }).m;
-      reply.header("X-Export-Max-Id", String(responseMaxId));
-      if (toolParsed.active) {
-        reply.header("X-MCP-Tool-Mode", toolParsed.mode);
-        reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
-      }
-      return reply.send(stream);
+      return sendCallsCsvResponse(reply, q, rows, {
+        nextCursor,
+        maxId: effectiveMaxId,
+        toolBinding
+      });
     });
   });
 
@@ -6164,7 +6535,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
   }>("/api/admin/audit/export-pack", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
-      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures, q.channel);
       if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
       const database = await getAuditDb();
       const resolved = resolveCallIdentityQuery(database, q);
@@ -6472,10 +6843,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         reply.header("Content-Type", "application/zip");
         reply.header("Content-Disposition", `attachment; filename="${packFilenameStamp()}"`);
         reply.header("Cache-Control", "private, no-store");
-        if (toolParsed.active) {
-          reply.header("X-MCP-Tool-Mode", toolParsed.mode);
-          reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
-        }
+        applyToolEchoHeaders(reply, toolParsed);
         return sendTempZipStream(reply, tmpPath);
       } catch (error) {
         await writer?.abort().catch(() => undefined);
@@ -6591,7 +6959,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
       reply.header("Cache-Control", "private, no-store");
       return result.body;
     }
-    const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+    const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures, q.channel);
     if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
     const limit = Math.min(parseInt(q.limit ?? "50", 10) || 50, 500);
     const offset = parseInt(q.offset ?? "0", 10) || 0;
@@ -6646,7 +7014,140 @@ export function registerAuditRoutes(app: FastifyInstance) {
   }>("/api/admin/audit/turns/export", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
-      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+      const rawQuery = q as Record<string, any>;
+      const declaredSchema = traceSchemaMode(rawQuery);
+      if (declaredSchema === "unsupported") {
+        const result = traceSchemaUnsupportedResult();
+        reply.code(result.status);
+        reply.header("Cache-Control", "private, no-store");
+        return result.body;
+      }
+      const schemaMode = declaredSchema === "legacy" && rawQuery.readToken !== undefined
+        ? "trace"
+        : declaredSchema;
+      if (schemaMode === "trace") {
+        // REQ-0378 F05 / S5 \u2014 turns CSV bound to the list readToken snapshot.
+        const prepared = await prepareTraceExportReadScope({
+          view: "turns",
+          query: q as Record<string, any>,
+          request
+        });
+        if (!prepared.ok) {
+          reply.code(prepared.result.status);
+          for (const [key, value] of Object.entries(prepared.result.headers ?? {})) {
+            reply.header(key, value);
+          }
+          reply.header("Cache-Control", "private, no-store");
+          return prepared.result.body;
+        }
+        const database = await getAuditDb();
+        const scope = prepared.scope;
+        const stateError = verifyTraceExportScopeState(scope, database);
+        if (stateError) {
+          reply.code(stateError.status);
+          for (const [key, value] of Object.entries(stateError.headers ?? {})) reply.header(key, value);
+          reply.header("Cache-Control", "private, no-store");
+          return stateError.body;
+        }
+        const toolBinding = toolEchoBindingFromFilters(scope.filters as Record<string, unknown>);
+        const pageLimit = 200;
+        const runPage = (offset: number) =>
+          runTraceTurnsQueryCore({
+            database,
+            reader: prepared.reader as ReadonlySecurityReader | null,
+            filters: scope.filters as CanonicalFilters,
+            watermark: scope.watermark,
+            fresh: false,
+            liveOperationIds: scope.liveOperationIds,
+            asOfMs: scope.asOfMs,
+            asOfIso: scope.asOfIso,
+            writeHealthFailures: null,
+            inferredRebuild: null,
+            limit: pageLimit,
+            offset,
+            token: scope.token,
+            maxRows: traceWindowMaxRows()
+          });
+        const first = runPage(0);
+        if (first.kind === "view_invalidated") {
+          return exportErrorResponse(reply, 409, "AUDIT_READ_VIEW_INVALIDATED");
+        }
+        if (first.kind === "read_unavailable") {
+          return exportErrorResponse(reply, 503, "AUDIT_TRACE_READ_UNAVAILABLE");
+        }
+        if (first.kind === "window_too_large") {
+          reply.code(first.result.status);
+          reply.header("Cache-Control", "private, no-store");
+          return first.result.body;
+        }
+        if (first.kind !== "ok") {
+          return exportErrorResponse(reply, 503, "AUDIT_TRACE_READ_UNAVAILABLE");
+        }
+        const firstEntries = ((first.data as { entries?: TurnEntry[] }).entries ?? []) as TurnEntry[];
+        const firstHasMore = Boolean((first.data as { hasMore?: boolean }).hasMore);
+        // SC-13 — re-check the read scope after the first page is read and
+        // before any CSV headers/bytes are committed.
+        const preSendStateError = verifyTraceExportScopeState(scope, database);
+        if (preSendStateError) {
+          reply.code(preSendStateError.status);
+          for (const [key, value] of Object.entries(preSendStateError.headers ?? {})) reply.header(key, value);
+          reply.header("Cache-Control", "private, no-store");
+          return preSendStateError.body;
+        }
+        const withBom = q.bom === "1" || q.bom === "true";
+        const header = TURN_CSV_HEADERS.join(",");
+        const headerLen = header.length;
+        const stream = Readable.from(
+          (async function* () {
+            if (withBom) yield "\uFEFF";
+            yield header;
+            let entries = firstEntries;
+            let hasMore = firstHasMore;
+            let offset = 0;
+            while (true) {
+              if (entries.length > 0) {
+                const rendered = renderTurnCsv(entries);
+                yield `\n${rendered.slice(headerLen + 1)}`;
+                await yieldToEventLoop();
+              }
+              offset += entries.length;
+              if (entries.length < pageLimit || !hasMore) break;
+              // SC-13 — never keep reading past an expired/invalidated scope.
+              const midStateError = verifyTraceExportScopeState(scope, database);
+              if (midStateError) {
+                throw Object.assign(new Error("trace export scope invalidated"), {
+                  code: "AUDIT_READ_VIEW_INVALIDATED",
+                  statusCode: midStateError.status
+                });
+              }
+              const next = runPage(offset);
+              if (next.kind !== "ok") {
+                throw Object.assign(new Error("trace export page unavailable"), {
+                  code: next.kind === "view_invalidated"
+                    ? "AUDIT_READ_VIEW_INVALIDATED"
+                    : next.kind === "window_too_large"
+                      ? "AUDIT_TRACE_WINDOW_TOO_LARGE"
+                      : "AUDIT_TRACE_READ_UNAVAILABLE",
+                  statusCode: next.kind === "view_invalidated"
+                    ? 409
+                    : next.kind === "window_too_large"
+                      ? next.result.status
+                      : 503
+                });
+              }
+              entries = ((next.data as { entries?: TurnEntry[] }).entries ?? []) as TurnEntry[];
+              hasMore = Boolean((next.data as { hasMore?: boolean }).hasMore);
+              if (entries.length === 0) break;
+            }
+          })()
+        );
+        reply.header("Content-Type", "text/csv; charset=utf-8");
+        reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("turns", "csv")}"`);
+        reply.header("Cache-Control", "private, no-store");
+        applyToolEchoHeadersFromBinding(reply, toolBinding);
+        return reply.send(stream);
+      }
+      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures, q.channel);
       if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
       const database = await getAuditDb();
       const withBom = q.bom === "1" || q.bom === "true";
@@ -6668,10 +7169,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
       reply.header("Content-Type", "text/csv; charset=utf-8");
       reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("turns", "csv")}"`);
       reply.header("Cache-Control", "private, no-store");
-      if (toolParsed.active) {
-        reply.header("X-MCP-Tool-Mode", toolParsed.mode);
-        reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
-      }
+      applyToolEchoHeaders(reply, toolParsed);
       return reply.send(stream);
     });
   });
@@ -6682,7 +7180,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
   }>("/api/admin/audit/export-inquiry-pack", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
-      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures);
+      const toolParsed = parseToolModeQuery(q.tool, q.toolMode, q.includeAuthFailures, q.channel);
       if (!toolParsed.ok) return toolFilterErrorResponse(reply, toolParsed.reason);
       const database = await getAuditDb();
       const maxBytes = auditExportMaxBytes();
@@ -6742,10 +7240,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         reply.header("Content-Type", "application/zip");
         reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("inquiry-pack", "csv").replace(/\.csv$/, ".zip")}"`);
         reply.header("Cache-Control", "private, no-store");
-        if (toolParsed.active) {
-          reply.header("X-MCP-Tool-Mode", toolParsed.mode);
-          reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
-        }
+        applyToolEchoHeaders(reply, toolParsed);
         return sendTempZipStream(reply, tmpPath);
       } catch (error) {
         await writer?.abort().catch(() => undefined);
@@ -7439,10 +7934,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
           reply.header("content-type", "text/csv; charset=utf-8");
           reply.header("X-Audit-Upper-Seq", String(result.upperSeq));
           reply.header("x-lucy-audit-upper-seq", String(result.upperSeq));
-          if (toolParsed.active) {
-            reply.header("X-MCP-Tool-Mode", toolParsed.mode);
-            reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
-          }
+          applyToolEchoHeaders(reply, toolParsed);
           return result.csv;
         } catch (err) {
           const message = String((err as Error).message ?? err);
@@ -7557,10 +8049,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
           reply.header("content-type", "application/zip");
           reply.header("X-Audit-Upper-Seq", String(pack.manifest.ledgerUpperSeq));
           reply.header("x-lucy-audit-upper-seq", String(pack.manifest.ledgerUpperSeq));
-          if (toolParsed.active) {
-            reply.header("X-MCP-Tool-Mode", toolParsed.mode);
-            reply.header("X-MCP-Tool-Mapping-Version", MCP_TOOL_MAPPING_VERSION);
-          }
+          applyToolEchoHeaders(reply, toolParsed);
           return sendTempZipStream(reply, pack.tmpPath);
         } catch (err) {
           if (err instanceof ZipSizeLimitExceededError) {

@@ -386,7 +386,8 @@ export function AuditReconciliation() {
                   {usageData.calls.items.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-3 py-6 text-center text-fg-muted">
-                        本窗口没有可展示的使用明细
+                        <div>本窗口没有可展示的使用明细</div>
+                        <div className="mt-1 text-xs">请调整时间范围或工具筛选条件后重试</div>
                       </td>
                     </tr>
                   ) : (

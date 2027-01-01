@@ -615,6 +615,11 @@ function NewAgentModal({
                   {OPS_EVIDENCE_ROLE_WARNING}
                 </div>
               )}
+              {roleQuery.isSuccess && formalRoles.length > 0 && selectedRoles.length === 0 && (
+                <span className="text-xs text-fg-muted" data-testid="agent-role-selection-hint">
+                  尚未选择角色，请选择至少 1 个有效角色后显示数据能力。
+                </span>
+              )}
               {selectedRoles.length > 0 && canSubmit && (
                 <AgentRoleCapability
                   loading={capabilityQuery.isFetching}

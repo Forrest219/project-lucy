@@ -152,6 +152,12 @@ export function formatFailureTime(iso: string, now = new Date()): { visible: str
 
 export function buildAuditCallsHref(options: {
   range: CallMonitorRange;
+  /** Exact snapshot lower bound (ISO with ms) inherited from the monitor window. */
+  since?: string;
+  /** Exact snapshot upper bound (ISO with ms) inherited from the monitor window. */
+  until?: string;
+  /** Monitor aggregates MCP calls only; carry the source channel to Audit. */
+  channel?: "mcp";
   outcome?: "error" | "denied" | "ok";
   tool?: string;
   toolMode?: ToolSearchMode;
@@ -160,6 +166,9 @@ export function buildAuditCallsHref(options: {
   const params = new URLSearchParams();
   params.set("view", "calls");
   params.set("range", options.range);
+  if (options.since) params.set("since", options.since);
+  if (options.until) params.set("until", options.until);
+  if (options.channel) params.set("channel", options.channel);
   if (options.outcome) params.set("outcome", options.outcome);
   if (options.tool) params.set("tool", options.tool);
   if (options.tool && options.toolMode) params.set("toolMode", options.toolMode);
@@ -186,10 +195,14 @@ function failureEvidence(row: CallMonitorResponse["recentFailures"][number]): To
 
 function FailureTimeLink({
   row,
-  range
+  range,
+  since,
+  until
 }: {
   row: { id: number; ts: string; tool: string; outcome: "error" | "denied" };
   range: CallMonitorRange;
+  since?: string;
+  until?: string;
 }) {
   const time = formatFailureTime(row.ts);
   return (
@@ -200,6 +213,9 @@ function FailureTimeLink({
       aria-label={time.full}
       to={buildAuditCallsHref({
         range,
+        since,
+        until,
+        channel: "mcp",
         outcome: row.outcome,
         tool: row.tool,
         toolMode: "record"
@@ -426,6 +442,9 @@ export function CallMonitor() {
                     className="pl-usage-rank-link block"
                     to={buildAuditCallsHref({
                       range,
+                      since: data?.window.since,
+                      until: data?.window.until,
+                      channel: "mcp",
                       tool: row.tool,
                       toolMode: row.capabilityId ? "capability" : "record"
                     })}
@@ -470,14 +489,26 @@ export function CallMonitor() {
             <div className="flex gap-2 text-xs">
               <Link
                 className="pl-link"
-                to={buildAuditCallsHref({ range, outcome: "error" })}
+                to={buildAuditCallsHref({
+                  range,
+                  since: data?.window.since,
+                  until: data?.window.until,
+                  channel: "mcp",
+                  outcome: "error"
+                })}
                 data-testid="call-monitor-link-errors"
               >
                 查看错误
               </Link>
               <Link
                 className="pl-link"
-                to={buildAuditCallsHref({ range, outcome: "denied" })}
+                to={buildAuditCallsHref({
+                  range,
+                  since: data?.window.since,
+                  until: data?.window.until,
+                  channel: "mcp",
+                  outcome: "denied"
+                })}
                 data-testid="call-monitor-link-denied"
               >
                 查看拒绝
@@ -501,7 +532,12 @@ export function CallMonitor() {
                   {data!.recentFailures.map((row) => (
                     <tr key={row.id}>
                       <td>
-                        <FailureTimeLink row={row} range={range} />
+                        <FailureTimeLink
+                          row={row}
+                          range={range}
+                          since={data?.window.since}
+                          until={data?.window.until}
+                        />
                       </td>
                       <td>
                         <ToolNameEvidence

@@ -166,14 +166,27 @@ describe("CallMonitor page", () => {
     expect(screen.getByTestId("call-monitor-sparkline-p95")).toBeInTheDocument();
     expect(screen.getByTestId("call-monitor-sparkline-slow")).toBeInTheDocument();
     expect(document.body.textContent ?? "").not.toContain("趋势图");
-    expect(screen.getByTestId("call-monitor-tool-lucy_query")).toHaveAttribute(
-      "href",
-      "/admin/audit?view=calls&range=24h&tool=lucy_query&toolMode=record"
+    const rankingHref = new URL(
+      screen.getByTestId("call-monitor-tool-lucy_query").getAttribute("href") ?? "",
+      "http://localhost"
     );
-    expect(screen.getByTestId("call-monitor-link-errors")).toHaveAttribute(
-      "href",
-      "/admin/audit?view=calls&range=24h&outcome=error"
+    expect(rankingHref.searchParams.get("view")).toBe("calls");
+    expect(rankingHref.searchParams.get("range")).toBe("24h");
+    expect(rankingHref.searchParams.get("since")).toMatch(/^\d{4}-\d{2}-\d{2}T.*\.\d{3}Z$/);
+    expect(rankingHref.searchParams.get("until")).toMatch(/^\d{4}-\d{2}-\d{2}T.*\.\d{3}Z$/);
+    expect(rankingHref.searchParams.get("channel")).toBe("mcp");
+    expect(rankingHref.searchParams.get("tool")).toBe("lucy_query");
+    expect(rankingHref.searchParams.get("toolMode")).toBe("record");
+    const errorsHref = new URL(
+      screen.getByTestId("call-monitor-link-errors").getAttribute("href") ?? "",
+      "http://localhost"
     );
+    expect(errorsHref.searchParams.get("view")).toBe("calls");
+    expect(errorsHref.searchParams.get("range")).toBe("24h");
+    expect(errorsHref.searchParams.get("since")).toMatch(/^\d{4}-\d{2}-\d{2}T.*\.\d{3}Z$/);
+    expect(errorsHref.searchParams.get("until")).toMatch(/^\d{4}-\d{2}-\d{2}T.*\.\d{3}Z$/);
+    expect(errorsHref.searchParams.get("channel")).toBe("mcp");
+    expect(errorsHref.searchParams.get("outcome")).toBe("error");
     expect(screen.getByTestId("call-monitor-kpi-volume").querySelector("small")).toBeNull();
     expect(screen.getByTestId("call-monitor-kpi-volume")).toHaveTextContent("近 24 小时调用量");
     expect(screen.getByTestId("call-monitor-auto-refresh").closest("label")).toHaveTextContent("每 30 秒刷新");

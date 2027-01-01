@@ -75,6 +75,7 @@ import { SESSION_VISIT_SUMMARY_PREFIX, sessionVisitSummary } from "../audit-sess
 import {
   MCP_TOOL_MAPPING_VERSION,
   SUPPORTED_TOOL_SEARCH_MODES,
+  isMcpAuditChannel,
   isValidToolSearchMode,
   projectAuditToolDisplay,
   resolveToolSearchFilter,
@@ -83,6 +84,7 @@ import {
 } from "../mcp/tool-name-projection.js";
 import {
   EMPTY_ACCESS_LOG_TOOL_COLUMNS,
+  buildMcpChannelSql,
   buildToolFilterSql,
   buildToolQueryMeta,
   detectAccessLogToolColumns,
@@ -98,6 +100,8 @@ export type CanonicalFilters = Record<string, unknown> & {
   accessClass: TraceAccessClassFilter;
   tool?: string;
   toolMode?: string;
+  /** REQ-0378 S5 — optional channel narrowing (`mcp` only narrows; `all` is a no-op). */
+  channel?: string;
 };
 
 const TRACE_ACCESS_LOG_FIELDS = [
@@ -669,6 +673,8 @@ export type CallLite = {
 
 /** Resolve the active canonical tool filter from trace filters (legacy `tool` ⇒ record). */
 export function canonicalToolFilter(filters: CanonicalFilters): ResolvedToolSearchFilter | null {
+  // Channel is validated in buildCanonicalFilters; the tool predicate itself
+  // stays independent so a malformed channel never widens or drops the tool filter.
   const parsed = parseToolModeQuery(filters.tool, filters.toolMode);
   return parsed.ok && parsed.active ? parsed.resolved : null;
 }
@@ -682,7 +688,11 @@ export function buildTraceToolResponseMeta(filters: CanonicalFilters): {
   const resolved = canonicalToolFilter(filters);
   const explicitMode = resolved !== null && isValidToolSearchMode(filters.toolMode);
   return {
-    toolQueryMeta: buildToolQueryMeta(resolved, explicitMode),
+    toolQueryMeta: buildToolQueryMeta(
+      resolved,
+      explicitMode,
+      typeof filters.channel === "string" ? filters.channel : null
+    ),
     supportedToolModes: [...SUPPORTED_TOOL_SEARCH_MODES],
     mappingVersion: MCP_TOOL_MAPPING_VERSION
   };
@@ -906,6 +916,7 @@ type CallFilterSet = {
   tool?: string;
   toolMode?: ToolSearchMode;
   toolFilter?: ResolvedToolSearchFilter;
+  channel?: "mcp";
   outcome?: string;
   truncated?: TraceTruncatedValue;
   sqlSent?: TraceSqlSentValue;
@@ -913,7 +924,7 @@ type CallFilterSet = {
   deliveryState?: string;
 };
 
-const CALL_FILTER_KEYS = ["tool", "outcome", "truncated", "sqlSent", "sqlExec", "deliveryState"] as const;
+const CALL_FILTER_KEYS = ["tool", "channel", "outcome", "truncated", "sqlSent", "sqlExec", "deliveryState"] as const;
 type CallFilterKey = (typeof CALL_FILTER_KEYS)[number];
 
 function omitCallFilter(set: CallFilterSet, key: string): void {
@@ -929,6 +940,9 @@ function omitCallFilter(set: CallFilterSet, key: string): void {
 function callMatchesFilters(call: CallLite, filters: CallFilterSet, omit?: string): boolean {
   if (omit !== "tool" && filters.toolFilter) {
     if (!matchesToolFilterInMemory(callToolMatcherRow(call), filters.toolFilter)) return false;
+  }
+  if (omit !== "channel" && filters.channel === "mcp") {
+    if (!isMcpAuditChannel(callToolMatcherRow(call))) return false;
   }
   if (omit !== "outcome" && filters.outcome && call.effectiveOutcome !== filters.outcome) return false;
   if (omit !== "truncated" && filters.truncated && call.truncated !== filters.truncated) return false;
@@ -948,6 +962,7 @@ export function turnCallFilterSet(filters: CanonicalFilters): CallFilterSet {
       set.toolFilter = resolved;
     }
   }
+  if (filters.channel === "mcp") set.channel = "mcp";
   if (typeof filters.outcome === "string" && filters.outcome) set.outcome = filters.outcome;
   if (isOneOf(filters.truncated, TRACE_TRUNCATED_VALUES)) set.truncated = filters.truncated;
   if (isOneOf(filters.sqlSent, TRACE_SQL_SENT_VALUES)) set.sqlSent = filters.sqlSent;
@@ -1557,6 +1572,12 @@ function buildCallFilterConditions(
     conditions.push(`${alias}.tool = @${prefix}Tool`);
     params[`${prefix}Tool`] = set.tool;
   }
+  if (set.channel === "mcp") {
+    const cols = database
+      ? detectAccessLogToolColumns(database)
+      : EMPTY_ACCESS_LOG_TOOL_COLUMNS;
+    conditions.push(buildMcpChannelSql(alias, cols));
+  }
   if (set.outcome !== undefined) {
     conditions.push(`(${effectiveOutcomeSql(alias)}) = @${prefix}Outcome`);
     params[`${prefix}Outcome`] = set.outcome;
@@ -1610,6 +1631,10 @@ function buildCallsWhere(
       conditions.push(...built.conditions);
       Object.assign(params, built.params);
     }
+  }
+  if (filters.channel === "mcp") {
+    const channelCols = detectAccessLogToolColumns(database);
+    conditions.push(buildMcpChannelSql("access_log", channelCols));
   }
   if (typeof filters.primaryStatus === "string" && filters.primaryStatus) {
     conditions.push(
@@ -1745,6 +1770,63 @@ const TRACE_WINDOW_MAX_ROWS_DEFAULT = 50_000;
 export function traceWindowMaxRows(): number {
   const raw = Number(process.env.LUCY_AUDIT_TRACE_MAX_ROWS);
   return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : TRACE_WINDOW_MAX_ROWS_DEFAULT;
+}
+
+/**
+ * REQ-0378 F05 / S5 — filtered CSV export shares the exact calls predicate and
+ * watermark bounds used by the trace calls list. Returns the qualified
+ * projection, FROM clause (with any required joins), WHERE conditions and bound
+ * params so the exporter can keyset-paginate the same row set.
+ */
+export function buildTraceCallsExportQuery(
+  database: Database.Database,
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark
+): {
+  selectSql: string;
+  fromSql: string;
+  conditions: string[];
+  params: Record<string, unknown>;
+} {
+  const bag = emptyJoinBag();
+  const where = buildCallsWhere(database, filters, watermark, undefined, bag);
+  // REQ-0378 S5 — filtered list export must keep the original columns and
+  // values of the legacy calls CSV. The trace read projection omits six
+  // columns the legacy CSV already emits, so the export uses its own explicit
+  // whitelist (never `SELECT *`). Old DBs without these columns read as NULL.
+  const exportOnlyFields = [
+    "derivation_version",
+    "legacy_outcome",
+    "digest_kind",
+    "preview_version",
+    "ledger_seq",
+    "error_category"
+  ] as const;
+  let selectSql: string;
+  try {
+    const available = new Set(
+      (database.prepare("PRAGMA table_info(access_log)").all() as Array<{ name: string }>).map(
+        (row) => row.name
+      )
+    );
+    const columns: string[] = [];
+    for (const field of TRACE_ACCESS_LOG_FIELDS) {
+      if (available.has(field)) columns.push(`access_log.${field}`);
+      else if (TRACE_ACCESS_LOG_OPTIONAL_NULL_FIELDS.has(field)) columns.push(`NULL AS ${field}`);
+    }
+    for (const field of exportOnlyFields) {
+      columns.push(available.has(field) ? `access_log.${field}` : `NULL AS ${field}`);
+    }
+    selectSql = columns.length > 0 ? columns.join(", ") : qualifiedAccessLogProjection(database);
+  } catch {
+    selectSql = qualifiedAccessLogProjection(database);
+  }
+  return {
+    selectSql,
+    fromSql: callsFromSql(bag),
+    conditions: where.conditions,
+    params: where.params
+  };
 }
 
 export function loadCallRows(
@@ -3813,7 +3895,8 @@ function mergeCallsWithAuthFailures(
   offset: number
 ): { authFailureCount: number; entries: AnyRow[] } {
   // REQ-0378 R2-04 — any explicit tool mode excludes standalone 401 rows unconditionally.
-  if (isValidToolSearchMode(filters.toolMode)) {
+  // S5 — channel=mcp narrowing also excludes unattributed 401 rows.
+  if (isValidToolSearchMode(filters.toolMode) || filters.channel === "mcp") {
     return { authFailureCount: 0, entries: callEntries };
   }
   if (!shouldIncludeAuthFailures(filters, { mode: "trace" })) {
