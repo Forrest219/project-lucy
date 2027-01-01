@@ -10,6 +10,8 @@
 
 ## 1. Principle
 
+各层涉及数据比对时，统一执行[开发总纲的脚本比对规则](DEVELOPMENT.md#data-comparison)。真实 Agent 的回答是待核验输入，数据结论由独立脚本给出。
+
 Lucy 的测试分三层，不能互相替代：
 
 | Layer | Purpose | Owns |
