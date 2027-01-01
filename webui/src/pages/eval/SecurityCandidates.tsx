@@ -91,6 +91,8 @@ type ExtractResponse = {
   duplicate: number;
 };
 
+const EXTRACT_LIMIT = 200;
+
 type PreviewResponse = {
   candidateId: string;
   relPath: string;
@@ -140,7 +142,7 @@ export function SecurityCandidates() {
   const candidates = data?.candidates ?? [];
 
   const extractMutation = useMutation({
-    mutationFn: () => apiPost<ExtractResponse>("/api/eval/security-candidates/extract", { limit: 200 }),
+    mutationFn: () => apiPost<ExtractResponse>("/api/eval/security-candidates/extract", { limit: EXTRACT_LIMIT }),
     onSuccess: (result) => {
       toast.success(`已抽取 ${result.inserted} 个候选，拒绝 ${result.rejected} 个高风险日志`);
       void qc.invalidateQueries({ queryKey: ["eval", "security-candidates"] });
@@ -237,7 +239,7 @@ export function SecurityCandidates() {
                   kind="no-data"
                   className="m-4"
                   title="暂无安全评测候选"
-                  description="可点击「抽取候选」从访问拒绝日志中提取权限与数据隔离场景。"
+                  description={`点击「抽取候选」可读取最近最多 ${EXTRACT_LIMIT} 条符合条件的访问拒绝记录。若仍为空，请到访问日志调整时间范围和结果筛选，核对拒绝记录。`}
                   data-testid="security-candidates-empty"
                 />
               ) : null}

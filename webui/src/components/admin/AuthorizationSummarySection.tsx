@@ -20,6 +20,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../../lib/apiClient";
+import { Button } from "../ui";
 import { AuthorizationSummaryPanel } from "./AuthorizationSummaryPanel";
 import type { AuthorizationSummary, AuthorizationSubjectKind } from "./AuthorizationTypes";
 import type { ToolNameIndex } from "../../lib/mcpToolNames";
@@ -58,9 +59,19 @@ export function AuthorizationSummarySection(props: {
         </p>
       ) : null}
       {query.isError ? (
-        <p className="text-[13px]" data-testid="authorization-summary-error">
-          授权摘要读取失败：{query.error instanceof Error ? query.error.message : String(query.error)}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-[13px]" data-testid="authorization-summary-error">
+            授权摘要读取失败：{query.error instanceof Error ? query.error.message : String(query.error)}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            重试
+          </Button>
+        </div>
       ) : null}
       {summary ? <AuthorizationSummaryPanel summary={summary} toolIndex={toolIndex} /> : null}
     </section>

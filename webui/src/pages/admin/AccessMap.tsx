@@ -674,6 +674,10 @@ export function AccessMap() {
             {focusLabel}
           </span>
         </nav>
+      ) : response && !grantUnavailable && view === "map" && response.nodes.length > 0 ? (
+        <p className="text-xs text-fg-muted" data-testid="access-map-select-object-hint">
+          尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。
+        </p>
       ) : null}
 
       {query.isError ? (

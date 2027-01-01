@@ -260,12 +260,12 @@ export function RoleToolGrants({
   const presetMatch = useMemo(() => matchingPresetName(value), [value]);
 
   function handlePreset(preset: readonly string[]) {
-    if (disabled) return;
+    if (disabled || candidatesLoading) return;
     onChange(stampPreset(value, preset));
   }
 
   function selectAll() {
-    if (disabled || allGrantableSelected) return;
+    if (disabled || candidatesLoading || allGrantableSelected) return;
     const names = grantableCandidates.map((tool) => tool.name);
     const extras = value.filter((name) => !grantableNameSet.has(name) && !DENY_SET.has(name));
     onChange([...names, ...extras]);
@@ -420,7 +420,7 @@ export function RoleToolGrants({
           type="button"
           className="pl-btn pl-btn--secondary text-sm"
           onClick={() => handlePreset(BUSINESS_QA_PRESET)}
-          disabled={disabled}
+          disabled={disabled || candidatesLoading}
         >
           业务问答
         </button>
@@ -428,7 +428,7 @@ export function RoleToolGrants({
           type="button"
           className="pl-btn pl-btn--secondary text-sm"
           onClick={() => handlePreset(READONLY_QA_PRESET)}
-          disabled={disabled}
+          disabled={disabled || candidatesLoading}
         >
           只读问答
         </button>
@@ -436,7 +436,7 @@ export function RoleToolGrants({
           type="button"
           className="pl-btn pl-btn--secondary text-sm"
           onClick={selectAll}
-          disabled={disabled || allGrantableSelected || grantableCandidates.length === 0}
+          disabled={disabled || candidatesLoading || allGrantableSelected || grantableCandidates.length === 0}
         >
           全选
         </button>
