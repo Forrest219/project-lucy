@@ -887,7 +887,7 @@ export function AccessMap() {
             </div>
           ) : null}
 
-          {response.meta.echo ? (
+          {response.meta.echo && response.meta.access.state === "ok" ? (
             <div
               className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted"
               data-testid="access-map-echo-allow-calls"

@@ -1846,11 +1846,19 @@ function partialGrantResponse(): AccessMapResponse {
 
 describe("SC-04 不可用、部分授权、过期响应与恢复", () => {
   it("审计不可用：图例切换为授权仅示意，无假闲置/假零/残留危险信号", async () => {
-    stubAccessMap(accessUnavailableResponse());
+    const unavailable = accessUnavailableResponse();
+    unavailable.meta.echo = {
+      enteringAllowCallCount: 0,
+      enteringAllowCallCountBasis: "pre_structure",
+      projectedAllowCallCount: 0
+    };
+    stubAccessMap(unavailable);
     renderPage();
     await waitFor(() => expect(screen.getByTestId("access-map-canvas")).toBeInTheDocument());
 
     expect(screen.getByTestId("access-map-access-unavailable")).toHaveTextContent("审计数据不可用");
+    // 审计不可用时不得以 echo 的 0 读数兜底展示允许调用统计。
+    expect(screen.queryByTestId("access-map-echo-allow-calls")).not.toBeInTheDocument();
 
     const legend = screen.getByTestId("access-map-legend");
     expect(legend).toHaveTextContent("授权仅示意");
@@ -1877,6 +1885,21 @@ describe("SC-04 不可用、部分授权、过期响应与恢复", () => {
     expect(tip.textContent ?? "").not.toMatch(/调用 \d+ 次/);
     expect(tip.textContent ?? "").not.toContain("窗口内未调用");
     expect(tip.textContent ?? "").not.toContain("确凿越权");
+
+    // 恢复对照：审计可读时允许调用统计正常展示。
+    cleanup();
+    vi.unstubAllGlobals();
+    const readable = snapshotScenario("confirmed");
+    readable.meta.echo = {
+      enteringAllowCallCount: 0,
+      enteringAllowCallCountBasis: "pre_structure",
+      projectedAllowCallCount: 0
+    };
+    stubAccessMap(readable);
+    renderPage("/admin/access-map?agent=agent_a");
+    const echo = await screen.findByTestId("access-map-echo-allow-calls");
+    expect(echo).toHaveTextContent("进入允许调用 0");
+    expect(echo).toHaveTextContent("当前投影允许调用 0");
   });
 
   it("审计不可用恢复后按新响应重算：图例与确证轮廓同步恢复", async () => {
