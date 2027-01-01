@@ -149,7 +149,7 @@ export function NewToken() {
 
   const tokensMetaQuery = useQuery({
     queryKey: ["admin", "tokens", "data-api-status"],
-    queryFn: () => apiGet<TokensResponse>("/api/admin/tokens?page=1&pageSize=1"),
+    queryFn: () => apiGet<TokensResponse>("/api/admin/tokens"),
     staleTime: 15_000
   });
   const dataApiStatus = tokensMetaQuery.data?.dataApiStatus;
