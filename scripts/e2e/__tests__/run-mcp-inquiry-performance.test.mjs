@@ -24,7 +24,12 @@ import { simulatedPressure } from "./helpers/mcp-inquiry-performance-pressure.mj
 import { redactEvidence } from "../lib/mcp-inquiry-performance-evidence.mjs";
 import { prepareOpsControl, reconcileOpsJourney } from "../lib/mcp-inquiry-performance-ops-oracle.mjs";
 import { loadPrBaseline, PR_BASELINES, checkPrSample } from "../../uat/lib/mcp-inquiry-performance-pr-baseline.mjs";
-import { validateMipRun, runWithSentinel } from "../../uat/mcp-inquiry-performance-uat.mjs";
+import {
+  confirmPrRelativeRegression,
+  MipRelativeRegressionError,
+  validateMipRun,
+  runWithSentinel
+} from "../../uat/mcp-inquiry-performance-uat.mjs";
 
 import {
   ATTEMPT_REQUIRED_FIELDS,
@@ -1186,6 +1191,59 @@ describe("P1-78 Task 3 — execution", () => {
     assert.throws(() => check());
     rmSync(summary.evidencePath);
     assert.throws(() => check());
+  });
+
+  test("PR relative-only failure is isolated for one independent confirmation", async (t) => {
+    const dir = tmpDir();
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const clock = makeClock();
+    const fake = makeFakeMcp({ clock, latencyMs: 120 });
+    const contract = parse(readFileSync(CONTRACT_PATH, "utf8"));
+    contract.scenarios = contract.scenarios.filter(({ scenarioId }) => scenarioId === "SIMPLE_WARM");
+    const failed = await runMcpInquiryPerformance(baseOptions, {
+      contract, fetchImpl: fake.fetchImpl, now: clock.now, runId: "mip-relative-fail",
+      baselineDocument: { scenarios: [{ scenarioId: "SIMPLE_WARM", sampleCount: 20, p50Ms: 30,
+        p95Ms: 1, medianMs: 30, evidenceBodyDigest: "sha256:fixture" }] },
+      writeEvidence: ({ runId, attempts }) => writeAttemptsNdjson({ runId, attempts, evidenceDir: dir })
+    });
+    const failedSummary = runnerSummary(failed);
+    assert.equal(failedSummary.status, "FAIL");
+    assert.equal(failedSummary.reasons.length, 0);
+    const sample = JSON.parse(readFileSync(failedSummary.evidencePath, "utf8").split("\n")[0]);
+    const baseline = { runId: "reference", scenarios: [{ ...sample, p95Ms: 1 }] };
+    const sentinel = { exitCode: 0, passed: true, summary: { mode: "gate", verdict: "PASS", sampleCount: 1, violations: [] } };
+    assert.throws(() => validateMipRun({
+      trigger: "pr", evidenceDir: dir, contract, child: { status: 1 }, sentinel, summary: failedSummary, baseline
+    }), (error) => error instanceof MipRelativeRegressionError && /SIMPLE_WARM/.test(error.message));
+
+    let calls = [];
+    const attempts = async (attempt) => {
+      calls.push(attempt);
+      if (attempt === 1) throw new MipRelativeRegressionError(["SIMPLE_WARM: p95Ms relative regression"]);
+      return "PASS";
+    };
+    assert.equal(await confirmPrRelativeRegression({ runAttempt: attempts, log: () => {} }), "PASS");
+    assert.deepEqual(calls, [1, 2]);
+
+    calls = [];
+    await assert.rejects(confirmPrRelativeRegression({
+      runAttempt: async (attempt) => {
+        calls.push(attempt);
+        throw new MipRelativeRegressionError(["SIMPLE_WARM: p95Ms relative regression"]);
+      },
+      log: () => {}
+    }), /confirmed in 2 independent runs/);
+    assert.deepEqual(calls, [1, 2]);
+
+    calls = [];
+    await assert.rejects(confirmPrRelativeRegression({
+      runAttempt: async (attempt) => {
+        calls.push(attempt);
+        throw new Error("hard failure");
+      },
+      log: () => {}
+    }), /hard failure/);
+    assert.deepEqual(calls, [1]);
   });
 
   test("UAT stops the sentinel on nonzero exit, signal and missing or malformed JSON", async () => {

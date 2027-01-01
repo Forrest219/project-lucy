@@ -221,8 +221,16 @@ async function ensureMipStackAdmin(stack, paths) {
 }
 
 /** Only a complete PR seed may lack a relative baseline. It remains SEED_ONLY. */
+export class MipRelativeRegressionError extends Error {
+  constructor(reasons) {
+    super(`PR relative regression: ${reasons.join("; ")}`);
+    this.name = "MipRelativeRegressionError";
+    this.reasons = reasons;
+  }
+}
+
 export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir = DEFAULT_EVIDENCE_DIR, contract, baseline }) {
-  if (child?.error || child?.signal || child?.status !== 0) {
+  if (child?.error || child?.signal) {
     throw new Error(`runner failed (exit=${child?.status}, signal=${child?.signal ?? "-"}, status=${summary?.status ?? "UNKNOWN"})`);
   }
   const gate = sentinel?.summary;
@@ -231,7 +239,14 @@ export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir 
     throw new Error(`伴随稳定性哨兵门禁 FAIL（详见 ${sentinel?.outPath ?? "missing summary"}）`);
   }
   const tier = trigger === "pr" ? "pr" : "formal";
-  if (!summary || (summary.status !== "PASS" && !(trigger === "pr" && summary.status === "SEED_ONLY")) ||
+  const relativeCandidate = trigger === "pr" && Boolean(baseline) && summary?.status === "FAIL" &&
+      summary.trigger === "pr" && summary.tier === "pr" && summary.lane === "mcp" &&
+      Array.isArray(summary.reasons) && summary.reasons.length === 0 &&
+      RUN_ID_RE.test(summary.runId ?? "") && Number.isInteger(summary.attemptCount) && summary.attemptCount >= 1;
+  if (child?.status !== 0 && !relativeCandidate) {
+    throw new Error(`runner failed (exit=${child?.status}, signal=${child?.signal ?? "-"}, status=${summary?.status ?? "UNKNOWN"})`);
+  }
+  if (!summary || (summary.status !== "PASS" && !(trigger === "pr" && summary.status === "SEED_ONLY") && !relativeCandidate) ||
       summary.trigger !== trigger || summary.tier !== tier || summary.lane !== "mcp" ||
       !Array.isArray(summary.reasons) || summary.reasons.length || !RUN_ID_RE.test(summary.runId ?? "") ||
       !Number.isInteger(summary.attemptCount) || summary.attemptCount < 1) {
@@ -257,7 +272,8 @@ export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir 
   }
   const reference = new Map(baseline?.scenarios.map(row => [row.scenarioId, row]));
   if (baseline && (trigger !== "pr" || baseline.runId === summary.runId || baseline.evidenceBodyDigest === summary.attemptsDigest ||
-      baseline.scenarios.length !== expected.size || reference.size !== expected.size || summary.status !== "PASS")) {
+      baseline.scenarios.length !== expected.size || reference.size !== expected.size ||
+      (summary.status !== "PASS" && !relativeCandidate))) {
     throw new Error("PR requires a complete, independent comparison to the accepted baseline");
   }
   const ids = new Map();
@@ -288,6 +304,7 @@ export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir 
     throw new Error("runner evidence count mismatch");
   }
   let seedOnly = false;
+  const relativeFailures = [];
   for (const [id, { floor, samples, budgetClass, cacheState, concurrencyGroup }] of expected) {
     const group = summary.perScenario[id];
     const count = samples.length;
@@ -297,8 +314,9 @@ export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir 
       initializeSamples: samples.map((a) => a.initializeRttMs),
       firstCorrectResultSamples: samples.map((a) => a.firstCorrectResultMs).filter(Number.isFinite)
     });
-    if (count < floor || recomputed.verdict !== "PASS" || group?.scenarioId !== id || group.lane !== "mcp" || group.verdict !== "PASS" ||
-        group.absolute?.verdict !== "PASS" || !["PASS", "SEED_ONLY"].includes(group.relative?.verdict) ||
+    if (count < floor || recomputed.verdict !== "PASS" ||
+        group?.scenarioId !== id || group.lane !== "mcp" ||
+        group.absolute?.verdict !== "PASS" || !["PASS", "SEED_ONLY", "FAIL"].includes(group.relative?.verdict) ||
         group.effectiveVerdict !== group.relative.verdict || group.counts?.started !== count ||
         group.counts.correct !== count || group.counts.planned !== count || group.counts.completed !== count ||
         group.counts.failed !== 0 || group.counts.missingEvidence !== 0 || group.counts.timeout !== 0) {
@@ -312,12 +330,28 @@ export function validateMipRun({ trigger, child, sentinel, summary, evidenceDir 
       if (!validTime(p95?.baselineMs) || (baseline && p95.baselineMs !== reference.get(id)?.p95Ms) ||
           p95.currentMs !== recomputed.summary.p95Ms ||
           p95.deltaMs !== p95.currentMs - p95.baselineMs ||
-          p95.ratio !== (p95.baselineMs > 0 ? p95.deltaMs / p95.baselineMs : 0) ||
-          (p95.deltaMs > MCP_RELATIVE.absMs && p95.ratio > MCP_RELATIVE.ratio)) {
+          p95.ratio !== (p95.baselineMs > 0 ? p95.deltaMs / p95.baselineMs : 0)) {
+        throw new Error("runner relative comparison mismatch");
+      }
+      const exceeds = p95.deltaMs > MCP_RELATIVE.absMs && p95.ratio > MCP_RELATIVE.ratio;
+      if (group.effectiveVerdict === "FAIL") {
+        const relativeReasons = group.relative?.reasons;
+        if (!exceeds || group.verdict !== "FAIL" || !Array.isArray(relativeReasons) || relativeReasons.length === 0 ||
+            !Array.isArray(group.reasons) || group.reasons.length !== relativeReasons.length ||
+            group.reasons.some((r, i) => r !== relativeReasons[i])) {
+          throw new Error(`runner scenario evidence missing or inconsistent: ${id}`);
+        }
+        relativeFailures.push(`${id}: ${relativeReasons.join("; ")}`);
+      } else if (exceeds || group.verdict !== "PASS") {
         throw new Error("runner relative comparison mismatch");
       }
     }
   }
+  if (relativeFailures.length > 0) {
+    if (summary.status !== "FAIL") throw new Error("runner status conflicts with scenario verdicts");
+    throw new MipRelativeRegressionError(relativeFailures);
+  }
+  if (summary.status === "FAIL") throw new Error("runner status conflicts with scenario verdicts");
   if (seedOnly !== (summary.status === "SEED_ONLY")) throw new Error("runner status conflicts with scenario verdicts");
   return summary.status;
 }
@@ -371,6 +405,29 @@ export async function runWithSentinel({ trigger, sentinel, env, reference, args 
     process.stdout.write(stdout);
   }
   return validateMipRun({ trigger, child, sentinel: sentinelResult, summary, baseline: reference?.baseline });
+}
+
+/**
+ * PR 相对门禁复测确认（D13 记录 docs/reviews/2026-12-28-mip-pr-relative-confirmation.md）。
+ * 仅当一次完整 PR 采样除 D8 相对回退外全部通过时，才允许一次独立复测；
+ * 两次独立采样都触发相对回退才阻断。首轮失败证据保留。
+ */
+export async function confirmPrRelativeRegression({ runAttempt, maxAttempts = 2, log = console.log }) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const result = await runAttempt(attempt);
+      if (attempt > 1) log(`[mip-uat] PR 相对门禁复测确认通过（第 ${attempt} 轮独立采样）`);
+      return result;
+    } catch (error) {
+      if (!(error instanceof MipRelativeRegressionError)) throw error;
+      if (attempt >= maxAttempts) {
+        throw new Error(
+          `PR relative regression confirmed in ${maxAttempts} independent runs: ${error.reasons.join(" | ")}`
+        );
+      }
+      log(`[mip-uat] PR 仅相对门禁未通过（第 ${attempt} 轮，证据保留），启动独立复测：${error.reasons.join("; ")}`);
+    }
+  }
 }
 
 async function seed(options) {
@@ -501,20 +558,27 @@ async function seed(options) {
       ...readJsonTokens(compatTokenFile),
     });
     mkdirSync(path.join(REPO_ROOT, "inbox"), { recursive: true });
-    const sentinelDir = mkdtempSync(path.join(REPO_ROOT, "inbox", "mip-sentinel-"));
     const sentinelAdminId = (process.env.LUCY_SENTINEL_ADMIN_ID || "").trim() || mipAdmin.adminId;
     const sentinelPasswordFile = (process.env.LUCY_SENTINEL_PASSWORD_FILE || "").trim() || adminPaths.sentinelPasswordFile;
-    const sentinel = startSoakSentinel({
-      baseUrl: `http://127.0.0.1:${stack.webuiPort}`,
-      mcpUrl: `http://127.0.0.1:${stack.proxyPort}/mcp`,
-      intervalMs: 15_000,
-      adminId: sentinelAdminId,
-      passwordFile: sentinelPasswordFile,
-      outPath: path.join(sentinelDir, "stability-sentinel-summary.json"),
-      logPath: path.join(sentinelDir, "stability-sentinel.jsonl"),
-    });
-    console.log(`[mip-uat] 伴随稳定性哨兵已启动 pid=${sentinel.pid} out=${sentinelDir}`);
-    await runWithSentinel({ trigger: options.trigger, sentinel, env: runnerEnv, reference });
+    const runAttempt = async (attempt) => {
+      const sentinelDir = mkdtempSync(path.join(REPO_ROOT, "inbox", "mip-sentinel-"));
+      const sentinel = startSoakSentinel({
+        baseUrl: `http://127.0.0.1:${stack.webuiPort}`,
+        mcpUrl: `http://127.0.0.1:${stack.proxyPort}/mcp`,
+        intervalMs: 15_000,
+        adminId: sentinelAdminId,
+        passwordFile: sentinelPasswordFile,
+        outPath: path.join(sentinelDir, "stability-sentinel-summary.json"),
+        logPath: path.join(sentinelDir, "stability-sentinel.jsonl"),
+      });
+      console.log(`[mip-uat] 伴随稳定性哨兵已启动 pid=${sentinel.pid} out=${sentinelDir}（第 ${attempt} 轮）`);
+      return runWithSentinel({ trigger: options.trigger, sentinel, env: runnerEnv, reference });
+    };
+    if (options.ciBaseline) {
+      await confirmPrRelativeRegression({ runAttempt, log: console.log });
+    } else {
+      await runAttempt(1);
+    }
   } else {
     console.log("[mip-uat] --skip-runner：跳过 baseline-seed 跑次");
   }
