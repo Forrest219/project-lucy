@@ -2243,6 +2243,19 @@
         "status": "linked",
         "reason": "REQ-0318 新增全站协商压缩中间件与令牌级双泳道并发调度热路径，须执行受影响场景 UAT-MIP 确认交互式问询无回退。"
       }
+    },
+    "UAT-SUITE-REQ0378-WEBUI-MCP-TOOL-NAMES": {
+      "dir": "req0378-webui-mcp-tool-names",
+      "faces": [
+        "api",
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0378 仅做注册表同源只读投影、审计 4 列可空留痕、三模式检索与 WebUI 显示统一，默认执行 mip local；若影响共享审计写入热路径则按 Plan 补跑 mip linked。"
+      }
     }
   }
 }

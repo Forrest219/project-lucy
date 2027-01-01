@@ -12,9 +12,9 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AUTH-03 · 治理面 §2 · AR-02 · AR-05 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [14 筛选](../../webui/docs/design-system/14-components-filter-input.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) · [21 文档站](../../webui/docs/design-system/21-patterns-docs-site.md) |
-| 状态 | S2｜终稿已确权（2027-01-01 委托人明示确权），未获开发授权 |
-| 授权边界 | 委托人 2027-01-01 授权接管优化并按 MECE 拆分，同日明示确权推进本条至 S2。开发、环境写入、验收执行和发布均未授权。 |
-| 验收 | SC-01～SC-13，未执行（NOT RUN）。调研为修复前依据，测试台尚未登记本条套件。 |
+| 状态 | S3｜开发授权已获得（2027-01-01），实现中，UAT NOT RUN |
+| 授权边界 | 委托人 2027-01-01 授权开发 REQ-0378（PR 暂不合并，UAT 与发布另行推进）。 |
+| 验收 | [UAT-SUITE-REQ0378-WEBUI-MCP-TOOL-NAMES](../qa/uat/suites/req0378-webui-mcp-tool-names/suite.md) · SC-01～SC-13，未执行（NOT RUN）。 |
 | 配对 Spec | [功能合同与产品取舍](../specs/lucy-20270101-webui-mcp-tool-names-spec.md) |
 | 拆出项 | [REQ-0389](lucy-20270101-role-save-lossless-authorization-intent-plan.md) · [REQ-0390](lucy-20270101-credential-last-mcp-call-attribution-plan.md) · [REQ-0391](lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) |
 | 核对基线 | 主干 `4b583cec1`，现场调研 v0.45.1 `5ac67d73`。主干 `access_log` 有 `endpoint_id`、无 `channel` 列。下列为待实施路径。 |
@@ -135,7 +135,7 @@ SC-09 在授权后登记 UAT 时逐项覆盖 E1～126，逐行填写路由、实
 
 ## 完成定义
 
-本次交付止于 v0.5 文档及关联索引（S2 终稿已确权），0.46 归属不变。后续功能收口须在另行授权后逐项核对 SC-01～13、E1–126、受影响原合同、局部新旧读写兼容和适用门禁，按三台账规则保留未通过与未执行项。当前未开发、未验收。
+本次交付按 S3 开发授权完成批次 A–E 实现、单测、组件回归及门禁校验并提交实现 PR（暂不合并）；功能合同收口与 Docker／前台浏览器 UAT（SC-01～13、E1–126）待后续验收阶段执行。当前 UAT NOT RUN。
 
 ## 修订记录
 

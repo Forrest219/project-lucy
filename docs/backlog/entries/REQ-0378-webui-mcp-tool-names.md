@@ -6,9 +6,9 @@
 | 稳定 ID | REQ-0378 |
 | 类型 | 缺陷 |
 | 优先级 | P1（0.46 非核心优化，保留旧名精确检索） |
-| 阶段 | S2｜v0.5 终稿已确权（2027-01-01 委托人明示确权），未授权开发 |
+| 阶段 | S3｜开发授权已获得（2027-01-01），实现中，UAT NOT RUN |
 | 目标版本 | v0.46.0 |
-| 授权边界 | 2027-01-01 委托人授权接管优化并按 MECE 拆分（其余独立问题拆至 REQ-0389～0391），同日明示确权推进本条至 S2。保持[0.46 现行范围](../README.md#req0378-scope)。未授权开发、UAT、发布或调整现场。 |
+| 授权边界 | 2027-01-01 委托人授权开发 REQ-0378（PR 暂不合并，UAT 与发布另行推进）。保持[0.46 现行范围](../README.md#req0378-scope)。 |
 
 ## 来源与背景
 
@@ -58,4 +58,4 @@
 
 ## 关联
 
-[常青需求池](../README.md) · [Spec](../../specs/lucy-20270101-webui-mcp-tool-names-spec.md) · [Plan](../../plans/lucy-20270101-webui-mcp-tool-names-plan.md) · v0.5 S2 终稿已确权，未授权开发，SC-01～13 未执行。
+[常青需求池](../README.md) · [Spec](../../specs/lucy-20270101-webui-mcp-tool-names-spec.md) · [Plan](../../plans/lucy-20270101-webui-mcp-tool-names-plan.md) · [UAT](../../qa/uat/suites/req0378-webui-mcp-tool-names/suite.md) · S3 实现中，SC-01～13 NOT RUN。

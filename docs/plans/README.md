@@ -10,7 +10,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
-| [WebUI 统一 MCP 工具名称与历史检索 Plan](lucy-20270101-webui-mcp-tool-names-plan.md) | REQ-0378 · v0.5 · S2｜终稿已确权，未授权开发 · [v0.46.0 非核心优化](../backlog/README.md#req0378-scope) · [需求](../backlog/entries/REQ-0378-webui-mcp-tool-names.md) · [Spec](../specs/lucy-20270101-webui-mcp-tool-names-spec.md) |
+| [WebUI 统一 MCP 工具名称与历史检索 Plan](lucy-20270101-webui-mcp-tool-names-plan.md) | REQ-0378 · v0.5 · S3｜开发授权已获得，实现中，UAT NOT RUN · [v0.46.0 非核心优化](../backlog/README.md#req0378-scope) · [需求](../backlog/entries/REQ-0378-webui-mcp-tool-names.md) · [Spec](../specs/lucy-20270101-webui-mcp-tool-names-spec.md) · [UAT](../qa/uat/suites/req0378-webui-mcp-tool-names/suite.md) |
 | [角色保存无损与非授权编辑隔离 Plan](lucy-20270101-role-save-lossless-authorization-intent-plan.md) | REQ-0389 · v0.2 · S1｜问题验证转向收窄，待复审，未授权开发 · [需求](../backlog/entries/REQ-0389-role-save-lossless-authorization-intent.md) · [Spec](../specs/lucy-20270101-role-save-lossless-authorization-intent-spec.md) |
 | [凭据最近业务使用与前缀碰撞归属 Plan](lucy-20270101-credential-last-mcp-call-attribution-plan.md) | REQ-0390 · v0.2 · S1｜问题验证待证，暂缓至 0198 合入，未授权开发 · [需求](../backlog/entries/REQ-0390-credential-last-mcp-call-attribution.md) · [Spec](../specs/lucy-20270101-credential-last-mcp-call-attribution-spec.md) |
 | [调用监控下钻快照一致与 Trace 鉴权失败过滤对齐 Plan](lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) | REQ-0391 · v0.2 · S1｜问题验证通过，待复审，未授权开发 · [需求](../backlog/entries/REQ-0391-ranking-drilldown-snapshot-and-auth-failure-scope.md) · [Spec](../specs/lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-spec.md) |

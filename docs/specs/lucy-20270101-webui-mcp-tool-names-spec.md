@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v0.5 |
-| 阶段 | S2 |
+| 阶段 | S3 |
 | 稳定 ID | REQ-0378 |
 | 台账号 | 无 |
 | 日期 | 2027-01-01 |
@@ -13,9 +13,9 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AUTH-03 · 治理面 §2 · AR-02 · AR-05 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [14 筛选](../../webui/docs/design-system/14-components-filter-input.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) · [21 文档站](../../webui/docs/design-system/21-patterns-docs-site.md) |
-| 状态 | S2｜终稿已确权（2027-01-01 委托人明示确权），未获开发授权 |
-| 授权边界 | 委托人 2027-01-01 授权接管优化并按 MECE 拆分（其余独立问题拆至 REQ-0389～0391），同日明示确权推进本条至 S2。开发、环境写入、验收执行和发布均未授权。 |
-| 验收 | SC-01～SC-13，未执行（NOT RUN）。调研为修复前依据，测试台尚未登记本条套件。 |
+| 状态 | S3｜开发授权已获得（2027-01-01），实现中，UAT NOT RUN |
+| 授权边界 | 委托人 2027-01-01 授权开发 REQ-0378（PR 暂不合并，UAT 与发布另行推进）。 |
+| 验收 | [UAT-SUITE-REQ0378-WEBUI-MCP-TOOL-NAMES](../qa/uat/suites/req0378-webui-mcp-tool-names/suite.md) · SC-01～SC-13，未执行（NOT RUN）。 |
 | 配对 Plan | [实施与验收计划](../plans/lucy-20270101-webui-mcp-tool-names-plan.md) |
 | 拆出项 | [REQ-0389 角色保存与授权意图](lucy-20270101-role-save-lossless-authorization-intent-spec.md) · [REQ-0390 凭据最近 MCP 工具调用](lucy-20270101-credential-last-mcp-call-attribution-spec.md) · [REQ-0391 排行下钻快照与鉴权失败口径](lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-spec.md) |
 | 基于材料 | [来源与背景](../backlog/entries/REQ-0378-webui-mcp-tool-names.md#来源与背景) · [单一注册表与双轨兼容](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) §4 · [审计分页](lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md) · [调用监控](lucy-20261227-req0328-call-monitor-spec.md) |
@@ -327,18 +327,18 @@ MCP 工具行沿用现有 `endpoint_id` 判定：`endpoint_id IS NULL OR endpoin
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## Terminology Compliance
 
 This feature follows [Lucy 产品术语规范](../../webui/docs/00-product-terminology-standard.md).
 
-New terms: 实际请求名（原始工具名）、记录值（审计原字段）。规范名和兼容名沿用注册表；上述两项新术语须在 S3 开发时同步补登至 `webui/docs/00-product-terminology-standard.md`。标识及对象名使用 `translate="no"` 与 `notranslate`。
+New terms: 实际请求名（原始工具名，已补登术语表）、记录值（审计原字段，已补登术语表）。规范名和兼容名沿用注册表。标识及对象名使用 `translate="no"` 与 `notranslate`。
 
 ## Design System Compliance
 
