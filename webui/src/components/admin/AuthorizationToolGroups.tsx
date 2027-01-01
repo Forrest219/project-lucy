@@ -13,6 +13,7 @@
  * 且不得暗示数据库 DML／DDL 已开放。
  */
 import type { AuthorizationSummary, AuthorizationToolGroups } from "./AuthorizationTypes";
+import { formatToolNameLabel, groupToolsByCapability, type ToolNameIndex } from "../../lib/mcpToolNames";
 
 type ToolGroupKey = keyof AuthorizationToolGroups;
 
@@ -28,7 +29,7 @@ const GROUP_LABELS: Array<{ key: ToolGroupKey; label: string; hint?: string }> =
   { key: "meta", label: "Meta" }
 ];
 
-export function AuthorizationToolGroupsView({ summary }: { summary: AuthorizationSummary }) {
+export function AuthorizationToolGroupsView({ summary, toolIndex }: { summary: AuthorizationSummary; toolIndex?: ToolNameIndex }) {
   const groups = summary.tools;
   const total =
     groups.query.length +
@@ -37,32 +38,68 @@ export function AuthorizationToolGroupsView({ summary }: { summary: Authorizatio
     groups.write.length +
     groups.meta.length +
     summary.unclassifiedTools.length;
+  const hasProjection = toolIndex?.hasCapabilityMetadata === true;
+  const allToolNames = [
+    ...groups.query,
+    ...groups.semanticRead,
+    ...groups.wikiRead,
+    ...groups.write,
+    ...groups.meta,
+    ...summary.unclassifiedTools
+  ];
+  const primaryCount = hasProjection
+    ? groupToolsByCapability(allToolNames, toolIndex!).length
+    : total;
 
   return (
     <section className="grid gap-2" data-testid="authorization-tool-groups">
       <h3 className="text-sm font-medium">
         {"工具分组"}
         <span className="ml-2 text-[12px] text-fg-muted">
-          {`共 ${total} 个已授予工具（分组只是展示分类，不改变授权）`}
+          {hasProjection
+            ? `共 ${primaryCount} 个能力 · ${total} 个配置项（分组只是展示分类，不改变授权）`
+            : `共 ${total} 个已授予工具（分组只是展示分类，不改变授权）`}
         </span>
       </h3>
       <dl className="grid gap-2">
-        {GROUP_LABELS.map(({ key, label, hint }) => (
+        {GROUP_LABELS.map(({ key, label, hint }) => {
+          const primaryGroups = hasProjection
+            ? groupToolsByCapability(groups[key], toolIndex!)
+            : [];
+          return (
           <div key={key} className="grid gap-1" data-testid={`authorization-tool-group-${key}`}>
             <dt className="text-[13px] font-medium">
               {label}
-              <span className="ml-2 text-[12px] font-normal text-fg-muted">{`（${groups[key].length}）`}</span>
+              <span className="ml-2 text-[12px] font-normal text-fg-muted">
+                {hasProjection
+                  ? `（${primaryGroups.length} 个能力 · ${groups[key].length} 个配置项）`
+                  : `（${groups[key].length}）`}
+              </span>
             </dt>
             <dd className="grid gap-0.5">
               {groups[key].length > 0 ? (
                 <ul className="flex flex-wrap gap-2">
-                  {groups[key].map((tool) => (
-                    <li key={tool}>
-                      <span className="notranslate rounded border px-1 py-0.5 font-mono text-[12px]" translate="no">
-                        {tool}
-                      </span>
-                    </li>
-                  ))}
+                  {hasProjection
+                    ? primaryGroups.map((group) => {
+                        const aliasKeys = group.recordedKeys.filter((key) => key !== group.primaryName);
+                        return (
+                        <li key={group.key}>
+                          <span className="notranslate rounded border px-1 py-0.5 font-mono text-[12px]" translate="no" title={group.recordedKeys.join(", ")}>
+                            {group.primaryName}
+                            {aliasKeys.length > 0 ? `（原键 ${aliasKeys.join("、")}）` : ""}
+                            {group.configItemCount > 1 ? ` · ${group.configItemCount} 项` : ""}
+                            {group.isUnmapped ? "（未映射）" : ""}
+                          </span>
+                        </li>
+                        );
+                      })
+                    : groups[key].map((tool) => (
+                        <li key={tool}>
+                          <span className="notranslate rounded border px-1 py-0.5 font-mono text-[12px]" translate="no">
+                            {tool}
+                          </span>
+                        </li>
+                      ))}
                 </ul>
               ) : (
                 <span className="text-[12px] text-fg-muted">
@@ -71,13 +108,16 @@ export function AuthorizationToolGroupsView({ summary }: { summary: Authorizatio
               )}
             </dd>
           </div>
-        ))}
+          );
+        })}
       </dl>
       {summary.unclassifiedTools.length > 0 ? (
         <p className="text-[12px] text-fg-muted" data-testid="authorization-unclassified-tools">
           {"另有未分组工具（未分类工具不会因此变为已授予）："}
           <span className="notranslate font-mono" translate="no">
-            {summary.unclassifiedTools.join(", ")}
+            {hasProjection
+              ? summary.unclassifiedTools.map((tool) => formatToolNameLabel(tool, toolIndex)).join(", ")
+              : summary.unclassifiedTools.join(", ")}
           </span>
         </p>
       ) : null}

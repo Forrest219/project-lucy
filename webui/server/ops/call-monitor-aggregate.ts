@@ -7,6 +7,10 @@ import {
 import { classifyUsage } from "../proxy/usage-classification.js";
 import type { CallMonitorSnapshot } from "../proxy/audit.js";
 import type { CallMonitorJob } from "./call-monitor-client.js";
+import {
+  isMcpAuditChannel,
+  projectAuditToolDisplay
+} from "../mcp/tool-name-projection.js";
 
 // REQ-0328: single SQLite cursor, one read snapshot. Only exact latency
 // samples, bounded tool counters and up to twenty failures survive each row.
@@ -22,6 +26,15 @@ function percentile(sorted: ArrayLike<number>, p: number): number | null {
 
 function rate(numerator: number, denominator: number): number {
   return denominator > 0 ? numerator / denominator : 0;
+}
+
+function accessLogColumnNames(database: Database.Database): Set<string> {
+  try {
+    const rows = database.prepare("PRAGMA table_info(access_log)").all() as Array<{ name?: unknown }>;
+    return new Set(rows.map((row) => String(row.name ?? "")));
+  } catch {
+    return new Set();
+  }
 }
 
 function parseJsonObject(value: string | null): Record<string, unknown> | null {
@@ -44,6 +57,21 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
     "id", "ts", "user_id", "tool", "outcome", "duration_ms", "request_id", "trace_id",
     "decision_reason", "eval_mark", "args_summary", "ingress_kind", "error_detail"
   ];
+  // REQ-0378 F03/F05 — select optional channel / MCP evidence columns only when
+  // the schema has them so legacy DBs keep aggregating without errors.
+  const available = accessLogColumnNames(database);
+  const optionalColumns = [
+    "endpoint_id",
+    "channel",
+    "mcp_requested_name",
+    "mcp_capability_id",
+    "mcp_mapping_version",
+    "mcp_execution_name"
+  ] as const;
+  const selectColumns = [
+    ...columns,
+    ...optionalColumns.map((column) => (available.has(column) ? column : `NULL AS ${column}`))
+  ];
   // octet_length uses SQLite's record metadata for text/blob fields. Reject
   // before an unbounded field can cross into JS, even on excluded records.
   database.function("reject_large_row", () => { throw new MonitorLimitError(); });
@@ -58,7 +86,7 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
       : `AND COALESCE(channel, 'mcp') <> 'data_api'`
     : "";
   const rows = database.prepare(`
-    SELECT ${columns.join(", ")}
+    SELECT ${selectColumns.join(", ")}
     FROM access_log
     WHERE ts >= ? AND ts <= ?
       ${channelFilter}
@@ -78,6 +106,12 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
     args_summary: string | null;
     ingress_kind: string | null;
     error_detail: string | null;
+    endpoint_id: string | null;
+    channel: string | null;
+    mcp_requested_name: string | null;
+    mcp_capability_id: string | null;
+    mcp_mapping_version: string | null;
+    mcp_execution_name: string | null;
   }>;
 
   const bucketTotals = plan.buckets.map(() => ({
@@ -88,7 +122,15 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
     slowCalls: 0,
     durations: [] as number[]
   }));
-  const tools = new Map<string, { tool: string; calls: number; denied: number; errors: number }>();
+  const tools = new Map<string, {
+    tool: string;
+    calls: number;
+    denied: number;
+    errors: number;
+    canonicalName: string | null;
+    capabilityId: string | null;
+    recordedTools: Set<string>;
+  }>();
   const recentFailures: CallMonitorSnapshot["recentFailures"] = [];
   let sampleCount = 0;
   let toolBytes = 0;
@@ -98,6 +140,8 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
     // A synchronous iteration defers the IPC disconnect event. Also stop
     // when the OS has reparented this process after a supervisor kill.
     if ((++scanned & 1023) === 0 && process.ppid !== parentPid) throw new Error("parent exited");
+    // REQ-0378 F03/SC-12 — REST / non-MCP endpoints never enter CallMonitor.
+    if (!isMcpAuditChannel(row)) continue;
     if (classifyUsage({
       tool: row.tool,
       outcome: row.outcome,
@@ -120,15 +164,31 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
       if (++sampleCount > MAX_SAMPLES) throw new MonitorLimitError();
     }
 
-    const tool = tools.get(row.tool) ?? { tool: row.tool, calls: 0, denied: 0, errors: 0 };
+    // REQ-0378 SC-05 — merge by capability BEFORE sorting/truncating.
+    const proj = projectAuditToolDisplay(row);
+    const toolKey = proj.displayName;
+    let tool = tools.get(toolKey);
+    if (!tool) {
+      tool = {
+        tool: toolKey,
+        calls: 0,
+        denied: 0,
+        errors: 0,
+        canonicalName: proj.canonicalName,
+        capabilityId: proj.capabilityId,
+        recordedTools: new Set<string>()
+      };
+      toolBytes += Buffer.byteLength(toolKey);
+      if (tools.size >= MAX_TOOLS || toolBytes > MAX_TOOL_BYTES) throw new MonitorLimitError();
+      tools.set(toolKey, tool);
+    } else {
+      if (tool.canonicalName === null && proj.canonicalName !== null) tool.canonicalName = proj.canonicalName;
+      if (tool.capabilityId === null && proj.capabilityId !== null) tool.capabilityId = proj.capabilityId;
+    }
+    if (typeof row.tool === "string" && row.tool.length > 0) tool.recordedTools.add(row.tool);
     tool.calls += 1;
     if (row.outcome === "denied") tool.denied += 1;
     if (row.outcome === "error") tool.errors += 1;
-    if (!tools.has(row.tool)) {
-      toolBytes += Buffer.byteLength(row.tool);
-      if (tools.size >= MAX_TOOLS || toolBytes > MAX_TOOL_BYTES) throw new MonitorLimitError();
-      tools.set(row.tool, tool);
-    }
     if (recentFailures.length < 20 && (row.outcome === "error" || row.outcome === "denied")) {
       const failure = {
         id: row.id,
@@ -139,7 +199,15 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
         userId: row.user_id,
         decisionReason: row.decision_reason ?? undefined,
         requestId: row.request_id,
-        traceId: row.trace_id ?? undefined
+        traceId: row.trace_id ?? undefined,
+        // REQ-0378 F05 — additive display/evidence fields (recorded `tool` intact).
+        displayName: proj.displayName,
+        canonicalName: proj.canonicalName,
+        capabilityId: proj.capabilityId,
+        requestedName: proj.requestedName,
+        requestedNameKnown: proj.requestedNameKnown,
+        recordedTool: proj.recordedTool,
+        evidenceState: proj.evidenceState
       };
       failureBytes += Buffer.byteLength(JSON.stringify(failure));
       if (failureBytes > MAX_BYTES) throw new MonitorLimitError();
@@ -223,7 +291,23 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
       slowCalls
     },
     slo: { thresholds, status, violations },
-    topTools: [...tools.values()].sort((a, b) => b.calls - a.calls).slice(0, 10),
+    topTools: [...tools.values()]
+      .map((tool) => {
+        const recorded = [...tool.recordedTools].sort();
+        const includeRecorded =
+          recorded.length > 0 && !(recorded.length === 1 && recorded[0] === tool.tool);
+        return {
+          tool: tool.tool,
+          calls: tool.calls,
+          errors: tool.errors,
+          denied: tool.denied,
+          canonicalName: tool.canonicalName,
+          capabilityId: tool.capabilityId,
+          ...(includeRecorded ? { recordedTools: recorded } : {})
+        };
+      })
+      .sort((a, b) => b.calls - a.calls)
+      .slice(0, 10),
     recentFailures
   };
   if (Buffer.byteLength(JSON.stringify({ ok: true, data: snapshot })) > MAX_BYTES) {

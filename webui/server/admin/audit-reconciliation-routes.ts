@@ -27,6 +27,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import { getAuditDb } from "./audit.js";
 import { resolveTurnCorrelationKey } from "./audit-inquiry-serial.js";
+import { parseToolModeQuery } from "./audit-tool-filter-sql.js";
 import { getReconciliationSecurityStore } from "../security/instance.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
@@ -433,6 +434,12 @@ export async function openReconciliationContext(input: {
   if (!windowHoursResult.ok) {
     const error = new Error(windowHoursResult.code) as Error & { code?: string };
     error.code = windowHoursResult.code;
+    throw error;
+  }
+  const parsedTool = parseToolModeQuery(input.filter.tool, input.filter.toolMode);
+  if (!parsedTool.ok) {
+    const error = new Error(parsedTool.reason) as Error & { code?: string };
+    error.code = "RECONCILIATION_TOOL_MODE_INVALID";
     throw error;
   }
   const windowHours = windowHoursResult.windowHours;
@@ -1064,6 +1071,13 @@ function sendReconciliationFailure(
     return {
       ok: false,
       error: { code, message: "时间窗口只接受 24、168 或 720 小时" }
+    };
+  }
+  if (code === "RECONCILIATION_TOOL_MODE_INVALID") {
+    reply.code(400);
+    return {
+      ok: false,
+      error: { code, message: "工具筛选模式无效或与缺少 tool 冲突" }
     };
   }
   if (code === "TURN_NOT_FOUND") {

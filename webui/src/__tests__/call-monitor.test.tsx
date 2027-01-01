@@ -168,7 +168,7 @@ describe("CallMonitor page", () => {
     expect(document.body.textContent ?? "").not.toContain("趋势图");
     expect(screen.getByTestId("call-monitor-tool-lucy_query")).toHaveAttribute(
       "href",
-      "/admin/audit?view=calls&range=24h&tool=lucy_query"
+      "/admin/audit?view=calls&range=24h&tool=lucy_query&toolMode=record"
     );
     expect(screen.getByTestId("call-monitor-link-errors")).toHaveAttribute(
       "href",

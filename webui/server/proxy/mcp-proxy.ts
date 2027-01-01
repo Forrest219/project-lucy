@@ -134,6 +134,7 @@ import {
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
 import { TOOL_REGISTRY, SELF_IDENTITY_GET_TOOL, canonicalizeToolName, formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
+import { captureMcpToolEvidence } from "../mcp/tool-name-projection.js";
 import {
   MCP_TOOL_PROFILE_HEADER,
   appendLegacySkillAliasBridge,
@@ -5993,6 +5994,11 @@ async function maybeWriteHiveDivertedResponse(input: {
   /** REQ-0282 §3.4.2 — the request's coherent read-source snapshot. */
   readSourceBundle?: CoherentReadSourceBundle;
   /**
+   * REQ-0378 F04 — called only once the Hive bridge actually executes the
+   * request (non-passthrough), so pre-dispatch denials keep execution name NULL.
+   */
+  onExecutionDispatch?: () => void;
+  /**
    * 审计写入回调 —— 由 `handlePost` 传入。
    *
    * traceId 只在 `rpcMethod === "tools/call"` 时补齐（Spec 173 v0.3 /
@@ -6056,6 +6062,7 @@ async function maybeWriteHiveDivertedResponse(input: {
     if (trackHiveUpstream) trackUpstreamSemanticLeave();
   }
   if (decision.action === "passthrough_ktx") return false;
+  input.onExecutionDispatch?.();
 
   const hiveResult = "response" in decision
     ? (decision.response as { result?: { targetStatement?: TargetStatementFact } }).result
@@ -7610,6 +7617,8 @@ async function writeUpstreamFailureResponse(
     traceId: string;
     /** REQ-0218 D15 — canonical execution args for call-level classification. */
     executionArgs?: Record<string, unknown>;
+    /** REQ-0378 F04 — MCP tool-name evidence captured by the caller. */
+    mcpToolEvidence?: Partial<Parameters<typeof writeLog>[0]>;
   }
 ): Promise<void> {
   const contentType = String(context.upstream.headers["content-type"] ?? "");
@@ -7656,6 +7665,7 @@ async function writeUpstreamFailureResponse(
     requestId: context.requestId,
     traceId: context.traceId,
     ...context.requestMeta,
+    ...context.mcpToolEvidence,
     ...(await auditMeta(context.identity, failure.reason)),
   }, context.sourceRefs, context.executionArgs);
   recordMcpTraceForTool({
@@ -7760,6 +7770,10 @@ async function maybeWritePlainMysqlDetailResponse(input: {
   circuitPermit?: ConnectionCircuitPermit;
   signal: AbortSignal;
   timeoutMs?: number;
+  /** REQ-0378 F04 — MCP tool-name evidence for the synthetic semantic response. */
+  mcpToolEvidence?: Partial<Parameters<typeof writeLog>[0]>;
+  /** REQ-0378 F04 — called only when the local detail handler actually runs. */
+  onExecutionDispatch?: () => void;
 }): Promise<boolean> {
   if (!input.view || input.adaptation?.mode !== "grain_row_projection") return false;
   if (!isPlainRecord(input.requestArgs)) return false;
@@ -7807,6 +7821,7 @@ async function maybeWritePlainMysqlDetailResponse(input: {
     if (trackingLocalRead) trackUpstreamSemanticLeave();
   }
   if (result.status === "not_applicable") return false;
+  input.onExecutionDispatch?.();
 
   let argsSummary = input.argsSummary;
   let responseBody: string;
@@ -7888,6 +7903,7 @@ async function maybeWritePlainMysqlDetailResponse(input: {
         budgetAutoEscape: input.budgetAutoEscape,
         queryGuardWarning: input.queryGuardWarning,
         connectionId: input.view.executionSource.connectionId,
+        ...(input.mcpToolEvidence ? { mcpToolEvidence: input.mcpToolEvidence } : {}),
         ...(commitGuard ? { beforeCommit: commitGuard } : {})
       }
     );
@@ -8089,6 +8105,8 @@ async function writeLucySemanticResponse(
     readSourceBundle?: CoherentReadSourceBundle;
     /** REQ-030-114 — 校验后捕获的任务标识（代理消费，不传 KTX）。 */
     contextTask?: string;
+    /** REQ-0378 F04 — MCP tool-name evidence captured before response projection. */
+    mcpToolEvidence?: Partial<Parameters<typeof writeLog>[0]>;
   } = {}
 ): Promise<void> {
   const originalBody = upstreamBody;
@@ -8119,7 +8137,8 @@ async function writeLucySemanticResponse(
       tables: [...new Set([...sourceRefs.map((ref) => ref.physicalTable), ...queryTables])],
       sourceRefs,
       traceId,
-      executionArgs: canonicalExecutionArgsRecord(toolArgs)
+      executionArgs: canonicalExecutionArgsRecord(toolArgs),
+      mcpToolEvidence: options.mcpToolEvidence
     });
     return;
   }
@@ -8882,6 +8901,7 @@ async function writeLucySemanticResponse(
     requestId,
     traceId,
     ...requestMeta,
+    ...options.mcpToolEvidence,
     ...(await auditMeta(identity, withUpstreamSessionNote(decisionReason, session))),
     // REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）
     sqlText: sqlFields.sqlText?.text ?? null,
@@ -9437,6 +9457,10 @@ async function handlePostTraced(
   let rpcMethod: string | undefined;
   let toolName: string | undefined;
   let toolArgs: unknown;
+  /** REQ-0378 F04 — original `tools/call.params.name`, captured before any rewrite. */
+  let rawParamToolName: unknown;
+  /** REQ-0378 F04 — true only after a concrete local/upstream handler is entered. */
+  let mcpExecutionDispatched = false;
   /** REQ-0282 §3.2.3 — bound once per `lucy_read_source` request; the
    *  downlink projection and Hive diversion consume only this snapshot. */
   let readSourceBundle: CoherentReadSourceBundle | undefined;
@@ -9781,6 +9805,9 @@ async function handlePostTraced(
 
     if (rpcMethod === "tools/call") {
       const params = parsed.params as Record<string, unknown> | undefined;
+      // REQ-0378 F04 — capture the raw requested name BEFORE metric alias
+      // conversion, catalog dispatch or generic translation.
+      rawParamToolName = params?.name;
       const rawRequestedTool = canonicalMetricToolName(params?.name as string | undefined);
       if (rawRequestedTool === SELF_IDENTITY_GET_TOOL) {
         // REQ-0376 A 批 — identify the self-inspection entry BEFORE any inquiry
@@ -9892,8 +9919,22 @@ async function handlePostTraced(
       noteMcpProgressOnDelivery(res);
     }
     const withTrace = rpcMethod === "tools/call" ? { ...entry, traceId } : entry;
+    // REQ-0378 F04 — attach captured MCP tool evidence on tools/call rows unless
+    // the entry already carries explicit evidence. Non-tools/call rows keep the
+    // four columns NULL.
+    const withMcpEvidence =
+      rpcMethod === "tools/call" && entry.mcpRequestedName === undefined
+        ? {
+            ...withTrace,
+            ...captureMcpToolEvidence({
+              rawRequestedName: rawParamToolName,
+              executionToolName: toolName,
+              dispatched: mcpExecutionDispatched
+            })
+          }
+        : withTrace;
     requestAuditWritten = true;
-    recordAudit(withTrace, sources, canonicalExecutionArgsRecord(toolArgs));
+    recordAudit(withMcpEvidence, sources, canonicalExecutionArgsRecord(toolArgs));
   };
 
   const respondLocalWikiSearch = async (
@@ -11360,6 +11401,7 @@ async function buildDenialRepairPayload(
 
   if (rpcMethod === "tools/call" && toolName === DETAIL_FETCH_TOOL && frozenDetailConfigured()) {
     let unconfirmed = false;
+    mcpExecutionDispatched = true;
     const result = await handleFrozenDetailCall(identity, toolArgs).catch(() => {
       unconfirmed = true;
       return { isError: true, content: [{ type: "text", text: "本批暂未确认。请使用同一请求重试。" }] };
@@ -12865,6 +12907,7 @@ async function buildDenialRepairPayload(
           });
           return;
         }
+        mcpExecutionDispatched = true;
         const captured = {
           policyVersion: runtimeScope.policyVersion,
           snapshotHash: runtimeScope.snapshotHash
@@ -13130,6 +13173,8 @@ async function buildDenialRepairPayload(
         return;
       }
       if (bounded) catalogWorkActive += 1;
+      // Pre-dispatch snapshot/capacity denials above return before dispatch.
+      mcpExecutionDispatched = true;
       const catalogTimings: Record<string, number> = {};
       let data: Awaited<ReturnType<typeof lucyCatalog>> | Awaited<ReturnType<typeof kxCatalog>> | Awaited<ReturnType<typeof connectionList>>;
       try {
@@ -13305,6 +13350,7 @@ async function buildDenialRepairPayload(
       }
     }
     if (toolName === "lucy_certified_route" || toolName === "lucy_report_template") {
+      mcpExecutionDispatched = true;
       await writeCertifiedRouteResponse(identity, toolName, toolArgs, {
         res,
         requestId,
@@ -13333,6 +13379,7 @@ async function buildDenialRepairPayload(
           queryTables,
           traceId,
           forcedFilters: decision.forcedFilters,
+          onExecutionDispatch: () => { mcpExecutionDispatched = true; },
           recordAuditEntry: recordRequestAudit
         });
         if (hiveHandled) return;
@@ -13435,6 +13482,7 @@ async function buildDenialRepairPayload(
             : []
         };
       }
+      mcpExecutionDispatched = true;
       const data = toolName === "lucy_explain_query"
         ? await lucyExplainQuery(identity, toolArgs, decision.forcedFilters, traceId, explainFilterDiagnostics)
         : await lucyFreshness(identity, toolArgs);
@@ -13497,6 +13545,7 @@ async function buildDenialRepairPayload(
       return;
     }
     if (toolName === "wiki_read") {
+      mcpExecutionDispatched = true;
       const rawKey = wikiKeyFromArgs(toolArgs);
       const { page, decision } = rawKey
         ? await canAccessWikiKey(identity, rawKey)
@@ -13539,6 +13588,7 @@ async function buildDenialRepairPayload(
       return;
     }
     if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
+      mcpExecutionDispatched = true;
       const result = await executeDataHandoffPrepare(identity, toolArgs, {
         skipAudit: true,
         requestId,
@@ -13605,6 +13655,7 @@ async function buildDenialRepairPayload(
       return;
     }
     if (toolName === "lucy_continue_question") {
+      mcpExecutionDispatched = true;
       const args = (toolArgs as Record<string, unknown> | undefined) ?? {};
       const token = typeof args.token === "string" ? args.token : "";
       // P1-74 / D7：mode 缺省为 continue（旧客户端只传 token）；非法值由引擎判 invalid_arguments。
@@ -13716,6 +13767,7 @@ async function buildDenialRepairPayload(
           await respondMissingBeginIntent();
           return;
         }
+        mcpExecutionDispatched = true;
         const rawQuestion = inquiryCapture?.text;
         let turnId = "";
         let inquiryNo = 0;
@@ -13900,7 +13952,7 @@ async function buildDenialRepairPayload(
         await respondMissingBeginIntent();
         return;
       }
-
+      mcpExecutionDispatched = true;
 
       const turnId = `lucy_${randomUUID()}`;
       const sessionMissing = !sessionId;
@@ -14741,6 +14793,7 @@ async function buildDenialRepairPayload(
   }
 
   if (rpcMethod === "tools/call" && toolName === "lucy_skill_search") {
+    mcpExecutionDispatched = true;
     const rawArgs = toolArgs as Record<string, unknown> | undefined;
     const query = typeof rawArgs?.query === "string" ? rawArgs.query.trim().toLowerCase() : (typeof rawArgs?.q === "string" ? rawArgs.q.trim().toLowerCase() : "");
     const domainFilter = typeof rawArgs?.domain === "string" ? rawArgs.domain.trim().toLowerCase() : "";
@@ -14813,6 +14866,7 @@ async function buildDenialRepairPayload(
   }
 
   if (rpcMethod === "tools/call" && toolName === "lucy_skill_read") {
+    mcpExecutionDispatched = true;
     const rawArgs = toolArgs as Record<string, unknown> | undefined;
     const target = typeof rawArgs?.skill_name === "string" ? rawArgs.skill_name.trim() : (typeof rawArgs?.name === "string" ? rawArgs.name.trim() : "");
     const skill = target.startsWith("lucy-skill://")
@@ -14927,6 +14981,7 @@ async function buildDenialRepairPayload(
       });
       return;
     }
+    mcpExecutionDispatched = true;
     const result = await executeMetricSearch(rawArgs, resolvedPermissions.permissions);
     const unavailable = !result.ok && result.error === "tool_not_available";
     const payloadText = result.ok
@@ -14996,6 +15051,7 @@ async function buildDenialRepairPayload(
       return;
     }
     noteCostDecision("local_read", resolvedPermissions.permissions.snapshotHash);
+    mcpExecutionDispatched = true;
     const result = await executeMetricRead(rawArgs, resolvedPermissions.permissions);
     if (result.ok && result.data && typeof (result.data as { id?: unknown }).id === "string") {
       const metricId = (result.data as { id: string }).id;
@@ -15770,6 +15826,7 @@ async function buildDenialRepairPayload(
       rowPolicyScopedReadSource,
       circuitPermit: circuitAttempt.permit,
       readSourceBundle,
+      onExecutionDispatch: () => { mcpExecutionDispatched = true; },
       recordAuditEntry: recordRequestAudit
     });
     if (hiveHandled) {
@@ -15967,7 +16024,14 @@ async function buildDenialRepairPayload(
       timeoutMs: Math.min(12_000, Math.floor(
         Math.min(readWait.waitDeadlineMonoMs, readWait.budgetDeadlineMonoMs ?? Number.POSITIVE_INFINITY)
         - questionBudget.monoNow()
-      ))
+      )),
+      // REQ-0378 F04 — only materialized once the local detail handler runs.
+      mcpToolEvidence: captureMcpToolEvidence({
+        rawRequestedName: rawParamToolName,
+        executionToolName: "lucy_query",
+        dispatched: true
+      }),
+      onExecutionDispatch: () => { mcpExecutionDispatched = true; }
     });
     if (handled) {
       releaseGovernanceBind();
@@ -15975,6 +16039,9 @@ async function buildDenialRepairPayload(
     }
   }
   if (trackKtxUpstream) trackUpstreamSemanticEnter();
+  // REQ-0378 F04 — all pre-dispatch gates have passed; the upstream call below
+  // is the concrete handler execution boundary for tools/call.
+  if (rpcMethod === "tools/call") mcpExecutionDispatched = true;
   try {
     if (rpcMethod === "initialize") {
       // `initialize` is what establishes the session; never inject one into it.
@@ -16472,7 +16539,12 @@ async function buildDenialRepairPayload(
         tables: queryTables,
         sourceRefs: [],
         traceId,
-        executionArgs: canonicalExecutionArgsRecord(toolArgs)
+        executionArgs: canonicalExecutionArgsRecord(toolArgs),
+        mcpToolEvidence: captureMcpToolEvidence({
+          rawRequestedName: rawParamToolName,
+          executionToolName: toolName,
+          dispatched: mcpExecutionDispatched
+        })
       });
       return;
     }
@@ -16639,7 +16711,12 @@ async function buildDenialRepairPayload(
         connectionId: guardConnectionIdForCircuit,
         failureFeedback: publishedDetailFeedback,
         readSourceBundle,
-        contextTask: requestContextTask
+        contextTask: requestContextTask,
+        mcpToolEvidence: captureMcpToolEvidence({
+          rawRequestedName: rawParamToolName,
+          executionToolName: toolName,
+          dispatched: mcpExecutionDispatched
+        })
       }
     );
     return;
@@ -16687,7 +16764,12 @@ async function buildDenialRepairPayload(
         tables: tables ?? queryTables,
         sourceRefs,
         traceId,
-        executionArgs: canonicalExecutionArgsRecord(toolArgs)
+        executionArgs: canonicalExecutionArgsRecord(toolArgs),
+        mcpToolEvidence: captureMcpToolEvidence({
+          rawRequestedName: rawParamToolName,
+          executionToolName: toolName ?? "tools/call",
+          dispatched: mcpExecutionDispatched
+        })
       });
       return;
     }

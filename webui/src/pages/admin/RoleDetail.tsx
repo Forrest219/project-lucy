@@ -9,12 +9,18 @@ import type {
   AccessWriteAck,
   ConnectionTablesResponse,
   ConnectionsResponse,
-  McpToolInfo,
+  McpToolsResponse,
   RoleDetail as RoleDetailType,
   RoleOpsGrant,
   RoleRowPolicyPredicate,
   RoleSelector,
 } from "../../lib/types";
+import {
+  buildToolNameIndex,
+  formatToolNameLabel,
+  groupToolsByCapability,
+  type ToolNameIndex,
+} from "../../lib/mcpToolNames";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion } from "../../components/ui";
 import { AuthorizationSummarySection } from "../../components/admin/AuthorizationSummarySection";
@@ -570,6 +576,7 @@ function RoleBoundarySummary({
   impact,
   contextAccess,
   expectingContextAccess,
+  toolIndex,
 }: {
   draft: RolePermissionDraft;
   detail: RoleDetailType | null;
@@ -577,6 +584,8 @@ function RoleBoundarySummary({
   contextAccess: UseQueryResult<{ skillAccess?: RoleDetailType["skillAccess"]; wikiAccess?: RoleDetailType["wikiAccess"]; contextPolicyVersion?: string }, Error>;
   /** v1.5 — 本页应自动拉取上下文（edit/copy 模式）；门闩两帧空窗期骨架也要在位，避免高度跳变。 */
   expectingContextAccess?: boolean;
+  /** REQ-0378 — read-only projection; counts stay raw config entries when absent. */
+  toolIndex?: ToolNameIndex;
 }) {
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
   const followsAllConnections = isCatalogExplorerRoleId(draft.roleId) && draft.scope.mode === "catalog_bound";
@@ -592,6 +601,12 @@ function RoleBoundarySummary({
     || (table.rowPolicyV2?.any_of?.length ?? 0) > 0
   ).length;
   const incompatible = draft.tools.filter((tool) => ROW_POLICY_INCOMPATIBLE_TOOLS.has(tool));
+  const hasToolProjection = toolIndex?.hasCapabilityMetadata === true;
+  const draftToolGroups = hasToolProjection
+    ? groupToolsByCapability(draft.tools, toolIndex!)
+    : [];
+  const draftMappedToolCount = draftToolGroups.filter((group) => group.capabilityId !== null).length;
+  const draftUnmappedToolCount = draftToolGroups.filter((group) => group.capabilityId === null).length;
 
   return (
     <aside className="pl-card order-first grid content-start gap-4 xl:order-none xl:sticky xl:top-4" data-testid="role-boundary-summary" aria-label="生效边界摘要">
@@ -601,7 +616,14 @@ function RoleBoundarySummary({
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div><dt className="text-xs text-fg-muted">允许的连接</dt><dd className="mt-1 font-semibold">{followsAllConnections ? "全部" : connections.length}</dd></div>
         <div><dt className="text-xs text-fg-muted">可访问的表</dt><dd className="mt-1 font-semibold">{draft.scope.mode === "catalog_bound" ? "目录绑定" : tables.length}</dd></div>
-        <div><dt className="notranslate text-xs text-fg-muted" translate="no">MCP 工具</dt><dd className="mt-1 font-semibold">{draft.tools.length}</dd></div>
+        <div>
+          <dt className="notranslate text-xs text-fg-muted" translate="no">MCP 工具</dt>
+          <dd className="mt-1 font-semibold" data-testid="role-boundary-tools-count">
+            {hasToolProjection
+              ? `${draftMappedToolCount} 个能力 · ${draft.tools.length} 个配置项${draftUnmappedToolCount > 0 ? ` · ${draftUnmappedToolCount} 个未映射` : ""}`
+              : draft.tools.length}
+          </dd>
+        </div>
         <div><dt className="text-xs text-fg-muted">限定行表</dt><dd className="mt-1 font-semibold">{restricted}</dd></div>
       </dl>
       <p className={`text-xs ${impact.risk === "unchanged" ? "text-fg-muted" : "font-medium text-warning-strong"}`}>
@@ -611,7 +633,9 @@ function RoleBoundarySummary({
       {restricted > 0 && incompatible.length > 0 ? (
         <div className="rounded-md border border-warning-strong p-3 text-xs text-warning-strong" data-testid="row-policy-tool-warning">
           受行级策略保护的表上，以下工具会被运行时拒绝：{" "}
-          <span className="notranslate font-mono" translate="no">{incompatible.join("、")}</span>
+          <span className="notranslate font-mono" translate="no">
+            {incompatible.map((tool) => formatToolNameLabel(tool, toolIndex)).join("、")}
+          </span>
         </div>
       ) : null}
       {detail?.invalid ? (
@@ -767,15 +791,25 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const connectionsQuery = useQuery({ queryKey: ["connections"], queryFn: () => apiGet<ConnectionsResponse>("/api/connections") });
   // REQ-0151 v1.5 — mcp-tools 不属于概览主路径：仅在「允许的 MCP 工具」tab 启用拉取。
   // REQ-0161 — 配置运维复制的固定工具说明也读同一份候选元数据。
+  // REQ-0378 — confirm drawer also reads the projection once it is open; mount
+  // of the overview alone still never fires this request.
   const toolsNeeded = activeSection === "tools" || isConfigCopy;
   const toolsQuery = useQuery({
     queryKey: ["admin", "mcp-tools"],
-    queryFn: () => apiGet<{ tools: McpToolInfo[] }>("/api/admin/mcp-tools"),
-    enabled: toolsNeeded,
+    queryFn: () => apiGet<McpToolsResponse>("/api/admin/mcp-tools"),
+    enabled: toolsNeeded || Boolean(review),
     staleTime: 30_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const toolIndex = useMemo(
+    () =>
+      buildToolNameIndex(toolsQuery.data?.tools ?? [], toolsQuery.data?.capabilities, {
+        mappingVersion: toolsQuery.data?.mappingVersion ?? null,
+        supportedToolModes: toolsQuery.data?.supportedToolModes
+      }),
+    [toolsQuery.data]
+  );
   const connectionCandidates = connectionsQuery.data?.connections ?? [];
   const connectionIds = useMemo(() => connectionCandidates.map((connection) => connection.id), [connectionCandidates]);
   // REQ-0151 — 候选表 /tables 仅在「可访问的表」需要编辑候选时启用；概览挂载与
@@ -1546,6 +1580,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                   id={roleId}
                   title="授权摘要"
                   testId="role-authorization-summary"
+                  toolIndex={toolIndex}
                 />
               ) : null}
               {mode === "create" ? (
@@ -1631,7 +1666,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                       <ul className="grid gap-2">
                         {configGrants.map((grant) => (
                           <li key={grant.tools.join(",")} className="rounded-md border border-border-default p-3 text-xs">
-                            <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.join("、")}</code></p>
+                            <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.map((tool) => formatToolNameLabel(tool, toolIndex)).join("、")}</code></p>
                             <p className="mt-1 text-fg-muted">资产种类：<code className="notranslate" translate="no">{grant.asset_kinds.join("、")}</code></p>
                             {grant.tools.map((toolName) => {
                               const meta = toolsQuery.data?.tools?.find((tool) => tool.name === toolName);
@@ -1744,7 +1779,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                       const paths = [...(grant.wiki_keys ?? []), ...(grant.wiki_path_prefixes ?? []).map(path => path + "/")];
                       return (
                       <li key={`${grant.tools.join(",")}-${index}`}>
-                        <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.join("、")}</code></p>
+                        <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.map((tool) => formatToolNameLabel(tool, toolIndex)).join("、")}</code></p>
                         <p className="mt-1 text-fg-muted">资产种类：<code className="notranslate" translate="no">{grant.asset_kinds.join("、")}</code></p>
                         {grant.actions?.length ? <p>授权动作 <code className="notranslate" translate="no">{grant.actions.join("、")}</code></p> : null}
                         {paths.length ? (
@@ -1839,7 +1874,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                 </p>
               ) : null}
               {rejectedTools.length > 0 ? <div className="rounded-md border border-warning-strong bg-warning-soft p-3 text-sm text-warning-strong">旧配置包含 {rejectedTools.length} 个系统禁止工具，保存时将移除。</div> : null}
-              <RoleToolGrants candidates={toolsQuery.data?.tools ?? []} candidatesLoading={toolsNeeded && toolsQuery.isLoading} value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} disabled={isReadOnlyTemplate} />
+              <RoleToolGrants candidates={toolsQuery.data?.tools ?? []} capabilities={toolsQuery.data?.capabilities} mappingVersion={toolsQuery.data?.mappingVersion ?? null} candidatesLoading={toolsNeeded && toolsQuery.isLoading} value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} disabled={isReadOnlyTemplate} />
               {toolsQuery.isError ? <><p className="text-xs text-warning-strong">工具候选暂不可用，可手工填写工具 ID。</p><TagInput value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} placeholder="输入工具 ID 后回车" /></> : null}
                 </>
               )}
@@ -1871,7 +1906,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
             </div>
           ) : null}
         </main>
-        <RoleBoundarySummary draft={draft} detail={detail} impact={impact} contextAccess={contextAccessQuery} expectingContextAccess={needsDetail && roleId.length > 0} />
+        <RoleBoundarySummary draft={draft} detail={detail} impact={impact} contextAccess={contextAccessQuery} expectingContextAccess={needsDetail && roleId.length > 0} toolIndex={toolIndex} />
       </div>
 
       {dirty && !isReadOnlyTemplate ? (
@@ -1898,6 +1933,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         pending={mutationPending}
         deleteMode={review?.kind === "delete"}
         returnFocusRef={reviewTriggerRef}
+        toolIndex={toolIndex}
       />
     </div>
   );

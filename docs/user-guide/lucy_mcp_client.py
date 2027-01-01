@@ -135,7 +135,7 @@ class LucyMcpClient:
         return get_payload(result)
 
     def query(self, arguments):
-        payload = self.call_tool("lucy_query", arguments)
+        payload = self.call_tool("data_query_run", arguments)
         if not isinstance(payload.get("headers"), list) or not isinstance(payload.get("rows"), list):
             raise LucyMcpError("missing_tabular_result")
         return payload
@@ -189,7 +189,7 @@ def merge(client, config, case):
 def main():
     client = LucyMcpClient(os.environ["LUCY_MCP_URL"], os.environ["LUCY_MCP_TOKEN"])
     cases = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    catalog = client.call_tool("lucy_catalog", {})
+    catalog = client.call_tool("data_catalog_list", {})
     if len(sys.argv) > 2 and sys.argv[2] == "--merge":
         queries = {name: merge(client, cases, case) for name, case in cases["cases"].items()}
     else:

@@ -16,6 +16,7 @@ import type {
   AuthorizationRowGrantPreview,
   AuthorizationSummary
 } from "./AuthorizationTypes";
+import { formatToolDisplay, type ToolNameIndex } from "../../lib/mcpToolNames";
 
 /** 行授予的「形态」标签。完整表达式由服务端的 rowSummary 给出，这里只标形态。 */
 function rowGrantKindLabel(grant: AuthorizationRowGrantPreview | undefined): string {
@@ -34,12 +35,33 @@ function needsUnwrappedScopedNote(capability: AuthorizationResourceTable["capabi
   return capability.rowGrant?.kind === "scoped";
 }
 
-function toolCells(table: AuthorizationResourceTable) {
-  return table.capabilities.map((capability) => (
+function toolCells(table: AuthorizationResourceTable, toolIndex?: ToolNameIndex) {
+  const hasProjection = toolIndex?.hasCapabilityMetadata === true;
+  return table.capabilities.map((capability) => {
+    const display = hasProjection ? formatToolDisplay(capability.tool, toolIndex!) : null;
+    return (
     <li key={capability.tool} className="flex flex-wrap gap-2 text-[13px]">
-      <span className="notranslate font-mono" translate="no">
-        {capability.tool}
-      </span>
+      {display ? (
+        <>
+          <span className="notranslate font-mono" translate="no">
+            {display.primaryName}
+          </span>
+          {display.isLegacyAlias ? (
+            <span className="notranslate font-mono text-[12px] text-fg-muted" translate="no">
+              {`（原键 ${capability.tool}）`}
+            </span>
+          ) : null}
+          {display.isUnmapped ? (
+            <span className="notranslate text-[12px] text-fg-muted" translate="no">
+              未映射
+            </span>
+          ) : null}
+        </>
+      ) : (
+        <span className="notranslate font-mono" translate="no">
+          {capability.tool}
+        </span>
+      )}
       <span className="text-fg-muted">
         {`行边界：${rowGrantKindLabel(capability.rowGrant)}`}
       </span>
@@ -54,10 +76,11 @@ function toolCells(table: AuthorizationResourceTable) {
         </span>
       ) : null}
     </li>
-  ));
+    );
+  });
 }
 
-export function AuthorizationResourceCard({ summary }: { summary: AuthorizationSummary }) {
+export function AuthorizationResourceCard({ summary, toolIndex }: { summary: AuthorizationSummary; toolIndex?: ToolNameIndex }) {
   if (summary.resources.length === 0) {
     return (
       <p className="text-[13px] text-fg-muted" data-testid="authorization-resource-empty">
@@ -135,7 +158,7 @@ export function AuthorizationResourceCard({ summary }: { summary: AuthorizationS
                             )}
                           </td>
                           <td>
-                            <ul className="grid gap-0.5">{toolCells(table)}</ul>
+                            <ul className="grid gap-0.5">{toolCells(table, toolIndex)}</ul>
                             <p
                               className="text-[12px] text-fg-muted"
                               data-testid="authorization-row-summary"

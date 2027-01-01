@@ -118,8 +118,9 @@ describe("GET /api/ops/call-monitor", () => {
       expect(res.body.data.window.timeZone).toBe("Asia/Shanghai");
       expect(res.body.data.latency.p95Ms).toEqual(expect.any(Number));
       expect(res.body.data.latency.slowCalls).toBe(1);
+      // REQ-0378 F05 — ranking is grouped under the canonical capability name.
       expect(res.body.data.topTools[0]).toMatchObject({
-        tool: "lucy_query",
+        tool: "data_query_run",
         calls: 2,
         errors: 1,
         denied: 0
@@ -204,8 +205,8 @@ describe("GET /api/ops/call-monitor", () => {
       expect(
         res.body.data.series.reduce((sum: number, p: { businessCalls: number }) => sum + p.businessCalls, 0)
       ).toBe(1);
-      // The tool ranking carries the business tool only.
-      expect(res.body.data.topTools.map((t: { tool: string }) => t.tool)).toEqual(["lucy_query"]);
+      // The tool ranking carries the business tool only (canonical capability name).
+      expect(res.body.data.topTools.map((t: { tool: string }) => t.tool)).toEqual(["data_query_run"]);
       expect(res.body.data.recentFailures).toHaveLength(0);
     } finally {
       await app.close();

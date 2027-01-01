@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ALL_ENABLED_TABLES_ROLE_LABEL, LUCY_ADMIN_ROLE_ID } from "../lib/lucyAdminRole";
 import { isCatalogExplorerRoleId } from "../lib/builtinIds";
 import type { EffectivePermissionsPreview, Role } from "../lib/types";
+import { formatToolDisplay, type ToolNameIndex } from "../lib/mcpToolNames";
 
 /** Short previews stay inline. Longer ones (lucy_admin catalog scope) stay collapsed. */
 const INLINE_CAPABILITY_LIMIT = 12;
@@ -532,11 +533,14 @@ export function AgentRoleField({
 export function AgentRoleCapability({
   loading,
   error,
-  permissions
+  permissions,
+  toolIndex
 }: {
   loading: boolean;
   error?: string;
   permissions?: EffectivePermissionsPreview;
+  /** REQ-0378 — read-only display projection from `/api/admin/mcp-tools`. */
+  toolIndex?: ToolNameIndex;
 }) {
   const capabilities = permissions?.capabilities ?? [];
   const roleKey = permissions?.roleIds.join("\n") ?? "";
@@ -571,11 +575,29 @@ export function AgentRoleCapability({
           ) : null}
           {showList ? (
             <ul className="grid max-h-40 gap-1 overflow-y-auto text-xs text-fg-muted">
-              {capabilities.map((capability) => (
-                <li key={`${capability.tool}:${capability.sourceKey ?? capability.sourceName}`} className="notranslate" translate="no">
-                  {capability.tool}:{capability.sourceName}
-                </li>
-              ))}
+              {capabilities.map((capability) => {
+                const hasProjection = toolIndex?.hasCapabilityMetadata === true;
+                if (!hasProjection) {
+                  return (
+                    <li key={`${capability.tool}:${capability.sourceKey ?? capability.sourceName}`} className="notranslate" translate="no">
+                      {capability.tool}:{capability.sourceName}
+                    </li>
+                  );
+                }
+                const display = formatToolDisplay(capability.tool, toolIndex!);
+                return (
+                  <li key={`${capability.tool}:${capability.sourceKey ?? capability.sourceName}`} className="notranslate" translate="no">
+                    <span className="notranslate" translate="no">{display.primaryName}</span>
+                    {display.isLegacyAlias ? (
+                      <span className="notranslate ml-1 text-xs" translate="no">{`（原键 ${capability.tool}）`}</span>
+                    ) : null}
+                    {display.isUnmapped ? (
+                      <span className="notranslate ml-1 text-xs" translate="no">未映射</span>
+                    ) : null}
+                    <span className="notranslate" translate="no">{`:${capability.sourceName}`}</span>
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
         </div>

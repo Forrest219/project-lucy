@@ -1928,6 +1928,12 @@ export type AuditLogEntry = {
   deviceName?: string;
   /** 调用行必有；auth_failure 合表行可缺。 */
   tool?: string;
+  /**
+   * REQ-0378 F04/F05 — additive read projection of the tool name evidence
+   * (canonical display name, recorded `tool`, actual requested name). The raw
+   * `tool` value stays verbatim. Older servers omit this field.
+   */
+  toolDisplay?: ToolDisplayProjection;
   tables?: string[];
   argsSummary?: Record<string, unknown>;
   queryHash?: string;
@@ -2108,6 +2114,10 @@ export type AuditResponse = {
   entries: AuditLogEntry[];
   /** 审计投影状态（同步延迟 / 是否追平账本上界）。 */
   projection?: AuditProjectionStatus;
+  /** REQ-0378 F05 / R2-04 — tool filter echo. Older servers omit it. */
+  toolQueryMeta?: ToolQueryMeta;
+  supportedToolModes?: ToolSearchMode[];
+  mappingVersion?: string;
   /**
    * 服务端实际生效的时间窗（总是存在）。
    * defaulted=true 表示调用方未传 since/until，服务端自动套用默认 24h。
@@ -2190,6 +2200,10 @@ export type AuditTurnsResponse = {
   referenceLatency: AuditTurnReferenceLatency;
   /** 审计投影状态（同步延迟 / 是否追平账本上界）。 */
   projection?: AuditProjectionStatus;
+  /** REQ-0378 F05 / R2-04 — tool filter echo. Older servers omit it. */
+  toolQueryMeta?: ToolQueryMeta;
+  supportedToolModes?: ToolSearchMode[];
+  mappingVersion?: string;
   summary: {
     reportedCount: number;
     inferredCount: number;
@@ -2255,6 +2269,62 @@ export type McpToolInfo = {
   capabilityId?: string;
   domain?: "data" | "context" | "governance" | "observe" | "self";
   legacyAliases?: string[];
+  /** Additive metadata when the server includes it on tool entries. */
+  title?: string;
+  toolClass?: string;
+};
+
+/** REQ-0378 Batch A — server capability projection from `/api/admin/mcp-tools`. */
+export type CapabilityProjection = {
+  capabilityId: string;
+  canonicalName: string;
+  title: string;
+  domain: string;
+  toolClass: string;
+  legacyAliases: string[];
+  allKnownNames: string[];
+};
+
+/** REQ-0378 F05 — tools filter/search mode shared by audit, monitor and reconciliation. */
+export type ToolSearchMode = "capability" | "request" | "record";
+
+/**
+ * REQ-0378 F04 — mirror of the server `AuditToolDisplayProjection`.
+ * Display-only: never used for authorization, grants or save payloads.
+ */
+export type ToolDisplayProjection = {
+  isMcpTool: boolean;
+  displayName: string;
+  canonicalName: string | null;
+  capabilityId: string | null;
+  recordedTool: string | null;
+  requestedName: string | null;
+  requestedNameKnown: boolean;
+  executionName: string | null;
+  mappingVersion: string | null;
+  evidenceState: "verified" | "legacy_mapped" | "unmapped" | "protocol" | "non_mcp" | "unknown";
+};
+
+/** REQ-0378 F05 — mirror of the server `ToolQueryMeta` echoed on list responses. */
+export type ToolQueryMeta = {
+  explicitMode: boolean;
+  mode: ToolSearchMode | null;
+  input: string | null;
+  mapped: boolean;
+  capabilityId: string | null;
+  canonicalName: string | null;
+  fallbackToRecordWithinMcp: boolean;
+  mappingVersion: string;
+  channelScope: "mcp" | "all" | null;
+  supportedToolModes: ToolSearchMode[];
+};
+
+/** Additive response shape of `GET /api/admin/mcp-tools`. */
+export type McpToolsResponse = {
+  tools: McpToolInfo[];
+  mappingVersion?: string;
+  supportedToolModes?: ToolSearchMode[];
+  capabilities?: CapabilityProjection[];
 };
 
 // ─── Eval types ──────────────────────────────────────────────────────────────

@@ -87,6 +87,8 @@ export type ReconciliationUsageRow = {
   unitId: string;
   ts: string;
   tool: string;
+  /** REQ-0378 F05 — additive server display projection (older servers omit it). */
+  toolDisplay?: import("./types").ToolDisplayProjection;
   turnId: string | null;
   tokenIdentity: string | null;
   tokenIdentityKind: "hash_prefix" | "credential_principal_id" | null;

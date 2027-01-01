@@ -1,15 +1,24 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiGet, apiPost } from "../../lib/apiClient";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus, EmptyState } from "../../components/ui";
+import { ToolNameEvidence } from "../../components/ToolNameEvidence";
+import {
+  buildToolNameIndex,
+  formatToolDisplay,
+  type ToolNameIndex
+} from "../../lib/mcpToolNames";
+import type { McpToolsResponse, ToolDisplayProjection } from "../../lib/types";
 
 type SecurityCandidate = {
   id: string;
   normalizedEvent: string;
   decisionReason: string;
   tool: string | null;
+  /** REQ-0378 — additive server display projection when available. */
+  toolDisplay?: ToolDisplayProjection;
   userId: string | null;
   roleIds: string[];
   tableRefs: string[];
@@ -18,6 +27,62 @@ type SecurityCandidate = {
   redactionStatus: string;
   sourceTraceId: string | null;
 };
+
+/**
+ * REQ-0378 — project one candidate's tool label from the server projection
+ * (`toolDisplay`) or `/api/admin/mcp-tools` index. Unknown values stay verbatim
+ * and carry the `未映射` indicator.
+ */
+function CandidateToolLabel({
+  candidate,
+  index,
+  testId
+}: {
+  candidate: Pick<SecurityCandidate, "id" | "tool" | "toolDisplay">;
+  index: ToolNameIndex;
+  testId: string;
+}) {
+  if (candidate.toolDisplay) {
+    return <ToolNameEvidence projection={candidate.toolDisplay} fallback={candidate.tool ?? ""} testId={testId} />;
+  }
+  const raw = candidate.tool ?? "";
+  if (!raw) {
+    return (
+      <span className="text-xs text-fg-muted notranslate" translate="no" data-testid={testId}>
+        unknown_tool
+      </span>
+    );
+  }
+  if (!index.hasCapabilityMetadata) {
+    return (
+      <span className="font-mono text-xs notranslate" translate="no" data-testid={testId}>
+        {raw}
+      </span>
+    );
+  }
+  const display = formatToolDisplay(raw, index);
+  return (
+    <span
+      className="inline-flex flex-wrap items-center gap-1"
+      data-testid={testId}
+      data-evidence-state={display.isUnmapped ? "unmapped" : display.isLegacyAlias ? "legacy_mapped" : "verified"}
+    >
+      <span className="font-mono text-xs notranslate" translate="no">
+        {display.primaryName}
+      </span>
+      {display.isUnmapped ? (
+        <span className="pl-status-badge pl-status-partial">未映射</span>
+      ) : display.isLegacyAlias ? (
+        <span className="text-xs text-fg-muted">
+          记录值{" "}
+          <span className="font-mono notranslate" translate="no">
+            {raw}
+          </span>
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 type ExtractResponse = {
   scanned: number;
@@ -56,6 +121,21 @@ export function SecurityCandidates() {
     queryKey: ["eval", "security-candidates"],
     queryFn: () => apiGet<{ candidates: SecurityCandidate[] }>("/api/eval/security-candidates")
   });
+  const mcpToolsQuery = useQuery({
+    queryKey: ["admin", "mcp-tools"],
+    queryFn: () => apiGet<McpToolsResponse>("/api/admin/mcp-tools"),
+    retry: false,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false
+  });
+  const toolIndex = useMemo(
+    () =>
+      buildToolNameIndex(mcpToolsQuery.data?.tools ?? [], mcpToolsQuery.data?.capabilities, {
+        mappingVersion: mcpToolsQuery.data?.mappingVersion ?? null,
+        supportedToolModes: mcpToolsQuery.data?.supportedToolModes
+      }),
+    [mcpToolsQuery.data]
+  );
   const { data } = candidatesQuery;
   const candidates = data?.candidates ?? [];
 
@@ -142,7 +222,11 @@ export function SecurityCandidates() {
                       <span className="pl-status-badge pl-status-validation_failed">{candidate.riskTier}</span>
                       <span className={`pl-status-badge ${statusClass(candidate.status)}`}>{statusLabel(candidate.status)}</span>
                     </div>
-                    <span className="text-xs text-fg-muted notranslate" translate="no">{candidate.tool ?? "unknown_tool"}</span>
+                    <CandidateToolLabel
+                      candidate={candidate}
+                      index={toolIndex}
+                      testId={`security-candidate-tool-${candidate.id}`}
+                    />
                   </div>
                   <div className="mt-2 line-clamp-2 text-sm text-fg-body">{candidate.normalizedEvent}</div>
                   <div className="mt-1 text-xs text-fg-muted notranslate" translate="no">{candidate.decisionReason}</div>
@@ -171,6 +255,16 @@ export function SecurityCandidates() {
               <div>
                 <div className="text-xs text-fg-muted">证据摘要</div>
                 <div className="mt-1 text-sm">{selected.normalizedEvent}</div>
+              </div>
+              <div>
+                <div className="text-xs text-fg-muted">工具</div>
+                <div className="mt-1 text-sm">
+                  <CandidateToolLabel
+                    candidate={selected}
+                    index={toolIndex}
+                    testId="security-candidate-detail-tool"
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>

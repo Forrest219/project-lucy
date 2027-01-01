@@ -9,7 +9,14 @@ import { parseAdminListPageParam } from "../../lib/adminListPagination";
 import { adminRolesListQueryOptions, type RolesListPageResponse } from "../../lib/adminGovernanceListQueries";
 import { useDebouncedStringTuple, useStablePage } from "../../lib/useDebouncedSearchValue";
 import { DisplayDegradedNotice, displayRefreshing } from "../../components/DisplayDegradedNotice";
-import type { Role } from "../../lib/types";
+import { apiGet } from "../../lib/apiClient";
+import type { McpToolsResponse, Role } from "../../lib/types";
+import {
+  buildToolNameIndex,
+  groupToolsByCapability,
+  listToolFilterOptions,
+  matchesCapabilityFilter,
+} from "../../lib/mcpToolNames";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../../components/ui";
 import { CapacityBusyNotice } from "../../components/CapacityBusyNotice";
@@ -221,6 +228,23 @@ export function RoleList() {
     placeholderData: (previous) => previous
   });
   const { data, isFetching, failureCount, error, refetch } = rolesQuery;
+  // REQ-0378 — read-only tool-name projection from the server. Failure keeps
+  // the raw names and never blocks the list or any save path.
+  const mcpToolsQuery = useQuery({
+    queryKey: ["admin", "mcp-tools"],
+    queryFn: () => apiGet<McpToolsResponse>("/api/admin/mcp-tools"),
+    retry: false,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  });
+  const toolIndex = useMemo(
+    () =>
+      buildToolNameIndex(mcpToolsQuery.data?.tools ?? [], mcpToolsQuery.data?.capabilities, {
+        mappingVersion: mcpToolsQuery.data?.mappingVersion ?? null,
+        supportedToolModes: mcpToolsQuery.data?.supportedToolModes
+      }),
+    [mcpToolsQuery.data]
+  );
 
   const roles = data?.roles ?? [];
   const listPage = data?.page;
@@ -248,8 +272,8 @@ export function RoleList() {
     [roles]
   );
   const toolOptions = useMemo(
-    () => [...new Set(roles.flatMap((role) => role.tools))].sort(),
-    [roles]
+    () => listToolFilterOptions(roles.flatMap((role) => role.tools), toolIndex),
+    [roles, toolIndex]
   );
 
   const filtered = useMemo(() => {
@@ -257,7 +281,7 @@ export function RoleList() {
     // query param; remaining filters stay client-side on this page.
     return roles.filter((role) => {
       if (connectionFilter && !role.connections.includes(connectionFilter)) return false;
-      if (toolFilter && !role.tools.includes(toolFilter)) return false;
+      if (toolFilter && !matchesCapabilityFilter(role.tools, toolFilter, toolIndex)) return false;
       switch (sourceFilter) {
         case "in-use":
           return role.source === "yaml" && (role.usageCount ?? 0) > 0;
@@ -272,7 +296,7 @@ export function RoleList() {
           return role.source === "yaml";
       }
     });
-  }, [roles, sourceFilter, connectionFilter, toolFilter]);
+  }, [roles, sourceFilter, connectionFilter, toolFilter, toolIndex]);
 
   const filterLabel = FILTER_OPTIONS.find((opt) => opt.value === sourceFilter)?.label ?? sourceFilter;
   const capabilityActive = Boolean(connectionFilter || toolFilter || tableQuery);
@@ -482,9 +506,9 @@ export function RoleList() {
             <option value="" className="notranslate" translate="no">
               全部 MCP 工具
             </option>
-            {toolOptions.map((name) => (
-              <option key={name} value={name}>
-                {name}
+            {toolOptions.map((option) => (
+              <option key={option.value} value={option.value} title={option.recordedKeys.join(", ")}>
+                {option.label}
               </option>
             ))}
           </select>
@@ -504,7 +528,12 @@ export function RoleList() {
           当前筛选：{filterLabel}
           {search.trim() ? ` · 搜索 ${search.trim()}` : ""}
           {connectionFilter ? ` · 连接 ${connectionFilter}` : ""}
-          {toolFilter ? ` · 工具 ${toolFilter}` : ""}
+          {toolFilter ? (
+            <>
+              {" · 工具 "}
+              <span className="notranslate" translate="no">{toolFilter}</span>
+            </>
+          ) : null}
           {tableQuery ? ` · 表 ${tableQuery}` : ""}
           （本页 {filtered.length} / 筛选后共 {listPage?.total ?? filtered.length}
           {connectionFilter || toolFilter || tableQuery ? "；高级筛选仅作用于本页" : ""}）
@@ -580,6 +609,9 @@ export function RoleList() {
                     const badges = roleStatusBadges(role);
                     const connectionsCount = role.connections?.length ?? 0;
                     const toolsCount = role.tools?.length ?? 0;
+                    const toolGroups = groupToolsByCapability(role.tools ?? [], toolIndex);
+                    const mappedToolCount = toolGroups.filter((group) => group.capabilityId !== null).length;
+                    const unmappedToolCount = toolGroups.filter((group) => group.capabilityId === null).length;
 
                     return (
                       <tr key={role.id} data-testid={`role-row-${role.id}`}>
@@ -620,13 +652,37 @@ export function RoleList() {
                           {role.sourceCount} 个 source · {connectionsCount} 个 conn
                         </td>
                         <td className="text-xs">
-                          <span
-                            className="notranslate"
-                            translate="no"
-                            data-testid={`role-allowed-tools-count-${role.id}`}
-                          >
-                            {toolsCount} 个
-                          </span>
+                          <div className="grid gap-1">
+                            <span
+                              className="notranslate"
+                              translate="no"
+                              data-testid={`role-allowed-tools-count-${role.id}`}
+                            >
+                              {toolIndex.hasCapabilityMetadata
+                                ? `${mappedToolCount} 个能力 · ${toolsCount} 个配置项${unmappedToolCount > 0 ? ` · ${unmappedToolCount} 个未映射` : ""}`
+                                : `${toolsCount} 个`}
+                            </span>
+                            {toolIndex.hasCapabilityMetadata && toolGroups.length > 0 ? (
+                              <div
+                                className="flex flex-wrap gap-1"
+                                data-testid={`role-tool-chips-${role.id}`}
+                              >
+                                {toolGroups.map((group) => (
+                                  <span
+                                    key={group.key}
+                                    className="notranslate rounded border border-border-default px-1 py-0.5 font-mono text-[11px] text-fg-muted"
+                                    translate="no"
+                                    title={group.recordedKeys.join(", ")}
+                                    data-config-keys={group.recordedKeys.join(",")}
+                                  >
+                                    {group.primaryName}
+                                    {group.configItemCount > 1 ? ` ×${group.configItemCount}` : ""}
+                                    {group.isUnmapped ? "（未映射）" : ""}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : null}
+                          </div>
                         </td>
                         <td className="text-xs">
                           <span className="notranslate" translate="no">

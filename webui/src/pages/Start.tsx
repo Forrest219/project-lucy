@@ -399,6 +399,8 @@ export function StartPage() {
             <div className="ls-callout">
               <strong>使用提示：</strong>目录列表（<code className="notranslate" translate="no">data_catalog_list</code>）不是查询结果；
               问数工具遵循语义模型与权限策略，<strong>查询不能提交任意完整 SQL</strong>。
+              旧客户端可继续使用兼容别名；如需旧名称清单，可在会话头声明{" "}
+              <code className="notranslate" translate="no">X-MCP-Tool-Profile: legacy</code>，默认会话使用规范名。
             </div>
           </div>
         </section>

@@ -46,6 +46,7 @@ import {
 } from "../proxy/zip-store.js";
 import { computeSpanCoverage, countUnsequencedSpansYielding, renderSpansCsv, type SpanCoverage } from "./audit-trace-export.js";
 import { yieldToEventLoop } from "./yield-slices.js";
+import { buildToolFilterSql, parseToolModeQuery } from "./audit-tool-filter-sql.js";
 
 export type ExportMode = "complete" | "diagnostic";
 
@@ -168,7 +169,13 @@ export type ExportV2Manifest = {
   /** 本次导出实际发生的时间。 */
   exportedAt: string;
   /** 完整固定筛选；与实际 SQL 使用同一来源。 */
-  filter: { from: string | null; until: string | null; userId: string | null };
+  filter: {
+    from: string | null;
+    until: string | null;
+    userId: string | null;
+    tool?: string | null;
+    toolMode?: string | null;
+  };
   /** 时间范围与截止时点。 */
   timeRange: { from: string | null; until: string | null };
   cutoffAt: string | null;
@@ -188,7 +195,14 @@ export type ExportV2Manifest = {
 export type ExportV2Options = {
   mode: ExportMode;
   confirmDiagnostic?: boolean;
-  fixedFilter: { from?: string; until?: string; userId?: string };
+  fixedFilter: {
+    from?: string;
+    until?: string;
+    userId?: string;
+    tool?: string;
+    toolMode?: string;
+    includeAuthFailures?: string;
+  };
   fixedZone: string;
   projectionLag?: number;
   auditStoreAvailable: boolean;
@@ -609,6 +623,36 @@ async function runExportV2Engine(
     filterConditions.push("user_id = ?");
     filterParams.push(filter.userId);
   }
+  let manifestTool: string | null = null;
+  let manifestToolMode: string | null = null;
+  if (filter.tool && filter.tool.trim()) {
+    const parsedTool = parseToolModeQuery(filter.tool, filter.toolMode, filter.includeAuthFailures);
+    if (!parsedTool.ok) throw new Error(`invalid_tool_filter:${parsedTool.reason}`);
+    if (parsedTool.active) {
+      manifestTool = parsedTool.input;
+      manifestToolMode = parsedTool.explicitMode ? parsedTool.mode : null;
+      const cols = {
+        hasMcpRequested: present.has("mcp_requested_name"),
+        hasMcpCapability: present.has("mcp_capability_id"),
+        hasEndpoint: present.has("endpoint_id"),
+        hasChannel: present.has("channel")
+      };
+      const built = buildToolFilterSql({
+        resolved: parsedTool.resolved,
+        cols,
+        paramPrefix: "toolF"
+      });
+      // The v2 engine binds positional `?` params; replace each named placeholder
+      // with `?` in textual order and append its value.
+      for (const condition of built.conditions) {
+        const converted = condition.replace(/@([A-Za-z0-9_]+)/g, (_match, name: string) => {
+          filterParams.push(built.params[name]);
+          return "?";
+        });
+        filterConditions.push(converted);
+      }
+    }
+  }
   const where: string[] = [...filterConditions];
   const params: unknown[] = [...filterParams];
   const hasLedgerSeq = present.has("ledger_seq");
@@ -865,7 +909,8 @@ async function runExportV2Engine(
     filter: {
       from: options.fixedFilter.from ?? null,
       until: options.fixedFilter.until ?? null,
-      userId: options.fixedFilter.userId ?? null
+      userId: options.fixedFilter.userId ?? null,
+      ...(manifestTool !== null ? { tool: manifestTool, toolMode: manifestToolMode } : {})
     },
     timeRange: {
       from: options.fixedFilter.from ?? null,

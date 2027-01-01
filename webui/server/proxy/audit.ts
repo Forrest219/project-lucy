@@ -305,6 +305,15 @@ export interface AccessLogEntry {
   shapeMode?: string;
   /** `sql_exec`：SQL 执行结果。 */
   sqlExec?: string;
+  // ─── REQ-0378 F04 — MCP 名称取证（additive；历史/非 MCP 行 NULL）──────────
+  /** 原始 `tools/call.params.name`（任何别名转换之前捕获）；仅能解析时成对写入 capability/version。 */
+  mcpRequestedName?: string | null;
+  /** 稳定能力身份（`capabilityId`），仅在唯一确认时写入。 */
+  mcpCapabilityId?: string | null;
+  /** 名称映射版本，与 capabilityId 成对。 */
+  mcpMappingVersion?: string | null;
+  /** 实际进入执行的处理器名；未分派/仅预检时为空。 */
+  mcpExecutionName?: string | null;
   // ─── REQ-0219 §2.1 — 输出摘要白名单 ──────────────────────────────────────
   /** error_detail 是否经过外部文本替换（`[external_text bytes=N sha256=H]`）。 */
   errorDetailReplaced?: boolean;
@@ -776,7 +785,12 @@ export const ACCESS_LOG_COLUMNS = [
   // REQ-0257：nullable additive 采集 JSON；历史行不回填。
   ["cost_capture_json", "TEXT"],
   // REQ-0198 D7：nullable additive 通道列（'mcp' | 'data_api'）；历史行保持 NULL，读路径 COALESCE 归类。
-  ["channel", "TEXT"]
+  ["channel", "TEXT"],
+  // REQ-0378 F04 — MCP 名称取证列（additive；历史行、重建行与非 MCP 行 NULL）。
+  ["mcp_requested_name", "TEXT"],
+  ["mcp_capability_id", "TEXT"],
+  ["mcp_mapping_version", "TEXT"],
+  ["mcp_execution_name", "TEXT"]
 ] as const;
 export type AccessLogColumnName = (typeof ACCESS_LOG_COLUMNS)[number][0];
 
@@ -1175,7 +1189,12 @@ async function getDb(): Promise<Database.Database> {
       role_ids     TEXT,
       permission_snapshot_hash TEXT,
       effective_tables_count INTEGER,
-      decision_reason TEXT
+      decision_reason TEXT,
+      -- REQ-0378 F04 — MCP 名称取证（可空 additive 列；写入列清单见 insertStmt）
+      mcp_requested_name TEXT,
+      mcp_capability_id TEXT,
+      mcp_mapping_version TEXT,
+      mcp_execution_name TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_al_user_ts ON access_log(user_id, ts);
     CREATE INDEX IF NOT EXISTS idx_al_tool_ts ON access_log(tool, ts);
@@ -1779,9 +1798,9 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     // B18: 四轴分类结果与主状态由**同一个**分类函数产出（写路径与读路径共用）。
     insertStmt = database.prepare(`
       INSERT INTO access_log
-        (ts, user_id, token_label, token_hash_prefix, lucy_session_id, lucy_turn_id, turn_attribution_mode, turn_attribution_confidence, turn_attribution_reason, association_status, original_turn_id, original_attribution_mode, original_association_status, original_attribution_confidence, original_reason, effective_turn_id, effective_attribution_mode, effective_association_status, effective_attribution_confidence, effective_reason, lucy_platform, client, client_version, client_ip, client_forwarded_for, user_agent, device_name, tool, tables, args_summary, args_exec, attempts, query_hash, query_length, query_operation, query_preview, query_artifact_ref, generated_sql, outcome, error_detail, duration_ms, response_bytes, response_row_count, response_column_count, response_truncated, request_id, trace_id, role_ids, permission_snapshot_hash, effective_tables_count, decision_reason, policy_version, capability_digest, skill_uri, skill_version, skill_file_version, skill_action, skill_roles_allowed, matched_role_id, compiler_reason, failure_dimension, applied_version, applied_business_date, applied_value_kind, actor_id, actor_kind, wiki_injected_keys, wiki_versions, eval_mark, is_slow_call, slow_basis, result_empty, turn_wall_clock_ms, reported_client, reported_client_version, attempt_id, parent_attempt_id, event_type, instance_id, credential_principal_id, classification_version, attribution_rule_version, transport_sub_type, transport_status, authorization_status, execution_status, usability_status, primary_status, derivation_version, delivery_status, null_reason, legacy_outcome, digest_kind, digest_version, preview_version, ingress_event_id, operation_id, ingress_kind, direct_write, endpoint_id, ledger_seq, client_call_id, client_event_id, upstream_operation_id, rpc_request_id, retry_of, reported_role, observed_role_ids, observed_protocol, inferred_client, inference_method, inference_confidence, inference_rule_version, error_category, ip_source, trusted_source, rejection_fingerprint, call_access_class, shape_mode, sql_text, sql_missing_reason, sql_sent, sql_exec, error_detail_replaced, av_sources_json, av_caliber_ref_json, av_cutoff_status, sql_original_bytes, sql_sha256, response_columns_json, next_step_kind, timeout_diagnostics_json, cost_capture_json, channel)
+        (ts, user_id, token_label, token_hash_prefix, lucy_session_id, lucy_turn_id, turn_attribution_mode, turn_attribution_confidence, turn_attribution_reason, association_status, original_turn_id, original_attribution_mode, original_association_status, original_attribution_confidence, original_reason, effective_turn_id, effective_attribution_mode, effective_association_status, effective_attribution_confidence, effective_reason, lucy_platform, client, client_version, client_ip, client_forwarded_for, user_agent, device_name, tool, tables, args_summary, args_exec, attempts, query_hash, query_length, query_operation, query_preview, query_artifact_ref, generated_sql, outcome, error_detail, duration_ms, response_bytes, response_row_count, response_column_count, response_truncated, request_id, trace_id, role_ids, permission_snapshot_hash, effective_tables_count, decision_reason, policy_version, capability_digest, skill_uri, skill_version, skill_file_version, skill_action, skill_roles_allowed, matched_role_id, compiler_reason, failure_dimension, applied_version, applied_business_date, applied_value_kind, actor_id, actor_kind, wiki_injected_keys, wiki_versions, eval_mark, is_slow_call, slow_basis, result_empty, turn_wall_clock_ms, reported_client, reported_client_version, attempt_id, parent_attempt_id, event_type, instance_id, credential_principal_id, classification_version, attribution_rule_version, transport_sub_type, transport_status, authorization_status, execution_status, usability_status, primary_status, derivation_version, delivery_status, null_reason, legacy_outcome, digest_kind, digest_version, preview_version, ingress_event_id, operation_id, ingress_kind, direct_write, endpoint_id, ledger_seq, client_call_id, client_event_id, upstream_operation_id, rpc_request_id, retry_of, reported_role, observed_role_ids, observed_protocol, inferred_client, inference_method, inference_confidence, inference_rule_version, error_category, ip_source, trusted_source, rejection_fingerprint, call_access_class, shape_mode, sql_text, sql_missing_reason, sql_sent, sql_exec, error_detail_replaced, av_sources_json, av_caliber_ref_json, av_cutoff_status, sql_original_bytes, sql_sha256, response_columns_json, next_step_kind, timeout_diagnostics_json, cost_capture_json, channel, mcp_requested_name, mcp_capability_id, mcp_mapping_version, mcp_execution_name)
       VALUES
-        (@ts, @userId, @tokenLabel, @tokenHashPrefix, @lucySessionId, @lucyTurnId, @turnAttributionMode, @turnAttributionConfidence, @turnAttributionReason, @associationStatus, @originalTurnId, @originalAttributionMode, @originalAssociationStatus, @originalAttributionConfidence, @originalReason, @effectiveTurnId, @effectiveAttributionMode, @effectiveAssociationStatus, @effectiveAttributionConfidence, @effectiveReason, @lucyPlatform, @client, @clientVersion, @clientIp, @clientForwardedFor, @userAgent, @deviceName, @tool, @tables, @argsSummary, @argsExec, @attempts, @queryHash, @queryLength, @queryOperation, @queryPreview, @queryArtifactRef, @generatedSql, @outcome, @errorDetail, @durationMs, @responseBytes, @responseRowCount, @responseColumnCount, @responseTruncated, @requestId, @traceId, @roleIds, @permissionSnapshotHash, @effectiveTablesCount, @decisionReason, @policyVersion, @capabilityDigest, @skillUri, @skillVersion, @skillFileVersion, @skillAction, @skillRolesAllowed, @matchedRoleId, @compilerReason, @failureDimension, @appliedVersion, @appliedBusinessDate, @appliedValueKind, @actorId, @actorKind, @wikiInjectedKeys, @wikiVersions, @evalMark, @isSlowCall, @slowBasis, @resultEmpty, @turnWallClockMs, @reportedClient, @reportedClientVersion, @attemptId, @parentAttemptId, @eventType, @instanceId, @credentialPrincipalId, @classificationVersion, @attributionRuleVersion, @transportSubType, @transportStatus, @authorizationStatus, @executionStatus, @usabilityStatus, @primaryStatus, @derivationVersion, @deliveryStatus, @nullReason, @legacyOutcome, @digestKind, @digestVersion, @previewVersion, @ingressEventId, @operationId, @ingressKind, @directWrite, @endpointId, @ledgerSeq, @clientCallId, @clientEventId, @upstreamOperationId, @rpcRequestId, @retryOf, @reportedRole, @observedRoleIds, @observedProtocol, @inferredClient, @inferenceMethod, @inferenceConfidence, @inferenceRuleVersion, @errorCategory, @ipSource, @trustedSource, @rejectionFingerprint, @callAccessClass, @shapeMode, @sqlText, @sqlMissingReason, @sqlSent, @sqlExec, @errorDetailReplaced, @avSourcesJson, @avCaliberRefJson, @avCutoffStatus, @sqlOriginalBytes, @sqlSha256, @responseColumnsJson, @nextStepKind, @timeoutDiagnosticsJson, @costCaptureJson, @channel)
+        (@ts, @userId, @tokenLabel, @tokenHashPrefix, @lucySessionId, @lucyTurnId, @turnAttributionMode, @turnAttributionConfidence, @turnAttributionReason, @associationStatus, @originalTurnId, @originalAttributionMode, @originalAssociationStatus, @originalAttributionConfidence, @originalReason, @effectiveTurnId, @effectiveAttributionMode, @effectiveAssociationStatus, @effectiveAttributionConfidence, @effectiveReason, @lucyPlatform, @client, @clientVersion, @clientIp, @clientForwardedFor, @userAgent, @deviceName, @tool, @tables, @argsSummary, @argsExec, @attempts, @queryHash, @queryLength, @queryOperation, @queryPreview, @queryArtifactRef, @generatedSql, @outcome, @errorDetail, @durationMs, @responseBytes, @responseRowCount, @responseColumnCount, @responseTruncated, @requestId, @traceId, @roleIds, @permissionSnapshotHash, @effectiveTablesCount, @decisionReason, @policyVersion, @capabilityDigest, @skillUri, @skillVersion, @skillFileVersion, @skillAction, @skillRolesAllowed, @matchedRoleId, @compilerReason, @failureDimension, @appliedVersion, @appliedBusinessDate, @appliedValueKind, @actorId, @actorKind, @wikiInjectedKeys, @wikiVersions, @evalMark, @isSlowCall, @slowBasis, @resultEmpty, @turnWallClockMs, @reportedClient, @reportedClientVersion, @attemptId, @parentAttemptId, @eventType, @instanceId, @credentialPrincipalId, @classificationVersion, @attributionRuleVersion, @transportSubType, @transportStatus, @authorizationStatus, @executionStatus, @usabilityStatus, @primaryStatus, @derivationVersion, @deliveryStatus, @nullReason, @legacyOutcome, @digestKind, @digestVersion, @previewVersion, @ingressEventId, @operationId, @ingressKind, @directWrite, @endpointId, @ledgerSeq, @clientCallId, @clientEventId, @upstreamOperationId, @rpcRequestId, @retryOf, @reportedRole, @observedRoleIds, @observedProtocol, @inferredClient, @inferenceMethod, @inferenceConfidence, @inferenceRuleVersion, @errorCategory, @ipSource, @trustedSource, @rejectionFingerprint, @callAccessClass, @shapeMode, @sqlText, @sqlMissingReason, @sqlSent, @sqlExec, @errorDetailReplaced, @avSourcesJson, @avCaliberRefJson, @avCutoffStatus, @sqlOriginalBytes, @sqlSha256, @responseColumnsJson, @nextStepKind, @timeoutDiagnosticsJson, @costCaptureJson, @channel, @mcpRequestedName, @mcpCapabilityId, @mcpMappingVersion, @mcpExecutionName)
       ON CONFLICT(operation_id) DO NOTHING
     `);
   }
@@ -2017,7 +2036,12 @@ function buildAccessLogRow(
     nextStepKind: entry.nextStepKind ?? null,
     timeoutDiagnosticsJson: entry.timeoutDiagnosticsJson ?? null,
     costCaptureJson: encodeAuditCostCapture(entry),
-    channel: entry.channel ?? (entry.endpointId === "data-api-http" ? "data_api" : "mcp")
+    channel: entry.channel ?? (entry.endpointId === "data-api-http" ? "data_api" : "mcp"),
+    // REQ-0378 F04 — MCP 名称取证（历史/非 MCP 行保持 NULL）。
+    mcpRequestedName: entry.mcpRequestedName ?? null,
+    mcpCapabilityId: entry.mcpCapabilityId ?? null,
+    mcpMappingVersion: entry.mcpMappingVersion ?? null,
+    mcpExecutionName: entry.mcpExecutionName ?? null
   };
   const inquiryTurnId = typeof entry.lucyTurnId === "string" && entry.lucyTurnId.trim()
     ? entry.lucyTurnId.trim()
@@ -2886,7 +2910,16 @@ export type CallMonitorSnapshot = {
     status: "ok" | "warn" | "no_data";
     violations: Array<"latency_p95" | "error_rate" | "denied_rate">;
   };
-  topTools: Array<{ tool: string; calls: number; errors: number; denied: number }>;
+  topTools: Array<{
+    tool: string;
+    calls: number;
+    errors: number;
+    denied: number;
+    /** REQ-0378 F05 — capability-grouped ranking metadata (additive). */
+    canonicalName: string | null;
+    capabilityId: string | null;
+    recordedTools?: string[];
+  }>;
   recentFailures: Array<{
     id: number;
     ts: string;
@@ -2897,6 +2930,14 @@ export type CallMonitorSnapshot = {
     decisionReason?: string;
     requestId: string;
     traceId?: string;
+    /** REQ-0378 F05 — display / evidence projection (additive; `tool` stays recorded value). */
+    displayName: string;
+    canonicalName: string | null;
+    capabilityId: string | null;
+    requestedName: string | null;
+    requestedNameKnown: boolean;
+    recordedTool: string | null;
+    evidenceState: "verified" | "legacy_mapped" | "unmapped" | "protocol" | "non_mcp" | "unknown";
   }>;
 };
 

@@ -636,6 +636,8 @@ Connection (连接)
 | Daily Question Table | 按日问询 | — | 趋势图、迷你图、sparkline（作本表标题） | Asia/Shanghai 日历日。各日相加等于同一窗口的四张卡。边缘日标明「未覆盖全天」 |
 | Queries per Question | 每问询查数 | — | 平均调用量（未说明分母是原文问询） | 挂到本窗口原文问询上的查数次数除以近 N 真实问询。分母为 0 时不显示数字 |
 | Unassigned Query Call | 未归属查数 | — | 未上报查数会话（混用） | 没有会话 ID 的查数次数，不折算成会话 |
+| Actual Requested Tool Name | 实际请求名 | 原始工具名 | 执行名（混用）；记录值（混用） | REQ-0378：MCP 请求 `tools/call.params.name` 在任何别名转换之前捕获的原始工具名；历史未采集行须标明「原始请求名未记录」，禁止用执行名反推 |
+| Recorded Tool Value | 记录值 | 审计原字段 | 实际请求名（混用）；规范名（混用） | REQ-0378：审计表 `access_log.tool` 原始存储字符串；旧书签及仅传 `tool` 的兼容请求沿用按记录值精确匹配语义 |
 | Unlinked Query Call | 未挂接查数 | — | 失败调用（混用） | 没有挂到任何原文问询上的查数次数 |
 | Question Active Agent | 近 N 问询活跃 Agent | 问询活跃 Agent（叙述） | 近 N 活跃 Agent（混称）；最近活跃 Agent | 窗口内至少 1 条原文问询，或 1 个未上报查数会话。不替换 Spec 189 的近 N 活跃 Agent |
 | Audit Write Completeness | 审计写入完整性 | 数据完整性 | 日志完整（绝对保证） | 只表达当前 Lucy 进程观测到的 pending / failed 写入状态 |
