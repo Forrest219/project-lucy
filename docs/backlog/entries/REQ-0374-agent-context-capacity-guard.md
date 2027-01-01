@@ -46,6 +46,6 @@
 ## 待决问题
 
 - 2026-12-31 委托人同意拆期并授权勘误，已登记于[需求池勘误](../README.md#req0374-errata)，范围单原件不改。0.46 只做第一期：探针与报告、ops skill 与内置 wiki 瘦身、CI lint、软提示。硬拒绝与存量迁移放后续版本，因硬门禁依赖实测阈值，且要有存量补偿路径。
-- 存量超限资产的迁移节奏与豁免规则。
+- 存量超限资产的迁移节奏与豁免规则（二期线索已独立登记为 [REQ-0398](REQ-0398-agent-context-capacity-guard-phase2.md)，阶段 `S0` 草稿，不入 `v0.46.0`）。
 
-[常青需求池](../README.md) · [Spec](../../specs/lucy-20270101-agent-context-capacity-guard-spec.md) · [Plan](../../plans/lucy-20270101-agent-context-capacity-guard-plan.md) · [UAT](../../qa/uat/suites/req0374-agent-context-capacity-guard/suite.md)
+[常青需求池](../README.md) · [Spec](../../specs/lucy-20270101-agent-context-capacity-guard-spec.md) · [Plan](../../plans/lucy-20270101-agent-context-capacity-guard-plan.md) · [UAT](../../qa/uat/suites/req0374-agent-context-capacity-guard/suite.md) · [二期草稿 REQ-0398](REQ-0398-agent-context-capacity-guard-phase2.md)

@@ -187,6 +187,7 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0398 | — | 需求 | P1（建议，待排期，不入既有核心分母） | Agent 上下文容量门禁二期（三档分级阻断、受审计豁免与写入口全覆盖） | S0｜ | — | [正文](entries/REQ-0398-agent-context-capacity-guard-phase2.md) · 承接 [REQ-0374](entries/REQ-0374-agent-context-capacity-guard.md) · [一期实测报告](../reviews/2027-01-01-req0374-capacity-probe.md) |
 | REQ-0396 | — | 概念 | P2（占位，不入既有核心分母） | 指标类型与粒度校验、REST 目录对齐 | S0｜ | —（候选 0.48） | [正文](entries/REQ-0396-metric-type-grain-validation-and-rest-catalog.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
 | REQ-0395 | — | 概念 | P1（占位，不入既有核心分母） | 指标与 MCP 问数的连通优化 | S0｜ | 0.47（迭代优化，不入核心分母） | [正文](entries/REQ-0395-metric-query-connectivity.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
 | REQ-0394 | — | 概念 | P1（占位，不入既有核心分母） | 指标多绑定与组件指标 | S0｜ | —（0.47 迭代优化候选） | [正文](entries/REQ-0394-metric-multi-binding-and-components.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
