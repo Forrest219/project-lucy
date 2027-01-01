@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Lucy WebUI 颜色规范（Foundations） |
 | 文档类型 | Spec |
-| 版本 | v1.1 |
-| 撰写日期 | 2026-08-04（v1.1：2026-12-25） |
+| 版本 | v1.2 |
+| 撰写日期 | 2026-08-04（v1.2：2027-01-01） |
 | 撰写人 | Codex |
 | 委托人 | zhangxingchen |
 | 基于材料 | 现有 `webui/src/styles/tokens.css` 色彩 token、`REQ-0214`（`docs/specs/lucy-20261207-ux-foundation-and-tokens-spec.md` v0.2，OQ-01 已闭合）与 UI/UX 反馈 |
@@ -18,6 +18,7 @@
 |---|---|
 | v1.0 | 2026-08-04：初稿，语义色分层、状态映射与基础使用约束 |
 | v1.1 | 2026-12-25：按 `REQ-0214` OQ-01 写入 WCAG 2.2 AA 硬标准（正文 ≥ 4.5:1、大字与图形 ≥ 3:1）；新增状态色 strong token 文字规则；登记 `--token-color-brand-strong`；明确 `fg-subtle` 仅用于图形；补焦点环与浮层焦点归还规则；补 `:root` token 调整记录 |
+| v1.2 | 2027-01-01：经委托人批准将临时决策 `TD-187-01`（访问关系图 `series/grant`、`series/access` 双系列与信号样式）升格为正式规范章节 |
 
 ## 语义色分层
 
@@ -129,6 +130,15 @@
 - 键盘焦点环颜色必须 ≥ 3:1（`primary` 对白色 16.78:1）。
 - 不在 `:focus-visible` 上写 `outline: none` 而不提供替代 ring/outline。
 - 浮层（`ModalDialog` / `SideDrawer` / `ConfirmDialog`：Radix Dialog 基座）打开后焦点进入浮层；`Esc` 可关闭（提交中除外，通过 `closeDisabled` / `pending` / `confirming` 阻止）；关闭后焦点归还触发入口。操作细则见 `10-components-button.md` §4 与 `15-components-overlay.md` §4。
+
+## 数据可视化双系列与信号样式（`TD-187-01` 升格）
+
+适用于访问关系图（Spec 187 / `REQ-030-008` 及后续流带可视化）中同一流带容器叠加授权骨架与访问内核的场景：
+
+- **双系列语义角色**：`series/grant`（授权层）与 `series/access`（访问层），各含 `default` / `subtle` 两档；禁止在组件或 SVG 属性中写裸 hex。
+- **闲置授权（原称僵尸授权）**：流带本体使用 `series/grant` 的 `default`（与正常授权同色），状态由卡片上的「闲置授权」文字承担（见 [`lucy-20261030-access-map-quiet-reading-spec.md`](../../../docs/specs/lucy-20261030-access-map-quiet-reading-spec.md) §5.3 与 [`lucy-20261105-access-map-idle-grant-copy-spec.md`](../../../docs/specs/lucy-20261105-access-map-idle-grant-copy-spec.md)）。
+- **异常信号**：需复核使用 `warning` + 虚线；确凿越权 / `overflow` 使用 `danger` + 实线。
+- **非纯色传达与对比度**：状态必须同时有文字或线型，不只靠颜色；图形与状态标记满足上文非文本图形对比度基线（≥ 3:1）。
 
 ## 使用约束
 

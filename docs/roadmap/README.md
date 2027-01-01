@@ -30,7 +30,7 @@
 <a id="req0198"></a>
 ### REST Semantic API · 分项交付
 
-[现行裁定](../backlog/README.md#req0198-split) · [专项路线图](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md) · [LUS-003](../stories/LUS-003-programmatic-data-consumption.md)。[REQ-0198 受治理语义指标 API](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0385 受治理原始明细单次查询](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [REQ-0386 受控明细分页与批量对账](../specs/lucy-20261231-rest-semantic-paging-spec.md)。0198 v1.7 为 S2，0385、0386 为 S1。三项 UAT NOT RUN，均未授权开发。F6 仅约束 0386。显式 split＋WAL，默认迁移另议。
+[现行裁定](../backlog/README.md#req0198-split) · [专项路线图](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md) · [LUS-003](../stories/LUS-003-programmatic-data-consumption.md)。[REQ-0198 受治理语义指标 API](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0385 受治理原始明细单次查询](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [REQ-0386 受控明细分页与批量对账](../specs/lucy-20261231-rest-semantic-paging-spec.md)。0198 v1.7 为 S3（开发授权已获得），0385、0386 为 S1（未授权开发）。三项 UAT NOT RUN。F6 仅约束 0386。显式 split＋WAL，默认迁移另议。
 
 <a id="req0207"></a>
 ## REQ-0207 版本安排（2026-12-28）
