@@ -53,7 +53,7 @@
 
 ## 当前交付顺序
 
-[ADJ-034、035](../../governance/arch-decisions.md) 调整 ADJ-032 的首项范围。先验证作者关闭 Agent 后能独立复访的 [A1](REQ-0393-html-snapshot-hosting-mvp.md)。再分别验证同事能否查看（B1-a）和链接能否持续维护（C1）。A2、A3、B2、C2、D1、D2 分批入池，E1～F2 保留方向。依赖、候选窗口与停止条件由[路线图](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)维护，母项不重复计入交付。
+[ADJ-034、035、036](../../governance/arch-decisions.md) 调整 ADJ-032 的首项范围。先验证作者关闭 Agent 后能独立复访的 [A1](REQ-0393-html-snapshot-hosting-mvp.md)（已完成 M1 S5 收口）。再分别验证同事能否查看（[B1-a](REQ-0394-named-sharing.md)）和链接能否持续维护（[C1](REQ-0379-report-revisions.md)）。A2、A3、B2、C2、D1、D2 及[受控导出 PDF（REQ-0397）](REQ-0397-hosted-report-pdf-export.md)分批入池（均为 S0 储备），E1～F2 保留方向。依赖、候选窗口与停止条件由[路线图](../../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#windows)维护，母项不重复计入交付。
 
 ## Demo MVP 里程碑
 
