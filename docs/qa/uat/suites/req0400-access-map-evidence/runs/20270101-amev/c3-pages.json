@@ -1,0 +1,1245 @@
+{
+  "truth": [
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    }
+  ],
+  "allRows": [
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "agentId": "demo_agent",
+      "roleId": "demo_readonly",
+      "connectionId": "demo-mysql",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    }
+  ],
+  "verified": true,
+  "runs": [
+    {
+      "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=5&view=table",
+      "nav": {
+        "svgMs": null,
+        "detailMs": 290,
+        "totalMs": 1266
+      },
+      "api": [
+        {
+          "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&view=table&detailLimit=5",
+          "status": 200,
+          "ms": 68,
+          "window": {
+            "startIso": "2026-12-25T11:16:20.875Z",
+            "endIso": "2027-01-01T11:16:20.875Z",
+            "asOf": "2027-01-01T11:16:20.875Z"
+          },
+          "echo": {
+            "enteringAllowCallCount": 250,
+            "enteringAllowCallCountBasis": "pre_structure",
+            "projectedAllowCallCount": 250
+          },
+          "detail": {
+            "rows": [
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "browse",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "prepare",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "query",
+                "allowCalls": 9,
+                "denyCalls": 1
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "browse",
+                "allowCalls": 0,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "prepare",
+                "allowCalls": 0,
+                "denyCalls": 1
+              }
+            ],
+            "hasMore": true,
+            "totalRowCount": 33,
+            "limit": 5,
+            "offset": 0,
+            "truncated": false,
+            "totalCount": 33,
+            "cap": 2000,
+            "displayedCount": 5
+          }
+        },
+        {
+          "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&view=table&detailLimit=5&detailOffset=5",
+          "status": 200,
+          "ms": 35,
+          "window": {
+            "startIso": "2026-12-25T11:16:23.633Z",
+            "endIso": "2027-01-01T11:16:23.633Z",
+            "asOf": "2027-01-01T11:16:23.633Z"
+          },
+          "echo": {
+            "enteringAllowCallCount": 250,
+            "enteringAllowCallCountBasis": "pre_structure",
+            "projectedAllowCallCount": 250
+          },
+          "detail": {
+            "rows": [
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "query",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "browse",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "prepare",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "query",
+                "allowCalls": 9,
+                "denyCalls": 1
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "browse",
+                "allowCalls": 8,
+                "denyCalls": 2
+              }
+            ],
+            "hasMore": true,
+            "totalRowCount": 30,
+            "limit": 5,
+            "offset": 5,
+            "truncated": false,
+            "totalCount": 30,
+            "cap": 2000,
+            "displayedCount": 5
+          }
+        }
+      ],
+      "controls": [
+        {
+          "step": "next",
+          "tableChanged": true,
+          "clickMs": 32,
+          "settleMs": 803,
+          "clickError": null,
+          "beforeText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t0\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t准备\t0\t1",
+          "afterText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t查数\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2"
+        },
+        {
+          "step": "prev",
+          "tableChanged": true,
+          "clickMs": 23,
+          "settleMs": 802,
+          "clickError": null,
+          "beforeText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t查数\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2",
+          "afterText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t0\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t准备\t0\t1"
+        }
+      ]
+    },
+    {
+      "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=6&view=table",
+      "nav": {
+        "svgMs": null,
+        "detailMs": 296,
+        "totalMs": 1244
+      },
+      "api": [
+        {
+          "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&view=table&detailLimit=6",
+          "status": 200,
+          "ms": 79,
+          "window": {
+            "startIso": "2026-12-25T11:17:05.968Z",
+            "endIso": "2027-01-01T11:17:05.968Z",
+            "asOf": "2027-01-01T11:17:05.968Z"
+          },
+          "echo": {
+            "enteringAllowCallCount": 250,
+            "enteringAllowCallCountBasis": "pre_structure",
+            "projectedAllowCallCount": 250
+          },
+          "detail": {
+            "rows": [
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "browse",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "prepare",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "query",
+                "allowCalls": 9,
+                "denyCalls": 1
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "browse",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "prepare",
+                "allowCalls": 9,
+                "denyCalls": 1
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "query",
+                "allowCalls": 8,
+                "denyCalls": 2
+              }
+            ],
+            "hasMore": true,
+            "totalRowCount": 30,
+            "limit": 6,
+            "offset": 0,
+            "truncated": false,
+            "totalCount": 30,
+            "cap": 2000,
+            "displayedCount": 6
+          }
+        },
+        {
+          "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&view=table&detailLimit=6&detailOffset=6",
+          "status": 200,
+          "ms": 67,
+          "window": {
+            "startIso": "2026-12-25T11:17:08.690Z",
+            "endIso": "2027-01-01T11:17:08.690Z",
+            "asOf": "2027-01-01T11:17:08.690Z"
+          },
+          "echo": {
+            "enteringAllowCallCount": 250,
+            "enteringAllowCallCountBasis": "pre_structure",
+            "projectedAllowCallCount": 250
+          },
+          "detail": {
+            "rows": [
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "browse",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "prepare",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "query",
+                "allowCalls": 9,
+                "denyCalls": 1
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "browse",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "prepare",
+                "allowCalls": 9,
+                "denyCalls": 1
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "query",
+                "allowCalls": 8,
+                "denyCalls": 2
+              }
+            ],
+            "hasMore": true,
+            "totalRowCount": 30,
+            "limit": 6,
+            "offset": 6,
+            "truncated": false,
+            "totalCount": 30,
+            "cap": 2000,
+            "displayedCount": 6
+          }
+        }
+      ],
+      "controls": [
+        {
+          "step": "next",
+          "tableChanged": true,
+          "clickMs": 39,
+          "settleMs": 802,
+          "clickError": null,
+          "beforeText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t准备\t9\t1\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t查数\t8\t2",
+          "afterText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t准备\t9\t1\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t查数\t8\t2"
+        },
+        {
+          "step": "prev",
+          "tableChanged": true,
+          "clickMs": 37,
+          "settleMs": 804,
+          "clickError": null,
+          "beforeText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t准备\t9\t1\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t查数\t8\t2",
+          "afterText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t准备\t9\t1\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t查数\t8\t2"
+        }
+      ]
+    },
+    {
+      "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=5&view=table",
+      "nav": {
+        "svgMs": null,
+        "detailMs": 247,
+        "totalMs": 1232
+      },
+      "api": [
+        {
+          "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&view=table&detailLimit=5",
+          "status": 200,
+          "ms": 53,
+          "window": {
+            "startIso": "2026-12-25T11:17:25.893Z",
+            "endIso": "2027-01-01T11:17:25.893Z",
+            "asOf": "2027-01-01T11:17:25.893Z"
+          },
+          "echo": {
+            "enteringAllowCallCount": 250,
+            "enteringAllowCallCountBasis": "pre_structure",
+            "projectedAllowCallCount": 250
+          },
+          "detail": {
+            "rows": [
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "browse",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "prepare",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "query",
+                "allowCalls": 9,
+                "denyCalls": 1
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "browse",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "prepare",
+                "allowCalls": 9,
+                "denyCalls": 1
+              }
+            ],
+            "hasMore": true,
+            "totalRowCount": 30,
+            "limit": 5,
+            "offset": 0,
+            "truncated": false,
+            "totalCount": 30,
+            "cap": 2000,
+            "displayedCount": 5
+          }
+        },
+        {
+          "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&view=table&detailLimit=5&detailOffset=5",
+          "status": 200,
+          "ms": 35,
+          "window": {
+            "startIso": "2026-12-25T11:17:28.584Z",
+            "endIso": "2027-01-01T11:17:28.584Z",
+            "asOf": "2027-01-01T11:17:28.584Z"
+          },
+          "echo": {
+            "enteringAllowCallCount": 250,
+            "enteringAllowCallCountBasis": "pre_structure",
+            "projectedAllowCallCount": 250
+          },
+          "detail": {
+            "rows": [
+              {
+                "hour": "2027-01-01T14:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "query",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "browse",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "prepare",
+                "allowCalls": 8,
+                "denyCalls": 2
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "real",
+                "accessGrade": "query",
+                "allowCalls": 9,
+                "denyCalls": 1
+              },
+              {
+                "hour": "2027-01-01T15:00:00+08:00",
+                "agentId": "demo_agent",
+                "roleId": "demo_readonly",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "table": "superstore_orders",
+                "inquiryKind": "unreported_query",
+                "accessGrade": "browse",
+                "allowCalls": 8,
+                "denyCalls": 2
+              }
+            ],
+            "hasMore": true,
+            "totalRowCount": 30,
+            "limit": 5,
+            "offset": 5,
+            "truncated": false,
+            "totalCount": 30,
+            "cap": 2000,
+            "displayedCount": 5
+          }
+        }
+      ],
+      "controls": [
+        {
+          "step": "next",
+          "tableChanged": true,
+          "clickMs": 51,
+          "settleMs": 802,
+          "clickError": null,
+          "beforeText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t准备\t9\t1",
+          "afterText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t查数\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2"
+        },
+        {
+          "step": "prev",
+          "tableChanged": true,
+          "clickMs": 24,
+          "settleMs": 801,
+          "clickError": null,
+          "beforeText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t查数\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T15:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2",
+          "afterText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t准备\t9\t1"
+        }
+      ]
+    }
+  ]
+}

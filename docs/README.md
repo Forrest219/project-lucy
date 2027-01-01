@@ -1,6 +1,6 @@
 # docs/ 文档地图
 
-- [REQ-0400 访问关系图按审计证据呈现风险与闲置授权](specs/lucy-20270101-access-map-evidence-spec.md) · S4.1 UAT 进行中
+- [REQ-0400 访问关系图按审计证据呈现风险与闲置授权](specs/lucy-20270101-access-map-evidence-spec.md) · S5 功能合同已收口
 
 - [REQ-0401 设计系统临时决策复核与退出](specs/lucy-20270101-design-decision-exit-spec.md) · S4.1 UAT 进行中
 

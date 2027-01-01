@@ -61,6 +61,6 @@
 
 主审于 2027-01-01 对照主干 `551a4ee47` 和候选 `a6eacdc1f` 核对历史来源。上表两位数指 [AMEV 独立跑次](../qa/uat/suites/req0400-access-map-evidence/runs/2027-01-01-codex-amev.md)中的用例尾号，具体浏览器版本、复验版本、计时及样本见该记录。
 
-- 组件与服务端以 webui 下 `node_modules/.bin/vitest run --maxWorkers=2 access-map` 执行，17 个文件 305 项通过。含 p1-access-map-conservation 的 SC-02 正反例、p1-access-map-contract 的 SC-14 对账。
+- 组件与服务端以 webui 下 `node_modules/.bin/vitest run --maxWorkers=2 access-map` 执行，初版 17 个文件 305 项通过。终版 `d39b2d89d` 纳入抽屉与提示互斥反例后，同一命令 306 项通过。含 p1-access-map-conservation 的 SC-02 正反例、p1-access-map-contract 的 SC-14 对账。
 - Agent 和角色详情、管理审计、MCP 调试台、授权摘要另跑 17 个文件 251 项通过。前置检查覆盖术语、导航边界、URL 输入、文案、按钮反馈及设计系统。此处记录的是本次回归范围。
 - 旧 SC-12 要求的整套 npm test 和页面快照未判通过。REQ-030-008 保留原义与历史判定。

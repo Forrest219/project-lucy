@@ -1,6 +1,6 @@
 # REQ-0400 访问关系图按审计证据呈现风险与闲置授权用例
 
-共同前置与来源见[套件](suite.md)和[夹具](fixtures.md)。逐例重置，均为 NOT RUN。
+共同前置与来源见[套件](suite.md)和[夹具](fixtures.md)。逐例重置，判定见[本轮记录](runs/2027-01-01-codex-amev.md)。
 
 <a id="case-1"></a>
 ## UAT-AMEV-01 访问尺度和闲置余量（SC-01）
