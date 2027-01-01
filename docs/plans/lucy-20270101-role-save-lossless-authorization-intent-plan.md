@@ -12,10 +12,10 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AUTH-03 · AUTH-06 · ADJ-004 · ADJ-005 · AR-02 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S3｜开发授权已获得（v0.3），Claude Code 实施中，UAT NOT RUN |
+| 状态 | S3｜开发授权已获得，开发中（v0.3） |
 | 授权边界 | 2027-01-01 委托人明示推进至 S2。同日委托人授权 Claude Code 开发、独立 CR、本地验收及提交至 S5，不合并 main，不发布。 |
 | 终稿确权 | [终审记录](../reviews/2027-01-01-req0389-0397-s2.md#req-0389) |
-| 验收 | SC-01～SC-04，未执行（NOT RUN）。 |
+| 验收 | [SC-01～04](../qa/uat/suites/req0389-role-save/suite.md) · [测试台](../qa/uat/INDEX.md) |
 | 配对 Spec | [功能合同](../specs/lucy-20270101-role-save-lossless-authorization-intent-spec.md) |
 | 关联 | [REQ-0378 Plan v0.5](lucy-20270101-webui-mcp-tool-names-plan.md) |
 
@@ -50,6 +50,12 @@
 SC-01～04 见配对 Spec。普通、全量 WAL 与专用 WAL 备注（`splitWalRoleWrite`）分别覆盖。最低配置 2C/4Gi，lean，小批量自建隔离夹具；纯 MCP 实调复用 `mip local` 核对原凭据允许与拒绝集合不变。用显式项目名和仓内 Compose 文件，结束 `down` 保留卷。
 
 按 Spec 写入与冲突边界补齐对照。三入口各验预演、提交、回读及并发旧版本拒绝。专用入口以 Owner 和无行策略角色成功，额外字段、行策略角色及非 Owner 拒绝。普通与全量 WAL 分别验缺字段拒绝和显式合法撤权。原凭据在备注变更前后分别实调允许及拒绝样例，核对有效授权集。出现静默写入或准拒变化时停止，沿 REQ-0143 恢复并回读核验。
+
+## S3 实测校正与兼容性
+
+主干 [Docker 对照](../qa/uat/suites/req0389-role-save/runs/2027-01-01-baseline.md) 表明历史未分类键使混合角色整体编译失败。SC-04 因此同时覆盖正式角色编译，限于存在其他合法工具的角色，真实未知键不进入有效授权。已登记的控制面别名、绝对禁止项、通配及无有效工具的无效声明仍拒绝，不回退旧直配。既有正常角色的准拒保持不变。仅角色编译局部分支，复用原缓存、调度和执行入口，在同环境用混合角色及正常角色做 `mip local` 对照。
+
+SC-01、E9 的无授权差异对照采用当前版本角色。历史 v1 沿用 U-VER-04（`permission-model-version.test.ts`）明确要求的选择器迁移并完整展示差异，不能隐藏迁移，也不能改写工具和运维授权。专用备注入口不声明对象写入能力，普通与全量 WAL 保留对象版本和行策略确认。
 
 ## 浏览器验证
 

@@ -13,10 +13,10 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AUTH-03 · AUTH-06 · ADJ-004 · ADJ-005 · AR-02 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S3｜开发授权已获得（v0.3），Claude Code 实施中，UAT NOT RUN |
+| 状态 | S3｜开发授权已获得，开发中（v0.3） |
 | 授权边界 | 2027-01-01 委托人明示推进至 S2。同日委托人授权 Claude Code 开发、独立 CR、本地验收及提交至 S5，不合并 main，不发布。 |
 | 终稿确权 | [终审记录](../reviews/2027-01-01-req0389-0397-s2.md#req-0389) |
-| 验收 | SC-01～SC-04，未执行（NOT RUN）。 |
+| 验收 | [SC-01～04](../qa/uat/suites/req0389-role-save/suite.md) · [测试台](../qa/uat/INDEX.md) |
 | 配对 Plan | [实施与验收计划](../plans/lucy-20270101-role-save-lossless-authorization-intent-plan.md) |
 | 关联 | [REQ-0378 Spec v0.5](lucy-20270101-webui-mcp-tool-names-spec.md) · [REQ-0143 授权写入存活](../backlog/entries/REQ-0143-authorization-write-liveness.md) |
 
@@ -60,6 +60,12 @@
 - SC-02 普通与全量 WAL 在预演和锁内提交都按当前原件校验。省略整个 allow 沿用原件，提交残缺对象不得清权。显式空数组按原规则校验，合法撤权须能成交。已提供但缩短的完整列表仍走授权预演与确认，不推断旧端意图。
 - SC-03 普通和全量 WAL 沿用各自版本及行策略确认。专用入口仅限 Owner、既有无行策略角色，沿用 version 和可选 operationId，不发送 baseObjectVersion 或行策略确认。陈旧版本返回 409，拒绝后不写入、不自动重试。快照不可用保持关闭写入。并发对照在预演后另行变更授权，旧确认不得覆盖新权限。
 - SC-04 例外仅限已有未分类项原样保留的纯备注请求。授权编辑仍含未分类项时拒绝，显式清理后按正常授权校验。禁止工具、Owner、策略及运行时 ACL 校验不放宽。
+
+## S3 实测校正与兼容性
+
+主干 [Docker 对照](../qa/uat/suites/req0389-role-save/runs/2027-01-01-baseline.md) 表明历史未分类键使混合角色整体编译失败。SC-04 因此同时覆盖正式角色编译，限于存在其他合法工具的角色，真实未知键不进入有效授权。已登记的控制面别名、绝对禁止项、通配及无有效工具的无效声明仍拒绝，不回退旧直配。既有正常角色的准拒保持不变。仅角色编译局部分支，复用原缓存、调度和执行入口，在同环境用混合角色及正常角色做 `mip local` 对照。
+
+SC-01、E9 的无授权差异对照采用当前版本角色。历史 v1 沿用 U-VER-04（`permission-model-version.test.ts`）明确要求的选择器迁移并完整展示差异，不能隐藏迁移，也不能改写工具和运维授权。专用备注入口不声明对象写入能力，普通与全量 WAL 保留对象版本和行策略确认。
 
 ## 受影响画像
 
