@@ -30,7 +30,7 @@
 <a id="req0198"></a>
 ### REST Semantic API · 分项交付
 
-[现行裁定](../backlog/README.md#req0198-split) · [专项路线图](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md) · [LUS-003](../stories/LUS-003-programmatic-data-consumption.md)。[REQ-0198 受治理语义指标 API](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0385 受治理原始明细单次查询](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [REQ-0386 受控明细分页与批量对账](../specs/lucy-20261231-rest-semantic-paging-spec.md)。0198 v1.7 为 S2，0385、0386 为 S1。三项 UAT NOT RUN，均未授权开发。F6 仅约束 0386。显式 split＋WAL，默认迁移另议。
+[现行裁定](../backlog/README.md#req0198-split) · [专项路线图](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md) · [LUS-003](../stories/LUS-003-programmatic-data-consumption.md)。[REQ-0198 受治理语义指标 API](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0385 受治理原始明细单次查询](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [REQ-0386 受控明细分页与批量对账](../specs/lucy-20261231-rest-semantic-paging-spec.md)。0198 v1.7 为 S3（开发授权已获得），0385、0386 为 S1（未授权开发）。三项 UAT NOT RUN。F6 仅约束 0386。显式 split＋WAL，默认迁移另议。
 
 <a id="req0207"></a>
 ## REQ-0207 版本安排（2026-12-28）
@@ -47,6 +47,7 @@
 
 | 文档 | 说明 |
 |---|---|
+| [指标能力演进路线图（0.46 修复 → 0.47 → 0.50）](lucy-20270101-metric-capability-roadmap.md) | **v0.1（2027-01-01，S0 占位排期草案）**：[REQ-0375](../backlog/entries/REQ-0375-metric-discovery-match-and-failure-hints.md) 0.46 缺陷修复；REQ-0394、0395 为 0.47 迭代优化占位，REQ-0396 占位；REQ-0207 为 0.47 核心。≠ 开发授权。 |
 | [从交互式 HTML 快照到可持续使用的数据应用](lucy-20261230-agent-app-hosting-roadmap.md) | [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · S0，首期仅 Lucy 数据，支持 ECharts 和隔离的自定义脚本。按阶段 0～4 规划，最早候选窗口 v0.50+，未排期。见[产品与架构决策记录](../design/design-2026-12-30-agent-app-hosting-decisions.md) |
 | [LUS-001 从首次问数到次日复用](lucy-20261228-lus001-joint-iteration.md) | S0｜Lucy × Moz 联合 P0 分工与验收顺序，未排版本 · [评估](../reviews/2026-12-28-lus001-value-review.md) |
 | [2026-12-27 502/503 稳定性收口总纲（Program Roadmap）](lucy-20261227-502-503-stability-closure-program.md) | **v1.0（2026-12-27，S3 开发授权已获得）**：统筹 REQ-0319（S3，本地 Docker 收口）、REQ-0327 v0.5 集成分支与腾讯云日测套件；记录 Codex CLI 评审修订、孤儿 A 口径、合并顺序与 G0–G5 门禁；腾讯云现场升级由专人复测；≠ 可上线 |

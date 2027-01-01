@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -179,5 +179,133 @@ describe("identifyRequestDetailed", () => {
     const second = await identifyRequestDetailed(`Bearer ${plain}`);
     expect(second.ok).toBe(false);
     if (!second.ok) expect(second.reason).toBe("token_unrecognized");
+  });
+
+  it("REQ-0392: matches uppercase, bare-hex, object-hash, duplicate first-match, and rebuilds index on primeAccessConfigCache", async () => {
+    const upperTok = "u".repeat(48);
+    const bareTok = "r".repeat(48);
+    const objTok = "o".repeat(48);
+    const dupTok = "d".repeat(48);
+    const accessPath = path.join(projectRoot, "webui", "config", "access.yaml");
+    const { identifyRequestDetailed, primeAccessConfigCache } = await import("../proxy/identity");
+
+    primeAccessConfigCache(
+      {
+        users: [
+          {
+            id: "u-first",
+            workloadClass: "integration",
+            tokens: [
+              { hash: hashToken(upperTok).toUpperCase(), label: "upper" },
+              { hash: hashToken(bareTok).slice(7).toUpperCase(), label: "bare" },
+              { hash: { sha256: hashToken(objTok).slice(7) }, label: "obj" },
+              { hash: hashToken(dupTok), label: "first-dup" }
+            ]
+          },
+          {
+            id: "u-second",
+            tokens: [{ hash: hashToken(dupTok), label: "second-dup" }]
+          }
+        ]
+      },
+      accessPath
+    );
+
+    await expect(identifyRequestDetailed(`Bearer ${upperTok}`)).resolves.toMatchObject({
+      ok: true,
+      identity: { userId: "u-first", tokenLabel: "upper", workloadClass: "integration" }
+    });
+    await expect(identifyRequestDetailed(`Bearer ${bareTok}`)).resolves.toMatchObject({
+      ok: true,
+      identity: { userId: "u-first", tokenLabel: "bare" }
+    });
+    await expect(identifyRequestDetailed(`Bearer ${objTok}`)).resolves.toMatchObject({
+      ok: true,
+      identity: { userId: "u-first", tokenLabel: "obj" }
+    });
+    await expect(identifyRequestDetailed(`Bearer ${dupTok}`)).resolves.toMatchObject({
+      ok: false,
+      reason: "token_ambiguous"
+    });
+
+    // Re-priming cache must drop the previous token index immediately.
+    const nextTok = "n".repeat(48);
+    primeAccessConfigCache(
+      {
+        users: [
+          {
+            id: "u-next",
+            tokens: [{ hash: hashToken(nextTok), label: "next" }]
+          }
+        ]
+      },
+      accessPath
+    );
+
+    await expect(identifyRequestDetailed(`Bearer ${upperTok}`)).resolves.toMatchObject({
+      ok: false,
+      reason: "token_unrecognized"
+    });
+    await expect(identifyRequestDetailed(`Bearer ${nextTok}`)).resolves.toMatchObject({
+      ok: true,
+      identity: { userId: "u-next", tokenLabel: "next" }
+    });
+  });
+
+  it("REQ-0392: coalesces concurrent cold getAccessConfig loads and prevents stale in-flight cache poisoning", async () => {
+    const plain1 = "c".repeat(48);
+    const plain2 = "e".repeat(48);
+    const accessPath = path.join(projectRoot, "webui", "config", "access.yaml");
+    await writeFile(
+      accessPath,
+      `users:
+  - id: first-agent
+    tokens:
+      - hash: "${hashToken(plain1)}"
+        label: tok1
+`,
+      "utf8"
+    );
+
+    const { getAccessConfig, identifyRequestDetailed, invalidateAccessConfigCache } = await import("../proxy/identity");
+    const { readEntryPerfCounters, resetEntryPerfCounters } = await import("../entry-performance-timing");
+
+    invalidateAccessConfigCache();
+    resetEntryPerfCounters();
+    const results = await Promise.all(Array.from({ length: 10 }, () => getAccessConfig()));
+
+    expect(new Set(results).size).toBe(1);
+    expect(readEntryPerfCounters().accessReads).toBe(1);
+    await expect(identifyRequestDetailed(`Bearer ${plain1}`)).resolves.toMatchObject({
+      ok: true,
+      identity: { userId: "first-agent", tokenLabel: "tok1" }
+    });
+
+    // If invalidated mid-flight while file is atomically replaced, subsequent calls must see the new file.
+    invalidateAccessConfigCache();
+    const staleLoad = getAccessConfig();
+    const tmpAccessPath = `${accessPath}.tmp`;
+    await writeFile(
+      tmpAccessPath,
+      `users:
+  - id: second-agent
+    tokens:
+      - hash: "${hashToken(plain2)}"
+        label: tok2
+`,
+      "utf8"
+    );
+    await rename(tmpAccessPath, accessPath);
+    invalidateAccessConfigCache();
+    await staleLoad;
+
+    await expect(identifyRequestDetailed(`Bearer ${plain1}`)).resolves.toMatchObject({
+      ok: false,
+      reason: "token_unrecognized"
+    });
+    await expect(identifyRequestDetailed(`Bearer ${plain2}`)).resolves.toMatchObject({
+      ok: true,
+      identity: { userId: "second-agent", tokenLabel: "tok2" }
+    });
   });
 });

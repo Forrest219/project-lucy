@@ -26,7 +26,14 @@ export const RADAR_END = "<!-- PM-AUTO-RADAR:END -->";
 
 /** 版本列车 Spec 容量目标水位（DEVELOPMENT「版本列车 Spec 容量」；只黄灯、不阻断）。 */
 export const TRAIN_SPEC_CAPACITY = 5;
-export const GLOBAL_S4_WIP_LIMIT = 3;
+export const GLOBAL_S4_WIP_LIMIT = 4;
+// 2027-01-01 委托人批准：非核心且预估 ≤1 人周的轻量项（须在「优先级」列同时写明两个标记）不计入列车 Spec 容量与全局 S4 并行。
+export const LIGHTWEIGHT_MARKER = "轻量≤1人周";
+export const NON_CORE_MARKER = "不入既有核心分母";
+export function isLightweightItem(entry) {
+  const priority = String(entry?.priority ?? "");
+  return priority.includes(LIGHTWEIGHT_MARKER) && priority.includes(NON_CORE_MARKER);
+}
 
 const MUTABLE_SCOPE_PROSE_PATTERNS = [
   { re: /\bS[0-5](?:\.[a-z0-9]+)?\s*[｜|]/i, label: "阶段码散文（如 S1｜／S4｜）" },
@@ -773,9 +780,14 @@ export function analyzeRelease({
   // 版本列车 Spec 容量（只黄灯；按稳定 ID 计 1；独立 Spec＝inventoryPrimarySpecRels 非空）
   const trainSpecIds = [];
   const globalS4WipIds = [];
+  const lightweightExemptIds = [];
   for (const [id, entry] of demand.entries()) {
     const specRels = inventoryPrimarySpecRels(entry.links);
     if (specRels.length === 0) continue;
+    if (isLightweightItem(entry)) {
+      lightweightExemptIds.push(id);
+      continue;
+    }
     const tv = stripCodeAndBold(entry.targetVersion ?? "");
     if (tv === version) trainSpecIds.push(id);
     const rawCode = inventoryStagePrefix(entry.stage) ?? "";
@@ -846,6 +858,7 @@ export function analyzeRelease({
       trainSpecCapacity: TRAIN_SPEC_CAPACITY,
       globalS4Wip: globalS4WipIds.length,
       globalS4WipLimit: GLOBAL_S4_WIP_LIMIT,
+      lightweightExempt: lightweightExemptIds.length,
       redGaps: redCount,
       yellowGaps: yellowCount,
     },
