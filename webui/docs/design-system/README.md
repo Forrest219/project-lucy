@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Lucy WebUI Design System |
 | 文档类型 | Spec |
-| 版本 | v1.2 |
-| 撰写日期 | 2026-08-04（v1.2：2026-12-28） |
+| 版本 | v1.3 |
+| 撰写日期 | 2026-08-04（v1.3：2027-01-01） |
 | 撰写人 | Codex |
 | 委托人 | zhangxingchen |
 | 基于材料 | `docs/ui-ux-feedback/README.md`、`webui/src/app/app.css`、按钮一致性修复需求 |
@@ -23,7 +23,7 @@
 ## 目录
 
 - `00-principles.md`：设计原则与验收基线
-- `01-foundations-color.md`：颜色语义、对比度与状态色 strong token 规则（v1.1，`REQ-0214`）
+- `01-foundations-color.md`：颜色语义、对比度、状态色 strong token 与双系列信号样式（v1.2，`REQ-0214` / `TD-187-01` 升格）
 - `02-foundations-grid-spacing.md`：网格、间距与断点
 - `03-foundations-typography.md`：字体层级、12px 最小字号与例外登记（v1.1，`REQ-0214`）
 - `10-components-button.md`：按钮组件规范（v1.5：选中分离、Header 预算、`pl-icon-btn`、24×24 点击区、焦点与浮层合同）
