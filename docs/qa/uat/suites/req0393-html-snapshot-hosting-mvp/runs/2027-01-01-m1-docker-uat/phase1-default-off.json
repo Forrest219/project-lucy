@@ -1,0 +1,271 @@
+{
+  "phase": "phase1-default-off",
+  "timestamp": "2027-01-01T00:48:55.240Z",
+  "checks": {
+    "defaultOffViewerStatus404": true,
+    "defaultOffViewerNoStore": true,
+    "defaultOffViewerApps404": true,
+    "ownerAuthenticated": true,
+    "defaultOffAdminAppAuthors404": true,
+    "defaultOffMcpToolsCount": 10,
+    "defaultOffZeroHostingTools": true
+  },
+  "mipPreLoad": {
+    "calls": 10,
+    "errors": 0,
+    "p50Ms": 428.33,
+    "p95Ms": 2155.25,
+    "maxMs": 2155.25,
+    "samplesMs": [
+      2155.25,
+      482.06,
+      375.31,
+      428.33,
+      372.46,
+      397.68,
+      441.17,
+      582.43,
+      505.18,
+      355.95
+    ],
+    "sampleResult": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\",\"superstore_or"
+  },
+  "container": {
+    "name": "lucy-req0393-uat-lucy-1",
+    "imageName": "lucy-req0393:m1",
+    "imageId": "sha256:e87dcc0a81e8eddaf3e8b6e056ed773bfdcdcaca81a856b5973c5d5551c51a67",
+    "cpus": 2,
+    "memoryGiB": 4
+  },
+  "version": {
+    "ok": true,
+    "data": {
+      "productVersion": "0.46.0",
+      "lucyVersion": "0.46.0",
+      "gitSha": "5e7ac6d7222892f29f604e844ae3fd29ca08cc16",
+      "gitDirty": false,
+      "bundledKtxVersion": "0.16.0",
+      "releaseChannel": "preview",
+      "candidateVersion": null,
+      "displayVersion": "0.46.0 Preview"
+    }
+  },
+  "health": {
+    "ok": true,
+    "data": {
+      "status": "ok",
+      "insecureTestProfile": true,
+      "productVersion": "0.46.0",
+      "lucyVersion": "0.46.0",
+      "gitSha": "5e7ac6d7222892f29f604e844ae3fd29ca08cc16",
+      "gitDirty": false,
+      "bundledKtxVersion": "0.16.0",
+      "ktxRuntime": {
+        "ready": true,
+        "status": "ready",
+        "detail": "status: ready"
+      },
+      "policy": {
+        "policyVersion": "f1a50171131ec4ff2848437824a02b15620d16e45206c526eaca5740ffd6199d",
+        "degradedGlobal": false,
+        "degradedAgents": [],
+        "healthy": true
+      },
+      "execution": {
+        "status": "unknown",
+        "lastCheckedAt": "2027-01-01T00:48:33.466Z",
+        "unknownConnections": [
+          "demo-mysql"
+        ],
+        "timing": {
+          "localCongestion": false,
+          "scheduleLagMs": 0,
+          "phase": "done",
+          "elapsedMs": 29
+        },
+        "activation": "unknown",
+        "reload": {
+          "state": "idle"
+        },
+        "verification": {
+          "state": "unverified"
+        }
+      },
+      "dataQaInstructions": {
+        "source": "mirror",
+        "length": 11432,
+        "lastError": "ENOENT: no such file or directory, open '/data/lucy/webui/config/data-qa-instructions.md'",
+        "loadedAt": "2027-01-01T00:45:08.036Z",
+        "fallbackTotal": 0
+      },
+      "mcpGet404Total": 0,
+      "mcp_get_404_total": 0,
+      "diagnosticCollector": {
+        "inFlight": false,
+        "skippedInFlight": 0,
+        "lastFinishedAt": 1798764518102,
+        "cooldownRemainingMs": 30000
+      },
+      "contentLayout": {
+        "contentRoot": "/data/lucy/config",
+        "contentRootSource": "env",
+        "authoring": {
+          "semanticLayer": "/data/lucy/config/semantic-layer",
+          "wiki": "/data/lucy/config/wiki",
+          "evals": "/data/lucy/config/evals",
+          "skills": "/data/lucy/config/skills"
+        },
+        "mirror": {
+          "semanticLayer": "/data/lucy/semantic-layer",
+          "wiki": "/data/lucy/wiki",
+          "evals": "/data/lucy/evals",
+          "skills": "/data/lucy/skills"
+        },
+        "mirrorActive": true,
+        "drift": [],
+        "driftTruncated": false
+      },
+      "uptimeS": 229,
+      "eventLoop": {
+        "p99Ms": 22.987,
+        "maxMs": 77.201,
+        "windowSeconds": 60
+      },
+      "displayBusy": {
+        "busy": 0,
+        "graceServes": 0,
+        "staleServes": 0,
+        "pendingServes": 0,
+        "prolongedServes": 0,
+        "reconciliationFailed": 0,
+        "byReason": {},
+        "recent": []
+      },
+      "selfHeal": {
+        "enabled": true,
+        "phase": "normal",
+        "since": null,
+        "failingForMs": 0,
+        "lastProbe": {
+          "display": {
+            "ok": true,
+            "ms": 0
+          },
+          "mcp": {
+            "ok": true,
+            "ms": 0
+          },
+          "at": "2027-01-01T00:48:48.479Z"
+        },
+        "lastEvent": null,
+        "restartSuppressed": false,
+        "stuckDomain": null
+      },
+      "mcpCapacity": {
+        "limits": {
+          "token": 8,
+          "agent": 16,
+          "connection": 32,
+          "global": 48
+        },
+        "borrowMax": 12,
+        "reserveR": 36,
+        "global": {
+          "active": 0,
+          "peak": 0
+        },
+        "integrationActive": 0,
+        "activeAgents": 0,
+        "activeConnections": 0,
+        "rejectedByScope": {
+          "token": 0,
+          "agent": 0,
+          "connection": 0,
+          "global": 0,
+          "workload": 0
+        },
+        "acquired": 0,
+        "released": 0,
+        "budgetShadowRejected": 0,
+        "upstreamBody": {
+          "caps": {
+            "perResponse": 67108864,
+            "globalBudget": 419430400
+          },
+          "globalInflight": 0,
+          "peakInflight": 23124,
+          "tripped": {
+            "perResponse": 0,
+            "globalBudget": 0,
+            "heavyTools": 0,
+            "metaTools": 0
+          }
+        },
+        "agentUsageTopN": [],
+        "misTagProxyTopN": []
+      },
+      "publicEntryHeavyWork": {
+        "mcpUpstreamAttempts": 0,
+        "displayFullBuilds": 0,
+        "heavyAuditScans": 0
+      },
+      "policySync": {
+        "scope": "connection_create_and_coalesced_compile",
+        "lagging": false,
+        "diskWriteSeq": 0,
+        "compiledWriteSeq": 0,
+        "lastDiskWriteAt": null,
+        "lastWriteReason": null,
+        "lastCompiledPolicyVersion": null,
+        "lastCompileFailed": false,
+        "lastCompileError": null,
+        "lastErrorAt": null
+      },
+      "detailReadiness": {
+        "selfCheckCheckedAt": "2027-01-01T00:45:08.460Z",
+        "detailReadiness": "protected_blocked",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": [
+            "index_not_synced"
+          ]
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "uninitialized",
+          "baselineGeneration": 0,
+          "servingGeneration": null,
+          "proofState": "unavailable",
+          "proofReason": "baseline_missing",
+          "recoveryOpen": false
+        },
+        "executionReloadSummary": {
+          "verificationScope": "historical",
+          "status": "unverified",
+          "configuredConnections": 1,
+          "loadedConnections": 0,
+          "unknownConnections": 1,
+          "reloadReasonCode": "unknown_connections_pending_reload",
+          "verificationCheckedAt": null,
+          "reloadFinishedAt": null,
+          "timestampStale": true,
+          "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），请核验执行层。连接加载状态不能证明明细查询已成功。"
+        },
+        "recommendedAction": "reconfirm_generation_via_reindex",
+        "detailExecutionSummary": {
+          "verifiedSources": 0,
+          "configRejectedSources": 0
+        }
+      },
+      "releaseChannel": "preview",
+      "candidateVersion": null,
+      "displayVersion": "0.46.0 Preview"
+    },
+    "diagnostics": {
+      "observedAt": "2027-01-01T00:48:38.102Z",
+      "ageMs": 17321,
+      "freshness": "fresh"
+    }
+  },
+  "ok": true
+}

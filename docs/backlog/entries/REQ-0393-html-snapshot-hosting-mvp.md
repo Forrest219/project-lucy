@@ -5,9 +5,15 @@
 | 稳定 ID | REQ-0393（历史编号 REQ-0374） |
 | 类型 | 需求 · A1 创作与托管 |
 | 优先级 | P1（建议，不入既有核心分母） |
-| 阶段 | S1｜[Spec](../../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [Plan](../../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) |
+| 阶段 | S5｜[Spec](../../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [Plan](../../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) · [S5 收口](../../reviews/2027-01-01-req0393-s5-closure-record.md) |
 | 目标版本 | — |
-| 授权边界 | 2026-12-31 委托人确认从 [REQ-0373](REQ-0373-agent-app-hosting.md) 收敛到作者本人使用。仅修订文档，未确权、未排期、未授权开发、导航调整、UAT 或发布。2027-01-01 授权原 M0 第一轮及 Lite 两波可行性验证与文档修订。完整 M0 第二轮与正式开发未授权 。本次确认静态 A1 先行及 A3 独立入池 |
+| 授权边界 | 2027-01-01 委托人确认 D1～D4（[ADJ-036](../../governance/arch-decisions.md)）并授权推进 M1 范围定型、S2 终审、开发、隔离 Docker UAT 至 S5 与提 PR #361；不改导航 IA，不合并/发布，B1-a（`REQ-0394`）维持 S1 独立解耦 |
+
+## 2027-01-01 · M1 Docker UAT 与 S5 收口
+
+- 任务　完成 M1 纯静态个人 HTML 报告托管端到端实现并在真实隔离 Docker `lean` `2C/4Gi` + 前台 Chrome `159.0.8154.113` + Kimi CLI `2.11.1` 栈全链路实测。
+- 证据　[M1 S2 独立终审](../../reviews/2027-01-01-req0393-m1-s2-independent-review.md)（APPROVED）· [2027-01-01 Docker UAT 跑次](../../qa/uat/suites/req0393-html-snapshot-hosting-mvp/runs/2027-01-01-m1-docker-uat.md)（**PASS WITH FINDINGS**，候选 `43e1a90f2`／`gitDirty=false`）· [S5 收口记录](../../reviews/2027-01-01-req0393-s5-closure-record.md)。
+- 决定　M1 功能合同收口推进至 **S5**（仅限单进程默认 Docker 个人托管；B1-a 维持 S1；split/WAL 与发布档 `UAT-MIP` 归 Release Gate）。
 
 ## 2027-01-01 · 四项补证再审
 

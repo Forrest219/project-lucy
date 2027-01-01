@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 | Roadmap · 跨合同里程碑清单 |
 | 版本 / 日期 | v0.6 / 2027-01-01 |
-| 状态 | S0｜母项规划，A1 与 B1-a 为 S1 草案，Lite 两波局部可行，S2 暂缓。原 M0 第一轮未通过，M1、M2 为 NOT RUN |
+| 状态 | S0｜母项规划；A1（`REQ-0393`）M1 已完成 S5 功能合同收口（2027-01-01 Docker UAT PASS WITH FINDINGS）；B1-a（`REQ-0394`）维持 S1 草案、M2 为 NOT RUN |
 | 授权边界 | 范围复核后追加隔离补证与独立审阅。未授权开发、产品 UAT、导航变更、排期或发布 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](lucy-20261212-product-architecture-framework.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [Live Report](../design/design-agent-live-report.md) · [REQ-0304](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) |
@@ -92,7 +92,7 @@
 | M0 业务及技术证据 | 产品、数据与平台 | [第一轮评审](../reviews/2027-01-01-req0373-demo-m0-round1-review.md) · 0309d2c2e 文档与隔离示例镜像 | 首轮未通过，未复验 | 未签收 |
 | 静态 M0 补证 | 产品、数据与平台 | [范围复核](../reviews/2027-01-01-req0373-static-scope-review.md) · [静态准入复审](../reviews/2027-01-01-req0373-static-s2-gate.md) | 两份 S2 均退回补证 | 未签收 |
 | 静态 M0 再审 | 产品、数据、平台与治理 | [四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md) | 取消、同版样本、文字布局与单进程截断有补证，实际来源与撤权恢复仍未闭合 | 未签收 |
-| M1 A1 独立验收 | A1 负责人、QA | 待填 | NOT RUN | 未评 |
+| M1 A1 独立验收 | A1 负责人、QA | 候选 `43e1a90f2`（`lucy-req0393:m1`）· [2027-01-01 跑次](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/runs/2027-01-01-m1-docker-uat.md) · [S5 收口](../reviews/2027-01-01-req0393-s5-closure-record.md) | 首败修复 `e28c37e4b`／`43e1a90f2` 后复验 **PASS WITH FINDINGS**（保留 F-01～F-03） | S5 已收口 |
 | M2 B1-a 与综合复演 | 产品、平台与 QA | 待填 | NOT RUN | 未评 |
 
 - [ ] Kimi CLI 同一候选构建、相同口径，连续三次独立干净会话从原话生成合规模板，无手改。分别保留仅创作与明确托管对照。每次登记版本、自动发现、工具调用、首败及复测。构建变化后重计受影响项。

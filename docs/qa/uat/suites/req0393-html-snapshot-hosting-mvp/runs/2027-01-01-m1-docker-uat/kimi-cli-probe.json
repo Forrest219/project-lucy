@@ -1,0 +1,173 @@
+{
+  "round1FirstFailure": {
+    "timestamp": "2027-01-01T01:00:24.491Z",
+    "kimiVersion": "2.11.1",
+    "localOnlyControl": {
+      "exitCode": 0,
+      "ms": 6114,
+      "toolNames": [],
+      "calledAppCapture": false
+    },
+    "runs": [
+      {
+        "attempt": 1,
+        "exitCode": 0,
+        "ms": 7080,
+        "toolNames": [
+          "select_tools",
+          "mcp__lucy__app_capture_prepare"
+        ],
+        "calledAppCapture": true,
+        "hasCorrelationId": false,
+        "correlationId": null
+      },
+      {
+        "attempt": 2,
+        "exitCode": 0,
+        "ms": 6403,
+        "toolNames": [
+          "select_tools",
+          "mcp__lucy__app_capture_prepare"
+        ],
+        "calledAppCapture": true,
+        "hasCorrelationId": false,
+        "correlationId": null
+      },
+      {
+        "attempt": 3,
+        "exitCode": 0,
+        "ms": 25581,
+        "toolNames": [
+          "select_tools",
+          "Bash",
+          "select_tools",
+          "Agent",
+          "select_tools",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "Agent"
+        ],
+        "calledAppCapture": false,
+        "hasCorrelationId": true,
+        "correlationId": "cid_cf46738471c20b7beb0278c3"
+      }
+    ],
+    "summary": {
+      "localControlZeroHostingCalls": true,
+      "explicitHostingSuccessCount": 0,
+      "explicitHostingTotal": 3
+    }
+  },
+  "round2AfterSchemaFix": {
+    "timestamp": "2027-01-01T01:07:34.695Z",
+    "kimiVersion": "2.11.1",
+    "localOnlyControl": {
+      "exitCode": 0,
+      "ms": 5742,
+      "toolNames": [],
+      "calledAppCapture": false
+    },
+    "runs": [
+      {
+        "attempt": 1,
+        "exitCode": 0,
+        "ms": 32782,
+        "toolNames": [
+          "select_tools",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "Bash",
+          "Read",
+          "Bash"
+        ],
+        "calledAppCapture": false,
+        "hasCorrelationId": true,
+        "correlationId": "cid_4bb36bd1d8a41076a09719fc"
+      },
+      {
+        "attempt": 2,
+        "exitCode": 0,
+        "ms": 46069,
+        "toolNames": [
+          "select_tools",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "Bash",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "Agent"
+        ],
+        "calledAppCapture": false,
+        "hasCorrelationId": true,
+        "correlationId": "cid_f3a4ef90aa0aeb615b517f46"
+      },
+      {
+        "attempt": 3,
+        "exitCode": 0,
+        "ms": 48722,
+        "toolNames": [
+          "select_tools",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "Bash",
+          "select_tools",
+          "Bash",
+          "Bash",
+          "TodoList",
+          "Bash",
+          "Bash",
+          "TodoList",
+          "Bash",
+          "Bash",
+          "Read",
+          "Bash"
+        ],
+        "calledAppCapture": false,
+        "hasCorrelationId": true,
+        "correlationId": "cid_141a3af4bdacc7332a5d733c"
+      }
+    ],
+    "summary": {
+      "localControlZeroHostingCalls": true,
+      "explicitHostingSuccessCount": 0,
+      "explicitHostingTotal": 3
+    }
+  }
+}

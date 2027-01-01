@@ -5,7 +5,7 @@
 | 文档类型 / 版本 | 实施 Plan / v0.9 |
 | 日期 / 基线 | 2027-01-01 · 主干基线 7a042b5cb，架构裁定 ADJ-036（历史编号 REQ-0374） |
 | 稳定 ID | [REQ-0393](../backlog/entries/REQ-0393-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)） |
-| 状态 | S3｜v0.9 已通过 S2 独立终审，依委托人授权进入 M1 开发、测试与提 PR |
+| 状态 | S5｜v0.9 已完成 M1 开发与隔离 Docker `lean` 2C/4Gi UAT（PASS WITH FINDINGS），功能合同已收口（见[跑次](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/runs/2027-01-01-m1-docker-uat.md)与[S5 收口记录](../reviews/2027-01-01-req0393-s5-closure-record.md)） |
 | 范围依据 | 静态本人交付与实名分享分开，交互增强另列。见[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md) |
 | 授权边界 | 委托人于 2027-01-01 确认 D1～D4 并授权 M1 开发、验证与提 PR；不改导航 IA，不合并/发布。S2 终审见[M1 独立终审](../reviews/2027-01-01-req0393-m1-s2-independent-review.md) |
 | 适用域 | 产品取舍、架构、WebUI |

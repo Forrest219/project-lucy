@@ -5,8 +5,9 @@
 | 文档类型 / 版本 | 功能 Spec / v0.9 |
 | 日期 / 基线 | 2027-01-01 · 主干基线 7a042b5cb，架构裁定 ADJ-036（历史编号 REQ-0374） |
 | 稳定 ID | [REQ-0393](../backlog/entries/REQ-0393-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)）· [实施计划](../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) |
-| 阶段 | S3 |
-| 状态 | S3｜v0.9 终稿已确权（S2 APPROVED），委托人授权推进 M1 范围定型、开发、验证与提 PR |
+| 阶段 | S5 |
+| 状态 | S5｜v0.9 UAT PASS WITH FINDINGS 已收口（2027-01-01 隔离 Docker `lean` 2C/4Gi + 前台 Chrome 159 + Kimi CLI 2.11.1 实测通过，M1 功能合同已收口，见[UAT 跑次](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/runs/2027-01-01-m1-docker-uat.md)与[S5 收口记录](../reviews/2027-01-01-req0393-s5-closure-record.md)） |
+| 收口范围 | M1 单进程默认 Docker 拓扑下的个人纯静态 HTML 快照托管功能合同（SC-01～SC-20、E1～E27、`mip local`）；B1-a（`REQ-0394`）维持 S1，split/WAL 与发布档 `UAT-MIP` 归 Release Gate |
 | 授权边界 | 委托人于 2027-01-01 确认 D1～D4 并授权完成 M1 开发、验证与提 PR；不改导航 IA，不访问客户实例，不合并/发布。S2 终审见[M1 独立终审](../reviews/2027-01-01-req0393-m1-s2-independent-review.md) |
 | 目标版本 | —（最早候选窗口 v0.51，不入当前列车核心分母） |
 | 台账号 | 无 |

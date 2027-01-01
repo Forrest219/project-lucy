@@ -4,7 +4,7 @@
 |---|---|
 | Suite ID / 版本 | `UAT-SUITE-REQ0374-HTML-SNAPSHOT-MVP` / v0.8 |
 | 关联 | [REQ-0393](../../../../backlog/entries/REQ-0393-html-snapshot-hosting-mvp.md) · [Spec](../../../../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [Plan](../../../../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) · [测试台](../../INDEX.md) |
-| 当前状态 | **NOT RUN**，S3（v0.9 已过 [M1 S2 独立终审](../../../../reviews/2027-01-01-req0393-m1-s2-independent-review.md)，开发中；待实现后执行产品 UAT） |
+| 当前状态 | **PASS WITH FINDINGS**，S5（v0.9 2027-01-01 隔离 Docker `lean` 2C/4Gi + 前台 Chrome 159 + Kimi CLI 2.11.1 实测通过，见 [2027-01-01 跑次](runs/2027-01-01-m1-docker-uat.md) 与 [S5 收口记录](../../../../reviews/2027-01-01-req0393-s5-closure-record.md)） |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [约定](../../CONVENTIONS.md) · [技术判据](../../../../design/design-2027-01-01-app-hosting-core-contracts.md) |
 | 验收面 | strict · WebUI、API、MCP。Docker lean 2C/4Gi，桌面 Chrome 1440×900 |
 

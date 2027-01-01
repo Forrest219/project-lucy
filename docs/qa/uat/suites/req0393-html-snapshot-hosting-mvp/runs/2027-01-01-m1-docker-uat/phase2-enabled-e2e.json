@@ -1,0 +1,80 @@
+{
+  "phase": "phase2-enabled-e2e",
+  "timestamp": "2027-01-01T00:57:46.729Z",
+  "checks": {
+    "duplicateAgentBindingRejected409": true,
+    "readonlyAgentZeroHostingTools": true,
+    "authorAgentHasThreeHostingTools": true,
+    "unactivatedAuthorBlockedBeforeActivation": true,
+    "localOnlyPurposeRejected": true,
+    "ownerRolePanelShowsProvisionedAuthors": true,
+    "authorCannotAccessAdmin401": true,
+    "cancelledIntentBlocksCapture": true,
+    "capture15MetricsExact": true,
+    "scriptTemplateRejected": true,
+    "swappedPeriodTemplateRejected": true,
+    "applyIdempotentReplayMatches": true,
+    "publishLeavesPendingNotActive": true,
+    "iframeAttrs": {
+      "sandbox": "",
+      "tabIndex": -1,
+      "ariaHidden": "true",
+      "pointerEvents": "none",
+      "visibility": "visible"
+    },
+    "srSummaryExactNumbers": true,
+    "outerCopySuccess": true,
+    "adminCookieCannotReadViewerBundle401": true,
+    "anonymousGetsLoginPromptOnly": true,
+    "authorBIsolatedUniformDeny": true
+  },
+  "uiTimings": {
+    "authorActivateAndLoginMs": 1329,
+    "confirmToVisibleMs": 199,
+    "coldFirstVisit20": {
+      "count": 20,
+      "p50Ms": 255.89,
+      "p95Ms": 435.35,
+      "maxMs": 457.99
+    },
+    "warmRevisit20": {
+      "count": 20,
+      "p50Ms": 106.34,
+      "p95Ms": 155.28,
+      "maxMs": 214.78
+    }
+  },
+  "apiTimings": {
+    "bundleRead20": {
+      "count": 20,
+      "p50Ms": 9.41,
+      "p95Ms": 14.81,
+      "maxMs": 16.18
+    }
+  },
+  "mipDuringLoad": {
+    "calls": 10,
+    "errors": 0,
+    "p50Ms": 567.12,
+    "p95Ms": 2890.32,
+    "maxMs": 2890.32,
+    "samplesMs": [
+      2890.32,
+      632.69,
+      529.64,
+      589.64,
+      467.84,
+      595.91,
+      567.12,
+      531.97,
+      466.89,
+      718.69
+    ]
+  },
+  "pageErrors": [],
+  "chrome": "159.0.8154.113",
+  "reportSlug": "sales-report-88fb7ffea2",
+  "reportId": "rep_3819d424-4725-4f89-9cc6-0591bc0e72a4",
+  "contentDigest": "c6b91a3bff49b845440ab85a71bcb69e1ff2a60768f8781be41082fc92332570",
+  "ok": true
+}
