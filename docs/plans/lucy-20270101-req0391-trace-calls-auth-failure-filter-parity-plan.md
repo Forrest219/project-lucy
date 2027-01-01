@@ -13,9 +13,9 @@
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [配对 Spec](../specs/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-spec.md) · [需求正文](../backlog/entries/REQ-0391-trace-calls-auth-failure-filter-parity.md) · [愿景](../governance/vision.md) · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) |
 | 架构对齐 | AR-02 · AR-05 · AR-06 · AUTH-10 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得（按多 Agent 协作计划推进至 S5） |
+| 状态 | S5｜v1.0 功能合同已收口（SC-01～SC-06 隔离 Docker `lean` `2C/4Gi` 与真实前台 Chrome `1920×1080` 6/6 全项 PASS，[收口记录](../reviews/2027-01-01-req0391-s5-closure-record.md)；≠ 可上线） |
 | 授权边界 | 2027-01-01 委托人明示终稿确权（S2｜v1.0）并授予 S3 开发授权推进至 S5：交由 Claude Code 落地 T0–T3 编码与单测，Antigravity 独立 CR 与隔离 Docker `lean` + 前台 Chrome 验收，完成后 commit 发 PR 至 `main`（暂不合并 `main`） |
-| 验收 | [UAT-SUITE-REQ0391-TRACE-CALLS-AUTH-FAILURE-FILTER](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/suite.md) · SC-01～SC-06 · **NOT RUN**；功能合同收口不表示可上线 |
+| 验收 | [UAT-SUITE-REQ0391-TRACE-CALLS-AUTH-FAILURE-FILTER](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/suite.md) · SC-01～SC-06 · **PASS**（[2027-01-01 跑次](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/runs/2027-01-01-antigravity-lean-uat.md)）；功能合同收口不表示可上线 |
 | 输出位置 | `docs/plans/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-plan.md` |
 
 ## 目标
@@ -63,7 +63,7 @@
 
 ## 浏览器验证
 
-不适用：本条为后端只读审计查询过滤修复，不改变 `webui/src/` 页面、路由、导航、样式、控件或文案（见配对 Spec「交互合同豁免」）。为确认管理员在 `/admin/audit`「调用流水」的可见症状彻底消除且未因旧路径回退产生假通过，UAT 套件 `UAT-391-06`（SC-06）仍保留真实前台 Chrome（`1920×1080` 桌面视口，关闭 `slowOnly`，不做移动窄屏）端到端验证，要求通过 Network 核实 `traceSchema=1` 与响应 `traceRead` 并按 [CONVENTIONS.md](../qa/uat/CONVENTIONS.md) 记录改前／改后的浏览器与 API 分列耗时；证据：未执行（待 S3 开发授权与代码落地后落盘至 `docs/qa/uat/suites/req0391-trace-calls-auth-failure-filter/runs/`）。
+不适用：本条为后端只读审计查询过滤修复，不改变 `webui/src/` 页面、路由、导航、样式、控件或文案（见配对 Spec「交互合同豁免」）。为确认管理员在 `/admin/audit`「调用流水」的可见症状彻底消除且未因旧路径回退产生假通过，UAT 套件 `UAT-391-06`（SC-06）仍保留真实前台 Chrome（`1920×1080` 桌面视口，关闭 `slowOnly`，不做移动窄屏）端到端验证，要求通过 Network 核实 `traceSchema=1` 与响应 `traceRead` 并按 [CONVENTIONS.md](../qa/uat/CONVENTIONS.md) 记录改前／改后的浏览器与 API 分列耗时；证据：已执行（见 [2027-01-01 跑次报告](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/runs/2027-01-01-antigravity-lean-uat.md)，改前基线 `bd9e61832` vs 候选 `144c3190d` 真实前台 Chrome `1920×1080` 与 API 分列计时及 `traceRead` 防回退核验均 PASS）。
 
 ## 完成定义
 

@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0391-TRACE-CALLS-AUTH-FAILURE-FILTER
 
-REQ-0391 · 访问日志 Trace 路径按调用维度筛选泄漏鉴权失败（含 401）记录修复 · 目标版本 v0.46.0 · S3 · **NOT RUN**
+REQ-0391 · 访问日志 Trace 路径按调用维度筛选泄漏鉴权失败（含 401）记录修复 · 目标版本 v0.46.0 · S5 · **PASS**（[2027-01-01 跑次](runs/2027-01-01-antigravity-lean-uat.md)）
 
 [Spec](../../../../specs/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-spec.md) · [Plan](../../../../plans/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 

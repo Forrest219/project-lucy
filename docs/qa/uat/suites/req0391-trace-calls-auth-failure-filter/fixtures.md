@@ -1,6 +1,6 @@
 # REQ-0391 · 访问日志 Trace 路径按调用维度筛选泄漏鉴权失败（含 401）记录修复夹具
 
-目标版本 v0.46.0 · S3 · **NOT RUN** · [套件](suite.md) · [用例](cases.md)
+目标版本 v0.46.0 · S5 · **PASS**（[2027-01-01 跑次](runs/2027-01-01-antigravity-lean-uat.md)） · [套件](suite.md) · [用例](cases.md)
 
 ## 运行资源与夹具档位
 

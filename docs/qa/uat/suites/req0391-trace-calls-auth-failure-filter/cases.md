@@ -1,6 +1,6 @@
 # REQ-0391 · 访问日志 Trace 路径按调用维度筛选泄漏鉴权失败（含 401）记录修复用例
 
-目标版本 v0.46.0 · S3 · **NOT RUN** · [套件与来源](suite.md) · [夹具](fixtures.md) · [Spec](../../../../specs/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-spec.md) · [Plan](../../../../plans/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-plan.md)
+目标版本 v0.46.0 · S5 · **PASS**（[2027-01-01 跑次](runs/2027-01-01-antigravity-lean-uat.md)） · [套件与来源](suite.md) · [夹具](fixtures.md) · [Spec](../../../../specs/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-spec.md) · [Plan](../../../../plans/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-plan.md)
 
 固定隔离容器（`2C/4Gi`，`lean`，叠加 `docker-compose.customer-stability.yml`）、版本与确定性合成审计样本（`C1`–`C10`、`AF1`–`AF4` 及精确预期表见[夹具清单](fixtures.md)），成对验证「调用筛选命中非空目标调用且零 `auth_failure` 泄漏」与「默认时间线／显式开关／旧路径兼容仍保留 `auth_failure`」。
 

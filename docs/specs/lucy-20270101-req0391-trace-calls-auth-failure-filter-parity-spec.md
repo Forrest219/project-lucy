@@ -3,20 +3,20 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能合同 Spec / v1.0 |
-| 阶段 | S3 |
+| 阶段 | S5 |
 | 稳定 ID | `REQ-0391` |
 | 台账号 | 无 |
 | 需求台 | [REQ-0391](../backlog/entries/REQ-0391-trace-calls-auth-failure-filter-parity.md) · 缺陷 P1（不入既有核心分母）· 目标版本 `v0.46.0` |
 | 目标版本 | v0.46.0 |
-| 独立终审 | [Codex CLI R1–R3 评审与确权记录](../reviews/2027-01-01-req0391-codex-independent-review.md)（R1 BLOCK→R2 REVISE 0 Blocker，7/7 闭合且 36/36 实证通过；R3 因 Codex CLI 额度耗尽未执行，2027-01-01 委托人明示终稿确权 S2｜v1.0） |
+| 独立终审 | [Codex CLI R1–R3 评审与确权记录](../reviews/2027-01-01-req0391-codex-independent-review.md)（R1 BLOCK→R2 REVISE 0 Blocker，7/7 闭合且 36/36 实证通过；R3 因 Codex CLI 额度耗尽未执行，2027-01-01 委托人明示终稿确权 S2｜v1.0）· [CR 与 S5 收口记录](../reviews/2027-01-01-req0391-s5-closure-record.md) |
 | 验收夹具 | 最低配置 `2C/4Gi`，`lean`，小批量自建隔离审计样本（见[夹具说明](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/fixtures.md)与 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#new-contracts)），叠加 `docker-compose.customer-stability.yml` 限额并复用已有具名卷，测后清理 |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [需求正文](../backlog/entries/REQ-0391-trace-calls-auth-failure-filter-parity.md) · [愿景](../governance/vision.md) · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [REQ-0314 Spec](lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md) · [REQ-0301 Spec](lucy-20261222-req0301-audit-trace-read-off-main-thread-spec.md) |
 | 架构对齐 | AR-02 · AR-05 · AR-06 · AUTH-10 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得（多 Agent 推进至 S5：Claude Code 编码落地 → Antigravity 独立 CR 与隔离 UAT 验收 → commit 发 PR，暂不合并 `main`） |
+| 状态 | S5｜v1.0 功能合同已收口（SC-01～SC-06 隔离 Docker `lean` `2C/4Gi` 与真实前台 Chrome `1920×1080` 6/6 全项 PASS，[跑次](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/runs/2027-01-01-antigravity-lean-uat.md) · [收口记录](../reviews/2027-01-01-req0391-s5-closure-record.md)；≠ 可上线） |
 | 授权边界 | 2027-01-01 委托人明示终稿确权（S2｜v1.0）并授予 S3 开发授权，推进至 S5 后 commit 发起目标 `main` 的 PR（暂不合并 `main`）；仅改后端只读审计过滤与回归测试，零 `webui/src/` 改动，不改导航 IA |
 | 配对 Plan | [lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-plan.md](../plans/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-plan.md) |
-| 测试台 | [UAT-SUITE-REQ0391-TRACE-CALLS-AUTH-FAILURE-FILTER](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/suite.md) · **NOT RUN** |
+| 测试台 | [UAT-SUITE-REQ0391-TRACE-CALLS-AUTH-FAILURE-FILTER](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/suite.md) · **PASS**（[2027-01-01 跑次](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/runs/2027-01-01-antigravity-lean-uat.md)） |
 | 关联既有合同 | [REQ-0314 Spec](lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md) · [REQ-0301 Spec](lucy-20261222-req0301-audit-trace-read-off-main-thread-spec.md) |
 | 输出位置 | `docs/specs/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-spec.md` |
 
