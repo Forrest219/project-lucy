@@ -9,8 +9,8 @@
 | 阶段 | S2 |
 | 状态 | S2｜终稿已确权（设计冻结，已通过源码级对抗评审，待 S3 开发授权；未改运行代码，≠ 可上线） |
 | 优先级 | P1 |
-| 目标版本 | — |
-| 排期说明 | 0.47～0.48 评估，具体版本待定 |
+| 目标版本 | —（0.48.x 及以后评估） · [2027-01-02 规划](../backlog/README.md#plan-046-0102) |
+| 排期说明 | 先评估同步分页能力和实际导出需求 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 关联 Backlog | [REQ-0318](../backlog/entries/REQ-0318-async-detail-export-and-concurrency-isolation.md) |
 | 关联 Plan | [REQ-0318 Plan](../plans/lucy-20261225-req0318-async-detail-export-and-concurrency-isolation-plan.md) |

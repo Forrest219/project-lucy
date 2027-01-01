@@ -5,10 +5,10 @@
 | 稳定 ID | `REQ-0311` |
 | Jira / 追踪号 | 待分配 |
 | 类型 | 需求 |
-| 优先级 | `P1`（0.47～0.48 评估；S2 已确权，待开发授权） |
+| 优先级 | `P1`（0.48.0 候选；S2 已确权，待开发授权） |
 | 阶段 | `S2` |
 | 状态 | `S2｜终稿已确权（设计冻结，导航 IA 已独立确认，未获开发授权，未改运行代码）` |
-| 目标版本 | — |
+| 目标版本 | —（0.48.0 候选） · [2027-01-02 规划](../README.md#plan-046-0102) |
 | 关联 Spec | [`docs/specs/lucy-20261224-req0311-user-self-service-portal-spec.md`](../../specs/lucy-20261224-req0311-user-self-service-portal-spec.md) |
 | 关联 Plan | [`docs/plans/lucy-20261224-req0311-user-self-service-portal-plan.md`](../../plans/lucy-20261224-req0311-user-self-service-portal-plan.md) |
 | 关联 UAT 套件 | [`UAT-SUITE-USER-SELF-SERVICE-PORTAL`](../../qa/uat/suites/user-self-service-portal/suite.md) |
@@ -29,7 +29,7 @@ Project Lucy 作为围绕 `@kaelio/ktx` 构建的 MCP 服务，目前 WebUI 仅�
 
 ## 核心方案约束（已确认）
 
-1. **目标版本**：[2026-12-30 顺延决定](../README.md#neutral-046)保留 S2，具体版本待定。
+1. **目标版本**：[2026-12-30 顺延决定](../README.md#neutral-046)保留 S2，按最新规划评估。
 2. **账号与 Agent 绑定模型**：由管理员预先在账号管理面绑定，严格遵循 **1 个普通用户账号 ↔ 1 个 Agent（1:1）** 映射关系；不支持用户自助注册、不支持 OIDC 首次登录自动创建 Agent、不支持单用户多 Agent 切换。
 3. **角色与隔离边界**：在既有 `owner` / `operator` 之外引入 `member`（普通用户）角色，提供独立隔离的 `/api/me/*` 接口命名空间与 `/me*` 自助工作台页面；普通用户严禁访问 `/api/admin/*` 与任何管理员后台页面，且不可绑定高权限 Agent（控制面写权限、全量宽包或委托链 Agent）。
 4. **自助能力范围**：

@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 功能 Spec / v1.0 |
 | 日期 / 功能编号 | 2026-12-14 / P1-93／REQ-030-114 |
-| 目标版本 | v0.44.0 · 不入核心分母 |
+| 目标版本 | v0.46.1 · [2027-01-02 规划](../backlog/README.md#plan-046-0102) |
 | 阶段 | S4.2 |
 | 状态 | S4.2｜v1.0 运行代码与单测已合入 `main`（PR #160 `c4cca01f`，缺陷修复 `9c6285095` 已合入 `main`）；2027-01-01 隔离 Docker `lean` + Claude Code 2.1.346 重跑（候选 `de5ae9aa`，`gitDirty=false`）：冒烟 8/8 PASS，D1/D2/D4/D5/D6 在 clean 镜像上全部 PASS（扩展探针 18/19）；**同日委托人裁决（方案 A）**：缩面为纯协议／专用客户端能力（D3 来源级／度量级直接绑定拆后续需求），**解除对 REQ-030-098 的 S5 前置阻塞**；标准 Claude Code 不声明 `lucy/contextBlocks`；见 [2027-01-01 跑次](../qa/uat/suites/query-context-delivery/runs/2027-01-01-isolated-lean-qcd-claude-code/report.md) · [裁决记录](../reviews/2027-01-01-req030-113-s5-closure-record.md)；暂维持 S4.2；≠ 可上线。 |
 | 终审 | 2026-12-14 · [Codex CLI 终审记录](../reviews/2026-12-14-req030-113-114-spec-final-review.md) |

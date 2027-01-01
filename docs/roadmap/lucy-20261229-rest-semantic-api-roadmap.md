@@ -2,8 +2,8 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Roadmap / v0.7，2027-01-01 |
-| 状态 | S1｜范围拆分已批准，0198 v1.7 已获 S3 开发授权，0385、0386 待复审（S1） |
+| 文档类型 / 版本 | Roadmap / v0.8，2027-01-02 |
+| 状态 | S1｜路线图。0198 v1.8 已 S5，0385、0386 待复审（S1） |
 | 授权边界 | 2026-12-31 委托人批准按用户结果拆分和调整 0.46.0 范围。2027-01-01 委托人批准推进 REQ-0198 至 S3 开发阶段；REQ-0385、REQ-0386 仍未授权开发、运行验证、发布或交付。 |
 | 适用域 | 产品取舍、架构 |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §1、§3 |
@@ -19,25 +19,25 @@
 
 ## 1. 交付决定
 
-根据[需求台勘误](../backlog/README.md#req0198-split)，[LUS-003](../stories/LUS-003-programmatic-data-consumption.md) 串起三份可独立停止和验收的合同。首项成功后，即便后两项不交付，用户也能独立核准指标。单次原行也不依赖任何分页任务。0.46.0 已开线，六项独立功能 Spec 计数不变，唯一功能阻断项为 REQ-0198 的指标接入。另五项及既有 Wave 4a、0143、171-F 的独立责任不变。后两项不自动挂车，0.50 固化语义端点仍另立合同。
+按[现行规划](../backlog/README.md#plan-046-0102)，[LUS-003](../stories/LUS-003-programmatic-data-consumption.md) 拆成三份独立合同。0198 和配置作者 0402 分别阻断 0.46.0。0385、0386 在 0.48.0 分项评估，原行核查不等分页样本。0.50 固化语义端点仍另立合同。
 
 | 稳定 ID | 功能合同 | 目标版本 | 独立制品 |
 |---|---|---|---|
-| REQ-0198 | 受治理语义指标 API · v1.7 | v0.46.0 | [正文](../backlog/entries/REQ-0198-governed-semantic-data-api.md) · [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [Plan](../plans/lucy-20261206-governed-semantic-data-api-plan.md) · [UAT](../qa/uat/suites/rest-semantic-api/suite.md) |
-| REQ-0385 | 受治理原始明细单次查询 · v0.1 | — | [正文](../backlog/entries/REQ-0385-rest-semantic-detail.md) · [Spec](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-detail-plan.md) · [UAT](../qa/uat/suites/rest-semantic-detail/suite.md) |
-| REQ-0386 | 受控明细分页与批量对账 · v0.1 | — | [正文](../backlog/entries/REQ-0386-rest-semantic-paging.md) · [Spec](../specs/lucy-20261231-rest-semantic-paging-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-paging-plan.md) · [UAT](../qa/uat/suites/rest-semantic-paging/suite.md) |
+| REQ-0198 | 受治理语义指标 API · v1.8 | v0.46.0 | [正文](../backlog/entries/REQ-0198-governed-semantic-data-api.md) · [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [Plan](../plans/lucy-20261206-governed-semantic-data-api-plan.md) · [UAT](../qa/uat/suites/rest-semantic-api/suite.md) |
+| REQ-0385 | 受治理原始明细单次查询 · v0.1 | 0.48.0 候选 | [正文](../backlog/entries/REQ-0385-rest-semantic-detail.md) · [Spec](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-detail-plan.md) · [UAT](../qa/uat/suites/rest-semantic-detail/suite.md) |
+| REQ-0386 | 受控明细分页与批量对账 · v0.1 | 0.48.0 候选 | [正文](../backlog/entries/REQ-0386-rest-semantic-paging.md) · [Spec](../specs/lucy-20261231-rest-semantic-paging-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-paging-plan.md) · [UAT](../qa/uat/suites/rest-semantic-paging/suite.md) |
 
 | 用户结果 | 首次独立验收 | 停止或恢复 | 规划估算 |
 |---|---|---|---|
-| J1、J2、J6 · 能核对日报 | Python／Java 从题面、地址和凭据找到目录次批目标，按渠道核对 950→870 元 | 缺批暂缓，真零有独立证明，误选口径可恢复。没有明细权和稳定键仍可用 | 34–46 人日（v1.7 重估），若目录能力不能复用另加 3–5 人日 |
+| J1、J2、J6 · 指标复用 | 按 v1.8 核对受权目录、指标精度、Python 真连、独立 SQL 与 MCP | 拒绝明细与越权请求，按原授权恢复。日报完整性由上游证明 | v1.7 旧估算仅留档 |
 | J3 · 能核一小批原行 | 两列与五列均保留 12 行，非空分段按可信语义路径验证 | 截断只作局部核查，无声明仍能读，退回后原指标继续 | 6–10 人日 |
 | J4 · 能免手写边界对账 | 静态集逐键核验，F6 真实任务在业务时限内双端完成 | 失效弃批，移除 page 后仍可单查。无合格任务只暂停此项 | 11–16 人日，不含外部样本等待或扩键 |
 
-J5 持续运行由各自请求承担。三个版本均随功能提供能用的 OpenAPI、两端样例与恢复指引，分别验真实返回、服务端失败、合法恢复及纯 MCP。首批以首查独立性和误发判定价值，第二批以局部原行可核性判定，第三批核手写分片、维护成本和按期完成。无差异不宣称节省，历史合成跑次不证明用户覆盖率。交付给谁、可用部署和获取样例的渠道须在各项开工前核实。
+J5 持续运行由各自请求承担。首批以 [v1.8 合同](../specs/lucy-20261206-governed-semantic-data-api-spec.md) 为准，Java 示例不计作本次真连证据。第二批核对局部原行，第三批验证独立对账与业务时限。历史合成跑次不证明实际覆盖率。
 
 ## 2. 从原 v1.5 整包迁移
 
-0198 v1.7 在迁移表之外增加 A06.3 精确金额与 A08.4 控制面高压，仅属首批。以下人力口径沿用拆分估算，新增工作开工前复估。
+以下为 v1.7 及以前迁移记录。v1.8 已将控制面高压和整套 UAT-MIP 归入版本取证。
 
 原 v1.4 S2 与[增量审阅](../reviews/2026-12-30-req0198-b0-contract-review.md)仅作历史。v1.5 是[综合评审](../reviews/2026-12-31-req0198-v1.4-consolidated-review.md)后的拆分前修订稿。内部 A／B／C 顺序由上表替代。新旧均无本功能运行 PASS。以下按断言归属，A 编号仅在一个套件保留，其他模式以新子项验证。
 
@@ -68,7 +68,7 @@ T1–4 的共享能力只在 0198 定义，T7 归 0385，T8 归 0386。T9 目录
 
 | 调用方向或用途 | 现有合同 | 对 REQ-0198 的处理 |
 |---|---|---|
-| 程序向 Lucy 查数 | [0198](../specs/lucy-20261206-governed-semantic-data-api-spec.md) | 唯一对外只读语义查询合同。拟在数据面提供 `GET /api/v1/data/catalog`、`POST /api/v1/data/query`、`GET /api/v1/data/openapi.json`。三者均要开通 data_api 的凭据。 |
+| 程序向 Lucy 查数 | [0198](../specs/lucy-20261206-governed-semantic-data-api-spec.md) | 唯一对外只读语义查询合同。在数据面提供 `GET /api/v1/data/catalog`、`POST /api/v1/data/query`、`GET /api/v1/data/openapi.json`。三者均要开通 data_api 的凭据。 |
 | 管理员配置 Lucy | [Admin API](../specs/lucy-20261103-admin-api-agent-discoverability-spec.md) · [WebUI API](../../webui/docs/03-api-spec.md) · [语义源写入](../specs/lucy-20261125-source-write-api-honesty-spec.md) | 公开的 `GET /api/openapi.json` 描述管理操作。签发协议参数需同步管理契约，不能用管理会话或写入端点查业务数据。 |
 | Lucy 读取上游 API | [0207](../specs/lucy-20261227-api-source-mcp-spec.md) · [API Staging](../specs/api-staging-admission-spec.md) | 直连供 MCP 问数，Staging 约束外部同步入库。0.46 的 0207 仅专项验证，0.47 核心候选。不得隐式通过 REST 暴露直连对象，也无需等 0207 交付。 |
 | 内部取数、看板和附件 | [加工空间与看板](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) · [0201](../specs/lucy-20261206-attachment-reference-contract-spec.md) | 内部签名抽取、查看人会话和附件引用有各自边界，均不能当作第三方公共查数接口。 |

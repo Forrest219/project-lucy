@@ -13,7 +13,7 @@
 | 适用范围 | 实施与验收计划。运行代码须另获开发授权 |
 | 输出位置 | docs/plans/lucy-20261201-authorization-write-liveness-plan.md |
 | 稳定 ID | REQ-0143 |
-| 目标版本 | `v0.46.0`（2026-12-28 委托人批准自 `v0.45.0` 推迟） |
+| 目标版本 | v0.46.1 · [2027-01-02 规划](../backlog/README.md#plan-046-0102) |
 | 状态 | S4｜v1.3（2026-12-14 文档复评）。AWL-07 撤权三态、08 加表反馈已有分项证据，10B／C BLOCKED，10D 有缺口，11 条件未触发。整套 FAIL，171-F 顺序不变。 见[测试台](../qa/uat/INDEX.md)。本轮未重建或复跑。 |
 | 授权边界 | 2026-12-02 开发授权仅覆盖 v1.0。2026-12-12 委托人授权优化 Spec 套件并做 CR、不做镜像，前轮 v1.2 仅文档修订；该前轮授权不新增运行代码、注入实现、正式跑次授权。v1.1 守卫 v2 等增量仍待独立授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 后续实现授权 | 2026-12-12 委托人后续明确授权「实现落地」，覆盖本轮发现的 监督器探针／启动／恢复计时、恢复状态落盘及故障退出重试回归；不启动 WAL 迁移或守卫 v2。本轮执行代码修复、独立代码 CR 与本地测试，不做镜像验证；此前「仅文档」描述前轮套件维护。详 [实现修复记录](../reviews/2026-12-12-three-p0-implementation-fixes-cr.md)。 |
@@ -46,7 +46,7 @@
 
 ### 现行联验与退场顺序
 
-[12 月 30 日裁定](../backlog/README.md#req0198-b0)本条归 0.46，REQ-0171 Wave 4a 默认迁移另议。保留与 [REQ-0266](lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) 的切源联验依赖。保存与监管窗口共享原始证据，分别判定，不改变下述退场次序。
+[12 月 30 日裁定](../backlog/README.md#req0198-b0)当时归 0.46，现将遗留项排至 0.46.1，REQ-0171 Wave 4a 默认迁移另议。保留与 [REQ-0266](lucy-20261214-access-config-cache-and-wide-role-latency-plan.md) 的切源联验依赖。保存与监管窗口共享原始证据，分别判定，不改变下述退场次序。
 
 后续获授权执行时，先按 [fixtures](../qa/uat/suites/authorization-write-liveness/fixtures.md#awl-r0-开跑记录) 过 AWL-R0 与 Day-0，再严格按 [Spec「旧保护退场次序」](../specs/lucy-20261201-authorization-write-liveness-spec.md#旧保护退场次序v11沿用任务板-tb-171-f-硬序) 的六步执行；本轮不实施该迁移／退场顺序、不构建镜像、不产生 AWL 跑次；已授权的监督器窄修另见上节。步骤正文只在 Spec，Plan 不另设第二套硬序。
 

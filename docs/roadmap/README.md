@@ -17,20 +17,24 @@
 按[需求台勘误](../backlog/README.md#offline-20261228)，`20261228-r1` 保留 REQ-0230 已合入的治理统计修复，专项 UAT 独立跟进。REQ-030-089 的错误提示、手动重试及晚到终态查询修复顺延至 `v0.45.x`。两项均不阻断本次出包，实际结果见[测试台](../qa/uat/INDEX.md)。
 
 <a id="neutral-046"></a>
-## 中立数据平台 · 2026-12-30 规划调整
+## 中立数据平台 · 2027-01-02 规划调整
 
-[需求池决定](../backlog/README.md#neutral-046) · [下一版本范围](https://github.com/Forrest219/project-lucy/blob/70a1bb727a09b466de739cf9b0cc573503e0053d/docs/releases/v0.46.0-scope.md)。Lucy 统一语义、授权、只读访问和审计。已获准的数据源可独立消费，需加工的来源由 Moz 或其他生产方提供成品及完整性依据。查询成功或读到末页均不能证明业务数据已齐。待办与审批只作验收样例。
+[现行范围与后续批次](../backlog/README.md#plan-046-0102) · [原范围单](../releases/v0.46.0-scope.md)。Lucy 统一语义、授权、只读访问和审计。已获准的数据源可独立消费，需加工的来源由 Moz 或其他生产方提供成品及完整性依据。查询成功或读到末页均不能证明业务数据已齐。待办与审批只作验收样例。
 
 | 窗口 | 优先级和取舍 | 验证依据 |
 |---|---|---|
-| 0.46 | P1 核心 REQ-0198 指标接入。优先跟踪 P0 REQ-0143 和 P1 REQ-0199、030-098、0179、0116。单查和分页均未挂车 | 同身份分别授权后，REST 与 MCP 口径一致，撤权生效，合法纯 MCP 仍可用。受控视图按引擎对照 |
-| 0.47～0.48 | P1 REQ-0311、0318 顺延到此窗口评估，尚未指定交付版本。REQ-0207 继续按下节独立处理 | 核对企业身份与凭据职责、明细同步分页的实际边界和容量后决定是否拉取 |
+| 0.46.0 | REQ-0198 指标接入与 REQ-0402 自动配置作者双核心。身份、口径、容量一期与审计随版，0389、0397 条件纳入 | 分别验证授权、拒绝和合法恢复，纯 MCP 保持可用。两项候选须先合入再复验 |
+| 0.46.x | 0.46.1 收尾 0143、030-114，0375、0390 待证。0.46.2 单独评估 0377 SQL 编译 | 先复现缺陷，编译独立授权，避免影响既有查询 |
+| 0.47.0 | 0207 上游只读 API 为核心方向，0199 净表探查修剪为优先候选 | 独立复验上游恢复与真实 Agent 查询 |
+| 0.47.x | 0116 辅助 Join、0395 指标问数连通、0393 个人静态 HTML 报告 | 依次核对净表画像、指标基线及个人可见范围，分项交付 |
+| 0.48.0 | 0385 单次原行、0386 分页对账、0311 用户自助工作台候选 | F6 只约束分页。工作台先核企业身份和凭据职责 |
+| 0.48.x 及以后 | 0318 异步导出、0394 多绑定、0396 类型与粒度、0398 容量二期、0136 审计归档 | 先评估同步分页不足、指标基线与实际容量，再决定各项投入 |
 | 0.50 及后续 | 沿用企业身份与跨平台授权规划（REQ-0362、0248～0250） | 分开验证现权、加工授权、成品消费和来源时效。结果可信度先对照 REQ-030-022、030-028、0356、0358、0250，不另设行业功能 |
 
 <a id="req0198"></a>
 ### REST Semantic API · 分项交付
 
-[现行裁定](../backlog/README.md#req0198-split) · [专项路线图](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md) · [LUS-003](../stories/LUS-003-programmatic-data-consumption.md)。[REQ-0198 受治理语义指标 API](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0385 受治理原始明细单次查询](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [REQ-0386 受控明细分页与批量对账](../specs/lucy-20261231-rest-semantic-paging-spec.md)。0198 v1.7 为 S3（开发授权已获得），0385、0386 为 S1（未授权开发）。三项 UAT NOT RUN。F6 仅约束 0386。显式 split＋WAL，默认迁移另议。
+[现行裁定](../backlog/README.md#plan-046-0102) · [专项路线图](../roadmap/lucy-20261229-rest-semantic-api-roadmap.md) · [LUS-003](../stories/LUS-003-programmatic-data-consumption.md)。[REQ-0198 受治理语义指标 API](../specs/lucy-20261206-governed-semantic-data-api-spec.md) · [REQ-0385 受治理原始明细单次查询](../specs/lucy-20261231-rest-semantic-detail-spec.md) · [REQ-0386 受控明细分页与批量对账](../specs/lucy-20261231-rest-semantic-paging-spec.md)。0198 v1.8 已 S5，功能 UAT PASS。0385、0386 均为 S1，未授权开发，F6 仅约束 0386。显式 split＋WAL，默认迁移另议。
 
 <a id="req0207"></a>
 ## REQ-0207 版本安排（2026-12-28）
@@ -47,7 +51,7 @@
 
 | 文档 | 说明 |
 |---|---|
-| [指标能力演进路线图（0.46 修复 → 0.47 → 0.50）](lucy-20270101-metric-capability-roadmap.md) | **v0.1（2027-01-01，S0 占位排期草案）**：[REQ-0375](../backlog/entries/REQ-0375-metric-discovery-match-and-failure-hints.md) 0.46 缺陷修复；REQ-0394、0395 为 0.47 迭代优化占位，REQ-0396 占位；REQ-0207 为 0.47 核心。≠ 开发授权。 |
+| [指标能力演进路线图（0.46 修复 → 0.47 → 0.48 → 0.50）](lucy-20270101-metric-capability-roadmap.md) | 0375 在 0.46.1 待复现，0395 在 0.47.x 评估，0394、0396 在 0.48.x 及以后评估，0243 保持 0.50。 |
 | [从交互式 HTML 快照到可持续使用的数据应用](lucy-20261230-agent-app-hosting-roadmap.md) | [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [LUS-005](../stories/LUS-005-agent-app-hosting.md) · S0，首期仅 Lucy 数据，支持 ECharts 和隔离的自定义脚本。按阶段 0～4 规划，最早候选窗口 v0.50+，未排期。见[产品与架构决策记录](../design/design-2026-12-30-agent-app-hosting-decisions.md) |
 | [LUS-001 从首次问数到次日复用](lucy-20261228-lus001-joint-iteration.md) | S0｜Lucy × Moz 联合 P0 分工与验收顺序，未排版本 · [评估](../reviews/2026-12-28-lus001-value-review.md) |
 | [2026-12-27 502/503 稳定性收口总纲（Program Roadmap）](lucy-20261227-502-503-stability-closure-program.md) | **v1.0（2026-12-27，S3 开发授权已获得）**：统筹 REQ-0319（S3，本地 Docker 收口）、REQ-0327 v0.5 集成分支与腾讯云日测套件；记录 Codex CLI 评审修订、孤儿 A 口径、合并顺序与 G0–G5 门禁；腾讯云现场升级由专人复测；≠ 可上线 |
@@ -67,5 +71,5 @@
 | [S2／S3／S4 依赖闭合 · 作战进度板](lucy-20261203-s2-s3-s4-dependency-progress.md) | **连续作战活进度**（门禁＋TB 状态）。合同仍以 Taskboard 为准；开发台／UAT 仍以 Spec／INDEX 为准。 |
 | [Lucy 0.40 升级核心方向](lucy-20261204-lucy-0-40-core-direction.md) | **v0.5（不是功能 Spec，不授权实现）**：`0.40` **三核 check**＝架构跃迁 × 万表可用性 × 明确数据连接支持；五道闸；四波次；B 硬水位＝发现 ≥1 万／启用 ≥8 千／宽角色 ≥5 千；4 类连接（SQLite／ClickHouse／DuckDB／SQL Server）须达 `verified`（Hive 已于 2026-12-08 移至 0.45）。[审阅](../reviews/2026-12-04-lucy-0-40-core-direction-codex-review.md)。**≠ 开发授权；≠ 可上线** |
 | [Lucy 0.40 Roadmap 进度 Checklist](lucy-20261204-lucy-0-40-roadmap-progress-checklist.md) | **v0.3 统领／实时监控表（`REQ-0195`）**：数据区由 `npm run pm:gaps:sync` 从各唯一真源自动聚合（五闸＋四波＋连接矩阵＋体验雷达＋实时 Gap）。**≠ 可上线** |
-| [REST Semantic API 排期与合同核对](lucy-20261229-rest-semantic-api-roadmap.md) | 0198 v1.7 指标为 0.46.0 核心功能阻断项，0385 单查和 0386 分页未挂车。0198 为 S2，0385、0386 为 S1，三项 UAT NOT RUN。 |
-| [Lucy AI 准确率飞轮演进路线图（P1 0.45/0.46 / P2 0.50+）](lucy-20261206-ai-accuracy-flywheel-roadmap.md) | **v0.2（S1 战略蓝图，不是功能 Spec，不授权实现）**：对标《AtScale for AI: Technical Overview》v274，按容量与因果序规划 `0.45`／`0.46`（`P1-0` `REQ-0199` 净表探查修剪 → `P1-3` Canary/`REQ-030-025` 整包 + `P1-4` CoModel → `P1-1/P1-2` 记忆消歧 + 0.46 核心 `REQ-0198` Phase 1）与 `0.50+`（Live Report MVP、固化端点、缓存聚合与深层计算），拍定 ADR-1＝A、ADR-2＝A。2026-12-28 委托人批准 `REQ-0199`、`REQ-0116`、`REQ-0198` Phase 1 自 `v0.45.0` 推迟至 `v0.46.0`；`REQ-030-025` 留 `v0.45.0`。**≠ 开发授权；≠ 可上线** |
+| [REST Semantic API 排期与合同核对](lucy-20261229-rest-semantic-api-roadmap.md) | 0198 v1.8 已 S5，0.46.0 双核心之一。0385 单查、0386 分页在 0.48.0 分开评估。 |
+| [Lucy AI 准确率飞轮演进路线图（P1 0.45–0.47 / P2 0.50+）](lucy-20261206-ai-accuracy-flywheel-roadmap.md) | 0198 指标接入在 0.46.0，0199 净表修剪在 0.47.0 优先评估，0116 Join 推断在 0.47.x 跟进。0.50+ 保留既定方向。 |
