@@ -25,6 +25,10 @@ import {
   type SourceRow
 } from "./reconciliation.js";
 import type { ReconciliationContext } from "./reconciliation-context.js";
+import {
+  projectAuditToolDisplay,
+  type AuditToolDisplayProjection
+} from "../mcp/tool-name-projection.js";
 
 /** Extra access_log columns used only by the closure pack mappings. */
 type ClosureAccessLogRow = AccessLogRow & {
@@ -83,6 +87,8 @@ export type ClosureDetailRow = ClosureIdentityFields & {
   durationMs: number | null;
   durationNullReason: string | null;
   evidenceRef: string;
+  /** REQ-0378 F05 — additive display projection (CSV columns stay unchanged). */
+  toolDisplay?: AuditToolDisplayProjection;
 };
 
 export type ClosurePageInfo = {
@@ -394,6 +400,16 @@ export function buildClosureDetail(input: {
     const status = statusOf(row, input.context);
     const keys = resolveClosureKeys(row, input.sourcesByCall.get(Number(row.id)) ?? []);
     const durationMs = typeof row.duration_ms === "number" ? row.duration_ms : null;
+    const extendedRow = row as ClosureAccessLogRow & Record<string, unknown>;
+    const toolDisplay = projectAuditToolDisplay({
+      tool: row.tool,
+      mcp_requested_name: (extendedRow.mcp_requested_name as string | null) ?? null,
+      mcp_capability_id: (extendedRow.mcp_capability_id as string | null) ?? null,
+      mcp_mapping_version: (extendedRow.mcp_mapping_version as string | null) ?? null,
+      mcp_execution_name: (extendedRow.mcp_execution_name as string | null) ?? null,
+      endpoint_id: (extendedRow.endpoint_id as string | null) ?? null,
+      channel: (extendedRow.channel as string | null) ?? null
+    });
     for (const key of keys) {
       detail.push({
         dimension: key.dimension,
@@ -404,6 +420,7 @@ export function buildClosureDetail(input: {
         turnId: row.effective_turn_id ?? row.lucy_turn_id ?? null,
         ts: String(row.ts ?? ""),
         tool: String(row.tool ?? ""),
+        toolDisplay,
         requestId: String(row.request_id ?? ""),
         primaryStatus: status.primaryStatus,
         primaryStatusNullReason: status.nullReason,

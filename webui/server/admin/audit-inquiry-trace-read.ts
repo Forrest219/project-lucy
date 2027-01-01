@@ -76,10 +76,13 @@ import {
   AuditTraceReadTimeoutError,
   spawnAuditTraceReadWorker
 } from "./audit-trace-read-worker-client.js";
+import { MCP_TOOL_MAPPING_VERSION } from "../mcp/tool-name-projection.js";
+import { parseToolModeQuery } from "./audit-tool-filter-sql.js";
 import {
   buildCallLite,
   buildCallSummaryTrace,
   buildCompleteness,
+  buildTraceToolResponseMeta,
   buildStepDTO,
   buildWatermarkFromFresh,
   computeResultShapes,
@@ -217,6 +220,7 @@ const FILTER_PASSTHROUGH_KEYS = [
   "user",
   "tokenHashPrefix",
   "tool",
+  "toolMode",
   "outcome",
   "primaryStatus",
   "tableSearch",
@@ -269,6 +273,10 @@ function buildCanonicalFilters(
     accessClass: view === "turns" ? "interactive" : "all"
   };
 
+  // REQ-0378 F05 / R2-04 — validate tool / toolMode before anything else.
+  const parsedTool = parseToolModeQuery(query.tool, query.toolMode, query.includeAuthFailures);
+  if (!parsedTool.ok) return { ok: false };
+
   for (const key of FILTER_PASSTHROUGH_KEYS) {
     const value = readOptionalString(query, key);
     if (value !== undefined) filters[key] = value;
@@ -277,6 +285,20 @@ function buildCanonicalFilters(
   if (includeProtocolRaw !== undefined) filters.includeProtocol = includeProtocolRaw;
   const includeAuthFailuresRaw = readOptionalString(query, "includeAuthFailures");
   if (includeAuthFailuresRaw !== undefined) filters.includeAuthFailures = includeAuthFailuresRaw;
+
+  if (parsedTool.active) {
+    filters.tool = parsedTool.input;
+    if (parsedTool.explicitMode) {
+      filters.toolMode = parsedTool.mode;
+      // R2-04 — explicit tool modes always exclude standalone 401 rows.
+      filters.includeAuthFailures = "0";
+    } else {
+      delete filters.toolMode;
+    }
+  } else {
+    delete filters.tool;
+    delete filters.toolMode;
+  }
 
   const sinceParsed = parseIsoOrUndefined(readOptionalString(query, "since"));
   if (!sinceParsed.ok) return { ok: false };
@@ -335,7 +357,11 @@ function buildCanonicalFilters(
 }
 
 function filterHashOf(view: TraceReadView, filters: CanonicalFilters): string {
-  return sha256Hex(stableStringify({ view, filters }));
+  // REQ-0378 F05 — bind the tool mapping version into every read token so a
+  // mapping change invalidates old cursors/tokens cleanly.
+  return sha256Hex(
+    stableStringify({ view, filters, toolMappingVersion: MCP_TOOL_MAPPING_VERSION })
+  );
 }
 
 function parseNonNegativeInt(raw: unknown, fallback: number, max: number): number | null {
@@ -1505,7 +1531,7 @@ export async function handleTraceFacets(input: {
   }
   const computed = outcome.kind === "ok" ? (outcome.data as FacetComputeResult) : null;
   const status = computed?.status === "ready" ? "ready" : "unavailable";
-  const data: TraceReadFacetResponse = {
+  const data: TraceReadFacetResponse & Record<string, unknown> = {
     schema_version: 1,
     view,
     facet: facet as never,
@@ -1513,7 +1539,8 @@ export async function handleTraceFacets(input: {
     status,
     values: computed && computed.status === "ready" ? computed.values : null,
     reason: status === "ready" ? null : (computed && "reason" in computed ? computed.reason ?? null : "read_failed"),
-    observedAt
+    observedAt,
+    ...buildTraceToolResponseMeta(scope.filters)
   };
   return { status: 200, body: okBody(data) };
 }

@@ -11,8 +11,14 @@ import type {
   EffectivePermissionsPreview,
   McpRuntimeCanaryResult,
   McpRuntimeReloadResult,
-  McpRuntimeStatus
+  McpRuntimeStatus,
+  McpToolsResponse
 } from "../../lib/types";
+import {
+  buildToolNameIndex,
+  formatToolDisplay,
+  type ToolNameIndex
+} from "../../lib/mcpToolNames";
 import { queryKeys } from "../../lib/queryKeys";
 import { useAuthOptional } from "../../lib/auth";
 import { adminAgentsIdentityQueryOptions } from "../../lib/displayQueryOptions";
@@ -74,18 +80,88 @@ function initialTask(mode: string | null): Task {
 /**
  * Tools this page can preview an ACL decision for.
  *
- * The URL may carry `tool=` (P1-2 授权摘要 deep link). It selects WHICH tool's
- * authorization is previewed — nothing else. It must not widen or narrow the
- * authorization semantics, and an unknown tool is ignored rather than passed
- * through to the API: the preview must stay a preview of a tool this page
- * actually knows how to reason about.
+ * The URL may carry `tool=` (P1-2 授权摘要 deep link, legacy bookmarks use
+ * `?tool=lucy_query`). It selects WHICH capability's authorization is previewed
+ * — nothing else. It must not widen or narrow the authorization semantics, and
+ * an unsupported tool is explicitly rejected rather than silently rewritten to
+ * another query tool.
  */
-const PREVIEWABLE_TOOLS = ["lucy_query"] as const;
+const PREVIEW_CANONICAL_TOOL = "data_query_run";
+/** Fallback when `/api/admin/mcp-tools` projection is unavailable (old server). */
+const PREVIEW_LEGACY_FALLBACK = "lucy_query";
 
-function readToolPrefill(raw: string | null): string {
-  if (!raw) return "lucy_query";
-  const value = raw.trim();
-  return (PREVIEWABLE_TOOLS as readonly string[]).includes(value) ? value : "lucy_query";
+type PreviewToolResolution = {
+  /** Tool name sent to the ACL preview API. */
+  requestName: string;
+  /** Canonical name shown to the user (server projection when available). */
+  displayName: string;
+  /** Original alias spelling when the link used a legacy name. */
+  legacyAlias: string | null;
+  /** Non-empty when the requested tool cannot be previewed on this page. */
+  rejectedRaw: string | null;
+};
+
+function resolvePreviewTool(rawParam: string | null, index: ToolNameIndex): PreviewToolResolution {
+  const raw = (rawParam ?? "").trim();
+  const reject = (displayName: string): PreviewToolResolution => ({
+    requestName: "",
+    displayName,
+    legacyAlias: null,
+    rejectedRaw: raw
+  });
+
+  if (!raw) {
+    if (index.hasCapabilityMetadata) {
+      const entry = index.byName.get(PREVIEW_CANONICAL_TOOL);
+      const canonical = entry?.canonicalName ?? PREVIEW_CANONICAL_TOOL;
+      return {
+        requestName: canonical,
+        displayName: canonical,
+        legacyAlias: null,
+        rejectedRaw: null
+      };
+    }
+    return {
+      requestName: PREVIEW_LEGACY_FALLBACK,
+      displayName: PREVIEW_LEGACY_FALLBACK,
+      legacyAlias: null,
+      rejectedRaw: null
+    };
+  }
+
+  if (raw === PREVIEW_CANONICAL_TOOL) {
+    return {
+      requestName: PREVIEW_CANONICAL_TOOL,
+      displayName: PREVIEW_CANONICAL_TOOL,
+      legacyAlias: null,
+      rejectedRaw: null
+    };
+  }
+
+  if (index.hasCapabilityMetadata) {
+    const display = formatToolDisplay(raw, index);
+    if (!display.isUnmapped && display.primaryName === PREVIEW_CANONICAL_TOOL) {
+      return {
+        // Preserve the explicit legacy link spelling for the ACL preview while
+        // projecting the canonical label; the existing permission check decides.
+        requestName: raw,
+        displayName: display.primaryName,
+        legacyAlias: raw !== display.primaryName ? raw : null,
+        rejectedRaw: null
+      };
+    }
+    return reject(display.primaryName);
+  }
+
+  if (raw === PREVIEW_LEGACY_FALLBACK) {
+    return {
+      requestName: PREVIEW_LEGACY_FALLBACK,
+      displayName: PREVIEW_LEGACY_FALLBACK,
+      legacyAlias: null,
+      rejectedRaw: null
+    };
+  }
+  return reject(raw);
 }
 
 function tokenProblem(value: string): string | null {
@@ -117,8 +193,8 @@ export function McpPlayground() {
   const [agentId, setAgentId] = useState(() => searchParams.get("agentId") ?? "");
   const [task, setTask] = useState<Task>(() => initialTask(searchParams.get("mode")));
   // P1-2 F-01 — the deep link's `tool` is consumed here instead of being read
-  // and discarded. It only chooses which tool's ACL decision is previewed.
-  const [previewTool] = useState(() => readToolPrefill(searchParams.get("tool")));
+  // and discarded. It only chooses which capability's ACL decision is previewed.
+  const [prefillToolParam] = useState<string | null>(() => searchParams.get("tool"));
   const [connectionId, setConnectionId] = useState(prefill.connectionId);
   const [sourceName, setSourceName] = useState(prefill.sourceName);
   const [bearerToken, setBearerToken] = useState("");
@@ -128,6 +204,27 @@ export function McpPlayground() {
   const agentsQuery = useQuery({
     ...adminAgentsIdentityQueryOptions()
   });
+  // REQ-0378 — read-only tool-name projection from the server; failure keeps
+  // legacy fallback behavior and never blocks the preview flow.
+  const mcpToolsQuery = useQuery({
+    queryKey: ["admin", "mcp-tools"],
+    queryFn: () => apiGet<McpToolsResponse>("/api/admin/mcp-tools"),
+    retry: false,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false
+  });
+  const toolIndex = useMemo(
+    () =>
+      buildToolNameIndex(mcpToolsQuery.data?.tools ?? [], mcpToolsQuery.data?.capabilities, {
+        mappingVersion: mcpToolsQuery.data?.mappingVersion ?? null,
+        supportedToolModes: mcpToolsQuery.data?.supportedToolModes
+      }),
+    [mcpToolsQuery.data]
+  );
+  const previewTool = useMemo(
+    () => resolvePreviewTool(prefillToolParam, toolIndex),
+    [prefillToolParam, toolIndex]
+  );
   const runtimeQuery = useQuery({
     queryKey: queryKeys.mcpRuntime,
     queryFn: () => apiGet<McpRuntimeStatus>("/api/admin/mcp-runtime/status")
@@ -274,10 +371,11 @@ export function McpPlayground() {
 
   async function runTableCheck() {
     if (!agentId || !connectionId || !sourceName || policyDegraded) return;
+    if (previewTool.rejectedRaw || !previewTool.requestName) return;
     syncQuery({ agentId, mode: "dry-run" });
     await previewMutation.mutateAsync({
       agentId,
-      tool: previewTool,
+      tool: previewTool.requestName,
       arguments: { connectionId, sourceName }
     });
   }
@@ -485,6 +583,31 @@ export function McpPlayground() {
 
             {task === "table" ? (
               <div className="grid gap-4" data-testid="mcp-playground-table">
+                {previewTool.rejectedRaw ? (
+                  <p className="pl-error text-sm" role="alert" data-testid="mcp-playground-tool-rejected">
+                    不支持预览工具{" "}
+                    <span className="notranslate font-mono" translate="no">
+                      {previewTool.rejectedRaw}
+                    </span>
+                    ，本页仅支持查询能力预览，不会自动改用其他工具。
+                  </p>
+                ) : (
+                  <p className="text-xs text-fg-muted" data-testid="mcp-playground-preview-tool">
+                    预览工具：
+                    <span className="notranslate font-mono" translate="no">
+                      {previewTool.displayName}
+                    </span>
+                    {previewTool.legacyAlias ? (
+                      <>
+                        （兼容旧链接{" "}
+                        <span className="notranslate font-mono" translate="no">
+                          {previewTool.legacyAlias}
+                        </span>
+                        ）
+                      </>
+                    ) : null}
+                  </p>
+                )}
                 {policyDegraded ? (
                   <div className="grid gap-3" data-testid="mcp-playground-policy-block">
                     <p className="pl-notice text-sm">策略运行时降级，现在不能判断这张表能不能查。</p>
@@ -553,7 +676,7 @@ export function McpPlayground() {
                       <button
                         type="button"
                         className="pl-btn pl-btn--primary text-sm"
-                        disabled={!sourceName || previewMutation.isPending}
+                        disabled={!sourceName || previewMutation.isPending || Boolean(previewTool.rejectedRaw)}
                         onClick={() => void runTableCheck()}
                         data-testid="mcp-playground-run-table"
                       >

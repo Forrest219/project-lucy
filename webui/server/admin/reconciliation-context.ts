@@ -104,6 +104,8 @@ export type ReconciliationFilter = {
   user: string | null;
   tokenHashPrefix: string | null;
   tool: string | null;
+  /** REQ-0378 F05 — capability | request | record; null = legacy exact record. */
+  toolMode: string | null;
   outcome: string | null;
   sessionId: string | null;
   turnId: string | null;
@@ -118,6 +120,7 @@ export type ReconciliationFilterInput = {
   user?: string | undefined;
   tokenHashPrefix?: string | undefined;
   tool?: string | undefined;
+  toolMode?: string | undefined;
   outcome?: string | undefined;
   sessionId?: string | undefined;
   turnId?: string | undefined;
@@ -170,6 +173,7 @@ export function normalizeReconciliationFilter(
     user: trimmedOrNull(input.user),
     tokenHashPrefix: trimmedOrNull(input.tokenHashPrefix),
     tool: trimmedOrNull(input.tool),
+    toolMode: trimmedOrNull(input.toolMode),
     outcome: trimmedOrNull(input.outcome),
     sessionId: trimmedOrNull(input.sessionId),
     turnId: trimmedOrNull(input.turnId),

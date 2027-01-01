@@ -22,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../../lib/apiClient";
 import { AuthorizationSummaryPanel } from "./AuthorizationSummaryPanel";
 import type { AuthorizationSummary, AuthorizationSubjectKind } from "./AuthorizationTypes";
+import type { ToolNameIndex } from "../../lib/mcpToolNames";
 
 type SummaryResponse = {
   summary: AuthorizationSummary;
@@ -34,8 +35,10 @@ export function AuthorizationSummarySection(props: {
   /** Section heading. Omit to render the panel alone. */
   title?: string;
   testId?: string;
+  /** REQ-0378 — optional read-only projection; absent → raw names unchanged. */
+  toolIndex?: ToolNameIndex;
 }) {
-  const { kind, id, title, testId } = props;
+  const { kind, id, title, testId, toolIndex } = props;
   const query = useQuery({
     queryKey: ["admin", "authorization-summary", kind, id],
     queryFn: () =>
@@ -59,7 +62,7 @@ export function AuthorizationSummarySection(props: {
           授权摘要读取失败：{query.error instanceof Error ? query.error.message : String(query.error)}
         </p>
       ) : null}
-      {summary ? <AuthorizationSummaryPanel summary={summary} /> : null}
+      {summary ? <AuthorizationSummaryPanel summary={summary} toolIndex={toolIndex} /> : null}
     </section>
   );
 }

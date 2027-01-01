@@ -16,6 +16,9 @@ import {
   type ReconciliationUsageResponse
 } from "../../lib/auditReconciliation";
 import { ApiDownloadLink } from "../../components/ApiDownloadLink";
+import { ToolNameEvidence } from "../../components/ToolNameEvidence";
+import { isToolSearchMode, TOOL_SEARCH_MODE_LABELS } from "../../lib/mcpToolNames";
+import type { ToolSearchMode } from "../../lib/types";
 
 /**
  * P0-4（L25-02 / L25-03）只读对账 —— 使用概况。
@@ -78,6 +81,17 @@ export function AuditReconciliation() {
 
   const range = (searchParams.get("range") as RangePreset) ?? "7d";
   const hours = RANGE_HOURS[range] ?? 168;
+  // REQ-0378 F05 — optional tool filter / explicit toolMode carried from URL.
+  const toolFilter = (searchParams.get("tool") ?? "").trim();
+  const rawToolMode = searchParams.get("toolMode") ?? "";
+  const explicitToolMode: ToolSearchMode | null = isToolSearchMode(rawToolMode) ? rawToolMode : null;
+  const toolFilterExtra = (() => {
+    if (!toolFilter && !rawToolMode) return "";
+    const params = new URLSearchParams();
+    if (toolFilter) params.set("tool", toolFilter);
+    if (rawToolMode) params.set("toolMode", rawToolMode);
+    return `&${params.toString()}`;
+  })();
 
   /**
    * 首读主路径：诊断视图（`mode=diagnostic`）。
@@ -87,10 +101,10 @@ export function AuditReconciliation() {
    * 由下方横幅显式披露「正式已失败关闭／本页为诊断视图」。
    */
   const usageQuery = useQuery({
-    queryKey: ["admin", "audit", "reconciliation", "usage", "diagnostic", range],
+    queryKey: ["admin", "audit", "reconciliation", "usage", "diagnostic", range, toolFilter, rawToolMode],
     queryFn: () =>
       apiGet<ReconciliationUsageResponse>(
-        `/api/admin/audit/reconciliation/usage?hours=${hours}&mode=diagnostic`
+        `/api/admin/audit/reconciliation/usage?hours=${hours}&mode=diagnostic${toolFilterExtra}`
       ),
     retry: false
   });
@@ -100,11 +114,11 @@ export function AuditReconciliation() {
    * 记为不可证（返回 null），不覆盖诊断视图、不抛到页面错误区。
    */
   const completeQuery = useQuery({
-    queryKey: ["admin", "audit", "reconciliation", "usage", "complete", range],
+    queryKey: ["admin", "audit", "reconciliation", "usage", "complete", range, toolFilter, rawToolMode],
     queryFn: async () => {
       try {
         return await apiGet<ReconciliationUsageResponse>(
-          `/api/admin/audit/reconciliation/usage?hours=${hours}`
+          `/api/admin/audit/reconciliation/usage?hours=${hours}${toolFilterExtra}`
         );
       } catch (error) {
         if (error instanceof ApiError && error.code === "RECONCILIATION_AS_OF_S_UNPROVABLE") {
@@ -157,7 +171,7 @@ export function AuditReconciliation() {
     setSearchParams(params);
   }
 
-  const exportHref = `/api/admin/audit/reconciliation/export?hours=${hours}`;
+  const exportHref = `/api/admin/audit/reconciliation/export?hours=${hours}${toolFilterExtra}`;
 
   return (
     <div className="pl-page-stack">
@@ -216,6 +230,18 @@ export function AuditReconciliation() {
             账本上界 S = {usageData.reconciliationContext.watermarkSeq} · 快照{" "}
             <span className="notranslate" translate="no">{usageData.reconciliationContext.snapshotId}</span> · 单位{" "}
             {usageData.reconciliationContext.metricUnit}
+          </span>
+        ) : null}
+        {toolFilter || rawToolMode ? (
+          <span className="text-xs text-fg-muted" data-testid="reconciliation-tool-filter">
+            工具筛选：
+            <span className="notranslate font-mono" translate="no">{toolFilter || "—"}</span>
+            {" · "}
+            {rawToolMode
+              ? explicitToolMode
+                ? TOOL_SEARCH_MODE_LABELS[explicitToolMode]
+                : "模式无效"
+              : "按记录值（兼容旧链接）"}
           </span>
         ) : null}
       </div>
@@ -367,7 +393,9 @@ export function AuditReconciliation() {
                     usageData.calls.items.map((row) => (
                       <tr key={row.unitId} data-testid={`reconciliation-usage-row-${row.unitId}`}>
                         <td className="notranslate font-mono text-xs" translate="no">{row.ts}</td>
-                        <td className="notranslate" translate="no">{row.tool}</td>
+                        <td data-testid={`reconciliation-usage-tool-${row.unitId}`}>
+                          <ToolNameEvidence projection={row.toolDisplay} fallback={row.tool} />
+                        </td>
                         <td className="notranslate font-mono text-xs" translate="no">{row.turnId ?? "—"}</td>
                         <td className="notranslate font-mono text-xs" translate="no">{row.tokenIdentity ?? "—"}</td>
                         <td className="text-xs">{row.tokenIdentityKind ?? "—"}</td>

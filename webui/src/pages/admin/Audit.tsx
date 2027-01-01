@@ -22,8 +22,16 @@ import type {
   AuditResponse,
   AuditTurnDetailResponse,
   AuditTurnEntry,
-  AuditTurnsResponse
+  AuditTurnsResponse,
+  ToolQueryMeta,
+  ToolSearchMode
 } from "../../lib/types";
+import {
+  isToolSearchMode,
+  TOOL_SEARCH_MODE_LABELS,
+  TOOL_SEARCH_MODES
+} from "../../lib/mcpToolNames";
+import { ToolNameEvidence } from "../../components/ToolNameEvidence";
 import { callMonitorWindow } from "../../lib/callMonitorWindow";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../../components/ui";
@@ -737,6 +745,27 @@ function parseAuditView(searchParams: URLSearchParams): AuditTab {
   return tab === "calls" ? "calls" : "turns";
 }
 
+/**
+ * REQ-0378 F05 / R2-04 — a response may only be treated as a filtered hit set
+ * when the server echoes the explicitly requested tool mode (`toolQueryMeta.mode`)
+ * and declares support for that mode. Older servers silently ignore `toolMode`
+ * and answer HTTP 200 without the echo; those results must not be presented as
+ * matched.
+ */
+function hasToolModeEchoMismatch(
+  data: { toolQueryMeta?: ToolQueryMeta; supportedToolModes?: readonly string[] } | undefined,
+  rawToolMode: string
+): boolean {
+  if (!rawToolMode) return false;
+  if (!data) return false;
+  if (!isToolSearchMode(rawToolMode)) return true;
+  const meta = data.toolQueryMeta;
+  if (!meta || meta.mode !== rawToolMode) return true;
+  const supported = data.supportedToolModes ?? meta.supportedToolModes;
+  if (!Array.isArray(supported) || !supported.includes(rawToolMode)) return true;
+  return false;
+}
+
 /** Local `YYYY-MM-DDTHH:mm` for datetime-local inputs (browser timezone). */
 function toLocalDateTimeValue(date: Date): string {
   const localMs = date.getTime() - date.getTimezoneOffset() * 60_000;
@@ -1423,6 +1452,7 @@ const FILTER_PERSIST_FIELDS = [
   "range",
   "user",
   "tool",
+  "toolMode",
   "outcome",
   "tokenHashPrefix",
   "tableSearch",
@@ -1649,6 +1679,8 @@ function EntryRow({
   const story = isAuthFailure
     ? null
     : buildCallStoryLine(toCallStoryInput(entry));
+  const toolDisplay = entry.toolDisplay;
+  const toolDisplayName = toolDisplay?.displayName ?? entry.tool ?? "";
 
   if (isAuthFailure) {
     return (
@@ -1768,9 +1800,12 @@ function EntryRow({
         <td data-testid={`audit-call-action-${entry.id}`}>
           <div className="flex flex-col items-start gap-0.5">
             <span>{story!.action}</span>
-            <span className="font-mono text-[11px] text-fg-muted notranslate" translate="no">
-              {entry.tool}
-            </span>
+            <ToolNameEvidence
+              projection={toolDisplay}
+              fallback={entry.tool ?? ""}
+              testId={`audit-call-tool-${entry.id}`}
+              className="text-xs text-fg-muted"
+            />
           </div>
         </td>
         <td className="text-xs max-w-xs" data-testid={`audit-call-intent-${entry.id}`}>
@@ -1954,6 +1989,60 @@ function EntryRow({
                 ) : null}
               </AuditDetailSection>
 
+              {toolDisplay || entry.tool ? (
+                <AuditDetailSection title="工具名称" testId={`audit-detail-tool-${entry.id}`}>
+                  <AuditDetailField label="规范名">
+                    {toolDisplayName ? (
+                      <CopyableId
+                        value={toolDisplayName}
+                        testId={`audit-tool-name-${entry.id}`}
+                        label="规范名"
+                      />
+                    ) : (
+                      <span className="text-fg-muted">—</span>
+                    )}
+                  </AuditDetailField>
+                  <AuditDetailField label="记录值">
+                    {toolDisplay?.recordedTool || entry.tool ? (
+                      <CopyableId
+                        value={toolDisplay?.recordedTool ?? entry.tool ?? ""}
+                        testId={`audit-tool-recorded-${entry.id}`}
+                        label="记录值"
+                      />
+                    ) : (
+                      <span className="text-fg-muted">—</span>
+                    )}
+                  </AuditDetailField>
+                  <AuditDetailField label="实际请求名">
+                    {toolDisplay?.requestedNameKnown ? (
+                      <CopyableId
+                        value={toolDisplay.requestedName ?? ""}
+                        testId={`audit-tool-requested-${entry.id}`}
+                        label="实际请求名"
+                      />
+                    ) : toolDisplay?.isMcpTool ? (
+                      <span
+                        className="text-fg-muted"
+                        data-testid={`audit-tool-requested-missing-${entry.id}`}
+                      >
+                        原始请求名未记录
+                      </span>
+                    ) : (
+                      <span className="text-fg-muted">—</span>
+                    )}
+                  </AuditDetailField>
+                  {toolDisplay?.executionName ? (
+                    <AuditDetailField label="执行名">
+                      <CopyableId
+                        value={toolDisplay.executionName}
+                        testId={`audit-tool-execution-${entry.id}`}
+                        label="执行名"
+                      />
+                    </AuditDetailField>
+                  ) : null}
+                </AuditDetailSection>
+              ) : null}
+
               <AuditDetailSection title="请求与结果" testId={`audit-detail-request-${entry.id}`} wide>
                 <AuditDetailField label="涉及数据表">
                   <span className="notranslate" translate="no">{entry.tables?.join(", ") || "—"}</span>
@@ -2115,6 +2204,12 @@ export function Audit() {
 
   const user = searchParams.get("user") ?? "";
   const tool = searchParams.get("tool") ?? "";
+  // REQ-0378 F05 — explicit toolMode; omitted = legacy exact `record` semantics.
+  const rawToolMode = searchParams.get("toolMode") ?? "";
+  const explicitToolMode: ToolSearchMode | null = isToolSearchMode(rawToolMode) ? rawToolMode : null;
+  const toolModeQueryValue = rawToolMode || undefined;
+  const activeToolMode: ToolSearchMode | null = tool ? (explicitToolMode ?? "record") : null;
+  const legacyToolLink = Boolean(tool) && !rawToolMode;
   const outcome = searchParams.get("outcome") ?? "";
   const tokenHashPrefix = searchParams.get("tokenHashPrefix") ?? "";
   const tableSearch = searchParams.get("tableSearch") ?? "";
@@ -2213,8 +2308,14 @@ export function Audit() {
     read: (sp) => sp.get("tool") ?? "",
     write: (prev, raw) => {
       const next = new URLSearchParams(prev);
-      if (raw) next.set("tool", raw);
-      else next.delete("tool");
+      if (raw) {
+        next.set("tool", raw);
+        // Fresh UI input defaults to capability search when no explicit mode yet.
+        if (!isToolSearchMode(next.get("toolMode"))) next.set("toolMode", "capability");
+      } else {
+        next.delete("tool");
+        next.delete("toolMode");
+      }
       return next;
     },
     history: "push"
@@ -2310,6 +2411,7 @@ export function Audit() {
     }
     const next = new URLSearchParams(searchParams);
     for (const field of FILTER_PERSIST_FIELDS) {
+      if (field === "toolMode" && !snapshot.tool) continue;
       const value = snapshot[field];
       if (value) next.set(field, value);
     }
@@ -2389,6 +2491,65 @@ export function Audit() {
   ) {
     mirror.onChange(raw);
     if (snapshotKey) persistFilterSnapshot(snapshotKey, raw);
+  }
+
+  /**
+   * REQ-0378 F05 — tool input writes `toolMode=capability` on first fresh input
+   * and removes both `tool` and `toolMode` when cleared.
+   */
+  function applyToolText(raw: string) {
+    toolMirror.onChange(raw);
+    const snapshot = readFilterSnapshot();
+    if (raw) {
+      snapshot.tool = raw;
+      snapshot.toolMode = isToolSearchMode(searchParams.get("toolMode"))
+        ? (searchParams.get("toolMode") as ToolSearchMode)
+        : "capability";
+    } else {
+      delete snapshot.tool;
+      delete snapshot.toolMode;
+    }
+    writeFilterSnapshot(snapshot);
+  }
+
+  function setToolMode(nextMode: ToolSearchMode) {
+    if (!tool.trim()) return;
+    const next = new URLSearchParams(searchParams);
+    next.set("toolMode", nextMode);
+    setSearchParams(next);
+    setPage(0);
+    setReadTokenAnchor(null);
+    persistFilterSnapshot("toolMode", nextMode);
+  }
+
+  function updateToolFilter(value: string) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value) {
+        next.set("tool", value);
+        next.set("toolMode", "capability");
+      } else {
+        next.delete("tool");
+        next.delete("toolMode");
+      }
+      return next;
+    });
+    setPage(0);
+    setReadTokenAnchor(null);
+    persistFilterSnapshot("tool", value);
+    persistFilterSnapshot("toolMode", value ? "capability" : "");
+  }
+
+  /** R2-04 — explicit legacy exact-record re-query after a capability mismatch. */
+  function requeryLegacyToolRecord() {
+    if (!tool.trim()) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("toolMode");
+    setReadTokenAnchor(null);
+    setListMode("enhanced");
+    setPage(0);
+    setSearchParams(next);
+    persistFilterSnapshot("toolMode", "");
   }
 
   /**
@@ -2514,6 +2675,7 @@ export function Audit() {
   const hasNonDefaultFilters = Boolean(
     user
       || tool
+      || rawToolMode
       || outcome
       || tokenHashPrefix
       || tableSearch
@@ -2601,13 +2763,14 @@ export function Audit() {
     // 消费点规范化：URL 与输入框保留原文，发请求前再 trim（SC-23）。
     tableSearch: queryTableSearch.trim() || undefined,
     turnId: queryKeySearch.trim() || undefined,
+    tool: debouncedTool || undefined,
+    toolMode: toolModeQueryValue,
     outcome: outcome || undefined,
     q: queryTurnSearch.trim() || undefined,
     inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined
   };
   const turnsBaseParams = {
     ...turnsLegacyParams,
-    tool: debouncedTool || undefined,
     // REQ-0220 D2/D4 — enhanced filters.
     accessClass,
     shape: shapeParam || undefined,
@@ -2621,6 +2784,7 @@ export function Audit() {
     user: resolvedUserFilter || debouncedUser || undefined,
     tokenHashPrefix: tokenHashPrefix || undefined,
     tool: debouncedTool || undefined,
+    toolMode: toolModeQueryValue,
     outcome: outcome || undefined,
     since: localDateTimeValueToIso(since),
     until: localDateTimeValueToIso(until),
@@ -2758,9 +2922,21 @@ export function Audit() {
     }
   });
 
+  // REQ-0378 R2-04 — explicit toolMode responses must echo the same mode and
+  // declare support; otherwise they are NOT presented as matched, cached, or exported.
+  const turnsToolModeMismatch = hasToolModeEchoMismatch(turnsQuery.data, rawToolMode);
+  const callsToolModeMismatch = hasToolModeEchoMismatch(callsQuery.data, rawToolMode);
+  const toolFilterMismatch = tab === "turns" ? turnsToolModeMismatch : callsToolModeMismatch;
+
+  useEffect(() => {
+    if (!toolFilterMismatch) return;
+    setReadTokenAnchor(null);
+  }, [toolFilterMismatch]);
+
   // Cache the page-0 readToken anchor for the current view + filter round.
   useEffect(() => {
     if (page !== 0) return;
+    if (toolFilterMismatch) return;
     const data = tab === "turns" ? turnsQuery.data : callsQuery.data;
     if (!data || data.__traceFallback) return;
     const traceRead = data.traceRead;
@@ -2781,7 +2957,7 @@ export function Audit() {
         canonicalFilters: { ...(traceRead.filters ?? {}) }
       };
     });
-  }, [page, tab, activeFilterSignature, turnsQuery.data, callsQuery.data]);
+  }, [page, tab, activeFilterSignature, turnsQuery.data, callsQuery.data, toolFilterMismatch]);
 
   // Summary query uses the same window as the list; direct event deep-links skip it.
   // directEventId 为纯数字字符串时是直链模式，不触发汇总查询
@@ -2796,13 +2972,15 @@ export function Audit() {
     queryKey: ["admin", "audit", "calls-summary", callsSummaryQueryStr],
     queryFn: ({ signal }) => apiGet<TraceCallsData>(`/api/admin/audit${callsSummaryQueryStr}`, { signal }),
     // 仅在列表查询成功后才触发（列表先行）且非直链模式
-    enabled: tab === "calls" && !conflictPaused && !isDirectEventMode && callsQuery.isSuccess,
+    enabled: tab === "calls" && !conflictPaused && !isDirectEventMode && callsQuery.isSuccess && !callsToolModeMismatch,
     staleTime: 30_000,
     retry: false,
   });
-  const activeTraceRead: TraceReadBlock | undefined = tab === "turns"
-    ? turnsQuery.data?.traceRead
-    : callsQuery.data?.traceRead;
+  const activeTraceRead: TraceReadBlock | undefined = toolFilterMismatch
+    ? undefined
+    : tab === "turns"
+      ? turnsQuery.data?.traceRead
+      : callsQuery.data?.traceRead;
   const activeTraceFallback = useLegacyList || Boolean(tab === "turns" ? turnsQuery.data?.__traceFallback : callsQuery.data?.__traceFallback);
   const facets = useTraceFacets({
     view: tab,
@@ -2838,7 +3016,7 @@ export function Audit() {
     } else if (facet === "outcome") {
       updateParam("outcome", outcome === value ? "" : value);
     } else if (facet === "tool") {
-      updateParam("tool", tool === value ? "" : value);
+      updateToolFilter(tool === value ? "" : value);
     } else if (facet === "questionState") {
       updateParam("questionState", questionStateParam === value ? "" : value);
     } else if (facet === "truncated") {
@@ -2862,9 +3040,9 @@ export function Audit() {
     retry: false
   });
 
-  const turnEntries = turnsQuery.data?.entries ?? [];
-  const turnTotal = turnsQuery.data?.total ?? 0;
-  const turnSummary = turnsQuery.data?.summary;
+  const turnEntries = toolFilterMismatch ? [] : (turnsQuery.data?.entries ?? []);
+  const turnTotal = toolFilterMismatch ? 0 : (turnsQuery.data?.total ?? 0);
+  const turnSummary = toolFilterMismatch ? undefined : turnsQuery.data?.summary;
   const kindCounts = turnsQuery.data?.kindCounts ?? { real: 0, unreportedQuery: 0, sessionVisit: 0 };
   const showsSessionVisits = inquiryKind === "all" || inquiryKind === "session_visit";
   const hiddenSessionVisits = !showsSessionVisits && kindCounts.sessionVisit > 0
@@ -2889,14 +3067,18 @@ export function Audit() {
     return rows;
   }, [turnEntries, user, resolvedUserFilterCurrent, agentNameById]);
 
-  const callEntries = (callsQuery.data?.entries ?? []).filter((entry) => {
+  const callEntries = (toolFilterMismatch ? [] : (callsQuery.data?.entries ?? [])).filter((entry) => {
     if (!slowOnly || p95Ms <= 0) return true;
     return (entry.durationMs ?? 0) > p95Ms;
   });
-  const callTotal = callsQuery.data?.total ?? 0;
+  const callTotal = toolFilterMismatch ? 0 : (callsQuery.data?.total ?? 0);
   const isCallsSlowFiltered = tab === "calls" && slowOnly;
   const totalPages = Math.ceil((tab === "turns" ? turnTotal : (isCallsSlowFiltered ? callEntries.length : callTotal)) / PAGE_SIZE) || 1;
-  const activeListData = tab === "turns" ? turnsQuery.data : callsQuery.data;
+  const activeListData = toolFilterMismatch
+    ? undefined
+    : tab === "turns"
+      ? turnsQuery.data
+      : callsQuery.data;
   const activeQueryError = tab === "turns" ? turnsQuery.error : callsQuery.error;
   const activeListTotalExact = activeListData?.totalExact !== false;
   const activeListHasMore = activeListData?.hasMore;
@@ -2925,15 +3107,25 @@ export function Audit() {
 
   // 投影未追平时保留告警；暂停仍冻结筛选与序列上界（audit-trust §5 行为）。
   // 窗口/时区/统计时间/同步延迟/刷新状态不再常驻展示（2026-11-01 批准）。
-  const projection = tab === "turns" ? turnsQuery.data?.projection : callsQuery.data?.projection;
+  const projection = toolFilterMismatch
+    ? undefined
+    : tab === "turns"
+      ? turnsQuery.data?.projection
+      : callsQuery.data?.projection;
   const projectionComplete = projection?.complete ?? false;
 
-  const primaryStatusCounts =
-    callsSummaryQuery.data?.summary?.primaryStatus ??
-    callsQuery.data?.summary?.primaryStatus;
+  const primaryStatusCounts = toolFilterMismatch
+    ? undefined
+    : (callsSummaryQuery.data?.summary?.primaryStatus ??
+      callsQuery.data?.summary?.primaryStatus);
   const summaryDegraded = callsSummaryQuery.data?.summaryDegraded ?? false;
   // Effective window echoed by both trace and non-trace paths after F1 fix.
   const effectiveWindow = callsQuery.data?.effectiveWindow;
+  const activeToolQueryMeta = toolFilterMismatch
+    ? null
+    : tab === "turns"
+      ? turnsQuery.data?.toolQueryMeta ?? null
+      : callsQuery.data?.toolQueryMeta ?? null;
 
   const turnExportFilterQuery = buildQuery({
     user: resolvedUserFilterCurrent || undefined,
@@ -2943,6 +3135,8 @@ export function Audit() {
     until: localDateTimeValueToIso(until),
     tableSearch: tableSearch.trim() || undefined,
     turnId: keySearch.trim() || undefined,
+    tool: tool || undefined,
+    toolMode: toolModeQueryValue,
     outcome: outcome || undefined,
     q: turnSearch.trim() || undefined,
     inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined
@@ -2951,6 +3145,7 @@ export function Audit() {
     user: resolvedUserFilterCurrent || user || undefined,
     tokenHashPrefix: tokenHashPrefix || undefined,
     tool: tool || undefined,
+    toolMode: toolModeQueryValue,
     outcome: outcome || undefined,
     since: localDateTimeValueToIso(since),
     until: localDateTimeValueToIso(until),
@@ -3042,6 +3237,7 @@ export function Audit() {
       user: resolvedUserFilterCurrent || user || undefined,
       tokenHashPrefix: tokenHashPrefix || undefined,
       tool: tool || undefined,
+      toolMode: toolModeQueryValue,
       outcome: outcome || undefined,
       since: snapshotSince,
       until: snapshotUntil,
@@ -3140,21 +3336,129 @@ export function Audit() {
             >
               {conflictPaused ? "手动刷新列表" : refreshPaused ? "恢复刷新" : "暂停刷新"}
             </button>
-            <ApiDownloadLink
-              href={currentExport.href}
-              fallbackFilename="audit-export.csv"
-              failurePrefix="导出失败"
-              className="pl-btn pl-btn--secondary text-sm"
-              data-testid="audit-export-current"
-              title={currentExport.title}
-              resolveHref={tab === "calls" ? resolveCallsExportHref : undefined}
-              onDownloaded={tab === "calls" ? handleCallsExportDownloaded : undefined}
-            >
-              导出
-            </ApiDownloadLink>
+            {toolFilterMismatch ? (
+              <button
+                type="button"
+                className="pl-btn pl-btn--secondary text-sm"
+                disabled
+                data-testid="audit-export-current-blocked"
+                title="工具检索模式能力不匹配，结果未作为命中，不能导出"
+              >
+                导出不可用
+              </button>
+            ) : (
+              <ApiDownloadLink
+                href={currentExport.href}
+                fallbackFilename="audit-export.csv"
+                failurePrefix="导出失败"
+                className="pl-btn pl-btn--secondary text-sm"
+                data-testid="audit-export-current"
+                title={currentExport.title}
+                resolveHref={tab === "calls" ? resolveCallsExportHref : undefined}
+                onDownloaded={tab === "calls" ? handleCallsExportDownloaded : undefined}
+              >
+                导出
+              </ApiDownloadLink>
+            )}
           </div>
         }
       />
+
+      {toolFilterMismatch ? (
+        <div
+          className="pl-notice pl-notice--error text-sm flex flex-wrap items-center gap-3"
+          role="alert"
+          data-testid="audit-tool-capability-mismatch"
+        >
+          <span>
+            工具检索模式能力不匹配：服务端未按请求的模式回显结果，以下内容不作为命中展示，也不缓存或导出。
+          </span>
+          {tool.trim() ? (
+            <button
+              type="button"
+              className="pl-btn pl-btn--secondary pl-btn--sm text-sm"
+              data-testid="audit-tool-legacy-requery"
+              onClick={requeryLegacyToolRecord}
+            >
+              按记录值重查（兼容旧接口）
+            </button>
+          ) : null}
+        </div>
+      ) : tool && !(rawToolMode && !explicitToolMode) ? (
+        legacyToolLink ? (
+          <div
+            className="pl-notice flex flex-wrap items-center gap-2 text-xs"
+            role="status"
+            data-testid="audit-tool-filter-notice"
+          >
+            <span>按记录值（兼容旧链接）</span>
+            <button
+              type="button"
+              className="pl-btn pl-btn--secondary pl-btn--sm text-xs"
+              data-testid="audit-tool-switch-capability"
+              onClick={() => setToolMode("capability")}
+            >
+              按能力重查
+            </button>
+          </div>
+        ) : activeToolMode === "capability" ? (
+          activeToolQueryMeta?.fallbackToRecordWithinMcp ? (
+            <div
+              className="pl-notice text-xs"
+              role="status"
+              data-testid="audit-tool-filter-notice"
+            >
+              未映射工具，已按 <span className="notranslate" translate="no">MCP</span> 范围内记录值精确查找
+            </div>
+          ) : activeToolQueryMeta?.mapped && activeToolQueryMeta.canonicalName ? (
+            <div
+              className="pl-notice flex flex-wrap items-center gap-2 text-xs"
+              role="status"
+              data-testid="audit-tool-filter-notice"
+            >
+              <span>
+                按{" "}
+                <span className="font-mono notranslate" translate="no">
+                  {activeToolQueryMeta.canonicalName}
+                </span>{" "}
+                查询，含兼容名
+              </span>
+              <button
+                type="button"
+                className="pl-btn pl-btn--secondary pl-btn--sm text-xs"
+                data-testid="audit-tool-switch-record"
+                onClick={() => setToolMode("record")}
+              >
+                按记录值精确查找
+              </button>
+            </div>
+          ) : null
+        ) : activeToolMode === "request" ? (
+          <div
+            className="pl-notice text-xs"
+            role="status"
+            data-testid="audit-tool-filter-notice"
+          >
+            按实际请求名精确查找；历史记录未采集实际请求名时不在结果中。
+          </div>
+        ) : (
+          <div
+            className="pl-notice flex flex-wrap items-center gap-2 text-xs"
+            role="status"
+            data-testid="audit-tool-filter-notice"
+          >
+            <span>按记录值精确查找</span>
+            <button
+              type="button"
+              className="pl-btn pl-btn--secondary pl-btn--sm text-xs"
+              data-testid="audit-tool-switch-capability"
+              onClick={() => setToolMode("capability")}
+            >
+              按能力重查
+            </button>
+          </div>
+        )
+      ) : null}
 
       {summaryDegraded ? (
         <div
@@ -3560,8 +3864,22 @@ export function Audit() {
                 placeholder="工具名"
                 aria-label="按工具名筛选"
                 value={toolMirror.value}
-                onChange={(e) => applyMirroredText(toolMirror, e.target.value, "tool")}
+                onChange={(e) => applyToolText(e.target.value)}
               />
+              <select
+                className="pl-input w-36"
+                aria-label="工具匹配方式"
+                data-testid="audit-tool-mode"
+                value={activeToolMode ?? "capability"}
+                disabled={!tool.trim()}
+                onChange={(e) => setToolMode(e.target.value as ToolSearchMode)}
+              >
+                {TOOL_SEARCH_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {TOOL_SEARCH_MODE_LABELS[mode]}
+                  </option>
+                ))}
+              </select>
               <input
                 className="pl-input w-40 notranslate"
                 translate="no"
@@ -3761,7 +4079,7 @@ export function Audit() {
         </p>
       ) : null}
 
-      {tab === "turns" && (
+      {tab === "turns" && !toolFilterMismatch && (
         <AsyncRegion
           status={asyncStatus(turnsQuery)}
           label="问询记录"
@@ -3903,7 +4221,7 @@ export function Audit() {
         </AsyncRegion>
       )}
 
-      {tab === "calls" && (
+      {tab === "calls" && !toolFilterMismatch && (
         <AsyncRegion
           status={asyncStatus(callsQuery)}
           label="调用流水"
@@ -4003,21 +4321,23 @@ export function Audit() {
         </AsyncRegion>
       )}
 
-      <div className="flex justify-between items-center">
-        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0 || auditTextPending || conflictPaused} onClick={() => changeListPage(page - 1)}>
-          ‹ 上一页
-        </button>
-        <span className="text-sm text-fg-muted" data-testid="audit-pagination-summary">
-          {isCallsSlowFiltered
-            ? "慢调用筛选：仅统计当前页"
-            : activeListTotalExact
-              ? `${page + 1} / ${totalPages}`
-              : `${page + 1} / 有界结果${activeListScannedRows != null ? `（已扫描 ${activeListScannedRows} 行）` : ""}`}
-        </span>
-        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={!canGoNext || auditTextPending || conflictPaused} onClick={() => changeListPage(page + 1)}>
-          下一页 ›
-        </button>
-      </div>
+      {!toolFilterMismatch ? (
+        <div className="flex justify-between items-center">
+          <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0 || auditTextPending || conflictPaused} onClick={() => changeListPage(page - 1)}>
+            ‹ 上一页
+          </button>
+          <span className="text-sm text-fg-muted" data-testid="audit-pagination-summary">
+            {isCallsSlowFiltered
+              ? "慢调用筛选：仅统计当前页"
+              : activeListTotalExact
+                ? `${page + 1} / ${totalPages}`
+                : `${page + 1} / 有界结果${activeListScannedRows != null ? `（已扫描 ${activeListScannedRows} 行）` : ""}`}
+          </span>
+          <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={!canGoNext || auditTextPending || conflictPaused} onClick={() => changeListPage(page + 1)}>
+            下一页 ›
+          </button>
+        </div>
+      ) : null}
 
       {/* 运行时黑匣子诊断面板（可折叠，默认收起，管理员独占页面） */}
       <RuntimeDiagnosticsPanel />

@@ -1,0 +1,73 @@
+# 角色保存无损与非授权编辑隔离 Plan
+
+| 字段 | 内容 |
+|---|---|
+| 文档类型 / 版本 | 实施 Plan / v0.2（问题验证后转向收窄） |
+| 稳定 ID | REQ-0389 |
+| 台账号 | 无 |
+| 日期 | 2027-01-01 |
+| 目标版本 | 待排 |
+| 需求台 | [缺陷正文](../backlog/entries/REQ-0389-role-save-lossless-authorization-intent.md) |
+| 适用域 | 产品取舍、架构、WebUI |
+| 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
+| 架构对齐 | AUTH-03 · AUTH-06 · ADJ-004 · ADJ-005 · AR-02 |
+| 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
+| 状态 | S1｜问题验证转向收窄（v0.2），待独立复审，未确权，未获开发授权 |
+| 授权边界 | 委托人 2027-01-01 授权主理人跟进并完成问题验证与套件优化。仅文档修订，未授权开发、环境写入、UAT 或发布。 |
+| 验收 | SC-01～SC-04，未执行（NOT RUN）。 |
+| 配对 Spec | [功能合同](../specs/lucy-20270101-role-save-lossless-authorization-intent-spec.md) |
+| 关联 | [REQ-0378 Plan v0.5](lucy-20270101-webui-mcp-tool-names-plan.md) |
+
+## 目标
+
+仅修补 2027-01-01 问题验证（`4b583cec1`）已证实的 4 项保存无损缺陷：前端仅改备注不发 `patch.allow`、服务端拒绝残缺 `patch.allow` 静默清空 `allow.tools`、未改 `allow.ops` 时不改写 `gov_semantic_publish` 字面量、明确含历史未分类工具角色的备注编辑边界。
+
+## 产品取舍
+
+任务：治理方在角色详情仅改备注时，不应重写授权或因残缺载荷静默丢失工具权限。
+
+取舍：继承[配对 Spec](../specs/lucy-20270101-role-save-lossless-authorization-intent-spec.md#产品取舍)。裁剪原 v0.4 过度设计的双通道意图确认协议与重复 `acl.ts` 矩阵，保持最小改动面与既有 REQ-0143 恢复边界。
+
+可验证结果：仅改备注的 PATCH 仅含 `patch.description`；`ops+wiki` 角色收到 `patch.allow: {}` 返回 400；`gov_semantic_publish` 字面量在非授权编辑中不被改写。
+
+## 开工前置
+
+1. 问题验证（`4b583cec1`）已完成，结论为转向收窄（见需求正文）。进入开发前须完成独立终审（S2）并获委托人另行开发授权。
+2. 未授权不改代码、配置、库表或线上数据。获授权后先写 TDD 失败用例复现 389-A、389-B2b、389-B3、389-C，再最小修复。
+
+## 源码依据与实施顺序
+
+行号引用主干 `4b583cec1`，相对 `webui/`。
+
+| 批次 | 必查源码 | 预期工作与退出条件 |
+|---|---|---|
+| A　服务端保存无损与残缺保护 | `server/admin/roles.ts:210–217,1198–1266,1340–1395,2440–2545,2743–2760,2920–2940,5069–5095`、`server/ops/ops-grants.ts:243–265` | ① `patch.allow === undefined` 时沿用原 `allow` 字面量，校验副本另做规范化与 ACL 预演，不将 `gov_semantic_publish` 静默改写为 `ops_semantic_publish`；② `patch.allow` 存在但省略原本非空的 `allow.tools` 时返回 400；③ 未触碰 `allow` 时允许含历史未分类工具的角色保存备注且 ACL 保持 fail-closed。SC-02、03、04 |
+| B　前端最小载荷 | `src/pages/admin/RoleDetail.tsx:352–395,423–482,1037–1056`、`src/lib/rolePermissionDraft.ts:324–336,714`、`src/__tests__/role-detail.test.tsx:222–235` | 比对 `baseline` 与 `draft` 的授权字段，仅改 `description` 时 `patchDryRunBody` 仅发 `patch: { description }`（不附 `patch.allow`），兼容普通、全量 WAL 与专用备注三种入口。更新单测断言。SC-01 |
+
+## 验收
+
+SC-01～04 见配对 Spec。普通、全量 WAL 与专用 WAL 备注（`splitWalRoleWrite`）分别覆盖。最低配置 2C/4Gi，lean，小批量自建隔离夹具；纯 MCP 实调复用 `mip local` 核对原凭据允许与拒绝集合不变。用显式项目名和仓内 Compose 文件，结束 `down` 保留卷。
+
+## 浏览器验证
+
+- 路由：/admin/roles/:roleId
+- 视口：1440×900
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
+- 证据：未执行
+
+## 风险与回退
+
+| 风险 | 停止条件与应对 |
+|---|---|
+| 含历史未分类工具角色在放开备注保存时意外激活该工具 | 任一未分类工具被 ACL 放行即停止；未分类工具检查仍留在运行时 `acl.ts` fail-closed，且显式改 `allow` 仍返回 400。 |
+| 前端最小载荷判断漏检行策略或连接变更 | 任一真实授权改动被误判为“仅改备注”即停止；默认保守回退到携带完整 `allow`，仅在逐字段深相等时省略 `allow`。 |
+
+## 完成定义
+
+本次交付止于问题验证后的 v0.2 精简套件与索引更新，未确权、未开发、未验收。
+
+## 修订记录
+
+2027-01-01 · v0.2 按主干 `4b583cec1` 问题验证结论转向收窄，聚焦 2 个实施批次与 SC-01～04，移除过度设计的双通道意图确认协议。
+
+2027-01-01 · v0.1 自 REQ-0378 Plan v0.4 按 MECE 拆出，待问题验证。

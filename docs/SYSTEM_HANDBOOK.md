@@ -62,7 +62,7 @@ Lucy 的产品版本与部署制品版本各自独立编号、互不推导，同
 | 可以用编码代理自动生成语义 / Wiki / 评测用例吗？ | 可以。用**配置作者 Skills**（Claude Code / Codex / Cursor）生成产物；生成后仍须过全包发布前检查与 [3.7.6 GO / NO-GO 交付 checklist](#yaml-go-no-go-checklist)。这不是 MCP 问答运行时 Skill。 | [配置作者 Skills](#config-author-skills) |
 | 如何用 Python／Java 程序化查数？ | 走 MCP HTTP + Agent Bearer。系统间任务把 Agent 标成 `workloadClass=integration` 再发 Token。 | [4.6 用 Python／Java 程序化查数](#mcp-python-java-integration) |
 | 支持哪些数据库？哪些是已验证支持？ | 以 [数据库支持矩阵](#database-support-matrix) 为准：MySQL、PostgreSQL、SQL Server、ClickHouse、DuckDB、SQLite 为 `verified`；StarRocks／Doris 为 `gated`；Oracle 为 `roadmap`，Athena 为 `experimental`。 | [3.2 数据库类型与只读账号](#database-support-matrix) |
-| `lucy_query` 报 `No join path`？ | 跨 source 查询需要 Manifest/overlay 声明 `joins` + `relationship`，并完成索引重建；有物理外键不等于语义层已连通。 | [6.10 `lucy_query` 报 No join path / 跨表失败](#lucy-query-no-join-path)、[grain、join 与 fanout](#semantic-grain-fanout) |
+| `data_query_run`（兼容旧名 `lucy_query`）报 `No join path`？ | 跨 source 查询需要 Manifest/overlay 声明 `joins` + `relationship`，并完成索引重建；有物理外键不等于语义层已连通。 | [6.10 `lucy_query` 报 No join path / 跨表失败](#lucy-query-no-join-path)、[grain、join 与 fanout](#semantic-grain-fanout) |
 | 查询被 fanout / Aggregate locality 拒绝？ | measure 源与 filter/dimension 路径不能靠 `one_to_many` 扇出聚合；换 measure 源、改维度，或拆成多步半连接式查询。 | [6.11 fanout / Aggregate locality 拒绝查询](#lucy-query-fanout-locality) |
 | 评测用例和运行历史在哪里？ | 在 `/eval/cases` 维护套件，用离线跑批生成结果，再上传到 `/eval/runs`。通过率和没答出来的计数在 `/eval/monitor`。 | [3.6 质量评测](#quality-evaluation) |
 | `/catalog` 的「语义状态」和 `/connections/enabled-tables` 的「状态」有什么关系？ | 共用 `GET /api/sources` 的 `completion`。`/catalog` 展示四态完成度；启用表范围页先看 `enabled_tables`，再把非 `done` 收成「已启用，待补语义」。 | [语义状态与启用表范围状态](#semantic-status-and-enabled-status)、[系统概览待处理事项](#overview-action-required) |
@@ -84,7 +84,7 @@ Lucy 的产品版本与部署制品版本各自独立编号、互不推导，同
 | `Agent` 返回 `Access denied` 时先查哪里？ | 先看客户端里的 `decision_reason`，再打开 `/admin/audit` 或查 `/api/admin/audit?outcome=denied`，对照 `role` 的连接、表和工具授权。 | [6.2 JSON-RPC `Access denied` / `decision_reason` 怎么查？](#json-rpc-access-denied-decision-reason)、[3.5 访问治理 · 角色 / Agent / Token](#access-governance) |
 | `expires_at` 到期后 `token` 会自动失效吗？ | 会。`MCP` Proxy 在鉴权时校验 `expires_at`（不再只是 `metadata`）；到期或不可解析的值一律视为未授权（401）。要提前下线可在 `Admin` 撤销 `token`；到期后仍建议撤销，避免配置残留。 | [3.5 访问治理 · 角色 / Agent / Token](#access-governance)、[6.5 MCP 返回 401](#mcp-401) |
 | 问询记录和调用流水都能导出吗？ | 可以。`/admin/audit` 的「导出问询记录」是一问一行，「导出调用流水」是一调用一行；两者通过「问询 ID」关联。 | [问询记录与调用流水怎么选、怎么导出](#admin-audit-turns-vs-calls) |
-| 调用流水里的「生成 SQL」从哪来？ | `lucy_query` 经语义层编译后的 SQL；热库字段 `generated_sql` 明文保存，调用流水列表与 CSV 可直接 review。不存 deny 路径的 raw `sql`/`query` 攻击载荷。 | [审计热库与冷库（SQL 留存边界）](#admin-audit-hot-cold-store)、[3.5 访问治理 · 角色 / Agent / Token](#access-governance) |
+| 调用流水里的「生成 SQL」从哪来？ | `data_query_run`（兼容旧名 `lucy_query`）经语义层编译后的 SQL；热库字段 `generated_sql` 明文保存，调用流水列表与 CSV 可直接 review。不存 deny 路径的 raw `sql`/`query` 攻击载荷。 | [审计热库与冷库（SQL 留存边界）](#admin-audit-hot-cold-store)、[3.5 访问治理 · 角色 / Agent / Token](#access-governance) |
 | 新连接什么时候对 `Agent` 可见？ | `ktx.yaml`、`manifest` / `overlay`、启用表范围、`KTX reindex`、`access.yaml` `role` / `ACL` 都就绪后才可见。 | [Agent 可见性与 ACL 同步](#database-connection-acl-sync)、[新增数据库连接（运维 Runbook）](#database-connection-operations-runbook) |
 | 问询 ID 是什么？为什么不是原始 `turn_id`？ | 问询 ID 是审计库分配的**递增流水号**（纯数字），稳定可排序、可对外引用；原始 `turn_id` 作为次要信息保留。关键框里纯数字按流水号解析，也能接受事件 `ID` 或 `turn_id`。 | [问询种类与访问等级（审计面口径）](#audit-inquiry-kind-and-access-grade) |
 | 访问日志里的「问询种类」和「访问等级」怎么分？ | 问询种类分真实问询 / 未上报问询 / 会话访问，**默认档排除会话访问**；访问等级按工具名互斥归类（协议握手 / 浏览目录 / 读上下文 / 标记问询 / 取事实 / 控制面 / 未归类）。访问日志与访问关系图共用同一套口径。 | [问询种类与访问等级（审计面口径）](#audit-inquiry-kind-and-access-grade) |
@@ -327,15 +327,17 @@ KTX CLI / MCP daemon
 
 | 要完成的事 | 工具与边界 |
 | --- | --- |
-| 确认可见连接和语义源 | `lucy_catalog`；目录不是事实查询结果 |
-| 读取字段、粒度、指标和关联 | `lucy_read_source`；应先理解定义再构造查询，不把样例或描述当成已取到的业务事实 |
-| 获取事实数据 | `lucy_query`；提交语义参数，不能传任意完整 SQL |
-| 排查授权和查询护栏 | `lucy_explain_query`；不执行查询，也不是数据库的 `EXPLAIN` 执行计划，不作为每次简单查数的必经步骤 |
-| 核对新鲜度披露 | `lucy_freshness`；语义文件更新时间不等于物理业务数据截止期，未探测项保持未确认 |
-| 补充业务定义／分析规程 | `wiki_search`／`wiki_read`、`lucy_skill_search`／`lucy_skill_read`；取到规程不会自动执行其中所有动作或获得数据权限 |
-| 声明问询／恢复预算 | `lucy_begin_question`、`lucy_continue_question`；用于关联、绑定与预算处理，不是数据库访问凭证 |
-| 校验语义／专门发现／认证路线 | `sl_validate`、`discover_data`、`dictionary_search`、`lucy_certified_route` 等按需能力；不因存在工具名就默认全部开放 |
-| 修改受治理配置 | `lucy_ops_*`；控制面走 `allow.ops` 的独立授权与提交合同，不属于普通查数的必要步骤 |
+| 确认可见连接和语义源 | `data_catalog_list`（兼容别名 `lucy_catalog`）；目录不是事实查询结果 |
+| 读取字段、粒度、指标和关联 | `data_schema_get`（兼容别名 `lucy_read_source`）；应先理解定义再构造查询，不把样例或描述当成已取到的业务事实 |
+| 获取事实数据 | `data_query_run`（兼容别名 `lucy_query`）；提交语义参数，不能传任意完整 SQL |
+| 排查授权和查询护栏 | `data_query_explain`（兼容别名 `lucy_explain_query`）；不执行查询，也不是数据库的 `EXPLAIN` 执行计划，不作为每次简单查数的必经步骤 |
+| 核对新鲜度披露 | `data_schema_get`（兼容别名 `lucy_freshness`）；语义文件更新时间不等于物理业务数据截止期，未探测项保持未确认 |
+| 补充业务定义／分析规程 | `wiki_search`／`wiki_get`、`skill_search`／`skill_get`（兼容别名 `wiki_read`、`lucy_skill_search`／`lucy_skill_read`）；取到规程不会自动执行其中所有动作或获得数据权限 |
+| 声明问询／恢复预算 | `data_session_begin`、`data_session_continue`（兼容别名 `lucy_begin_question`、`lucy_continue_question`）；用于关联、绑定与预算处理，不是数据库访问凭证 |
+| 校验语义／专门发现／认证路线 | `gov_semantic_validate`（兼容别名 `sl_validate`）、`data_catalog_list`（含 `discover_data`／`dictionary_search` 发现入口）、`data_template_run`（兼容别名 `lucy_certified_route`）等按需能力；不因存在工具名就默认全部开放 |
+| 修改受治理配置 | `gov_*`／`obs_*` 控制面工具（兼容 `lucy_ops_*` 别名）；控制面走 `allow.ops` 的独立授权与提交合同，不属于普通查数的必要步骤 |
+
+上表以规范工具名为默认入口；旧名称仅在兼容说明中出现。显式需要旧名称清单的会话可在请求头声明 `X-MCP-Tool-Profile: legacy`；默认会话保持规范名。
 
 `sl_query`、`sl_read_source` 是 Lucy 包装后的上游内部调用名，外部直接调用会被绝对拒绝。不要把这个规则扩成“所有 `sl_*` 都禁止”：`sl_validate` 就有单独的可授予分类。
 
@@ -349,7 +351,7 @@ KTX CLI / MCP daemon
 
 #### Q6：意图识别由谁做，Lucy 如何配合？
 
-主问数接口不是一个“输入自然语言，服务端自动完成所有推理”的接口。Agent／客户端把“看某地区销售额”拆成连接、来源、指标、期间、维度与过滤条件，再调用 `lucy_query`。程序化客户端也能直接构造这些参数，不需要每次启动一个新的自然语言模型。
+主问数接口不是一个“输入自然语言，服务端自动完成所有推理”的接口。Agent／客户端把“看某地区销售额”拆成连接、来源、指标、期间、维度与过滤条件，再调用 `data_query_run`（兼容旧名 `lucy_query`）。程序化客户端也能直接构造这些参数，不需要每次启动一个新的自然语言模型。
 
 Lucy 提供工具描述、语义定义、Wiki／Skill 和初始化指导，帮助 Agent 做映射。可见时，Agent 还可通过 `lucy_begin_question` 上报 `question`、`intentSummary` 和实体等信息；其中 `intentSummary` 由调用方提供。漏调不阻止普通查数，也不会绕过查询本身的权限和来源硬检查。
 
@@ -362,16 +364,16 @@ Lucy 还有确定性规则：例如问题类型口径绑定会对规范化后的
 | 步骤 | 调用／处理 | 产物与下一步 |
 | --- | --- | --- |
 | 1 | 用户把问题交给 Agent；Agent 确认统计对象、时间和口径 | 拆出所需事实；日期不明且影响结论时先确认，不擅自补一个统计期间 |
-| 2 | 完成握手与 `tools/list`；可见时按需 `lucy_begin_question` | 可调用工具、规则与问询关联；这些不是数据行 |
-| 3 | `lucy_catalog`，再 `lucy_read_source` | 确认连接、source、`total_sales`、`region` 和 `active_rows` 的含义 |
+| 2 | 完成握手与 `tools/list`；可见时按需 `data_session_begin` | 可调用工具、规则与问询关联；这些不是数据行 |
+| 3 | `data_catalog_list`，再 `data_schema_get` | 确认连接、source、`total_sales`、`region` 和 `active_rows` 的含义 |
 | 4 | 必要时读取可见 Wiki／Skill | 补定义或规程；已有治理口径的简单事实题不强制额外检索 |
-| 5 | Agent 发送下方 `lucy_query` | 结构化语义请求进入 Lucy |
+| 5 | Agent 发送下方 `data_query_run` | 结构化语义请求进入 Lucy |
 | 6 | Lucy 检查身份、工具／连接／来源、口径、行与字段约束及预算等适用门禁 | 拒绝则返回原因与可执行下一步；放行后使用受约束参数 |
 | 7 | 常规路径改写为内部 `sl_query`；KTX 编译并经对应连接取数 | SQL 和数据库结果；Hive 在共同授权后分流到独立编译／检查／JDBC 链 |
 | 8 | Lucy 处理上游响应，补充可核对信息、限制／错误披露并记录审计 | MCP 工具结果回传 Agent；一次工具返回并不等于整题已结束 |
 | 9 | Agent 核对结果，必要时继续查询，最终回答用户 | 结果、口径、来源、期间及限制；失败子问题不能靠想象补数 |
 
-MCP `tools/call` 请求示例，外层 HTTP 还需携带有效 Agent Bearer；示例不包含凭据：
+MCP `tools/call` 请求示例，外层 HTTP 还需携带有效 Agent Bearer；示例不包含凭据。示例使用规范名 `data_query_run`；未声明 `X-MCP-Tool-Profile: legacy` 的会话默认使用规范名，旧名 `lucy_query` 等仍作为兼容别名可用：
 
 ```json
 {
@@ -379,7 +381,7 @@ MCP `tools/call` 请求示例，外层 HTTP 还需携带有效 Agent Bearer；�
   "id": 7,
   "method": "tools/call",
   "params": {
-    "name": "lucy_query",
+    "name": "data_query_run",
     "arguments": {
       "connectionId": "demo-mysql",
       "measures": ["superstore_orders.total_sales"],
@@ -429,7 +431,7 @@ LIMIT 20;
 
 Agent 首先生成**语义参数**，Lucy 做参数规范化、适用门禁和系统约束注入，再由 KTX 语义编译器把指标表达式、维度、关联、过滤和粒度转成 SQL。普通指标查询不要求 Agent 从零拼出整条 SQL。
 
-`lucy_query` 会将结构化过滤转换成上游可处理的表达式，统一兼容参数、限制结果量，并要求上游返回编译 SQL 供审计。它也支持受约束的临时聚合表达式等参数形态；这不等于开放原始 SQL 执行接口。传入完整 `query`／`sql` 的旁路会被拒绝。
+`data_query_run`（兼容旧名 `lucy_query`）会将结构化过滤转换成上游可处理的表达式，统一兼容参数、限制结果量，并要求上游返回编译 SQL 供审计。它也支持受约束的临时聚合表达式等参数形态；这不等于开放原始 SQL 执行接口。传入完整 `query`／`sql` 的旁路会被拒绝。
 
 SQL 执行有分支：常规路径转到 KTX MCP；Hive 使用 KTX `semantic-query` 编译，经过 Lucy 的来源闭包、AST／策略、分区等检查后再由 JDBC worker 执行。编译成功只能证明编译阶段通过，不能代替数据库实际执行成功，更不能证明结果口径正确。
 
@@ -439,7 +441,7 @@ SQL 执行有分支：常规路径转到 KTX MCP；Hive 使用 KTX `semantic-que
 
 数据库先返回列与结果行，执行层封装后由 Lucy 处理为 MCP 工具结果；可能包含 `content` 中的文本／JSON、结构化内容及 `_meta`。客户端应按实际响应读取，不能把工具结果和用户最终答案混为一层。
 
-成功的 `lucy_query` 会携带 `answer_verifiability`，用于说明来源身份、所用口径、系统约束和数据截止期披露。`cutoff.status=not_checked` 就是“数据截止期未校验”；有块不等于已证实业务数据最新，也不代表宿主界面自动显示了这些内容。
+成功的 `data_query_run`（兼容旧名 `lucy_query`）会携带 `answer_verifiability`，用于说明来源身份、所用口径、系统约束和数据截止期披露。`cutoff.status=not_checked` 就是“数据截止期未校验”；有块不等于已证实业务数据最新，也不代表宿主界面自动显示了这些内容。
 
 Agent 消费工具结果，组织自然语言、表格或图表，并按指导把来源、指标、期间、关键筛选与限制写给用户。若结果有截断、部分缺失或前序工具失败，最终答案须披露影响；不能只展示一个看似完整的数。
 
@@ -465,7 +467,7 @@ HTTP `200` 也可能带 JSON-RPC `error` 或工具 `result.isError=true`，所�
 
 问询记录看一次业务问题的关联，调用流水看每次工具调用；通过问询／session／请求等标识关联。显式 `lucy_begin_question` 有助于保留用户问题与意图摘要，漏调时可存在推断关联；它不能凭空恢复模型未上报的全部用户对话。
 
-当前热库可明文保存 `lucy_query` 上游编译出的 `generated_sql`，并记录身份、工具、来源、授权／执行结果、耗时及摘要等，便于从“这个答案”追到“哪次调用、什么 SQL”。拒绝路径的原始 SQL 攻击载荷、完整结果行和 Token 明文不能因这条留存规则而写入审计。
+当前热库可明文保存 `data_query_run`（兼容旧名 `lucy_query`）上游编译出的 `generated_sql`，并记录身份、工具、来源、授权／执行结果、耗时及摘要等，便于从“这个答案”追到“哪次调用、什么 SQL”。拒绝路径的原始 SQL 攻击载荷、完整结果行和 Token 明文不能因这条留存规则而写入审计。
 
 这些记录不等于完整保存 Agent 的推理过程、宿主对话或最终答案。核对最终答复还需宿主侧证据；关于热／冷库存储边界，见 [审计热库与冷库](#admin-audit-hot-cold-store)。
 
@@ -2438,7 +2440,7 @@ curl -fsS -b "$CK" -X POST "$BASE/api/admin/agents/<agentId>/tokens" \
 - 所有裁决逻辑复用 Proxy 一致代码（`acl.ts`、`decisionReasonLabel`）；本页不引入新的裁决分支。
 - Token 字段在 UI 仅显示占位符；粘贴的 Token 仅存于会话内存，不写盘、不发回服务端持久化。
 - 调试台不内嵌 LLM 或自动生成代码，仅执行确定性的权限裁决与受控连通测试。
-- 受控试调**允许清单**：`tools/list`（必达）、`kx_catalog`；禁止 `lucy_query`、wiki 写、未知工具、用户指定 URL。
+- 受控试调**允许清单**：`tools/list`（必达）、`data_catalog_list`（兼容旧名 `kx_catalog`）；禁止 `data_query_run`（兼容旧名 `lucy_query`）、wiki 写、未知工具、用户指定 URL。
 
 **从试调到审计**
 
@@ -2448,7 +2450,7 @@ curl -fsS -b "$CK" -X POST "$BASE/api/admin/agents/<agentId>/tokens" \
 
 | 你要验证的问题 | 走哪条路径 |
 | --- | --- |
-| 「这个 Agent 能不能调 `lucy_query`？」 | ACL 预览（不写日志，无副作用） |
+| 「这个 Agent 能不能调 `data_query_run`（兼容旧名 `lucy_query`）？」 | ACL 预览（不写日志，无副作用） |
 | 「同一个 Token 调两次，分别能不能查到？」 | 受控试调（写入 `callSource=mcp-playground`） |
 | 「换 role 后行为是否变化？」 | 两次 ACL 预览对比，不依赖试调 |
 | 「接入后 Token 真的能打通本机 MCP 吗？」 | 受控试调 `tools/list`（必达 smoke） |
@@ -4075,9 +4077,9 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 1. **地址对不对**——用 `WebUI` 展示的 Public MCP endpoint（Advertise），不是容器内 `7879`。状态显示 `fallback` 表示没配 `LUCY_PUBLIC_MCP_URL`，**不算就绪**。
 2. **能不能连上**——`tools/list` 能返回，并能看到预期的那几个工具。返回 401 是 token 问题，见 [6.5 MCP 返回 401](#mcp-401)。
-3. **能不能取数**——先 `lucy_catalog` 看可见的 source，再 `lucy_read_source` 读一个，再 `lucy_query` 查一条。顺序反了容易把「没授权」误判成「没数据」。
-4. **问询协议通不通**——角色若开了 `lucy_begin_question`，确认客户端每次新问询都调用一次；审计的问询记录靠它，问询预算也接在它后面。
-5. **session 有没有断**——若 `lucy_catalog` 正常但取数全失败，看 `Mcp-Session-Id` 有没有在 `initialize` 之后每个请求都回传，见 [3.11 MCP 会话与上游连接](#mcp-session-upstream)。
+3. **能不能取数**——先 `data_catalog_list` 看可见的 source，再 `data_schema_get` 读一个，再 `data_query_run` 查一条（兼容旧名 `lucy_catalog`／`lucy_read_source`／`lucy_query`）。顺序反了容易把「没授权」误判成「没数据」。
+4. **问询协议通不通**——角色若开了 `data_session_begin`（兼容旧名 `lucy_begin_question`），确认客户端每次新问询都调用一次；审计的问询记录靠它，问询预算也接在它后面。
+5. **session 有没有断**——若 `data_catalog_list` 正常但取数全失败，看 `Mcp-Session-Id` 有没有在 `initialize` 之后每个请求都回传，见 [3.11 MCP 会话与上游连接](#mcp-session-upstream)。
 
 完整的最小健康检查清单见 [6.9 最小健康检查清单](#health-checklist)。
 
@@ -4622,7 +4624,7 @@ curl -fsS http://127.0.0.1:5174/api/health
 
 ### 6.6 KTX upstream 不可用
 
-本地 fallback 只覆盖 `initialize`、`tools/list`，以及 `tools/call` 的 `wiki_search`。`lucy_query`、`lucy_read_source`、`lucy_catalog` 等真实数据工具仍需要 KTX upstream。
+本地 fallback 只覆盖 `initialize`、`tools/list`，以及 `tools/call` 的 `wiki_search`。`data_query_run`、`data_schema_get`、`data_catalog_list`（兼容旧名 `lucy_query`／`lucy_read_source`／`lucy_catalog`）等真实数据工具仍需要 KTX upstream。
 
 检查：
 

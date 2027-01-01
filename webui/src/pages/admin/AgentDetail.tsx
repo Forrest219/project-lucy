@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -27,10 +27,17 @@ import type {
   AgentConstraintsConfig,
   AgentPatch,
   EffectivePermissionsPreview,
+  McpToolsResponse,
   Role,
   RoleRowPolicyPredicate,
   TokenSummary
 } from "../../lib/types";
+import {
+  buildToolNameIndex,
+  formatToolDisplay,
+  formatToolNameLabel,
+  groupToolsByCapability
+} from "../../lib/mcpToolNames";
 import { formatFinalRowsPreviewLabel, formatRowGrantPreviewLabel } from "../../lib/row-grant-preview";
 import {
   isLucyAdminDataPlaneRole,
@@ -345,7 +352,12 @@ function usesCatalogBoundContext(
   });
 }
 
-function agentSnapshotRoleDraft(agent: Agent, id: string): RolePermissionDraft {
+/**
+ * REQ-0378 §三 — `tools` here holds ROLE IDs (`agentRoleIds`). Even when a role
+ * id is literally named `lucy_query` it must never pass through MCP tool-name
+ * projection. Exported for the REQ-0378 regression test.
+ */
+export function agentSnapshotRoleDraft(agent: Agent, id: string): RolePermissionDraft {
   return {
     roleId: id,
     description: `${agent.name}${agent.note ? ` · ${agent.note}` : ""}`,
@@ -472,6 +484,26 @@ export function AgentDetail() {
   const [compareDraftMatchesCurrent, setCompareDraftMatchesCurrent] = useState(false);
   const writeInflightOperationIdRef = useRef<string | null>(null);
   const writeKindRef = useRef<"save" | "delete">("save");
+
+  // REQ-0378 — display-only tool-name projection from `/api/admin/mcp-tools`.
+  // Fetched only when the permission surfaces need it; failure falls back to
+  // raw names and never affects role IDs or save payloads.
+  const mcpToolsQuery = useQuery({
+    queryKey: ["admin", "mcp-tools"],
+    queryFn: () => apiGet<McpToolsResponse>("/api/admin/mcp-tools"),
+    enabled: activeTab === "permissions" || editRoles !== null,
+    retry: false,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false
+  });
+  const toolIndex = useMemo(
+    () =>
+      buildToolNameIndex(mcpToolsQuery.data?.tools ?? [], mcpToolsQuery.data?.capabilities, {
+        mappingVersion: mcpToolsQuery.data?.mappingVersion ?? null,
+        supportedToolModes: mcpToolsQuery.data?.supportedToolModes
+      }),
+    [mcpToolsQuery.data]
+  );
 
   const editBaselineRef = useRef<AgentDetailResponse | null>(null);
   const agent = data?.agent;
@@ -1061,6 +1093,12 @@ export function AgentDetail() {
   const addBlockReason = constraintAddBlockReason(grantState);
   const groupedSources = effective ? groupSourcesByConnectionAndSchema(effective.sources) : [];
   const dryRunEffective = diffPreview?.effectivePermissions ?? confirmSave?.effectivePermissions;
+  // REQ-0378 — read-only projection of MCP tool names for the permission preview.
+  // Role IDs (`effective.roleIds`, `agentRoleIds(agent)`) are never projected.
+  const effectiveToolGroups = effective ? groupToolsByCapability(effective.tools, toolIndex) : [];
+  const effectiveMappedToolCount = effectiveToolGroups.filter((group) => group.capabilityId !== null).length;
+  const effectiveUnmappedToolCount = effectiveToolGroups.filter((group) => group.capabilityId === null).length;
+  const hasToolProjection = toolIndex.hasCapabilityMetadata;
 
   const tabs: Array<{ key: Tab; label: string }> = [
     { key: "info", label: "基本信息" },
@@ -1259,6 +1297,7 @@ export function AgentDetail() {
                     loading={roleCapabilityQuery.isFetching}
                     error={roleCapabilityQuery.error ? (roleCapabilityQuery.error as Error).message : undefined}
                     permissions={roleCapabilityQuery.data?.effectivePermissions}
+                    toolIndex={toolIndex}
                   />
                 )}
               </div>
@@ -1743,6 +1782,7 @@ export function AgentDetail() {
               id={userId ?? ""}
               title="授权摘要"
               testId="agent-authorization-summary"
+              toolIndex={toolIndex}
             />
             <div className="pl-card">
               <div className="text-sm font-medium">当前角色</div>
@@ -1765,7 +1805,16 @@ export function AgentDetail() {
                 <div>
                   <p className="text-xs font-semibold tracking-wider text-fg-muted uppercase mb-2">权限摘要</p>
                   <div className="grid grid-cols-3 gap-3">
-                    <div className="pl-metric-card"><span>工具</span><strong>{effective.tools.length}</strong><small>{effective.roleIds.join(", ") || "legacy"}</small></div>
+                    <div className="pl-metric-card">
+                      <span>工具</span>
+                      <strong>{hasToolProjection ? effectiveMappedToolCount : effective.tools.length}</strong>
+                      <small>{effective.roleIds.join(", ") || "legacy"}</small>
+                      {hasToolProjection && effective.tools.length > 0 ? (
+                        <small data-testid="effective-tool-count-detail">
+                          {`${effective.tools.length} 个配置项${effectiveUnmappedToolCount > 0 ? ` · ${effectiveUnmappedToolCount} 个未映射` : ""}`}
+                        </small>
+                      ) : null}
+                    </div>
                     <div className="pl-metric-card"><span>连接</span><strong>{effective.connections.length}</strong><small>{effective.connections.join(", ") || "—"}</small></div>
                     <div className="pl-metric-card"><span className="notranslate" translate="no">Source</span><strong>{effective.sources.length}</strong><small>{effective.snapshotHash.slice(0, 12)}</small></div>
                   </div>
@@ -1818,9 +1867,34 @@ export function AgentDetail() {
                 </div>
                 <div className="grid gap-2">
                   <div className="text-sm font-medium">允许的 <span className="notranslate" translate="no">MCP</span> 工具</div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2" data-testid="effective-tools-list">
                     {effective.tools.length === 0 ? (
                       <span className="text-sm text-fg-muted">—</span>
+                    ) : hasToolProjection ? (
+                      effectiveToolGroups.map((group) => {
+                        const aliasKeys = group.recordedKeys.filter((key) => key !== group.primaryName);
+                        return (
+                          <span
+                            key={group.key}
+                            className="pl-status-badge pl-status-included notranslate inline-flex flex-wrap items-center gap-1"
+                            translate="no"
+                            title={group.recordedKeys.join(", ")}
+                            data-testid={`effective-tool-${group.primaryName}`}
+                            data-config-keys={group.recordedKeys.join(",")}
+                          >
+                            <span className="notranslate" translate="no">{group.primaryName}</span>
+                            {aliasKeys.length > 0 ? (
+                              <span className="notranslate text-[11px] opacity-80" translate="no">{`（原键 ${aliasKeys.join("、")}）`}</span>
+                            ) : null}
+                            {group.configItemCount > 1 ? (
+                              <span className="notranslate text-[11px] opacity-80" translate="no">{`· ${group.configItemCount} 项`}</span>
+                            ) : null}
+                            {group.isUnmapped ? (
+                              <span className="notranslate text-[11px]" translate="no">未映射</span>
+                            ) : null}
+                          </span>
+                        );
+                      })
                     ) : (
                       effective.tools.map((tool) => <span key={tool} className="pl-status-badge pl-status-included">{tool}</span>)
                     )}
@@ -1837,9 +1911,23 @@ export function AgentDetail() {
                   ) : (
                     <>
                       <ul className="grid gap-1 text-sm">
-                        {effective.capabilities!.map((cap) => (
+                        {effective.capabilities!.map((cap) => {
+                          const display = hasToolProjection ? formatToolDisplay(cap.tool, toolIndex) : null;
+                          return (
                           <li key={`${cap.tool}:${cap.sourceKey}`}>
-                            <span className="notranslate" translate="no">{cap.tool}</span>
+                            {display ? (
+                              <>
+                                <span className="notranslate" translate="no">{display.primaryName}</span>
+                                {display.isLegacyAlias ? (
+                                  <span className="notranslate text-[11px] text-fg-muted" translate="no">{`（原键 ${cap.tool}）`}</span>
+                                ) : null}
+                                {display.isUnmapped ? (
+                                  <span className="notranslate text-[11px] text-fg-muted" translate="no">未映射</span>
+                                ) : null}
+                              </>
+                            ) : (
+                              <span className="notranslate" translate="no">{cap.tool}</span>
+                            )}
                             {" × "}
                             <span className="notranslate" translate="no">{cap.sourceKey}</span>
                             {cap.constraintsSummary ? (
@@ -1847,7 +1935,8 @@ export function AgentDetail() {
                             ) : null}
                             {cap.protected ? " · protected" : ""}
                           </li>
-                        ))}
+                          );
+                        })}
                       </ul>
                       <details>
                         <summary className="text-xs text-fg-muted cursor-pointer select-none">技术详情</summary>
@@ -1860,7 +1949,7 @@ export function AgentDetail() {
                           <ul className="grid gap-1 font-mono text-xs">
                             {effective.capabilities!.map((cap) => (
                               <li key={`tech:${cap.tool}:${cap.sourceKey}`} className="notranslate" translate="no">
-                                {cap.tool} × {cap.sourceKey}
+                                {formatToolNameLabel(cap.tool, toolIndex)} × {cap.sourceKey}
                                 {" · rowGrant="}
                                 {formatRowGrantPreviewLabel(cap.rowGrant)}
                                 {" · FinalRows="}
@@ -1924,7 +2013,7 @@ export function AgentDetail() {
                     <ul className="grid gap-1 font-mono text-xs">
                       {dryRunEffective.capabilities.map((cap) => (
                         <li key={`dry:${cap.tool}:${cap.sourceKey}`} className="notranslate" translate="no">
-                          {cap.tool} × {cap.sourceKey}
+                          {formatToolNameLabel(cap.tool, toolIndex)} × {cap.sourceKey}
                           {" · FinalRows="}
                           {formatFinalRowsPreviewLabel(cap.finalRows, cap.rowGrant)}
                           {cap.protected ? " · protected" : ""}
