@@ -2,7 +2,7 @@
 
 > [0.46.0 增量复验](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-0460/report.md) · [独立评审记录](../reviews/2027-01-01-req0402-0460-review.md)
 
-> [第一阶段集成交叉审阅](../reviews/2027-01-01-ops-authoring-integration.md) · 主干同号避让后集成分支使用 REQ-0402。原 S5 验收保留，原集成树在 0.46.0 上不可用，本轮按真实版号复验，未合入。
+> [第一阶段集成交叉审阅](../reviews/2027-01-01-ops-authoring-integration.md) · 主干同号避让后集成分支使用 REQ-0402。保留原 S5 验收及首轮版本不兼容记录。0.46.0 增量复验后已合入 main，见[B13 合后复核](../reviews/2027-01-01-req0402-b13.md)。
 
 | 字段 | 内容 |
 |---|---|
@@ -14,11 +14,11 @@
 | 台账号 | 无 |
 | 目标版本 | v0.46.0 |
 | 版本范围 | [v0.46.0 范围单](../backlog/ops-authoring-0460-scope.md) · [需求台裁定](../backlog/README.md#ops-authoring-0460) |
-| 状态 | S5｜v0.7 功能验收 PASS，未合入 |
-| 授权边界 | 委托人于 2027-01-01 批准 B5～B8，将 REQ-0402 从 v0.46.1 提前到 v0.46.0，保留 P1 核心及发版阻断定位，取消后版重复占位。仅授权集成分支开发、验收、提交和推送，不提 PR、不合入、不发布。 原授权见原 S5 记录。 |
+| 状态 | S5｜v0.7 功能验收 PASS，已合入 main，未发布 |
+| 授权边界 | 委托人于 2027-01-01 批准 B5～B8，将 REQ-0402 从 v0.46.1 提前到 v0.46.0，保留 P1 核心及发版阻断定位，取消后版重复占位。B5～B8 限集成分支。后续另行批准 B9～B13，含 PR、合入 main 和合后验证，未授权发布。 原授权见原 S5 记录。 |
 | v0.7 独立终审 | [B0 退回、修订及复审通过](../reviews/2027-01-01-req0375-ops-authoring-v07-b0-review.md) · S2 已确权 |
 | v0.7 实现与验收 | [实现评审及异议裁决](../reviews/2027-01-01-req0375-ops-authoring-v07-cr.md) · [原候选 BLOCKED](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v07/report.md) · 原登录补测已单列 |
-| v0.7 功能收口 | [独立终审](../reviews/2027-01-01-req0375-ops-authoring-v07-final.md) · [复用签署](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/reuse.md) · [定向补验 PASS](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/report.md) · 原分支 S5，未合入 |
+| v0.7 功能收口 | [独立终审](../reviews/2027-01-01-req0375-ops-authoring-v07-final.md) · [复用签署](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/reuse.md) · [定向补验 PASS](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/report.md) · 原分支 S5，保留当时未合入的验收记录 |
 | 复核依据 | [v0.6 交叉评审](../reviews/2027-01-01-req0375-ops-authoring-v06-cross-review.md) · [原收口记录](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-close/report.md)仅作历史证据 |
 | v0.5 修订 | [对抗性评审](../reviews/2026-12-31-req0375-adversarial-review.md) · [整改复核](../reviews/2026-12-31-req0375-v05-cr.md) |
 | 合同复审 | [Codex 自审与 Kimi CLI 三轮复审](../reviews/2026-12-31-req0375-contract-review.md) · v0.4 |
@@ -42,7 +42,7 @@
 
 ## v0.46.0 交付顺序
 
-- **范围已确认**。委托人于 2027-01-01 批准 B5～B8，将 REQ-0402 从 v0.46.1 提前到 v0.46.0，保留 P1 核心及发版阻断定位，取消后版重复占位。仅授权集成分支开发、验收、提交和推送，不提 PR、不合入、不发布。
+- **范围已确认**。委托人于 2027-01-01 批准 B5～B8，将 REQ-0402 从 v0.46.1 提前到 v0.46.0，保留 P1 核心及发版阻断定位，取消后版重复占位。B5～B8 限集成分支。后续另行批准 B9～B13，含 PR、合入 main 和合后验证，未授权发布。
 - **集成顺序**。B5 重裁与独立审阅，B6 同步主干并重导制品，B7 真实 0.46.0 镜像定向回归，B8 独立终审与复用签署后仅提交推送集成分支。产品版本及正式发布区不变。
 - **功能与发布**。v0.6 的 [收口跑次](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-close/report.md)保留原判。v0.7 从 `888d8a634` 开始，按下表重新组织工作。原 B0～B5 和 v0.5 整改批次仅是历史编号。v0.7 通过前暂停以原 S5 放行。取证层级见[范围单](../backlog/ops-authoring-0460-scope.md#发布取证分工)。
 

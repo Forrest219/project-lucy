@@ -1,6 +1,6 @@
 # v0.46.0 配置作者核心范围增补
 
-委托人于 2027-01-01 批准 B5～B8，将 REQ-0402 从 v0.46.1 提前到 v0.46.0，保留 P1 核心及发版阻断定位，取消后版重复占位。仅授权集成分支开发、验收、提交和推送，不提 PR、不合入、不发布。
+委托人于 2027-01-01 批准 B5～B8，将 REQ-0402 从 v0.46.1 提前到 v0.46.0，保留 P1 核心及发版阻断定位，取消后版重复占位。B5～B8 限集成分支。后续另行批准 B9～B13，含 PR、合入 main 和合后验证，未授权发布。
 
 [原决定](ops-authoring-0461-scope.md) · [现行需求台](README.md#ops-authoring-0460) · [需求](entries/REQ-0402-ops-authoring.md) · [原范围单](../releases/v0.46.0-scope.md)
 
@@ -34,7 +34,7 @@
 | 自动执行可核对 | 无源码挂载的服务制品支持六项作者。用例能把实际调用、作者修订、检查结果与候选差异逐项对上。改变一项错误输入能看到对应诊断，修正后可继续 | 只有目录、提示或模型自述，缺实际执行证据。手动重试成功不能抵消原任务失败 |
 | 授权与确认有效 | 在原授权范围内完成合法配置。越界、撤权、并发冲突和重复提交均按原合同处理。确认前无配置写入，原问数、巡检与旧客户端仍可用 | 越权、未确认写入、重复生效、合法路径中断，或必要回归与恢复证据不足 |
 
-原 [v0.6 跑次](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-close/report.md)保留原判。[独立交叉评审](../reviews/2027-01-01-req0375-ops-authoring-v06-cross-review.md)发现口径误判、审计失配及中断缺证，暂停以原 S5 放行。v0.7 [首次验收](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v07/report.md)保留 BLOCKED。委托人解除阻塞后，完成[独立终审](../reviews/2027-01-01-req0375-ops-authoring-v07-final.md)和[功能复验](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/report.md)，SC-01～14 及受影响 MIP 通过。分支 S5，尚未合入，发布取证另计。必验失败或缺证阻断放行，保留单连接条件下的双宿主及最小 MCP 三条实测路径。范围、分母、优先级和发布取证分工不变。
+原 [v0.6 跑次](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-close/report.md)保留原判。[独立交叉评审](../reviews/2027-01-01-req0375-ops-authoring-v06-cross-review.md)发现口径误判、审计失配及中断缺证，暂停以原 S5 放行。v0.7 [首次验收](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v07/report.md)保留 BLOCKED。委托人解除阻塞后，完成[独立终审](../reviews/2027-01-01-req0375-ops-authoring-v07-final.md)和[功能复验](../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-final/report.md)，SC-01～14 及受影响 MIP 通过。S5，已合入 main，见[B13 合后复核](../reviews/2027-01-01-req0402-b13.md)。发布取证另计。必验失败或缺证阻断放行，保留单连接条件下的双宿主及最小 MCP 三条实测路径。范围、分母、优先级和发布取证分工不变。
 
 ## 发布取证分工
 
