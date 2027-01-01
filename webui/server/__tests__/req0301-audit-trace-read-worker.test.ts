@@ -435,6 +435,10 @@ describe("REQ-0301 audit trace read worker", () => {
       new URL("../admin/audit-inquiry-trace-query-core.ts", import.meta.url),
       "utf8"
     );
+    const filterSrc = await readFile(
+      new URL("../admin/audit-auth-failure-filter.ts", import.meta.url),
+      "utf8"
+    );
     expect(workerSrc).toContain("readonly: true");
     expect(workerSrc).toContain("fileMustExist: true");
     expect(workerSrc).toContain("busy_timeout = 4000");
@@ -442,7 +446,76 @@ describe("REQ-0301 audit trace read worker", () => {
     expect(coreSrc).not.toMatch(
       /audit-write-health|inferred-turn-maintainer|security\/instance|request-actor|createHmac/
     );
+
+    // REQ-0391: the pure auth-failure filter must stay runtime-import free.
+    const filterCode = filterSrc
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/[^\n]*/g, "");
+    const importStatements = filterCode.match(/^\s*import\b[^;]*;/gm) ?? [];
+    expect(importStatements).toHaveLength(1);
+    expect(importStatements[0]!.trim()).toMatch(
+      /^import type\s*\{[^}]*\bAccessGrade\b[^}]*\}\s*from\s*["']\.\.\/proxy\/usage-classification\.js["']/
+    );
+    expect(filterCode).not.toMatch(/^\s*import\s+(?!type\s)/m);
+    expect(filterCode).not.toMatch(/\brequire\s*\(|\bimport\s*\(/);
+    expect(filterCode).not.toMatch(
+      /node:|better-sqlite3|fastify|createHmac|openSecurityStore|getSecurityStore|security\/instance|request-actor|audit-write-health|inferred-turn-maintainer|from\s+["']node:/i
+    );
   });
+
+  it("REQ-0391 SC-05: file-DB worker trace read skips auth_failure leak for tool and deliveryState filters", async () => {
+    await seedBasicTrace();
+    const { writeAuthFailureLog, closeAuditDb } = await import("../proxy/audit");
+    await writeAuthFailureLog({
+      ts: new Date(Date.now() - 25_000).toISOString(),
+      reason: "token_expired",
+      clientIp: "203.0.113.10",
+      userAgent: "agent/1",
+      tokenHashPrefix: "sha256:worker-tok",
+      userId: "trace-user",
+      tokenLabel: "worker-tok",
+      requestId: "auth-worker-1"
+    });
+    closeAuditDb();
+    const built = await startApp();
+
+    const byTool = await injectJson(
+      built,
+      "/api/admin/audit?traceSchema=1&user=trace-user&tool=lucy_query&limit=10"
+    );
+    expect(byTool.status).toBe(200);
+    expect(byTool.body.data.total).toBe(2);
+    expect(byTool.body.data.entries.length).toBeGreaterThan(0);
+    expect(byTool.body.data.authFailureCount).toBe(0);
+    expect(
+      byTool.body.data.entries.some((entry: any) => entry.eventType === "auth_failure")
+    ).toBe(false);
+
+    const byDelivery = await injectJson(
+      built,
+      "/api/admin/audit?traceSchema=1&user=trace-user&deliveryState=unknown&limit=10"
+    );
+    expect(byDelivery.status).toBe(200);
+    expect(byDelivery.body.data.total).toBe(2);
+    expect(byDelivery.body.data.entries.length).toBeGreaterThan(0);
+    expect(byDelivery.body.data.authFailureCount).toBe(0);
+    expect(
+      byDelivery.body.data.entries.some((entry: any) => entry.eventType === "auth_failure")
+    ).toBe(false);
+
+    // Default timeline positive control still merges the auth failure.
+    const timeline = await injectJson(
+      built,
+      "/api/admin/audit?traceSchema=1&user=trace-user&limit=10"
+    );
+    expect(timeline.status).toBe(200);
+    expect(timeline.body.data.authFailureCount).toBe(1);
+    expect(
+      timeline.body.data.entries.some(
+        (entry: any) => entry.eventType === "auth_failure" && entry.reason === "token_expired"
+      )
+    ).toBe(true);
+  }, 30_000);
 
   it("SC-07: legacy (non-traceSchema) path and trace turn detail remain untouched", async () => {
     await seedBasicTrace();
