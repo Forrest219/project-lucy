@@ -7,6 +7,7 @@ import {
   CANONICAL_DATA_PLANE_TOOLS,
   CANONICAL_META_TOOLS,
   CANONICAL_TABLE_TOUCHING_TOOLS,
+  SELF_IDENTITY_GET_TOOL,
   expandCanonicalGrantToLegacy,
   resolveToolOrAlias
 } from "../mcp/tool-registry.js";
@@ -62,6 +63,7 @@ import {
   resolveAccessConfigPath
 } from "./identity.js";
 import type { Identity, PermissionModelVersion } from "./identity.js";
+import { projectCurrentIdentityFromConfig, type CurrentIdentityProjection } from "./current-identity.js";
 import {
   buildForcedFiltersPayload,
   buildMultiSourceForcedFiltersPayload,
@@ -70,6 +72,7 @@ import {
   mergeRowGrants,
   rowGrantArmsDigest,
   rowGrantDigest,
+  rowGrantIsAll,
   rowGrantSourceScopeKey,
   hasForbiddenQueryShapeKey,
   validateAndPrepareProtectedLucyQueryArgs,
@@ -1439,6 +1442,188 @@ export interface EffectivePermissions {
    * Hot path / explain use this; capability.rowGrant remains EffectiveRowGrant (OR).
    */
   finalRowsBySource?: Record<string, RowGrant>;
+  /**
+   * REQ-0376 — bounded, generation-local authorization summary precomputed at
+   * policy compile time for `self_identity_get`. Pure projection of the fields
+   * above; never an authorization input and never part of `snapshotHash`.
+   */
+  selfIdentityScope?: SelfIdentityScopeSummary;
+}
+
+export type SelfIdentityQueryAccess = "allowed" | "denied" | "unknown";
+export type SelfIdentityRowScope = "restricted" | "unrestricted" | "unknown";
+export type SelfIdentityScopeState = "complete" | "partial" | "unavailable" | "not_granted";
+
+export interface SelfIdentityScopeSource {
+  connection: string;
+  source: string;
+  query_access: SelfIdentityQueryAccess;
+  row_scope: SelfIdentityRowScope;
+}
+
+export interface SelfIdentityScopeSummary {
+  scopeState: SelfIdentityScopeState;
+  sources: SelfIdentityScopeSource[];
+}
+
+const SELF_IDENTITY_SCOPE_MAX_VISIBLE = 10;
+const SELF_IDENTITY_QUERY_TOOLS = new Set(["lucy_query", "data_query_run"]);
+
+function compareUnicodeCodePoints(a: string, b: string): number {
+  const left = Array.from(a);
+  const right = Array.from(b);
+  const length = Math.min(left.length, right.length);
+  for (let index = 0; index < length; index += 1) {
+    const leftPoint = left[index].codePointAt(0) ?? 0;
+    const rightPoint = right[index].codePointAt(0) ?? 0;
+    if (leftPoint !== rightPoint) return leftPoint - rightPoint;
+  }
+  return left.length - right.length;
+}
+
+/**
+ * REQ-0376 C 批 — compile-time bounded source summary for self identity.
+ *
+ * Pure function of the already-compiled EffectivePermissions fields:
+ * - no discovery grant (lucy_catalog / kx_catalog / data_catalog_list; connection_list alone does not count)
+ *   → `not_granted` with an empty list;
+ * - candidates are the complete (connectionId, schema, sourceName, table) quadruples visible in
+ *   `capabilities`, filtered by the granted catalog channel mask and sorted by Unicode code point;
+ * - a display key (connectionId, sourceName) matching multiple quadruples is omitted as ambiguous
+ *   and marked `partial`;
+ * - at most 10 entries are retained (11th candidate marks truncation/`partial`).
+ */
+export function computeSelfIdentityScope(
+  input: Omit<EffectivePermissions, "snapshotHash">
+): SelfIdentityScopeSummary {
+  const metaTools = Array.isArray(input.metaTools) ? input.metaTools : undefined;
+  if (!metaTools || !Array.isArray(input.capabilities) || !Array.isArray(input.tools)) {
+    return { scopeState: "unavailable", sources: [] };
+  }
+  // Discovery requires an explicit source-discovery tool grant; `connection_list`
+  // alone is not enough (and `toolGrantMatches` would treat it as legacy grant
+  // for canonical data_catalog_list).
+  const grantsCanonicalCatalog = metaTools.includes("data_catalog_list");
+  const grantsLucyCatalog = metaTools.includes("lucy_catalog") || grantsCanonicalCatalog;
+  const grantsKxCatalog = metaTools.includes("kx_catalog") || grantsCanonicalCatalog;
+  if (!grantsLucyCatalog && !grantsKxCatalog) return { scopeState: "not_granted", sources: [] };
+
+  let grantedMask = 0;
+  if (grantsLucyCatalog) grantedMask |= 1;
+  if (grantsKxCatalog) grantedMask |= 2;
+
+  interface QuadCandidate {
+    connectionId: string;
+    schema: string;
+    sourceName: string;
+    table: string;
+    capabilities: EffectiveCapability[];
+  }
+  const quadruples = new Map<string, QuadCandidate>();
+  for (const capability of input.capabilities) {
+    if (
+      !capability
+      || typeof capability.connectionId !== "string"
+      || typeof capability.schema !== "string"
+      || typeof capability.sourceName !== "string"
+      || typeof capability.physicalTable !== "string"
+    ) {
+      return { scopeState: "unavailable", sources: [] };
+    }
+    const key = JSON.stringify([
+      capability.connectionId,
+      capability.schema,
+      capability.sourceName,
+      capability.physicalTable
+    ]);
+    let entry = quadruples.get(key);
+    if (!entry) {
+      entry = {
+        connectionId: capability.connectionId,
+        schema: capability.schema,
+        sourceName: capability.sourceName,
+        table: capability.physicalTable,
+        capabilities: []
+      };
+      quadruples.set(key, entry);
+    }
+    entry.capabilities.push(capability);
+  }
+
+  const access = input.catalogAccess;
+  const visible: QuadCandidate[] = [];
+  for (const candidate of quadruples.values()) {
+    if (grantedMask === 0) continue;
+    if (access) {
+      const mask = access.sources?.[
+        JSON.stringify([candidate.connectionId, candidate.schema, candidate.sourceName, candidate.table])
+      ] ?? 0;
+      if ((mask & grantedMask) === 0) continue;
+    }
+    visible.push(candidate);
+  }
+  if (visible.length === 0) return { scopeState: "complete", sources: [] };
+
+  visible.sort((a, b) =>
+    compareUnicodeCodePoints(a.connectionId, b.connectionId)
+    || compareUnicodeCodePoints(a.schema, b.schema)
+    || compareUnicodeCodePoints(a.sourceName, b.sourceName)
+    || compareUnicodeCodePoints(a.table, b.table)
+  );
+
+  const displayCounts = new Map<string, number>();
+  for (const candidate of visible) {
+    const displayKey = JSON.stringify([candidate.connectionId, candidate.sourceName]);
+    displayCounts.set(displayKey, (displayCounts.get(displayKey) ?? 0) + 1);
+  }
+  const unambiguous = visible.filter((candidate) =>
+    (displayCounts.get(JSON.stringify([candidate.connectionId, candidate.sourceName])) ?? 0) === 1
+  );
+  const ambiguousOmitted = unambiguous.length !== visible.length;
+  const truncated = unambiguous.length > SELF_IDENTITY_SCOPE_MAX_VISIBLE;
+  const partial = ambiguousOmitted || truncated;
+
+  const legacyTools = input.legacyAllow ? input.tools : [];
+  const legacyWildcardTables = input.legacyAllow === true
+    && Array.isArray(input.tables)
+    && input.tables.includes("*");
+  const legacyHasQueryRight = legacyTools.includes("*")
+    || legacyTools.includes("lucy_query")
+    || legacyTools.includes("data_query_run");
+
+  const sources: SelfIdentityScopeSource[] = [];
+  for (const candidate of unambiguous.slice(0, SELF_IDENTITY_SCOPE_MAX_VISIBLE)) {
+    const queryCapabilities = candidate.capabilities.filter((capability) =>
+      SELF_IDENTITY_QUERY_TOOLS.has(capability.tool)
+    );
+    let queryAccess: SelfIdentityQueryAccess;
+    if (queryCapabilities.length > 0) queryAccess = "allowed";
+    else if (legacyWildcardTables && legacyHasQueryRight) queryAccess = "allowed";
+    else queryAccess = "denied";
+
+    let rowScope: SelfIdentityRowScope = "unknown";
+    if (queryAccess === "allowed") {
+      const finalGrant = input.finalRowsBySource?.[
+        constraintsSourceKey(candidate.connectionId, candidate.sourceName)
+      ];
+      if (finalGrant) {
+        rowScope = rowGrantIsAll(finalGrant) ? "unrestricted" : "restricted";
+      } else {
+        const grants = (queryCapabilities.length > 0 ? queryCapabilities : candidate.capabilities)
+          .map((capability) => capability.rowGrant);
+        if (grants.length > 0) {
+          rowScope = grants.every((grant) => rowGrantIsAll(grant)) ? "unrestricted" : "restricted";
+        }
+      }
+    }
+    sources.push({
+      connection: candidate.connectionId,
+      source: candidate.sourceName,
+      query_access: queryAccess,
+      row_scope: rowScope
+    });
+  }
+  return { scopeState: partial ? "partial" : "complete", sources };
 }
 
 // Spec 177 — structured role-compile diagnostic. The spec locks the field
@@ -1545,6 +1730,7 @@ function makePermissions(input: Omit<EffectivePermissions, "snapshotHash">): Eff
   };
   return {
     ...input,
+    selfIdentityScope: computeSelfIdentityScope(input),
     snapshotHash: createHash("sha256").update(stableJson(hashInput)).digest("hex")
   };
 }
@@ -4948,6 +5134,71 @@ export function hasMetricQaSurface(permissions: EffectivePermissions): boolean {
   );
 }
 
+/**
+ * REQ-0376 — zero implicit grant for `self_identity_get`.
+ *
+ * - Role path: at least one valid Role's `allow.tools` explicitly names the canonical
+ *   tool. `user.allow.tools` is never merged.
+ * - Legacy direct-allow path (no Role): only an explicit canonical name in the raw
+ *   legacy `user.allow.tools` counts (`"*"` never implies it).
+ */
+export function hasExplicitSelfIdentityGrant(permissions: EffectivePermissions): boolean {
+  if (permissions.legacyAllow || permissions.roleIds.length === 0) {
+    if (!permissions.legacyAllow) return false;
+    // Raw legacy tools (not expanded wildcard) must name the canonical tool explicitly.
+    return Array.isArray(permissions.tools) && permissions.tools.includes(SELF_IDENTITY_GET_TOOL);
+  }
+  return permissions.roleIds.some((roleId) => {
+    const roleTools = permissions.roleMetaTools?.[roleId];
+    return Array.isArray(roleTools) && roleTools.includes(SELF_IDENTITY_GET_TOOL);
+  });
+}
+
+/**
+ * REQ-0376 — request-time O(1) read of the precomputed bounded self-identity scope.
+ *
+ * Reads only the committed policy snapshot (no catalog scan, no sorting, no business DB),
+ * re-checks degradedGlobal / recovery, and removes ops-evidence sources while that
+ * connection is not ready.
+ */
+export async function resolveSelfIdentityRuntimeScope(identity: Identity): Promise<
+  | {
+      ok: true;
+      policyVersion: string;
+      snapshotHash: string;
+      granted: boolean;
+      scope: SelfIdentityScopeSummary;
+    }
+  | { ok: false; reason: string }
+> {
+  if (isAccessRecoveryRequired()) return { ok: false, reason: "policy_degraded_deny" };
+  const runtime = await ensurePolicyRuntime().catch(() => null);
+  if (!runtime || runtime.degradedGlobal || !runtime.policyVersion) {
+    return { ok: false, reason: "policy_degraded_deny" };
+  }
+  const resolved = await effectivePermissions(identity);
+  if (!resolved.ok) return { ok: false, reason: resolved.reason };
+  let scope: SelfIdentityScopeSummary = resolved.permissions.selfIdentityScope
+    ?? { scopeState: "unavailable", sources: [] };
+  if (scope.sources.some((source) => isOpsEvidenceConnection(source.connection))) {
+    const denial = await opsEvidenceReadinessDenial();
+    if (denial !== undefined) {
+      const remaining = scope.sources.filter((source) => !isOpsEvidenceConnection(source.connection));
+      scope = {
+        scopeState: scope.scopeState === "not_granted" ? "not_granted" : "partial",
+        sources: remaining
+      };
+    }
+  }
+  return {
+    ok: true,
+    policyVersion: runtime.policyVersion,
+    snapshotHash: resolved.permissions.snapshotHash,
+    granted: hasExplicitSelfIdentityGrant(resolved.permissions),
+    scope
+  };
+}
+
 export async function allowedToolNames(identity: Identity): Promise<string[]> {
   // Spec 98 §8.2 — listTools must use committed EffectivePolicy (same as authorizeAndRewrite).
   const runtime = await ensurePolicyRuntime();
@@ -5012,6 +5263,12 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
       return (resolved.permissions.compileBindings?.length ?? 0) > 0 &&
         !resolved.permissions.legacyAllow &&
         resolved.permissions.roleIds.length > 0;
+    }
+    // REQ-0376 — self identity requires a pre-wildcard explicit grant and is hidden
+    // during access recovery (degradedGlobal already filtered above).
+    if (tool === SELF_IDENTITY_GET_TOOL) {
+      if (isAccessRecoveryRequired()) return false;
+      return hasExplicitSelfIdentityGrant(resolved.permissions);
     }
     const wildcardTables = resolved.permissions.tables.includes("*");
     // P-GATE-03: DataPlane visible iff ≥1 capability — except legacy tables:* (capability list empty by design).
@@ -5104,7 +5361,9 @@ const DEGRADED_META_DATA_TOOLS = new Set([
   "dictionary_search",
   "discover_data",
   "connection_list",
-  "data_catalog_list"
+  "data_catalog_list",
+  // REQ-0376 — never serve a partial identity card after global degrade / access recovery.
+  SELF_IDENTITY_GET_TOOL
 ]);
 
 export function computeAccessConfigDigest(config: AccessConfig): string {
@@ -5248,6 +5507,26 @@ export function resetEffectivePolicyForTests(): void {
 /** REQ-0133 Phase A — 懒编译层查询：该 Agent 在已提交运行时里是否已有编译条目。 */
 export function policyRuntimeHasCompiledAgent(agentId: string): boolean {
   return effectivePolicyRef?.byUserId.has(agentId) ?? false;
+}
+
+/**
+ * REQ-0179 — synchronous Current Identity snapshot for MCP initialize instructions.
+ *
+ * Zero I/O: reads only the in-process committed `effectivePolicyRef` (agentIndex +
+ * config.roles); never scans disk, never occupies an INSTRUCTIONS_WORK_MAX_CONCURRENT
+ * slot. Returns null when no snapshot is committed or global policy is degraded —
+ * callers fall back to an agentId-only projection so a legitimate handshake never fails.
+ */
+export function getCommittedCurrentIdentity(userId: string): CurrentIdentityProjection | null {
+  const snapshot = effectivePolicyRef;
+  if (!snapshot || snapshot.degradedGlobal) return null;
+  const entry = snapshot.agentIndex.get(userId);
+  const user = entry?.user ?? snapshot.config?.users?.find((candidate) => candidate?.id === userId);
+  if (!user) return null;
+  return projectCurrentIdentityFromConfig(userId, {
+    users: [user],
+    roles: snapshot.config?.roles ?? {}
+  });
 }
 
 /**
@@ -6924,6 +7203,18 @@ export async function authorizeAndRewrite(
     const granted = roleIds.some((roleId: string) => toolGrantMatches(roleMetaTools?.[roleId], toolName));
     return granted ? allow() : { allowed: false, reason: "tool_forbidden" };
   }
+  if (toolName === SELF_IDENTITY_GET_TOOL) {
+    // REQ-0376 — zero implicit grant: wildcard, templates and directory/table/connection
+    // grants never imply self inspection. Deny and recovery are enforced above.
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (policy.denyTools.has(SELF_IDENTITY_GET_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden_global" };
+    }
+    if (!hasExplicitSelfIdentityGrant(resolved.permissions)) {
+      return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+    }
+    return { allowed: true };
+  }
   if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
     if (!isDataModelingEnabled()) {
       return { allowed: false, reason: "tool_unavailable" };
@@ -7554,6 +7845,17 @@ export async function checkToolChannelOnly(
     return granted ? { allowed: true } : { allowed: false, reason: "tool_forbidden" };
   }
 
+  if (toolName === SELF_IDENTITY_GET_TOOL) {
+    // REQ-0376 — same explicit-only gate and precedence as authorizeAndRewrite.
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (policy.denyTools.has(SELF_IDENTITY_GET_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden_global" };
+    }
+    if (!hasExplicitSelfIdentityGrant(resolved.permissions)) {
+      return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+    }
+    return { allowed: true };
+  }
   if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
     if (!isDataModelingEnabled()) {
       return { allowed: false, reason: "tool_unavailable" };

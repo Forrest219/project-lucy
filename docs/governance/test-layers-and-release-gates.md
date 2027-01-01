@@ -391,6 +391,8 @@ P1-65 Wiki ACL 收口复核入口（2026-11-20）：上述 `wiki-upload-acl-rech
 
 ### MIP 增量复核
 
+PR 风险筛选决定本次 CI 必跑项。功能验收按[实际影响](spec-and-ledger-governance.md#acceptance-scope)界定，选中 PR 档不自动追加完整发布测程，未选中也不能免除已触发的专项。
+
 普通功能继续在本套件记录局部对照，无需设置审阅名单或准备专项夹具。以下机制仅用于共享代理文件被保守选中时的隔离复核、已测越线的逐项归因。执行边界见 [DEVELOPMENT](DEVELOPMENT.md#mip-分级验收)。示例和反例见 [workflow 合同测试](../../scripts/gates/lucy-ci-workflow.test.mjs)。
 
 **可信来源**　管理员可在 GitHub 仓库变量 `MIP_REVIEWERS` 登记独立性能复核者的登录名，以逗号分隔。PR 筛选使用只读权限查询 GitHub Reviews。仅采信名单内、非 PR 作者、真实用户对当前 head 的最新有效批准，批准时间须在七天内。复核者在批准正文中单独写一行对应声明，核对候选实际差异、跑次和证据摘要。批准后重新运行同一 PR 检查。未配置、读取失败、审阅超一页、撤销、基线或候选变更、过期、摘要不符均不授予降档。手动强制、`mip-required`、推送及正式任务不使用隔离降档。

@@ -342,7 +342,8 @@ export type AuthFailureReason =
   | "missing_bearer"
   | "token_unrecognized"
   | "token_revoked"
-  | "token_expired";
+  | "token_expired"
+  | "token_ambiguous";
 
 /**
  * REQ-0219 D1 — one row per HTTP ingress. SSE frames are sub-operations of the

@@ -1,0 +1,63 @@
+{
+  "servers": {
+    "a": {
+      "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+      "sentinel": "PASS",
+      "sampleCount": 18,
+      "metrics": {
+        "httpErrors": 0,
+        "loginFailures": 0,
+        "restartSignals": 0,
+        "uncleanExitSignals": 0,
+        "continuityUnverifiedTicks": 0,
+        "selfHealTriggers": 0,
+        "degradedTicks": 18,
+        "maxObservedP99Ms": 135.528,
+        "maxObservedEventLoopMs": 135.528,
+        "maxConsecutiveP99Breach": 0
+      }
+    },
+    "b": {
+      "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+      "sentinel": "PASS",
+      "sampleCount": 18,
+      "metrics": {
+        "httpErrors": 0,
+        "loginFailures": 0,
+        "restartSignals": 0,
+        "uncleanExitSignals": 0,
+        "continuityUnverifiedTicks": 0,
+        "selfHealTriggers": 0,
+        "degradedTicks": 18,
+        "maxObservedP99Ms": 51.675,
+        "maxObservedEventLoopMs": 475.005,
+        "maxConsecutiveP99Breach": 0
+      }
+    },
+    "c": {
+      "sha": "3c036548fc318aead21facb4b20044f569fbd6b3",
+      "sentinel": "PASS",
+      "sampleCount": 18,
+      "metrics": {
+        "httpErrors": 0,
+        "loginFailures": 0,
+        "restartSignals": 0,
+        "uncleanExitSignals": 0,
+        "continuityUnverifiedTicks": 0,
+        "selfHealTriggers": 0,
+        "degradedTicks": 18,
+        "maxObservedP99Ms": 69.665,
+        "maxObservedEventLoopMs": 386.138,
+        "maxConsecutiveP99Breach": 0
+      }
+    }
+  },
+  "rawDigest": "0776a3c4383caff8e989f1b7db922b6212dc8250ce4224337950646e2b6d9eaf",
+  "sqlDigest": "225db88befc0ff9f1aa551bd5457bbe28d0981e889ac20f1d660de36b7f11137",
+  "scripts": {
+    "tri.py": "39295852ecc168482efaa4cb4cdfae560874e277d6d3744eeab42194bf35d82b",
+    "tri.sh": "e874100b4c0193c121ce67efaad16489cdb7a39b25a0561f4daa1640603d89d5",
+    "tri.mjs": "a1ff3a650176826067d890fd68185d80e4e43d0c7f92fa7c665e2d71a03e0474",
+    "replay.py": "aeb924b75670f6984b33a9be12ea472f68883d643be4d0dad2502e4c6af00b3c"
+  }
+}

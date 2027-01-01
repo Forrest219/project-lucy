@@ -1,0 +1,1322 @@
+{
+  "environment": {
+    "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+    "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+    "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+    "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51",
+    "role": "uat_compat_p154_readonly",
+    "db": "sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea 4 1073741824",
+    "ktx": "0.16.0",
+    "host": "arm64",
+    "limits": "5-9 3221225472",
+    "scriptDigests": {
+      "controlled.sh": "82a63f5ade0edbc06ea7a55c0cb824381bd3f5735ff9f9c1225e04d97693962e",
+      "resources.yml": "306e0256906bf63a5e815a857ff0449556388e37f30c0a571e54b0de770ff428",
+      "cpu.cjs": "586e5953fa8f3743f1a9c54bdb9c446536cfbcbd0c570a8705d181c157747228",
+      "mcp.mjs": "c9364d05eae91dd850a26ac6d6e1fa32891ec727b895caa57a9138eb53b6e9c8",
+      "stack.sh": "b0bb0d5181806371e7c2f1de80d383c14463e096daaa001edb8445f9557d0c0c",
+      "ledger.cjs": "5d6b24c350071e374d46923c2c18290168c7667fe5d070741c27bfdd0f0679a0",
+      "db-time.sh": "f4b875350d3ff7781afc9f32238a5da3ea145cc2404814b56cdbcf63b42fe092",
+      "../controlled-agent.mjs": "0d5b2b906dece609b75d84e1d487c72418e195b8571060497d630f4b01e06d33"
+    },
+    "dbTruth": "225db88befc0ff9f1aa551bd5457bbe28d0981e889ac20f1d660de36b7f11137",
+    "warm": 5,
+    "n": 40,
+    "fixtureDigest": "sha256:563cf5399964aab19f2677f283bc2391858a0461f2ed516f74a335ad46e079ae",
+    "client": "lucy-mcp-perf@1.1.0"
+  },
+  "windows": {
+    "A01": {
+      "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+      "image": "sha256:9b46cd6e42727c443543cb1b30767732e282599ca7635e443a244bd69bf2caf5 5-9 3221225472",
+      "mcp": {
+        "status": "SEED_ONLY",
+        "runId": "mip-mybsyayt-jrdx5p",
+        "trigger": "pr",
+        "tier": "pr",
+        "lane": "mcp",
+        "reasons": [],
+        "attemptCount": 40,
+        "attemptsDigest": "sha256:7e67ddc47bed0fd5b50648e2e3217b353cb943616ee89aa7d711a9a7eb2cae5b",
+        "perScenario": {
+          "FOLLOW_REGION_WARM": {
+            "scenarioId": "FOLLOW_REGION_WARM",
+            "lane": "mcp",
+            "verdict": "PASS",
+            "reasons": [],
+            "counts": {
+              "planned": 40,
+              "started": 40,
+              "completed": 40,
+              "correct": 40,
+              "failed": 0,
+              "timeout": 0,
+              "missingEvidence": 0,
+              "judgmentSamples": 40
+            },
+            "claims": {
+              "p95Formal": true
+            },
+            "absolute": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "relative": {
+              "verdict": "SEED_ONLY",
+              "reasons": [
+                "no accepted baseline for this key"
+              ],
+              "deltas": null
+            },
+            "provider": null,
+            "effectiveVerdict": "SEED_ONLY"
+          }
+        },
+        "digests": {
+          "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+          "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+          "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+          "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+          "fixtureDigest": null,
+          "candidateFingerprint": "git:4b583cec190f653c38bd54a1a12a192da5b9b790",
+          "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51"
+        },
+        "begin": 1798735967237,
+        "end": 1798736011153
+      },
+      "preheat": {
+        "status": "BLOCKED",
+        "runId": "mip-mybsy4o1-2u4zil",
+        "trigger": "pr",
+        "tier": "pr",
+        "lane": "mcp",
+        "reasons": [],
+        "attemptCount": 5,
+        "attemptsDigest": "sha256:14f81aaa90a5904b0b3406a4493268404b7c42c8eb30704eb74f502a41a2817e",
+        "perScenario": {
+          "FOLLOW_REGION_WARM": {
+            "scenarioId": "FOLLOW_REGION_WARM",
+            "lane": "mcp",
+            "verdict": "BLOCKED",
+            "reasons": [
+              "FOLLOW_REGION_WARM: mcp samples 5 < pr floor 20",
+              "MCP samples 5 < 20; no formal P95 judgment"
+            ],
+            "counts": {
+              "planned": 5,
+              "started": 5,
+              "completed": 5,
+              "correct": 5,
+              "failed": 0,
+              "timeout": 0,
+              "missingEvidence": 0,
+              "judgmentSamples": 5
+            },
+            "claims": {
+              "p95Formal": false
+            },
+            "absolute": {
+              "verdict": "BLOCKED",
+              "reasons": [
+                "MCP samples 5 < 20; no formal P95 judgment"
+              ]
+            },
+            "relative": {
+              "verdict": "SEED_ONLY",
+              "reasons": [
+                "no accepted baseline for this key"
+              ],
+              "deltas": null
+            },
+            "provider": null,
+            "effectiveVerdict": "BLOCKED"
+          }
+        },
+        "digests": {
+          "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+          "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+          "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+          "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+          "fixtureDigest": null,
+          "candidateFingerprint": "git:4b583cec190f653c38bd54a1a12a192da5b9b790",
+          "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51"
+        }
+      },
+      "sentinel": {
+        "mode": "gate",
+        "continuityMode": "http",
+        "startedAt": "2026-12-31T16:52:46.059Z",
+        "endedAt": "2026-12-31T16:53:31.155Z",
+        "verdict": "PASS",
+        "sampleCount": 9,
+        "thresholds": {
+          "p99ThresholdMs": 250,
+          "p99Consecutive": 3,
+          "maxEventLoopMs": 1000
+        },
+        "continuityVerified": true,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "uncleanExitSignals": 0,
+          "continuityUnverifiedTicks": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 9,
+          "maxObservedP99Ms": 37.323,
+          "maxObservedEventLoopMs": 108.397,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      },
+      "load": {
+        "measuredSeconds": 44,
+        "avgLucyCgroup": 179.1,
+        "peakOtherCpus": 3.8,
+        "meanOtherCpus": 0.3,
+        "throttles": 0
+      },
+      "dbDelta": [
+        {
+          "digest": "2c3aa66c5d2caaf2027dcac006383d1e6e1f3dbb4ee62c4f62d1697f8cf2d3ee",
+          "count": 1,
+          "elapsedMs": 13.3766,
+          "maxSinceBootMs": 13.3766,
+          "rows": 6,
+          "errors": 0
+        },
+        {
+          "digest": "44e35cee979ba420eb49a8471f852bbe15b403c89742704817dfbaace0d99dbb",
+          "count": 1,
+          "elapsedMs": 0.067,
+          "maxSinceBootMs": 0.4694,
+          "rows": 1,
+          "errors": 0
+        },
+        {
+          "digest": "8a72c1f0dfde5f5beed4402feca77c4d14d337762821c5eba71dae3087e7c9da",
+          "count": 45,
+          "elapsedMs": 16.2256,
+          "maxSinceBootMs": 0.7454,
+          "rows": 180,
+          "errors": 0
+        },
+        {
+          "digest": "a3ad67e84f8bc39976288249b2f3309150fd0c7e9370cdf7238e78cb68b2d056",
+          "count": 45,
+          "elapsedMs": 14.0176,
+          "maxSinceBootMs": 0.7898,
+          "rows": 45,
+          "errors": 0
+        },
+        {
+          "digest": "b01a2efd1ae7f69e588382d20f7da700abd2396a451dad844d03f44b64a65f36",
+          "count": 45,
+          "elapsedMs": 17.3249,
+          "maxSinceBootMs": 0.6366,
+          "rows": 180,
+          "errors": 0
+        },
+        {
+          "digest": "cecf27ddf81e32a888f7dca20cd11a0e6f6b556c75994e7bfa339643c3d00ac7",
+          "count": 135,
+          "elapsedMs": 6.7768,
+          "maxSinceBootMs": 0.1153,
+          "rows": 0,
+          "errors": 0
+        }
+      ],
+      "health": {
+        "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+        "status": "degraded",
+        "ktx": "0.16.0",
+        "ktxReady": false,
+        "execution": "unknown",
+        "globalDegraded": false,
+        "degradedAgents": [
+          "uat_compat_row_scoped"
+        ]
+      },
+      "observations": [
+        {
+          "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736011.7219992
+        }
+      ]
+    },
+    "B01": {
+      "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+      "image": "sha256:d8d58296a7cb2ae34ab696c7854fac5fdf14da5d936efa0e43b8276cc08074c9 5-9 3221225472",
+      "mcp": {
+        "status": "SEED_ONLY",
+        "runId": "mip-mybszwk7-nhtv4j",
+        "trigger": "pr",
+        "tier": "pr",
+        "lane": "mcp",
+        "reasons": [],
+        "attemptCount": 40,
+        "attemptsDigest": "sha256:203f9dad7f4c5c053cc279cd22d6169223d53e9b2450fb516d4275beccfd78ca",
+        "perScenario": {
+          "FOLLOW_REGION_WARM": {
+            "scenarioId": "FOLLOW_REGION_WARM",
+            "lane": "mcp",
+            "verdict": "PASS",
+            "reasons": [],
+            "counts": {
+              "planned": 40,
+              "started": 40,
+              "completed": 40,
+              "correct": 40,
+              "failed": 0,
+              "timeout": 0,
+              "missingEvidence": 0,
+              "judgmentSamples": 40
+            },
+            "claims": {
+              "p95Formal": true
+            },
+            "absolute": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "relative": {
+              "verdict": "SEED_ONLY",
+              "reasons": [
+                "no accepted baseline for this key"
+              ],
+              "deltas": null
+            },
+            "provider": null,
+            "effectiveVerdict": "SEED_ONLY"
+          }
+        },
+        "digests": {
+          "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+          "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+          "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+          "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+          "fixtureDigest": null,
+          "candidateFingerprint": "git:e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51"
+        },
+        "begin": 1798736041879,
+        "end": 1798736101673
+      },
+      "preheat": {
+        "status": "BLOCKED",
+        "runId": "mip-mybsznwd-6q35jd",
+        "trigger": "pr",
+        "tier": "pr",
+        "lane": "mcp",
+        "reasons": [],
+        "attemptCount": 5,
+        "attemptsDigest": "sha256:f14a4ae1302b747e41ba86d99ed27b482ad498450909225743f7d4cec45811ad",
+        "perScenario": {
+          "FOLLOW_REGION_WARM": {
+            "scenarioId": "FOLLOW_REGION_WARM",
+            "lane": "mcp",
+            "verdict": "BLOCKED",
+            "reasons": [
+              "FOLLOW_REGION_WARM: mcp samples 5 < pr floor 20",
+              "MCP samples 5 < 20; no formal P95 judgment"
+            ],
+            "counts": {
+              "planned": 5,
+              "started": 5,
+              "completed": 5,
+              "correct": 5,
+              "failed": 0,
+              "timeout": 0,
+              "missingEvidence": 0,
+              "judgmentSamples": 5
+            },
+            "claims": {
+              "p95Formal": false
+            },
+            "absolute": {
+              "verdict": "BLOCKED",
+              "reasons": [
+                "MCP samples 5 < 20; no formal P95 judgment"
+              ]
+            },
+            "relative": {
+              "verdict": "SEED_ONLY",
+              "reasons": [
+                "no accepted baseline for this key"
+              ],
+              "deltas": null
+            },
+            "provider": null,
+            "effectiveVerdict": "BLOCKED"
+          }
+        },
+        "digests": {
+          "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+          "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+          "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+          "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+          "fixtureDigest": null,
+          "candidateFingerprint": "git:e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51"
+        }
+      },
+      "sentinel": {
+        "mode": "gate",
+        "continuityMode": "http",
+        "startedAt": "2026-12-31T16:54:00.720Z",
+        "endedAt": "2026-12-31T16:55:01.684Z",
+        "verdict": "PASS",
+        "sampleCount": 13,
+        "thresholds": {
+          "p99ThresholdMs": 250,
+          "p99Consecutive": 3,
+          "maxEventLoopMs": 1000
+        },
+        "continuityVerified": true,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "uncleanExitSignals": 0,
+          "continuityUnverifiedTicks": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 13,
+          "maxObservedP99Ms": 31.638,
+          "maxObservedEventLoopMs": 130.351,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      },
+      "load": {
+        "measuredSeconds": 59,
+        "avgLucyCgroup": 157.4,
+        "peakOtherCpus": 5.8,
+        "meanOtherCpus": 0.5,
+        "throttles": 0
+      },
+      "dbDelta": [
+        {
+          "digest": "2c3aa66c5d2caaf2027dcac006383d1e6e1f3dbb4ee62c4f62d1697f8cf2d3ee",
+          "count": 1,
+          "elapsedMs": 0.5184,
+          "maxSinceBootMs": 13.3766,
+          "rows": 11,
+          "errors": 0
+        },
+        {
+          "digest": "44e35cee979ba420eb49a8471f852bbe15b403c89742704817dfbaace0d99dbb",
+          "count": 1,
+          "elapsedMs": 0.0676,
+          "maxSinceBootMs": 0.4694,
+          "rows": 1,
+          "errors": 0
+        },
+        {
+          "digest": "8a72c1f0dfde5f5beed4402feca77c4d14d337762821c5eba71dae3087e7c9da",
+          "count": 45,
+          "elapsedMs": 23.2043,
+          "maxSinceBootMs": 1.3065,
+          "rows": 180,
+          "errors": 0
+        },
+        {
+          "digest": "a3ad67e84f8bc39976288249b2f3309150fd0c7e9370cdf7238e78cb68b2d056",
+          "count": 45,
+          "elapsedMs": 18.6472,
+          "maxSinceBootMs": 0.7898,
+          "rows": 45,
+          "errors": 0
+        },
+        {
+          "digest": "b01a2efd1ae7f69e588382d20f7da700abd2396a451dad844d03f44b64a65f36",
+          "count": 45,
+          "elapsedMs": 22.9874,
+          "maxSinceBootMs": 0.9361,
+          "rows": 180,
+          "errors": 0
+        },
+        {
+          "digest": "cecf27ddf81e32a888f7dca20cd11a0e6f6b556c75994e7bfa339643c3d00ac7",
+          "count": 135,
+          "elapsedMs": 10.1363,
+          "maxSinceBootMs": 0.3165,
+          "rows": 0,
+          "errors": 0
+        }
+      ],
+      "health": {
+        "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+        "status": "degraded",
+        "ktx": "0.16.0",
+        "ktxReady": false,
+        "execution": "unknown",
+        "globalDegraded": false,
+        "degradedAgents": [
+          "uat_compat_row_scoped"
+        ]
+      },
+      "observations": [
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736041.823873
+        },
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736051.835604
+        },
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736061.843298
+        },
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736071.8558688
+        },
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736081.868592
+        },
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736091.876197
+        },
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736101.88906
+        }
+      ]
+    },
+    "B02": {
+      "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+      "image": "sha256:d8d58296a7cb2ae34ab696c7854fac5fdf14da5d936efa0e43b8276cc08074c9 5-9 3221225472",
+      "mcp": {
+        "status": "SEED_ONLY",
+        "runId": "mip-mybt1znl-uzetw6",
+        "trigger": "pr",
+        "tier": "pr",
+        "lane": "mcp",
+        "reasons": [],
+        "attemptCount": 40,
+        "attemptsDigest": "sha256:0610a60e1c206a1d9108694770328e7d2f4c5d6187f17641e4d72a8e2ce79640",
+        "perScenario": {
+          "FOLLOW_REGION_WARM": {
+            "scenarioId": "FOLLOW_REGION_WARM",
+            "lane": "mcp",
+            "verdict": "PASS",
+            "reasons": [],
+            "counts": {
+              "planned": 40,
+              "started": 40,
+              "completed": 40,
+              "correct": 40,
+              "failed": 0,
+              "timeout": 0,
+              "missingEvidence": 0,
+              "judgmentSamples": 40
+            },
+            "claims": {
+              "p95Formal": true
+            },
+            "absolute": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "relative": {
+              "verdict": "SEED_ONLY",
+              "reasons": [
+                "no accepted baseline for this key"
+              ],
+              "deltas": null
+            },
+            "provider": null,
+            "effectiveVerdict": "SEED_ONLY"
+          }
+        },
+        "digests": {
+          "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+          "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+          "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+          "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+          "fixtureDigest": null,
+          "candidateFingerprint": "git:e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51"
+        },
+        "begin": 1798736139201,
+        "end": 1798736186680
+      },
+      "preheat": {
+        "status": "BLOCKED",
+        "runId": "mip-mybt1ry0-7f69cr",
+        "trigger": "pr",
+        "tier": "pr",
+        "lane": "mcp",
+        "reasons": [],
+        "attemptCount": 5,
+        "attemptsDigest": "sha256:268e1e128843d192a747742e0665ef7327642abb8b1c3da6d698580f4903ecf7",
+        "perScenario": {
+          "FOLLOW_REGION_WARM": {
+            "scenarioId": "FOLLOW_REGION_WARM",
+            "lane": "mcp",
+            "verdict": "BLOCKED",
+            "reasons": [
+              "FOLLOW_REGION_WARM: mcp samples 5 < pr floor 20",
+              "MCP samples 5 < 20; no formal P95 judgment"
+            ],
+            "counts": {
+              "planned": 5,
+              "started": 5,
+              "completed": 5,
+              "correct": 5,
+              "failed": 0,
+              "timeout": 0,
+              "missingEvidence": 0,
+              "judgmentSamples": 5
+            },
+            "claims": {
+              "p95Formal": false
+            },
+            "absolute": {
+              "verdict": "BLOCKED",
+              "reasons": [
+                "MCP samples 5 < 20; no formal P95 judgment"
+              ]
+            },
+            "relative": {
+              "verdict": "SEED_ONLY",
+              "reasons": [
+                "no accepted baseline for this key"
+              ],
+              "deltas": null
+            },
+            "provider": null,
+            "effectiveVerdict": "BLOCKED"
+          }
+        },
+        "digests": {
+          "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+          "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+          "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+          "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+          "fixtureDigest": null,
+          "candidateFingerprint": "git:e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51"
+        }
+      },
+      "sentinel": {
+        "mode": "gate",
+        "continuityMode": "http",
+        "startedAt": "2026-12-31T16:55:38.024Z",
+        "endedAt": "2026-12-31T16:58:01.705Z",
+        "verdict": "PASS",
+        "sampleCount": 29,
+        "thresholds": {
+          "p99ThresholdMs": 250,
+          "p99Consecutive": 3,
+          "maxEventLoopMs": 1000
+        },
+        "continuityVerified": true,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "uncleanExitSignals": 0,
+          "continuityUnverifiedTicks": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 29,
+          "maxObservedP99Ms": 28.639,
+          "maxObservedEventLoopMs": 215.745,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      },
+      "load": {
+        "measuredSeconds": 47,
+        "avgLucyCgroup": 169.9,
+        "peakOtherCpus": 5,
+        "meanOtherCpus": 0.5,
+        "throttles": 0
+      },
+      "dbDelta": [
+        {
+          "digest": "1328df71c058400cd3ca1658c785d1a0157cdfcd1bd0344f00469ebbb4d4c443",
+          "count": 1,
+          "elapsedMs": 0.3523,
+          "maxSinceBootMs": 0.3523,
+          "rows": 1,
+          "errors": 0
+        },
+        {
+          "digest": "1c5dc718576c4b16b1904218fbb18663f9ef1d4990b85fdf01a4f9bea89f3423",
+          "count": 1,
+          "elapsedMs": 0.4945,
+          "maxSinceBootMs": 0.4945,
+          "rows": 4,
+          "errors": 0
+        },
+        {
+          "digest": "2c3aa66c5d2caaf2027dcac006383d1e6e1f3dbb4ee62c4f62d1697f8cf2d3ee",
+          "count": 1,
+          "elapsedMs": 0.4899,
+          "maxSinceBootMs": 13.3766,
+          "rows": 11,
+          "errors": 0
+        },
+        {
+          "digest": "37c33fb3e4c34aebaec9e51aa67911e891f97adeadcd398707e3c6c70f2ae899",
+          "count": 1,
+          "elapsedMs": 0.4663,
+          "maxSinceBootMs": 0.4663,
+          "rows": 1,
+          "errors": 0
+        },
+        {
+          "digest": "44e35cee979ba420eb49a8471f852bbe15b403c89742704817dfbaace0d99dbb",
+          "count": 1,
+          "elapsedMs": 0.0642,
+          "maxSinceBootMs": 0.4694,
+          "rows": 1,
+          "errors": 0
+        },
+        {
+          "digest": "500cc9bb945a010ec33709abe4a193bc84fd8d345acf8714a1e243144a2ed2f7",
+          "count": 1,
+          "elapsedMs": 1.5418,
+          "maxSinceBootMs": 1.5418,
+          "rows": 1,
+          "errors": 0
+        },
+        {
+          "digest": "7148c1a89821981b35bbd9708cac1fc73fa01bd21ed0faa1a87b1c7a77e66ea2",
+          "count": 1,
+          "elapsedMs": 0.457,
+          "maxSinceBootMs": 0.457,
+          "rows": 4,
+          "errors": 0
+        },
+        {
+          "digest": "7d52f0b7937f97c1ab8f741da67619c3d57896a8bcfd89fd6ae00387969a60a1",
+          "count": 1,
+          "elapsedMs": 6.9659,
+          "maxSinceBootMs": 6.9659,
+          "rows": 1,
+          "errors": 0
+        },
+        {
+          "digest": "8a72c1f0dfde5f5beed4402feca77c4d14d337762821c5eba71dae3087e7c9da",
+          "count": 45,
+          "elapsedMs": 17.5449,
+          "maxSinceBootMs": 1.3065,
+          "rows": 180,
+          "errors": 0
+        },
+        {
+          "digest": "8fe91d1652006780388aba662f729e56032e43d72bb891b2e06381cf48ef15fd",
+          "count": 1,
+          "elapsedMs": 1.1088,
+          "maxSinceBootMs": 1.1088,
+          "rows": 4,
+          "errors": 0
+        },
+        {
+          "digest": "9e612a0ffcf0a9b9fab8012753861352eb13b3cefb651d7034b8749b16ebcb34",
+          "count": 1,
+          "elapsedMs": 1.7361,
+          "maxSinceBootMs": 1.7361,
+          "rows": 4,
+          "errors": 0
+        },
+        {
+          "digest": "a3ad67e84f8bc39976288249b2f3309150fd0c7e9370cdf7238e78cb68b2d056",
+          "count": 45,
+          "elapsedMs": 15.368,
+          "maxSinceBootMs": 0.8209,
+          "rows": 45,
+          "errors": 0
+        },
+        {
+          "digest": "b01a2efd1ae7f69e588382d20f7da700abd2396a451dad844d03f44b64a65f36",
+          "count": 45,
+          "elapsedMs": 19.8972,
+          "maxSinceBootMs": 0.9361,
+          "rows": 180,
+          "errors": 0
+        },
+        {
+          "digest": "b137378cc6a6daf30a278e24682bfbf74564ec2e8eecf1cde749a05657b5842c",
+          "count": 1,
+          "elapsedMs": 1.2057,
+          "maxSinceBootMs": 1.2057,
+          "rows": 1,
+          "errors": 0
+        },
+        {
+          "digest": "cecf27ddf81e32a888f7dca20cd11a0e6f6b556c75994e7bfa339643c3d00ac7",
+          "count": 147,
+          "elapsedMs": 10.0715,
+          "maxSinceBootMs": 0.3768,
+          "rows": 0,
+          "errors": 0
+        },
+        {
+          "digest": "d78e09f79293d96b36a23efc649b83cba11629bbf8f9867166676c55662c1945",
+          "count": 1,
+          "elapsedMs": 1.8186,
+          "maxSinceBootMs": 1.8186,
+          "rows": 1,
+          "errors": 0
+        },
+        {
+          "digest": "e9fe298ab3ce72cc5cc609191bc4934090d63ea1163466be64612a2211f328a5",
+          "count": 1,
+          "elapsedMs": 1.3318,
+          "maxSinceBootMs": 1.3318,
+          "rows": 4,
+          "errors": 0
+        },
+        {
+          "digest": "ffd03c087caadd20b99232af73b2dd4bdb076ff2e756f42d71949214cf21bdc3",
+          "count": 1,
+          "elapsedMs": 1.3048,
+          "maxSinceBootMs": 1.3048,
+          "rows": 4,
+          "errors": 0
+        }
+      ],
+      "health": {
+        "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+        "status": "degraded",
+        "ktx": "0.16.0",
+        "ktxReady": false,
+        "execution": "unknown",
+        "globalDegraded": false,
+        "degradedAgents": [
+          "uat_compat_row_scoped"
+        ]
+      },
+      "observations": [
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736140.0175629
+        },
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736150.034168
+        },
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736160.0401459
+        },
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736170.052536
+        },
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736180.0663612
+        },
+        {
+          "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736190.069497
+        }
+      ]
+    },
+    "A02": {
+      "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+      "image": "sha256:9b46cd6e42727c443543cb1b30767732e282599ca7635e443a244bd69bf2caf5 5-9 3221225472",
+      "mcp": {
+        "status": "SEED_ONLY",
+        "runId": "mip-mybt5ozc-4vsbpq",
+        "trigger": "pr",
+        "tier": "pr",
+        "lane": "mcp",
+        "reasons": [],
+        "attemptCount": 40,
+        "attemptsDigest": "sha256:1dc9ae3b29a44a8386fd66de2bf74c061797829ba3b538b1a7e531ce22090655",
+        "perScenario": {
+          "FOLLOW_REGION_WARM": {
+            "scenarioId": "FOLLOW_REGION_WARM",
+            "lane": "mcp",
+            "verdict": "PASS",
+            "reasons": [],
+            "counts": {
+              "planned": 40,
+              "started": 40,
+              "completed": 40,
+              "correct": 40,
+              "failed": 0,
+              "timeout": 0,
+              "missingEvidence": 0,
+              "judgmentSamples": 40
+            },
+            "claims": {
+              "p95Formal": true
+            },
+            "absolute": {
+              "verdict": "PASS",
+              "reasons": []
+            },
+            "relative": {
+              "verdict": "SEED_ONLY",
+              "reasons": [
+                "no accepted baseline for this key"
+              ],
+              "deltas": null
+            },
+            "provider": null,
+            "effectiveVerdict": "SEED_ONLY"
+          }
+        },
+        "digests": {
+          "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+          "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+          "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+          "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+          "fixtureDigest": null,
+          "candidateFingerprint": "git:4b583cec190f653c38bd54a1a12a192da5b9b790",
+          "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51"
+        },
+        "begin": 1798736311992,
+        "end": 1798736355086
+      },
+      "preheat": {
+        "status": "BLOCKED",
+        "runId": "mip-mybt5hp1-m2n792",
+        "trigger": "pr",
+        "tier": "pr",
+        "lane": "mcp",
+        "reasons": [],
+        "attemptCount": 5,
+        "attemptsDigest": "sha256:a99c8d1c2a9c45ce058ba8f882fb3dde00f662c0b027d3163abe2f74efca0be2",
+        "perScenario": {
+          "FOLLOW_REGION_WARM": {
+            "scenarioId": "FOLLOW_REGION_WARM",
+            "lane": "mcp",
+            "verdict": "BLOCKED",
+            "reasons": [
+              "FOLLOW_REGION_WARM: mcp samples 5 < pr floor 20",
+              "MCP samples 5 < 20; no formal P95 judgment"
+            ],
+            "counts": {
+              "planned": 5,
+              "started": 5,
+              "completed": 5,
+              "correct": 5,
+              "failed": 0,
+              "timeout": 0,
+              "missingEvidence": 0,
+              "judgmentSamples": 5
+            },
+            "claims": {
+              "p95Formal": false
+            },
+            "absolute": {
+              "verdict": "BLOCKED",
+              "reasons": [
+                "MCP samples 5 < 20; no formal P95 judgment"
+              ]
+            },
+            "relative": {
+              "verdict": "SEED_ONLY",
+              "reasons": [
+                "no accepted baseline for this key"
+              ],
+              "deltas": null
+            },
+            "provider": null,
+            "effectiveVerdict": "BLOCKED"
+          }
+        },
+        "digests": {
+          "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+          "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+          "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+          "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+          "fixtureDigest": null,
+          "candidateFingerprint": "git:4b583cec190f653c38bd54a1a12a192da5b9b790",
+          "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51"
+        }
+      },
+      "sentinel": {
+        "mode": "gate",
+        "continuityMode": "http",
+        "startedAt": "2026-12-31T16:58:30.814Z",
+        "endedAt": "2026-12-31T17:01:08.034Z",
+        "verdict": "PASS",
+        "sampleCount": 32,
+        "thresholds": {
+          "p99ThresholdMs": 250,
+          "p99Consecutive": 3,
+          "maxEventLoopMs": 1000
+        },
+        "continuityVerified": true,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "uncleanExitSignals": 0,
+          "continuityUnverifiedTicks": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 32,
+          "maxObservedP99Ms": 30.114,
+          "maxObservedEventLoopMs": 96.403,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      },
+      "load": {
+        "measuredSeconds": 43,
+        "avgLucyCgroup": 179.7,
+        "peakOtherCpus": 9.8,
+        "meanOtherCpus": 1.4,
+        "throttles": 0
+      },
+      "dbDelta": [
+        {
+          "digest": "1328df71c058400cd3ca1658c785d1a0157cdfcd1bd0344f00469ebbb4d4c443",
+          "count": 1,
+          "elapsedMs": 0.3857,
+          "maxSinceBootMs": 0.3858,
+          "rows": 1,
+          "errors": 0
+        },
+        {
+          "digest": "2c3aa66c5d2caaf2027dcac006383d1e6e1f3dbb4ee62c4f62d1697f8cf2d3ee",
+          "count": 1,
+          "elapsedMs": 3.1441,
+          "maxSinceBootMs": 13.3766,
+          "rows": 23,
+          "errors": 0
+        },
+        {
+          "digest": "44e35cee979ba420eb49a8471f852bbe15b403c89742704817dfbaace0d99dbb",
+          "count": 1,
+          "elapsedMs": 0.1188,
+          "maxSinceBootMs": 0.4694,
+          "rows": 1,
+          "errors": 0
+        },
+        {
+          "digest": "555a5f3e31d07da06140866e1fe12630408948bf58113fe74d6532e8d391f87a",
+          "count": 1,
+          "elapsedMs": 0.3915,
+          "maxSinceBootMs": 0.3915,
+          "rows": 4,
+          "errors": 0
+        },
+        {
+          "digest": "5b52bb9d38e8ae4522f0bf7f019845dd5db4f08687ff07643e62297373de9df6",
+          "count": 1,
+          "elapsedMs": 1.1436,
+          "maxSinceBootMs": 1.1436,
+          "rows": 4,
+          "errors": 0
+        },
+        {
+          "digest": "6b8fd9e15c2740efd6da9c291a216c581e57e3fa7d03d41c835cab647ebf8b57",
+          "count": 1,
+          "elapsedMs": 0.3963,
+          "maxSinceBootMs": 0.3963,
+          "rows": 4,
+          "errors": 0
+        },
+        {
+          "digest": "6be22a2a530a47d2015e07cb1896ae99689bdba994bcf1a25b4272bc002dcb1e",
+          "count": 1,
+          "elapsedMs": 0.6016,
+          "maxSinceBootMs": 0.6016,
+          "rows": 4,
+          "errors": 0
+        },
+        {
+          "digest": "7148c1a89821981b35bbd9708cac1fc73fa01bd21ed0faa1a87b1c7a77e66ea2",
+          "count": 1,
+          "elapsedMs": 0.4374,
+          "maxSinceBootMs": 0.457,
+          "rows": 4,
+          "errors": 0
+        },
+        {
+          "digest": "8a72c1f0dfde5f5beed4402feca77c4d14d337762821c5eba71dae3087e7c9da",
+          "count": 45,
+          "elapsedMs": 16.2275,
+          "maxSinceBootMs": 1.3065,
+          "rows": 180,
+          "errors": 0
+        },
+        {
+          "digest": "a3ad67e84f8bc39976288249b2f3309150fd0c7e9370cdf7238e78cb68b2d056",
+          "count": 45,
+          "elapsedMs": 13.4937,
+          "maxSinceBootMs": 0.8209,
+          "rows": 45,
+          "errors": 0
+        },
+        {
+          "digest": "a3b2716c1442980426c426d015dd020272c794773d93890dcde390ab92c9a260",
+          "count": 2,
+          "elapsedMs": 0.6016,
+          "maxSinceBootMs": 0.3182,
+          "rows": 2,
+          "errors": 0
+        },
+        {
+          "digest": "b01a2efd1ae7f69e588382d20f7da700abd2396a451dad844d03f44b64a65f36",
+          "count": 45,
+          "elapsedMs": 17.3934,
+          "maxSinceBootMs": 0.9361,
+          "rows": 180,
+          "errors": 0
+        },
+        {
+          "digest": "b860c079f9f91fa755c8911191338838cec84d5c10863a42b8d9420d50291ffd",
+          "count": 1,
+          "elapsedMs": 0.3823,
+          "maxSinceBootMs": 0.3823,
+          "rows": 4,
+          "errors": 0
+        },
+        {
+          "digest": "cecf27ddf81e32a888f7dca20cd11a0e6f6b556c75994e7bfa339643c3d00ac7",
+          "count": 144,
+          "elapsedMs": 7.2087,
+          "maxSinceBootMs": 0.3768,
+          "rows": 0,
+          "errors": 0
+        }
+      ],
+      "health": {
+        "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+        "status": "degraded",
+        "ktx": "0.16.0",
+        "ktxReady": false,
+        "execution": "unknown",
+        "globalDegraded": false,
+        "degradedAgents": [
+          "uat_compat_row_scoped"
+        ]
+      },
+      "observations": [
+        {
+          "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736312.48085
+        },
+        {
+          "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736322.4871302
+        },
+        {
+          "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736332.49678
+        },
+        {
+          "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736342.501749
+        },
+        {
+          "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736352.513572
+        },
+        {
+          "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+          "ktx": "missing",
+          "notCached": true,
+          "execution": "unknown",
+          "globalDegraded": false,
+          "degradedAgents": [
+            "uat_compat_row_scoped"
+          ],
+          "time": 1798736362.5277739
+        }
+      ]
+    }
+  },
+  "pilotUnusableLoadData": {
+    "status": "SEED_ONLY",
+    "runId": "mip-mybsw3sp-u5i39p",
+    "trigger": "pr",
+    "tier": "pr",
+    "lane": "mcp",
+    "reasons": [],
+    "attemptCount": 40,
+    "attemptsDigest": "sha256:44c15894de0726ac3d83fe5b1a92fa12aa13447cb2fd65fafbd9eee0fff70bf0",
+    "perScenario": {
+      "FOLLOW_REGION_WARM": {
+        "scenarioId": "FOLLOW_REGION_WARM",
+        "lane": "mcp",
+        "verdict": "PASS",
+        "reasons": [],
+        "counts": {
+          "planned": 40,
+          "started": 40,
+          "completed": 40,
+          "correct": 40,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 40
+        },
+        "claims": {
+          "p95Formal": true
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": {
+          "verdict": "SEED_ONLY",
+          "reasons": [
+            "no accepted baseline for this key"
+          ],
+          "deltas": null
+        },
+        "provider": null,
+        "effectiveVerdict": "SEED_ONLY"
+      }
+    },
+    "digests": {
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "fixtureDigest": null,
+      "candidateFingerprint": "git:4b583cec190f653c38bd54a1a12a192da5b9b790",
+      "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51"
+    },
+    "begin": 1798735864633,
+    "end": 1798735909752
+  }
+}

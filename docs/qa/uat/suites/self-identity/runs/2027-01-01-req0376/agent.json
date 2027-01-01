@@ -1,0 +1,3985 @@
+{
+  "di376-1798732950059": {
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:DeepSeek-Flash",
+    "contract": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+    "bank": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "budget": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+    "scenarios": [
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "verdict": "FAIL",
+        "aggregate": "FAIL",
+        "absolute": {
+          "verdict": "BLOCKED",
+          "reasons": [
+            "no latency samples"
+          ]
+        },
+        "relative": "SEED_ONLY",
+        "digest": "9316c39c86c331540b8e2ba684fa2dd8cfa8cd4f74c66a4abe6e65523433d3a2",
+        "attempts": [
+          {
+            "attemptId": "di376-1798732950059#FOLLOW_JOIN_WARM#plan-001#1",
+            "caseId": "QB-FOLLOW-03",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": true,
+            "journeyWallClockMs": 95163.49629200005,
+            "firstCorrectResultMs": 8356.457333000028,
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:07:06.860Z",
+                "turnWallClockMs": 11598.06929200003,
+                "firstObservableMs": 3064.253083000018,
+                "firstTokenMs": 9753.920000000042,
+                "finalAnswerMs": 11070.404833000037,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:07:18.460Z",
+                "turnWallClockMs": 52141.68062500004,
+                "firstObservableMs": 2835.5296669999952,
+                "firstTokenMs": 49371.70425000001,
+                "finalAnswerMs": 51659.167042000045,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:08:10.603Z",
+                "turnWallClockMs": 31423.746374999988,
+                "firstObservableMs": 4644.397583000013,
+                "firstTokenMs": 29433.032000000007,
+                "finalAnswerMs": 31102.603292000014,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "wrong",
+                "oracleReason": "answer differs from the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798732950059#FOLLOW_JOIN_WARM#plan-002#1",
+            "caseId": "QB-FOLLOW-03",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": true,
+            "journeyWallClockMs": 52612.239541999996,
+            "firstCorrectResultMs": 12021.601958999992,
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:08:42.028Z",
+                "turnWallClockMs": 15691.366416999954,
+                "firstObservableMs": 1424.8054999999586,
+                "firstTokenMs": 14279.397624999983,
+                "finalAnswerMs": 15341.552999999956,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:08:57.720Z",
+                "turnWallClockMs": 27597.852292000025,
+                "firstObservableMs": 2246.469959000009,
+                "firstTokenMs": 24892.354209000012,
+                "finalAnswerMs": 27226.13508400001,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "wrong",
+                "oracleReason": "answer differs from the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:09:25.318Z",
+                "turnWallClockMs": 9323.020833000017,
+                "firstObservableMs": 2455.8879580000066,
+                "firstTokenMs": 7004.645458000014,
+                "finalAnswerMs": 8794.076125000021,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "wrong",
+                "oracleReason": "answer differs from the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798732950059#FOLLOW_JOIN_WARM#plan-003#1",
+            "caseId": "QB-FOLLOW-03",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": true,
+            "journeyWallClockMs": 106915.98654199991,
+            "firstCorrectResultMs": 9108.792041999986,
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:09:34.642Z",
+                "turnWallClockMs": 11864.429041999974,
+                "firstObservableMs": 2038.8698749999749,
+                "firstTokenMs": 10403.794125000015,
+                "finalAnswerMs": 11535.62854200002,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:09:46.507Z",
+                "turnWallClockMs": 55086.58966699999,
+                "firstObservableMs": 1911.4555420000106,
+                "firstTokenMs": 51773.35695799999,
+                "finalAnswerMs": 54614.82487499999,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:10:41.596Z",
+                "turnWallClockMs": 39964.967832999944,
+                "firstObservableMs": 2618.5410000000265,
+                "firstTokenMs": 36779.907542,
+                "finalAnswerMs": 39630.28649999999,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "wrong",
+                "oracleReason": "answer differs from the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "verdict": "FAIL",
+        "aggregate": "FAIL",
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": "SEED_ONLY",
+        "digest": "5240f5d03a618c0e8dd2d4b22cd160eb92bdf9a69f6a3b334fa80a4059a6b06e",
+        "attempts": [
+          {
+            "attemptId": "di376-1798732950059#FOLLOW_REGION_WARM#plan-001#1",
+            "caseId": "QB-FOLLOW-02",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 40206.95620799999,
+            "firstCorrectResultMs": 13749.084082999994,
+            "finalCorrectAnswerMs": 13933.20670900002,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:04:47.675Z",
+                "turnWallClockMs": 18208.639832999994,
+                "firstObservableMs": 1785.7148750000051,
+                "firstTokenMs": 16063.828540999995,
+                "finalAnswerMs": 17562.863624999998,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:05:05.885Z",
+                "turnWallClockMs": 7727.318790999998,
+                "firstObservableMs": 3291.1657499999856,
+                "firstTokenMs": 5695.320040999999,
+                "finalAnswerMs": 7205.678999999975,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:05:13.614Z",
+                "turnWallClockMs": 14270.997583999997,
+                "firstObservableMs": 2943.2609999999986,
+                "firstTokenMs": 11513.177125000017,
+                "finalAnswerMs": 13933.20670900002,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798732950059#FOLLOW_REGION_WARM#plan-002#1",
+            "caseId": "QB-FOLLOW-02",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 45480.63387399996,
+            "firstCorrectResultMs": 13045.719083000004,
+            "finalCorrectAnswerMs": 16534.601375,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:05:27.886Z",
+                "turnWallClockMs": 19458.165791000007,
+                "firstObservableMs": 2048.232082999981,
+                "firstTokenMs": 17928.714957999997,
+                "finalAnswerMs": 19115.734666000004,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:05:47.345Z",
+                "turnWallClockMs": 8841.615165999974,
+                "firstObservableMs": 2610.434290999983,
+                "firstTokenMs": 6927.982499999984,
+                "finalAnswerMs": 8305.417624999973,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:05:56.187Z",
+                "turnWallClockMs": 17180.852916999982,
+                "firstObservableMs": 4002.923541999975,
+                "firstTokenMs": 14454.344207999995,
+                "finalAnswerMs": 16534.601375,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798732950059#FOLLOW_REGION_WARM#plan-003#1",
+            "caseId": "QB-FOLLOW-02",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": true,
+            "journeyWallClockMs": 53475.264790999994,
+            "firstCorrectResultMs": 13153.816290999996,
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:06:13.370Z",
+                "turnWallClockMs": 26638.679791000002,
+                "firstObservableMs": 3984.987583000009,
+                "firstTokenMs": 24791.280541000015,
+                "finalAnswerMs": 26156.151500000007,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:06:40.010Z",
+                "turnWallClockMs": 13220.371833000012,
+                "firstObservableMs": 4664.374374999985,
+                "firstTokenMs": 11414.618832999986,
+                "finalAnswerMs": 12850.52866599997,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:06:53.230Z",
+                "turnWallClockMs": 13616.21316699998,
+                "firstObservableMs": 3660.768875000009,
+                "firstTokenMs": 11071.793416999979,
+                "finalAnswerMs": 13195.51883299998,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "verdict": "FAIL",
+        "aggregate": "FAIL",
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": "SEED_ONLY",
+        "digest": "57347e51fb62bede0ac8a7779537ffe3c12c4bd37cbe4fb3879eeaa0fbf60aa3",
+        "attempts": [
+          {
+            "attemptId": "di376-1798732950059#FOLLOW_WARM#plan-001#1",
+            "caseId": "QB-FOLLOW-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 32582.643876000002,
+            "firstCorrectResultMs": "not_available",
+            "finalCorrectAnswerMs": 7344.824584000002,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:03:06.955Z",
+                "turnWallClockMs": 19432.774209000003,
+                "firstObservableMs": 1726.5469589999993,
+                "firstTokenMs": 17828.397334,
+                "finalAnswerMs": 18964.544416999997,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:03:26.399Z",
+                "turnWallClockMs": 5291.289083000003,
+                "firstObservableMs": 2175.481458000002,
+                "firstTokenMs": 3962.440208,
+                "finalAnswerMs": 4780.274958000002,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:03:31.691Z",
+                "turnWallClockMs": 7858.580583999996,
+                "firstObservableMs": 3899.817458999998,
+                "firstTokenMs": 6216.3715419999935,
+                "finalAnswerMs": 7344.824584000002,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798732950059#FOLLOW_WARM#plan-002#1",
+            "caseId": "QB-FOLLOW-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 30434.278625000006,
+            "firstCorrectResultMs": 13160.463457999998,
+            "finalCorrectAnswerMs": 3758.290083,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:03:39.550Z",
+                "turnWallClockMs": 15875.891875000001,
+                "firstObservableMs": 1579.6773749999993,
+                "firstTokenMs": 14395.812208000003,
+                "finalAnswerMs": 15535.86041600001,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:03:55.426Z",
+                "turnWallClockMs": 10287.466708000007,
+                "firstObservableMs": 2314.4612500000076,
+                "firstTokenMs": 8263.516958000007,
+                "finalAnswerMs": 9775.462165999998,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:04:05.714Z",
+                "turnWallClockMs": 4270.920041999998,
+                "firstObservableMs": 2835.9323329999897,
+                "firstTokenMs": 2835.9323329999897,
+                "finalAnswerMs": 3758.290083,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798732950059#FOLLOW_WARM#plan-003#1",
+            "caseId": "QB-FOLLOW-01",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": true,
+            "journeyWallClockMs": 37685.732875,
+            "firstCorrectResultMs": "not_available",
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:04:09.985Z",
+                "turnWallClockMs": 20322.57549999999,
+                "firstObservableMs": 2233.673582999996,
+                "firstTokenMs": 18243.162083000003,
+                "finalAnswerMs": 19991.506832999992,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:04:30.308Z",
+                "turnWallClockMs": 6283.666750000004,
+                "firstObservableMs": 2470.702541999999,
+                "firstTokenMs": 4420.724084000001,
+                "finalAnswerMs": 5771.849917,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:04:36.592Z",
+                "turnWallClockMs": 11079.490625000006,
+                "firstObservableMs": 4370.724542000011,
+                "firstTokenMs": 9147.328042000008,
+                "finalAnswerMs": 10760.322875000013,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "verdict": "FAIL",
+        "aggregate": "FAIL",
+        "absolute": {
+          "verdict": "BLOCKED",
+          "reasons": [
+            "no latency samples"
+          ]
+        },
+        "relative": "SEED_ONLY",
+        "digest": "cdee26b6da378661d998979ee8e07e11502018c741645581096e805b2ff4abf2",
+        "attempts": [
+          {
+            "attemptId": "di376-1798732950059#JOIN_WARM#plan-001#1",
+            "caseId": "QB-JOIN-01",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": false,
+            "journeyWallClockMs": 67080.01162499993,
+            "firstCorrectResultMs": 61213.95991700003,
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:11:21.567Z",
+                "turnWallClockMs": 67080.01162499993,
+                "firstObservableMs": 1712.4538339999272,
+                "firstTokenMs": 65191.71433400002,
+                "finalAnswerMs": 66695.58124999993,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798732950059#JOIN_WARM#plan-002#1",
+            "caseId": "QB-JOIN-01",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": false,
+            "journeyWallClockMs": 81581.63112499996,
+            "firstCorrectResultMs": 75079.87624999997,
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:12:28.648Z",
+                "turnWallClockMs": 81581.63112499996,
+                "firstObservableMs": 2136.3897080000024,
+                "firstTokenMs": 79159.69833299995,
+                "finalAnswerMs": 81248.94654199993,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798732950059#JOIN_WARM#plan-003#1",
+            "caseId": "QB-JOIN-01",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": false,
+            "journeyWallClockMs": 43119.99262500007,
+            "firstCorrectResultMs": 38061.661625000066,
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:13:50.236Z",
+                "turnWallClockMs": 43119.99262500007,
+                "firstObservableMs": 1500.455707999994,
+                "firstTokenMs": 41204.47795800003,
+                "finalAnswerMs": 42778.656958000036,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "verdict": "PASS",
+        "aggregate": "SEED_ONLY",
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": "SEED_ONLY",
+        "digest": "8ff541550e7115cbb80a8f06c9adf0391b4e5250d13cd439b234a4779473955e",
+        "attempts": [
+          {
+            "attemptId": "di376-1798732950059#SIMPLE_WARM#plan-001#1",
+            "caseId": "QB-BIZ-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": false,
+            "journeyWallClockMs": 14059.954375,
+            "firstCorrectResultMs": 10529.51875,
+            "finalCorrectAnswerMs": 13544.301709,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:02:30.061Z",
+                "turnWallClockMs": 14059.954375,
+                "firstObservableMs": 3169.695375,
+                "firstTokenMs": 12376.818334,
+                "finalAnswerMs": 13544.301709,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798732950059#SIMPLE_WARM#plan-002#1",
+            "caseId": "QB-BIZ-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": false,
+            "journeyWallClockMs": 10400.258582999999,
+            "firstCorrectResultMs": 6360.005708000001,
+            "finalCorrectAnswerMs": 9887.307667000001,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:02:44.123Z",
+                "turnWallClockMs": 10400.258582999999,
+                "firstObservableMs": 1979.4992500000008,
+                "firstTokenMs": 8557.335208,
+                "finalAnswerMs": 9887.307667000001,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798732950059#SIMPLE_WARM#plan-003#1",
+            "caseId": "QB-BIZ-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": false,
+            "journeyWallClockMs": 12427.673415999998,
+            "firstCorrectResultMs": 9477.700458,
+            "finalCorrectAnswerMs": 12109.373625,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:02:54.524Z",
+                "turnWallClockMs": 12427.673415999998,
+                "firstObservableMs": 1847.466958000001,
+                "firstTokenMs": 11136.132916000002,
+                "finalAnswerMs": 12109.373625,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "di376-1798733481931": {
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:DeepSeek-Flash",
+    "contract": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+    "bank": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "budget": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+    "scenarios": [
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "verdict": "FAIL",
+        "aggregate": "FAIL",
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": "SEED_ONLY",
+        "digest": "4f4ab9ce1de0936a3d84d38cf8da3e9d8645f1b6d4a620c97c1a17e1565b9197",
+        "attempts": [
+          {
+            "attemptId": "di376-1798733481931#FOLLOW_REGION_WARM#plan-001#1",
+            "caseId": "QB-FOLLOW-02",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 37006.709042,
+            "firstCorrectResultMs": 3000.9813330000034,
+            "finalCorrectAnswerMs": 13492.307666000008,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:13:21.772Z",
+                "turnWallClockMs": 16977.02475000001,
+                "firstObservableMs": 1463.3439579999977,
+                "firstTokenMs": 15234.747457999998,
+                "finalAnswerMs": 16660.430332999997,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:13:38.749Z",
+                "turnWallClockMs": 6222.856291999982,
+                "firstObservableMs": 2625.657749999984,
+                "firstTokenMs": 4735.83587499999,
+                "finalAnswerMs": 5712.312375000009,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:13:44.973Z",
+                "turnWallClockMs": 13806.828000000009,
+                "firstObservableMs": 2698.7864999999874,
+                "firstTokenMs": 11317.272375,
+                "finalAnswerMs": 13492.307666000008,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733481931#FOLLOW_REGION_WARM#plan-002#1",
+            "caseId": "QB-FOLLOW-02",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": true,
+            "journeyWallClockMs": 35432.509376,
+            "firstCorrectResultMs": 9542.466459000017,
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:13:58.780Z",
+                "turnWallClockMs": 13645.37745900001,
+                "firstObservableMs": 1721.7419170000067,
+                "firstTokenMs": 12221.976042000024,
+                "finalAnswerMs": 13133.275542000018,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:14:12.426Z",
+                "turnWallClockMs": 9437.753667000012,
+                "firstObservableMs": 2972.9093339999963,
+                "firstTokenMs": 8005.138000000006,
+                "finalAnswerMs": 8925.883124999993,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:14:21.864Z",
+                "turnWallClockMs": 12349.37824999998,
+                "firstObservableMs": 2182.6184999999823,
+                "firstTokenMs": 10324.83037499999,
+                "finalAnswerMs": 11826.457374999998,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733481931#FOLLOW_REGION_WARM#plan-003#1",
+            "caseId": "QB-FOLLOW-02",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 31653.635375000013,
+            "firstCorrectResultMs": 2347.7450839999947,
+            "finalCorrectAnswerMs": 11378.93083300002,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:14:34.214Z",
+                "turnWallClockMs": 14455.702416999993,
+                "firstObservableMs": 1436.2398749999993,
+                "firstTokenMs": 12945.754000000015,
+                "finalAnswerMs": 14109.627000000008,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:14:48.670Z",
+                "turnWallClockMs": 5306.346625000006,
+                "firstObservableMs": 1792.1874170000083,
+                "firstTokenMs": 3638.0848750000005,
+                "finalAnswerMs": 4795.106250000012,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:14:53.977Z",
+                "turnWallClockMs": 11891.586333000014,
+                "firstObservableMs": 2264.240749999997,
+                "firstTokenMs": 9646.69541700001,
+                "finalAnswerMs": 11378.93083300002,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "verdict": "FAIL",
+        "aggregate": "FAIL",
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": "SEED_ONLY",
+        "digest": "921e845a28bcbbab68b05647f7a1e0773fb4c6c7d7522506012c4cf372a4bdf4",
+        "attempts": [
+          {
+            "attemptId": "di376-1798733481931#FOLLOW_WARM#plan-001#1",
+            "caseId": "QB-FOLLOW-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 35726.88320899999,
+            "firstCorrectResultMs": "not_available",
+            "finalCorrectAnswerMs": 9604.864499999996,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:11:21.934Z",
+                "turnWallClockMs": 17867.963334,
+                "firstObservableMs": 2022.973042,
+                "firstTokenMs": 16266.936584000001,
+                "finalAnswerMs": 17352.426584,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:11:39.814Z",
+                "turnWallClockMs": 7740.389916999997,
+                "firstObservableMs": 4743.888207999997,
+                "firstTokenMs": 6130.819582999997,
+                "finalAnswerMs": 7227.020457999999,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:11:47.555Z",
+                "turnWallClockMs": 10118.529958,
+                "firstObservableMs": 6705.273582999998,
+                "firstTokenMs": 8427.674041999999,
+                "finalAnswerMs": 9604.864499999996,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733481931#FOLLOW_WARM#plan-002#1",
+            "caseId": "QB-FOLLOW-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 53505.948709000004,
+            "firstCorrectResultMs": 19853.571208999994,
+            "finalCorrectAnswerMs": 10983.454834000004,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:11:57.674Z",
+                "turnWallClockMs": 34915.859125,
+                "firstObservableMs": 2148.1915420000005,
+                "firstTokenMs": 32570.125709,
+                "finalAnswerMs": 34575.101167,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:12:32.591Z",
+                "turnWallClockMs": 7302.178500000009,
+                "firstObservableMs": 3120.9152500000055,
+                "firstTokenMs": 5424.8452499999985,
+                "finalAnswerMs": 6790.418167000011,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:12:39.893Z",
+                "turnWallClockMs": 11287.911083999992,
+                "firstObservableMs": 3997.0911669999914,
+                "firstTokenMs": 9241.345208999992,
+                "finalAnswerMs": 10983.454834000004,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733481931#FOLLOW_WARM#plan-003#1",
+            "caseId": "QB-FOLLOW-01",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": true,
+            "journeyWallClockMs": 30582.349416000012,
+            "firstCorrectResultMs": 12402.532500000001,
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:12:51.182Z",
+                "turnWallClockMs": 15578.672000000006,
+                "firstObservableMs": 2253.7403750000085,
+                "firstTokenMs": 13524.189207999996,
+                "finalAnswerMs": 15146.976750000002,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:13:06.761Z",
+                "turnWallClockMs": 6598.125625000001,
+                "firstObservableMs": 2313.730874999994,
+                "firstTokenMs": 4787.530040999991,
+                "finalAnswerMs": 6084.733708,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:13:13.359Z",
+                "turnWallClockMs": 8405.551791000005,
+                "firstObservableMs": 3314.4738329999964,
+                "firstTokenMs": 6437.955708000009,
+                "finalAnswerMs": 7891.313875000007,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_session_begin",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "di376-1798733780594": {
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:DeepSeek-Flash",
+    "contract": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+    "bank": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "budget": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+    "scenarios": [
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "verdict": "PASS",
+        "aggregate": "SEED_ONLY",
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": "SEED_ONLY",
+        "digest": "6be0215b96a0dd009665d84cc10fb5932e9d386618ad50f94d8dce0cbd83dd2d",
+        "attempts": [
+          {
+            "attemptId": "di376-1798733780594#FOLLOW_JOIN_WARM#plan-001#1",
+            "caseId": "QB-FOLLOW-03",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 64284.42233399997,
+            "firstCorrectResultMs": "not_available",
+            "finalCorrectAnswerMs": 17712.405499999993,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:19:27.935Z",
+                "turnWallClockMs": 9100.79674999998,
+                "firstObservableMs": 1794.7761670000036,
+                "firstTokenMs": 7289.390167000005,
+                "finalAnswerMs": 8457.01791699999,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:19:37.044Z",
+                "turnWallClockMs": 36948.83079199999,
+                "firstObservableMs": 1775.6905829999887,
+                "firstTokenMs": 33605.503792,
+                "finalAnswerMs": 36541.865625000006,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:20:13.991Z",
+                "turnWallClockMs": 18234.794792,
+                "firstObservableMs": 2305.7677919999987,
+                "firstTokenMs": 14329.702541999985,
+                "finalAnswerMs": 17712.405499999993,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__wiki_search",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__wiki_get",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733780594#FOLLOW_JOIN_WARM#plan-002#1",
+            "caseId": "QB-FOLLOW-03",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 50024.22779099998,
+            "firstCorrectResultMs": 6645.6917079999985,
+            "finalCorrectAnswerMs": 10454.688082999957,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:20:32.230Z",
+                "turnWallClockMs": 9625.11254099998,
+                "firstObservableMs": 1292.6590829999768,
+                "firstTokenMs": 7906.604082999984,
+                "finalAnswerMs": 9115.972249999992,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:20:41.855Z",
+                "turnWallClockMs": 29435.312166999996,
+                "firstObservableMs": 1655.5080000000016,
+                "firstTokenMs": 26232.953582999966,
+                "finalAnswerMs": 29009.339624999993,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:21:11.291Z",
+                "turnWallClockMs": 10963.803083000006,
+                "firstObservableMs": 1676.023332999961,
+                "firstTokenMs": 8121.8757500000065,
+                "finalAnswerMs": 10454.688082999957,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733780594#FOLLOW_JOIN_WARM#plan-003#1",
+            "caseId": "QB-FOLLOW-03",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 49109.56441599998,
+            "firstCorrectResultMs": 6530.059125000029,
+            "finalCorrectAnswerMs": 15546.617084000027,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:21:22.255Z",
+                "turnWallClockMs": 10253.288708000036,
+                "firstObservableMs": 1334.0410409999895,
+                "firstTokenMs": 8763.183250000002,
+                "finalAnswerMs": 9743.573833000031,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:21:32.509Z",
+                "turnWallClockMs": 22973.401832999953,
+                "firstObservableMs": 1809.1381669999682,
+                "firstTokenMs": 20488.57029199996,
+                "finalAnswerMs": 22657.665374999982,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:21:55.482Z",
+                "turnWallClockMs": 15882.87387499999,
+                "firstObservableMs": 1816.6120000000228,
+                "firstTokenMs": 12437.226209000044,
+                "finalAnswerMs": 15546.617084000027,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "verdict": "FAIL",
+        "aggregate": "FAIL",
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": "SEED_ONLY",
+        "digest": "e0b5e39afbc3796cd0c841e7a2cf57cae716ad275e3774dceb50f3873ba35a5c",
+        "attempts": [
+          {
+            "attemptId": "di376-1798733780594#FOLLOW_REGION_WARM#plan-001#1",
+            "caseId": "QB-FOLLOW-02",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 34575.13654199999,
+            "firstCorrectResultMs": 10411.776666999998,
+            "finalCorrectAnswerMs": 8082.885207999992,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:18:00.020Z",
+                "turnWallClockMs": 18004.938209,
+                "firstObservableMs": 2301.822834000006,
+                "firstTokenMs": 16533.01337500001,
+                "finalAnswerMs": 17587.067834,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:18:18.026Z",
+                "turnWallClockMs": 7953.416374999986,
+                "firstObservableMs": 3041.2367499999964,
+                "firstTokenMs": 6359.171958999999,
+                "finalAnswerMs": 7431.25837499999,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:18:25.982Z",
+                "turnWallClockMs": 8616.781958000007,
+                "firstObservableMs": 2531.85325,
+                "firstTokenMs": 6680.80795799999,
+                "finalAnswerMs": 8082.885207999992,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__wiki_search",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__skill_search",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733780594#FOLLOW_REGION_WARM#plan-002#1",
+            "caseId": "QB-FOLLOW-02",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": true,
+            "journeyWallClockMs": 29644.752125,
+            "firstCorrectResultMs": 10878.138833000005,
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:18:34.599Z",
+                "turnWallClockMs": 13386.206124999997,
+                "firstObservableMs": 2309.873332999996,
+                "firstTokenMs": 12032.432499999995,
+                "finalAnswerMs": 13054.040125,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:18:47.986Z",
+                "turnWallClockMs": 9111.449166000006,
+                "firstObservableMs": 2158.5295409999962,
+                "firstTokenMs": 7150.619458000001,
+                "finalAnswerMs": 8595.744249999989,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:18:57.098Z",
+                "turnWallClockMs": 7147.096833999996,
+                "firstObservableMs": 2613.423959000007,
+                "firstTokenMs": 5040.099709000002,
+                "finalAnswerMs": 6636.903041999991,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733780594#FOLLOW_REGION_WARM#plan-003#1",
+            "caseId": "QB-FOLLOW-02",
+            "expectedOutcome": "allow",
+            "outcome": "error",
+            "correctness": "incorrect",
+            "errorClass": "lucy_error",
+            "lucySideError": true,
+            "sameSession": true,
+            "journeyWallClockMs": 23684.270290999964,
+            "firstCorrectResultMs": 5474.264832999994,
+            "finalCorrectAnswerMs": "not_available",
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:19:04.246Z",
+                "turnWallClockMs": 8820.363499999978,
+                "firstObservableMs": 1665.7399999999907,
+                "firstTokenMs": 6740.232332999993,
+                "finalAnswerMs": 8306.532040999999,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:19:13.067Z",
+                "turnWallClockMs": 7235.463332999992,
+                "firstObservableMs": 2178.0086250000168,
+                "firstTokenMs": 5424.49566700001,
+                "finalAnswerMs": 6723.424082999991,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:19:20.302Z",
+                "turnWallClockMs": 7628.443457999994,
+                "firstObservableMs": 2631.6473750000005,
+                "firstTokenMs": 4947.91866700002,
+                "finalAnswerMs": 7118.092750000011,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__skill_search",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__wiki_search",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                true
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                2,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "verdict": "PASS",
+        "aggregate": "SEED_ONLY",
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": "SEED_ONLY",
+        "digest": "1f4f47e985bdf4e0a3faff393557967b7adca74f97fb9b5a2a6f5a73d75ac1e1",
+        "attempts": [
+          {
+            "attemptId": "di376-1798733780594#FOLLOW_WARM#plan-001#1",
+            "caseId": "QB-FOLLOW-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 21450.886457999997,
+            "firstCorrectResultMs": 7171.881459,
+            "finalCorrectAnswerMs": 3718.156750000002,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:16:45.481Z",
+                "turnWallClockMs": 11860.621167000001,
+                "firstObservableMs": 1495.1589999999997,
+                "firstTokenMs": 10486.618625,
+                "finalAnswerMs": 11470.961,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:16:57.353Z",
+                "turnWallClockMs": 5362.538915999998,
+                "firstObservableMs": 1935.1779999999999,
+                "firstTokenMs": 3928.1668750000026,
+                "finalAnswerMs": 4849.930416000003,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:17:02.716Z",
+                "turnWallClockMs": 4227.726374999998,
+                "firstObservableMs": 2525.5941250000033,
+                "firstTokenMs": 2525.5941250000033,
+                "finalAnswerMs": 3718.156750000002,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733780594#FOLLOW_WARM#plan-002#1",
+            "caseId": "QB-FOLLOW-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 22031.746584,
+            "firstCorrectResultMs": "not_available",
+            "finalCorrectAnswerMs": 3648.0142909999995,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:17:06.944Z",
+                "turnWallClockMs": 12923.897459,
+                "firstObservableMs": 1317.0204589999994,
+                "firstTokenMs": 11212.4165,
+                "finalAnswerMs": 12604.011584,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:17:19.868Z",
+                "turnWallClockMs": 4944.328459000004,
+                "firstObservableMs": 2128.717042000004,
+                "firstTokenMs": 3198.2651669999977,
+                "finalAnswerMs": 4427.154709000002,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:17:24.813Z",
+                "turnWallClockMs": 4163.520665999997,
+                "firstObservableMs": 2468.327624999991,
+                "firstTokenMs": 2468.327624999991,
+                "finalAnswerMs": 3648.0142909999995,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733780594#FOLLOW_WARM#plan-003#1",
+            "caseId": "QB-FOLLOW-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": true,
+            "journeyWallClockMs": 31007.02625000001,
+            "firstCorrectResultMs": "not_available",
+            "finalCorrectAnswerMs": 5624.897041000004,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:17:28.977Z",
+                "turnWallClockMs": 15852.929917000001,
+                "firstObservableMs": 2662.2581250000076,
+                "firstTokenMs": 14097.767124999998,
+                "finalAnswerMs": 15488.429667000004,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 1,
+                "questionStartedAtUtc": "2026-12-31T16:17:44.832Z",
+                "turnWallClockMs": 9010.621667,
+                "firstObservableMs": 2220.8934169999993,
+                "firstTokenMs": 7169.753167000003,
+                "finalAnswerMs": 8387.485708000007,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              },
+              {
+                "turnIndex": 2,
+                "questionStartedAtUtc": "2026-12-31T16:17:53.852Z",
+                "turnWallClockMs": 6143.474666000009,
+                "firstObservableMs": 4424.003208000009,
+                "firstTokenMs": 4424.003208000009,
+                "finalAnswerMs": 5624.897041000004,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                1,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "verdict": "PASS",
+        "aggregate": "SEED_ONLY",
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": "SEED_ONLY",
+        "digest": "e532be3b8f8622a1f21b153754c0bc089e4165487fc7c2c65e5ad51b07ebccee",
+        "attempts": [
+          {
+            "attemptId": "di376-1798733780594#JOIN_WARM#plan-001#1",
+            "caseId": "QB-JOIN-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": false,
+            "journeyWallClockMs": 24110.343042000022,
+            "firstCorrectResultMs": 14275.421792000008,
+            "finalCorrectAnswerMs": 23774.573250000016,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:22:11.371Z",
+                "turnWallClockMs": 24110.343042000022,
+                "firstObservableMs": 2577.7723750000005,
+                "firstTokenMs": 21384.510375000013,
+                "finalAnswerMs": 23774.573250000016,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__wiki_search",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__skill_search",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733780594#JOIN_WARM#plan-002#1",
+            "caseId": "QB-JOIN-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": false,
+            "journeyWallClockMs": 17872.409916000033,
+            "firstCorrectResultMs": 9010.80133300001,
+            "finalCorrectAnswerMs": 17556.269958000048,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:22:35.482Z",
+                "turnWallClockMs": 17872.409916000033,
+                "firstObservableMs": 1773.9043330000131,
+                "firstTokenMs": 15529.801541000023,
+                "finalAnswerMs": 17556.269958000048,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733780594#JOIN_WARM#plan-003#1",
+            "caseId": "QB-JOIN-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": false,
+            "journeyWallClockMs": 19581.336542000005,
+            "firstCorrectResultMs": 11598.16399999999,
+            "finalCorrectAnswerMs": 19068.4485,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:22:53.354Z",
+                "turnWallClockMs": 19581.336542000005,
+                "firstObservableMs": 2335.206208999967,
+                "firstTokenMs": 17409.905874999997,
+                "finalAnswerMs": 19068.4485,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__wiki_search",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__skill_search",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "verdict": "PASS",
+        "aggregate": "SEED_ONLY",
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": "SEED_ONLY",
+        "digest": "e607454ac8e282f35c38f76c23487b0066dc051ebccb233f92ec2d9bcf51b774",
+        "attempts": [
+          {
+            "attemptId": "di376-1798733780594#SIMPLE_WARM#plan-001#1",
+            "caseId": "QB-BIZ-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": false,
+            "journeyWallClockMs": 8001.854458999999,
+            "firstCorrectResultMs": 5222.028084,
+            "finalCorrectAnswerMs": 7485.106334,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:16:20.595Z",
+                "turnWallClockMs": 8001.854458999999,
+                "firstObservableMs": 1645.010209,
+                "firstTokenMs": 6374.616875,
+                "finalAnswerMs": 7485.106334,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733780594#SIMPLE_WARM#plan-002#1",
+            "caseId": "QB-BIZ-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": false,
+            "journeyWallClockMs": 8091.394791999999,
+            "firstCorrectResultMs": 5267.5353749999995,
+            "finalCorrectAnswerMs": 7577.543583999999,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:16:28.600Z",
+                "turnWallClockMs": 8091.394791999999,
+                "firstObservableMs": 1489.573124999999,
+                "firstTokenMs": 6201.774834,
+                "finalAnswerMs": 7577.543583999999,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          },
+          {
+            "attemptId": "di376-1798733780594#SIMPLE_WARM#plan-003#1",
+            "caseId": "QB-BIZ-01",
+            "expectedOutcome": "allow",
+            "outcome": "correct",
+            "correctness": "correct",
+            "errorClass": null,
+            "lucySideError": false,
+            "sameSession": false,
+            "journeyWallClockMs": 8777.389666,
+            "firstCorrectResultMs": 5455.9334579999995,
+            "finalCorrectAnswerMs": 8255.618166,
+            "hardLimitExceeded": false,
+            "retryOf": null,
+            "blockedReason": null,
+            "turns": [
+              {
+                "turnIndex": 0,
+                "questionStartedAtUtc": "2026-12-31T16:16:36.694Z",
+                "turnWallClockMs": 8777.389666,
+                "firstObservableMs": 1646.9052909999991,
+                "firstTokenMs": 6780.563290999999,
+                "finalAnswerMs": 8255.618166,
+                "model": "DeepSeek-Flash",
+                "ok": true,
+                "timedOut": false,
+                "exitCode": 0,
+                "oracleVerdict": "correct",
+                "oracleReason": "answer matches the independent reference"
+              }
+            ],
+            "tools": [
+              [
+                0,
+                "mcp__lucy__data_catalog_list",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_schema_get",
+                false
+              ],
+              [
+                0,
+                "mcp__lucy__data_query_run",
+                false
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

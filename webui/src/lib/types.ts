@@ -2228,7 +2228,7 @@ export type McpToolInfo = {
   globalDenied: boolean;
   canonicalName?: string;
   capabilityId?: string;
-  domain?: "data" | "context" | "governance" | "observe";
+  domain?: "data" | "context" | "governance" | "observe" | "self";
   legacyAliases?: string[];
 };
 

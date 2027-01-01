@@ -247,7 +247,9 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
     let outcome: RowPolicyPreviewOutcome;
     try {
       if (!removeRole && body.role !== undefined && body.role !== null) {
-        const shape = validateRoleShape(body.role);
+        const shape = validateRoleShape(body.role, {
+          denyTools: authority?.config?.defaults?.deny_tools
+        });
         if (!shape.ok) {
           if (rowPolicyRejectReason(shape.reason)) {
             outcome = previewOutcomeForRowPolicyReject(tables, confirmationOnly, "INVALID_ROLE", shape.reason);

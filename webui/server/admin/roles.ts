@@ -42,7 +42,7 @@ import {
   type RoleCompileMemo,
   type SourceMapState
 } from "../proxy/acl.js";
-import { parseAccessConfigTextAsync } from "../proxy/identity.js";
+import { parseAccessConfigTextAsync, getAccessConfig } from "../proxy/identity.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/row-policy.js";
@@ -1549,7 +1549,13 @@ function validateCompileDisclosureShape(
   return { ok: true, value: { roleId: obj.roleId.trim(), sources } };
 }
 
-export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } | { ok: false; reason: string } {
+/** REQ-0376 documentation alias: validate a Role's allow block (same shape/deny checks). */
+export const validateRoleAllow = validateRoleShape;
+
+export function validateRoleShape(
+  role: unknown,
+  options: { denyTools?: readonly string[] } = {}
+): { ok: true; value: YamlRole } | { ok: false; reason: string } {
   if (!role || typeof role !== "object" || Array.isArray(role)) {
     return { ok: false, reason: "role must be an object" };
   }
@@ -1723,6 +1729,11 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
       const denyReason = absoluteDenyOrUnclassifiedReason(tool);
       if (denyReason) {
         return { ok: false, reason: `allow.tools contains forbidden tool (${denyReason})` };
+      }
+      // REQ-0376 — write-time defense for `defaults.deny_tools`: never let a role
+      // save (UI typing or direct Admin API) grant a globally denied tool.
+      if (options.denyTools?.includes(tool) || options.denyTools?.includes("*")) {
+        return { ok: false, reason: `allow.tools contains globally denied tool (${tool})` };
       }
     }
   }
@@ -2179,7 +2190,7 @@ async function accessRecoveryRejection(
 async function resolveRoleForWrite(
   roleId: string,
   role: YamlRole,
-  options: { allowTemplateId?: boolean; reuse?: RoleCatalogReuse; roleCompileMemo?: RoleCompileMemo } = {}
+  options: { allowTemplateId?: boolean; reuse?: RoleCatalogReuse; roleCompileMemo?: RoleCompileMemo; denyTools?: readonly string[] } = {}
 ): Promise<
   { ok: true; value: YamlRole; migration: RoleMigration; rowPolicyDiagnostics?: RowPolicySaveDiagnostics }
   | { ok: false; code: string; message: string; status: number; detail?: Record<string, unknown> }
@@ -2191,7 +2202,11 @@ async function resolveRoleForWrite(
       status: 400
     };
   }
-  const shape = validateRoleShape(role);
+  const denyTools = options.denyTools
+    ?? options.reuse?.accessConfig?.defaults?.deny_tools
+    ?? (await getAccessConfig().catch(() => null))?.defaults?.deny_tools
+    ?? [];
+  const shape = validateRoleShape(role, { denyTools });
   if (!shape.ok) {
     return { ok: false, code: "INVALID_ROLE", message: shape.reason, status: 400 };
   }
@@ -5133,7 +5148,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     }
     const previewDisclosureErr = rejectClientCompileDisclosure(role);
     if (previewDisclosureErr) return sendCompileAdminError(reply, previewDisclosureErr);
-    const shape = validateRoleShape(role);
+    const previewDenyTools = (await getAccessConfig().catch(() => null))?.defaults?.deny_tools ?? [];
+    const shape = validateRoleShape(role, { denyTools: previewDenyTools });
     if (!shape.ok) {
       return reply.status(400).send({ ok: false, error: { code: "INVALID_ROLE", message: shape.reason } });
     }

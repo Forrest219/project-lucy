@@ -77,7 +77,7 @@ export const REASON_CODES = [
 export type ReasonCode = (typeof REASON_CODES)[number];
 
 export const LOCAL_HANDLERS = [
-  "wiki_search", "wiki_read", "catalog", "initialize_fallback", "wiki_fallback", "notification_ack", "ping"
+  "wiki_search", "wiki_read", "catalog", "initialize_fallback", "wiki_fallback", "notification_ack", "ping", "self_identity_get"
 ] as const;
 export type LocalHandler = (typeof LOCAL_HANDLERS)[number];
 

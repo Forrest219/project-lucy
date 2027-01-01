@@ -21,8 +21,12 @@ export const ALLOWED_CANONICAL_PREFIXES = [
   "wiki_",
   "skill_",
   "gov_",
-  "obs_"
+  "obs_",
+  "self_"
 ] as const;
+
+/** ADJ-033 — Self Service domain, first (and only) canonical tool. */
+export const SELF_IDENTITY_GET_TOOL = "self_identity_get";
 
 export const ABSOLUTE_DENY_BASELINE_TOOLS = [
   "sl_query",
@@ -34,7 +38,7 @@ export const ABSOLUTE_DENY_BASELINE_TOOLS = [
 ] as const;
 
 export type ToolProfile = "canonical" | "legacy";
-export type ToolDomain = "data" | "context" | "governance" | "observe";
+export type ToolDomain = "data" | "context" | "governance" | "observe" | "self";
 export type ToolRegistryClass = "DataPlane" | "Meta" | "ControlPlane";
 export type BudgetTier = "none" | "metadata" | "query";
 export type ToolAccessGrade = "browse" | "prepare" | "ask" | "query" | "control";
@@ -154,7 +158,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     capabilityId: "cap.data.query.run",
     canonicalName: "data_query_run",
     title: "受控语义查询",
-    description: '执行受控语义查询。' + VALUE_LOOKUP_GUIDE + '先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。计行数可用已定义的行数度量，或对非空主键使用 count(source.key)。维度和排序用对象数组，勿按时间粒度别名排序。聚合查询的 rowCap.returnedRows 与 totalRows 均只计结果行。请核对目标维度与实际分组，不能据此推断底层记录条数或取值唯一。即使只返回一行，MAX/MIN 也可能汇总多个不同原值，不得断言组内只有一条记录或无多值歧义。答复前逐字核对用户原题的完整对象与版本，不能用查询参数代替原题。LIKE 模糊匹配或结果截断时，只认本批中同一行精确匹配的目标组合。若仅见衍生版或近似名称，首句先说明原题目标未证实，再另报实际名称和数值。精确命中可直接答。日期或时点未校验时不得称最新或全天有效。',
+    description: '执行受控语义查询。' + VALUE_LOOKUP_GUIDE + '先确认可见字段标识，勿用展示标签。优先用已定义的 "source.measure"。临时聚合示例 {"expr":"sum(source.amount)","name":"amount_sum"}。每个表达式都要带来源，输出名避开原列名。计行数可用已定义的行数度量，或对非空主键使用 count(source.key)。维度和排序用对象数组，排序字段须写完整的 "source.measure"／"source.dimension" 或临时聚合显式声明的 name，勿写未声明短名，勿按时间粒度别名排序；未要求排序可不传 order_by。聚合查询的 rowCap.returnedRows 与 totalRows 均只计结果行。请核对目标维度与实际分组，不能据此推断底层记录条数或取值唯一。即使只返回一行，MAX/MIN 也可能汇总多个不同原值，不得断言组内只有一条记录或无多值歧义。答复前逐字核对用户原题的完整对象与版本，不能用查询参数代替原题。LIKE 模糊匹配或结果截断时，只认本批中同一行精确匹配的目标组合。若仅见衍生版或近似名称，首句先说明原题目标未证实，再另报实际名称和数值。精确命中可直接答。日期或时点未校验时不得称最新或全天有效。',
     domain: "data",
     toolClass: "DataPlane",
     minLegacyGrant: ["lucy_query"],
@@ -869,6 +873,21 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     atomicity: "batch_all_or_nothing",
     operationNamespaceId: "op.obs.wiki_inventory.list",
     accessGrade: "control"
+  },
+  // ─── Self Service (1) — ADJ-033 ─────────────────────────────────────────
+  {
+    capabilityId: "cap.self.identity.get",
+    canonicalName: SELF_IDENTITY_GET_TOOL,
+    title: "当前身份与权限自查",
+    description: "核对当前连接已认证 Agent、授权角色、凭据元数据与生效访问范围摘要（仅当前连接，不能找回密钥）。",
+    domain: "self",
+    toolClass: "Meta",
+    minLegacyGrant: ["self_identity_get"],
+    legacyAliases: [],
+    budgetTier: "metadata",
+    operationNamespaceId: "op.self.identity.get",
+    accessGrade: "browse",
+    tableTouching: false
   },
   {
     capabilityId: "cap.obs.diagnose.run",
