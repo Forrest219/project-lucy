@@ -12,7 +12,7 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AR-05 · 治理面 §2 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [14 筛选](../../webui/docs/design-system/14-components-filter-input.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S4.1｜开发授权已获得，候选验收中（v0.3） |
+| 状态 | S4.2｜开发授权已获得，验收返工（v0.3） |
 | 授权边界 | 2027-01-01 委托人明示推进至 S2。同日委托人授权 Claude Code 开发、独立 CR、本地验收及提交至 S5，不合并 main，不发布。 |
 | 终稿确权 | [终审记录](../reviews/2027-01-01-req0389-0397-s2.md#req-0397) |
 | 验收 | [SC-01～02](../qa/uat/suites/req0397-ranking-snapshot/suite.md) · [测试台](../qa/uat/INDEX.md) |
