@@ -6,7 +6,7 @@
 | 关联需求 | [REQ-0400](../../../../backlog/entries/REQ-0400-access-map-evidence.md) |
 | 配对文档 | [Spec](../../../../specs/lucy-20270101-access-map-evidence-spec.md) · [Plan](../../../../plans/lucy-20270101-access-map-evidence-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md) |
 | 验收面 | 本机 Docker Compose 最低配置 `2C/4Gi`，`lean` 小批量自建，复用已核验同构种子，真实前台 Chrome 1440×900 |
-| 当前判定 | NOT RUN · S4.1 UAT 进行中 |
+| 当前判定 | FAIL · S4.2 UAT FAIL 返工 · [跑次](runs/2027-01-01-codex-amev.md) |
 
 [独立终审记录](../../../../reviews/2027-01-01-access-map-decision-review.md) · 与本目录用例、夹具同版冻结。
 
