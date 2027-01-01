@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | P1-92／REQ-030-113 · [Spec](../../../../specs/lucy-20261214-query-argument-normalization-spec.md) · [Plan](../../../../plans/lucy-20261214-query-argument-normalization-plan.md) |
-| 当前判定 | **FAIL（部分执行）** · v1.0，2026-12-25 隔离 Docker `lean` 部分跑次（候选 `main@2a8feae9`）：协议面 PASS，QAN-07 原生宿主 FAIL，多项未执行；见 [跑次](runs/2026-12-25-isolated-lean-qan/report.md)；不得 S5 |
+| 当前判定 | **PASS WITH FINDINGS**（S5｜`mip local`）· v1.0，2027-01-01 隔离 Docker `lean` + Claude Code 跑次（候选 `de5ae9aa`，`gitDirty=false`）：协议面 49/49 PASS，Claude Code QAN-07 零旁路且 07a/07c/07d 撤权恢复/07e 固定报文与恢复全过；同日委托人批准将 07b/07e 宿主先澄清/暂停调为观察项；见 [2027-01-01 跑次](runs/2027-01-01-isolated-lean-qan-claude-code/report.md) · [S5 收口](../../../../reviews/2027-01-01-req030-113-s5-closure-record.md) · [2026-12-25 底账](runs/2026-12-25-isolated-lean-qan/report.md) |
 | 必做面 | MCP · strict · Docker lean · [夹具](fixtures.md) · [用例](cases.md) · [跑次槽](runs/README.md) |
 | 性能 | `mip local` · 仅规范查询参数，QAN-08 保留显式、推断、拒绝与重放的耗时和调用对照。 |
 

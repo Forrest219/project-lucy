@@ -1,0 +1,401 @@
+{
+  "suiteIds": [
+    "UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION",
+    "UAT-SUITE-QUERY-CONTEXT-DELIVERY"
+  ],
+  "date": "2026-12-31",
+  "nonce": "cdbaa869",
+  "ids": {
+    "nonce": "cdbaa869",
+    "tableA": "uat_qan_a_cdbaa869",
+    "sourceA": "uat_qan_a_cdbaa869",
+    "tableB": "uat_qan_b_cdbaa869",
+    "sourceB": "uat_qan_b_cdbaa869",
+    "tableD": "uat_qan_d_cdbaa869",
+    "sourceD": "uat_qan_d_cdbaa869",
+    "tableE": "uat_qan_e_cdbaa869",
+    "sourceE": "uat_qan_e_cdbaa869",
+    "cDatabase": "uat_qan_c_cdbaa869",
+    "cConnection": "uat-qan-c",
+    "tableC": "orders_a_cdbaa869",
+    "sourceC": "orders_a_cdbaa869",
+    "tableCOnly": "uat_qan_c_only_cdbaa869",
+    "sourceCOnly": "uat_qan_c_only_cdbaa869",
+    "roleA": "uat-qan-a-cdbaa869",
+    "agentA": "uat-qan-a-cdbaa869",
+    "roleAB": "uat-qan-ab-cdbaa869",
+    "agentAB": "uat-qan-ab-cdbaa869",
+    "roleAC": "uat-qan-ac-cdbaa869",
+    "agentAC": "uat-qan-ac-cdbaa869",
+    "roleAD": "uat-qan-ad-cdbaa869",
+    "agentAD": "uat-qan-ad-cdbaa869",
+    "roleAE": "uat-qan-ae-cdbaa869",
+    "agentAE": "uat-qan-ae-cdbaa869",
+    "roleNone": "uat-qan-none-cdbaa869",
+    "agentNone": "uat-qan-none-cdbaa869",
+    "agentRow": "uat-qan-row-cdbaa869",
+    "roleRowDomain": "uat-qan-rowdom-cdbaa869",
+    "wikiKey": "uat-qan-wiki-cdbaa869.md",
+    "skillBacklog": "skill-qan-morning-cdbaa869",
+    "skillReport": "skill-qan-report-cdbaa869",
+    "skillDomain": "uat-qan"
+  },
+  "marker": "UAT-QAN-cdbaa869",
+  "steps": [
+    {
+      "step": "health",
+      "status": 200
+    },
+    {
+      "step": "login",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "step": "mysql_truth_A",
+      "counts": [
+        7,
+        2,
+        3,
+        3
+      ],
+      "expect": [
+        7,
+        2,
+        3,
+        3
+      ]
+    },
+    {
+      "step": "mysql_fixtures",
+      "a": 10,
+      "b": 1,
+      "d": 2,
+      "e": 1
+    },
+    {
+      "step": "catalog_upload_demo-mysql",
+      "status": 200,
+      "tables": [
+        "uat_qan_a_cdbaa869",
+        "uat_qan_b_cdbaa869",
+        "uat_qan_d_cdbaa869",
+        "uat_qan_e_cdbaa869"
+      ],
+      "body": "{\"ok\":true,\"data\":{\"uploaded\":true,\"record\":{\"id\":\"up_20261231_175616_230\",\"createdAt\":\"2026-12-31T17:56:16.230Z\",\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"assetKind\":\"schema_manifest\",\"assetType\":\"schemaManifest\",\"targetPath\":\"semantic-layer/demo-mysq"
+    },
+    {
+      "step": "semantic_validate_demo_r1",
+      "status": 200,
+      "validationId": "val_20261231_175618_281_b9aa21e1",
+      "errors": []
+    },
+    {
+      "step": "semantic_publish_demo_r1",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"accepted\":true,\"release\":{\"id\":\"rel_20261231_175618_296_f755d00f\",\"createdAt\":\"2026-12-31T17:56:18.296Z\",\"actor\":\"qanuat\",\"status\":\"reindexing\",\"trigger\":\"webui_publish\",\"connectionIds\":[\"demo-mysql\"],\"files\":[{\"targetPath\":\"semantic-layer/demo-mysql/uat_qan_a_cdbaa869.yaml\",\"kin"
+    },
+    {
+      "step": "semantic_activate_demo",
+      "staleCount": 0,
+      "attempt": 2
+    },
+    {
+      "step": "connection_c",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"written\":true,\"auditId\":8,\"secretRelPath\":\".ktx/secrets/uat-qan-c-password\",\"connection\":{\"id\":\"uat-qan-c\",\"driver\":\"mysql\",\"wireProtocol\":\"mysql\",\"r1Target\":false,\"readOnlyExpected\":true,\"passwordSou"
+    },
+    {
+      "step": "catalog_upload_uat-qan-c",
+      "status": 200,
+      "tables": [
+        "orders_a_cdbaa869",
+        "uat_qan_c_only_cdbaa869"
+      ],
+      "body": "{\"ok\":true,\"data\":{\"uploaded\":true,\"record\":{\"id\":\"up_20261231_175734_643\",\"createdAt\":\"2026-12-31T17:57:34.643Z\",\"connectionId\":\"uat-qan-c\",\"schema\":\"uat_qan_c_cdbaa869\",\"assetKind\":\"schema_manifest\",\"assetType\":\"schemaManifest\",\"targetPath\":\"semantic-layer/u"
+    },
+    {
+      "step": "semantic_validate_connC_r1",
+      "status": 200,
+      "validationId": "val_20261231_175735_920_bbba5d73",
+      "errors": []
+    },
+    {
+      "step": "semantic_publish_connC_r1",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"accepted\":true,\"release\":{\"id\":\"rel_20261231_175735_926_e409a634\",\"createdAt\":\"2026-12-31T17:57:35.926Z\",\"actor\":\"qanuat\",\"status\":\"reindexing\",\"trigger\":\"webui_publish\",\"connectionIds\":[\"uat-qan-c\"],\"files\":[{\"targetPath\":\"semantic-layer/uat-qan-c/orders_a_cdbaa869.yaml\",\"kind\":"
+    },
+    {
+      "step": "semantic_activate_connC",
+      "staleCount": 0,
+      "attempt": 2
+    },
+    {
+      "step": "enabled_tables_c",
+      "status": 200
+    },
+    {
+      "step": "enabled_tables_demo",
+      "status": 200
+    },
+    {
+      "step": "identity_roleA",
+      "role": 200,
+      "body": "{\"ok\":true,\"data\":{\"status\":\"committed\",\"written\":true,\"persisted\":true,\"runtimeAck\":true,\"recoveryRequired\":false,\"version\":\"1798739933835-642b601d29c60792\",\"policyVersion\":\"337223be2eb24442675b26e05"
+    },
+    {
+      "step": "identity_roleA_agent",
+      "agent": 200,
+      "hasToken": true
+    },
+    {
+      "step": "identity_roleAB",
+      "role": 200,
+      "body": "{\"ok\":true,\"data\":{\"status\":\"committed\",\"written\":true,\"persisted\":true,\"runtimeAck\":true,\"recoveryRequired\":false,\"version\":\"1798739934004-61fb51858a1bd7b2\",\"policyVersion\":\"8ddbe71efccfa5438d8b0e41f"
+    },
+    {
+      "step": "identity_roleAB_agent",
+      "agent": 200,
+      "hasToken": true
+    },
+    {
+      "step": "identity_roleAC",
+      "role": 200,
+      "body": "{\"ok\":true,\"data\":{\"status\":\"committed\",\"written\":true,\"persisted\":true,\"runtimeAck\":true,\"recoveryRequired\":false,\"version\":\"1798739934133-12ee9f86cd9b982a\",\"policyVersion\":\"92b8d5218d4f770b4908505bd"
+    },
+    {
+      "step": "identity_roleAC_agent",
+      "agent": 200,
+      "hasToken": true
+    },
+    {
+      "step": "identity_roleAD",
+      "role": 200,
+      "body": "{\"ok\":true,\"data\":{\"status\":\"committed\",\"written\":true,\"persisted\":true,\"runtimeAck\":true,\"recoveryRequired\":false,\"version\":\"1798739934293-884470934a4c081e\",\"policyVersion\":\"de44088ee7f7ecf1d315e6f4f"
+    },
+    {
+      "step": "identity_roleAD_agent",
+      "agent": 200,
+      "hasToken": true
+    },
+    {
+      "step": "identity_roleAE",
+      "role": 200,
+      "body": "{\"ok\":true,\"data\":{\"status\":\"committed\",\"written\":true,\"persisted\":true,\"runtimeAck\":true,\"recoveryRequired\":false,\"version\":\"1798739934432-18b150f48e9b5f2c\",\"policyVersion\":\"63c1d38a75b4db82d706dff6c"
+    },
+    {
+      "step": "identity_roleAE_agent",
+      "agent": 200,
+      "hasToken": true
+    },
+    {
+      "step": "identity_roleNone",
+      "role": 200,
+      "body": "{\"ok\":true,\"data\":{\"status\":\"committed\",\"written\":true,\"persisted\":true,\"runtimeAck\":true,\"recoveryRequired\":false,\"version\":\"1798739934581-a848b9af92795dd8\",\"policyVersion\":\"9f8f0f658ba876cdd6591e9af"
+    },
+    {
+      "step": "identity_roleNone_agent",
+      "agent": 200,
+      "hasToken": true
+    },
+    {
+      "step": "row_domain_preview",
+      "status": 200,
+      "hasConfirmation": true
+    },
+    {
+      "step": "row_domain",
+      "role": 200,
+      "agent": 200,
+      "wizard": 200,
+      "body": "{\"ok\":true,\"data\":{\"dryRun\":false,\"written\":true,\"roleId\":\"uat-qan-rowdom-cdbaa869-tpl\",\"rowPolicyDiagnostics\":{\"inputPredicateCount\":1,\"normalizedPredicateCount\":1,\"duplicatePredicatesRemoved\":0},\"roleHref\":\"/admin/roles/uat-qan-rowdom-cdb"
+    },
+    {
+      "step": "wiki",
+      "put": 200,
+      "access": 200
+    },
+    {
+      "step": "skill_skill-qan-morning-cdbaa869",
+      "status": 201
+    },
+    {
+      "step": "skill_skill-qan-report-cdbaa869",
+      "status": 201
+    },
+    {
+      "step": "probes",
+      "initA": 200,
+      "a_infer": {
+        "value": 8,
+        "ok": true,
+        "isError": false,
+        "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"uat_qan_a_cdbaa869.re"
+      },
+      "a_explicit": {
+        "value": 8,
+        "ok": true,
+        "isError": false,
+        "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"uat_qan_a_cdbaa869.re"
+      },
+      "a_segment": {
+        "value": 4,
+        "ok": true,
+        "isError": false,
+        "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[\"uat_qan_a_cdbaa869.pending_orders\"],\"orderBy\":[],\"userFilters\":[],\"systemConstra"
+      },
+      "ab_ambiguous": {
+        "value": null,
+        "ok": false,
+        "isError": true,
+        "text": "请改用当前角色已授权的来源：uat_qan_a_cdbaa869、uat_qan_b_cdbaa869。 字段与度量须带来源前缀，写成「来源.名称」，例如 uat_qan_a_cdbaa869.<列> 或 uat_qan_a_cdbaa869.<度量名>。 候选 1/2（来源 uat_qan_a_cdbaa869）可直接提交的工具参数 JSON：{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"filters\":[{\"field\":\"uat_qan_a_cdbaa869.region\",\"op\":\"=\",\"value\":\"北辰区\"}],\"connectionId\":\"demo-mysql\",\"sourceName\":\"uat_qan_a_cdbaa869\"} 候选 2/2（来源 uat_qan_b_cdbaa869）可直接提交的工具参数 JSO"
+      },
+      "ab_explicitB": {
+        "value": 1,
+        "ok": true,
+        "isError": false,
+        "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_b_cdbaa869\",\"table\":\"dataforai.uat_qan_b_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_b_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_b_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\""
+      },
+      "ac_c": {
+        "value": 4,
+        "ok": true,
+        "isError": false,
+        "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"uat-qan-c\",\"schema\":\"uat_qan_c_cdbaa869\",\"sourceName\":\"orders_a_cdbaa869\",\"table\":\"uat_qan_c_cdbaa869.orders_a_cdbaa869\",\"display\":\"uat-qan-c.uat_qan_c_cdbaa869.orders_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"orders_a_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"cali"
+      },
+      "ac_conly_wrong_conn": {
+        "value": null,
+        "ok": false,
+        "isError": true,
+        "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_48e421ec-d7e5-4838-9a11-f72fdf0bd948）"
+      },
+      "row_infer": {
+        "value": 5,
+        "ok": true,
+        "isError": false,
+        "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"uat_qan_a_cdbaa869.re"
+      },
+      "row_effective": {
+        "value": 3,
+        "ok": true,
+        "isError": false,
+        "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.effective_order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"uat_qan_a_c"
+      }
+    }
+  ],
+  "truthA": {
+    "table": "dataforai.uat_qan_a_cdbaa869",
+    "counts": [
+      7,
+      2,
+      3,
+      3
+    ],
+    "expect": [
+      7,
+      2,
+      3,
+      3
+    ]
+  },
+  "preEnabledTables": [
+    "dataforai.superstore_orders",
+    "dataforai.superstore_returns",
+    "dataforai.superstore_people"
+  ],
+  "tokens": {
+    "roleA": {
+      "roleId": "uat-qan-a-cdbaa869",
+      "agentId": "uat-qan-a-cdbaa869",
+      "tokenFp": "828b2a727c37"
+    },
+    "roleAB": {
+      "roleId": "uat-qan-ab-cdbaa869",
+      "agentId": "uat-qan-ab-cdbaa869",
+      "tokenFp": "18c01ce41f54"
+    },
+    "roleAC": {
+      "roleId": "uat-qan-ac-cdbaa869",
+      "agentId": "uat-qan-ac-cdbaa869",
+      "tokenFp": "2f629b638364"
+    },
+    "roleAD": {
+      "roleId": "uat-qan-ad-cdbaa869",
+      "agentId": "uat-qan-ad-cdbaa869",
+      "tokenFp": "a3bd326afda8"
+    },
+    "roleAE": {
+      "roleId": "uat-qan-ae-cdbaa869",
+      "agentId": "uat-qan-ae-cdbaa869",
+      "tokenFp": "e74908e95bff"
+    },
+    "roleNone": {
+      "roleId": "uat-qan-none-cdbaa869",
+      "agentId": "uat-qan-none-cdbaa869",
+      "tokenFp": "f7018558523d"
+    },
+    "rowDomain": {
+      "roleId": "uat-qan-rowdom-cdbaa869",
+      "agentId": "uat-qan-row-cdbaa869",
+      "tokenFp": "9dbcfe56ef7c",
+      "wizard": 200
+    }
+  },
+  "probes": {
+    "initA": 200,
+    "a_infer": {
+      "value": 8,
+      "ok": true,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"uat_qan_a_cdbaa869.re"
+    },
+    "a_explicit": {
+      "value": 8,
+      "ok": true,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"uat_qan_a_cdbaa869.re"
+    },
+    "a_segment": {
+      "value": 4,
+      "ok": true,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[\"uat_qan_a_cdbaa869.pending_orders\"],\"orderBy\":[],\"userFilters\":[],\"systemConstra"
+    },
+    "ab_ambiguous": {
+      "value": null,
+      "ok": false,
+      "isError": true,
+      "text": "请改用当前角色已授权的来源：uat_qan_a_cdbaa869、uat_qan_b_cdbaa869。 字段与度量须带来源前缀，写成「来源.名称」，例如 uat_qan_a_cdbaa869.<列> 或 uat_qan_a_cdbaa869.<度量名>。 候选 1/2（来源 uat_qan_a_cdbaa869）可直接提交的工具参数 JSON：{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"filters\":[{\"field\":\"uat_qan_a_cdbaa869.region\",\"op\":\"=\",\"value\":\"北辰区\"}],\"connectionId\":\"demo-mysql\",\"sourceName\":\"uat_qan_a_cdbaa869\"} 候选 2/2（来源 uat_qan_b_cdbaa869）可直接提交的工具参数 JSO"
+    },
+    "ab_explicitB": {
+      "value": 1,
+      "ok": true,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_b_cdbaa869\",\"table\":\"dataforai.uat_qan_b_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_b_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_b_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\""
+    },
+    "ac_c": {
+      "value": 4,
+      "ok": true,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"uat-qan-c\",\"schema\":\"uat_qan_c_cdbaa869\",\"sourceName\":\"orders_a_cdbaa869\",\"table\":\"uat_qan_c_cdbaa869.orders_a_cdbaa869\",\"display\":\"uat-qan-c.uat_qan_c_cdbaa869.orders_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"orders_a_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"cali"
+    },
+    "ac_conly_wrong_conn": {
+      "value": null,
+      "ok": false,
+      "isError": true,
+      "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_48e421ec-d7e5-4838-9a11-f72fdf0bd948）"
+    },
+    "row_infer": {
+      "value": 5,
+      "ok": true,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"uat_qan_a_cdbaa869.re"
+    },
+    "row_effective": {
+      "value": 3,
+      "ok": true,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysql.dataforai.uat_qan_a_cdbaa869\"}],\"caliber\":{\"measures\":[\"uat_qan_a_cdbaa869.effective_order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"uat_qan_a_c"
+    }
+  },
+  "ok": true
+}

@@ -1,0 +1,204 @@
+{
+  "suite": "UAT-SUITE-QUERY-CONTEXT-DELIVERY",
+  "date": "2026-12-31",
+  "nonce": "cdbaa869",
+  "marker": "UAT-QAN-cdbaa869",
+  "checks": [
+    {
+      "id": "qcd02.non_admin_publish_rejected",
+      "ok": true,
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "id": "qcd02.dangling_ref_rejected_400",
+      "ok": true,
+      "detail": {
+        "status": 400,
+        "code": "INVALID_TASK"
+      }
+    },
+    {
+      "id": "qcd01.publish_backlog_and_brief",
+      "ok": true,
+      "detail": {
+        "backlog": 200,
+        "brief": 200
+      }
+    },
+    {
+      "id": "qcd02.duplicate_id_rejected_409",
+      "ok": true,
+      "detail": {
+        "status": 409,
+        "code": "TASK_ID_CONFLICT"
+      }
+    },
+    {
+      "id": "qcd01.roleA_directory_has_backlog_brief",
+      "ok": true,
+      "detail": {
+        "tIds": [
+          "backlog",
+          "brief"
+        ]
+      }
+    },
+    {
+      "id": "qcd01.read_backlog_has_S_no_dir",
+      "ok": true,
+      "detail": {
+        "status": "complete",
+        "refs": [
+          "uat-qan/skill-qan-morning-cdbaa869"
+        ]
+      }
+    },
+    {
+      "id": "qcd01.read_brief_has_W_and_T_no_dir",
+      "ok": true,
+      "detail": {
+        "status": "complete",
+        "refs": [
+          "uat_qan_a_cdbaa869.effective_order_count",
+          "uat-qan/skill-qan-report-cdbaa869"
+        ]
+      }
+    },
+    {
+      "id": "qcd02.pending_query_3_empty_S_WT",
+      "ok": true,
+      "detail": {
+        "noTask": null,
+        "backlog": 1,
+        "brief": 2
+      }
+    },
+    {
+      "id": "qcd02.d3_no_task_effective_metric_direct_binding_observe",
+      "ok": false,
+      "detail": {
+        "value": 2,
+        "hasBusinessContext": false,
+        "note": "D3 未实现（已拆后续需求），此处如实记录"
+      }
+    },
+    {
+      "id": "qcd02.invalid_contextTask_read_source_rejected",
+      "ok": true,
+      "detail": {
+        "numErr": true,
+        "blankErr": true,
+        "text": "本次问询的请求条件不完整，或无法唯一确定目标。本次问询受影响的部分未返回数据结果。下一步：请补全或修正请求条件（过滤条件、时间范围、数据来源）后重新发起问询；若目标仍不唯一，请指明要查询的数据来源。（追踪编号：trace_6a3a6312-5e08-4ed6-965a-585c4"
+      }
+    },
+    {
+      "id": "qcd02.invalid_contextTask_query_rejected",
+      "ok": true,
+      "detail": {
+        "numErr": true,
+        "blankErr": true
+      }
+    },
+    {
+      "id": "qcd03.roleAC_directory_acl_filtered",
+      "ok": true,
+      "detail": {
+        "isError": false,
+        "ctx": null
+      }
+    },
+    {
+      "id": "qcd04.roleAC_query_data_ok_no_body_leak",
+      "ok": true,
+      "detail": {
+        "rows": [
+          [
+            3
+          ]
+        ],
+        "ctx": null
+      }
+    },
+    {
+      "id": "qcd04.roleNone_denied_no_context",
+      "ok": true,
+      "detail": {
+        "isError": true,
+        "ctx": null
+      }
+    },
+    {
+      "id": "qcd04.rowDomain_delivery_pending_2_intact",
+      "ok": true,
+      "detail": {
+        "value": 2,
+        "ctx": null
+      }
+    },
+    {
+      "id": "qcd05b.n3_partial_2_items",
+      "ok": true,
+      "detail": {
+        "status": "partial",
+        "count": 2
+      }
+    },
+    {
+      "id": "qcd05a.over_B_budget_empty_items_partial",
+      "ok": true,
+      "detail": {
+        "put": 200,
+        "pub": 200,
+        "ctx": {
+          "businessContext": {
+            "items": [],
+            "status": "partial"
+          }
+        }
+      }
+    },
+    {
+      "id": "qcd08a.legacy_client_zero_blocks_byte_identical",
+      "ok": true,
+      "detail": {
+        "baseBlocks": 1,
+        "taskBlocks": 1,
+        "sha": "0947d7907c2a"
+      }
+    },
+    {
+      "id": "qcd08.mip_local_3x_timing_recorded",
+      "ok": true,
+      "detail": {
+        "pending_no_task_ms": [
+          415,
+          464,
+          451
+        ],
+        "pending_brief_ms": [
+          430,
+          405,
+          448
+        ]
+      }
+    }
+  ],
+  "timing": {
+    "pending_no_task_ms": [
+      415,
+      464,
+      451
+    ],
+    "pending_brief_ms": [
+      430,
+      405,
+      448
+    ]
+  },
+  "ok": false,
+  "failed": [
+    "qcd02.d3_no_task_effective_metric_direct_binding_observe"
+  ]
+}

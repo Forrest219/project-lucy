@@ -1,0 +1,583 @@
+{
+  "suiteId": "UAT-SUITE-CONTEXT-CONTENT",
+  "group": "默认使用业务上下文",
+  "date": "2026-12-31",
+  "nonce": "b3016a0e",
+  "ids": {
+    "role": "uat-ctxd-b3016a0e",
+    "agent": "ucda-b3016a0e",
+    "table": "uat_ctx_orders_b3016a0e",
+    "source": "uat_ctx_orders_b3016a0e",
+    "wikiKey": "uat-ctx-default-wiki-b3016a0e.md",
+    "skillBacklog": "skill-morning-b3016a0e",
+    "skillReport": "skill-report-b3016a0e",
+    "skillDomain": "uat-ctx",
+    "role5": "uat-ctxd5-b3016a0e",
+    "agent5": "ucda5-b3016a0e",
+    "table5": "uat_ctx_orders5_b3016a0e",
+    "source5": "uat_ctx_orders5_b3016a0e",
+    "table6": "uat_ctx_orders6_b3016a0e",
+    "source6": "uat_ctx_orders6_b3016a0e",
+    "role6": "uat-ctxd6-b3016a0e",
+    "agent6": "ucda6-b3016a0e",
+    "role6a": "uat-ctxd6a-b3016a0e",
+    "agent6a": "ucda6a-b3016a0e",
+    "role6b": "uat-ctxd6b-b3016a0e",
+    "agent6b": "ucda6b-b3016a0e",
+    "role6c": "uat-ctxd6c-b3016a0e",
+    "agent6c": "ucda6c-b3016a0e",
+    "role6d": "uat-ctxd6d-b3016a0e",
+    "agent6d": "ucda6d-b3016a0e",
+    "role6e": "uat-ctxd6e-b3016a0e",
+    "agent6e": "ucda6e-b3016a0e",
+    "wiki06Fail": "uat-ctx-wiki-06c-b3016a0e.md",
+    "wiki06a": "uat-ctx-wiki-06d-a-b3016a0e.md",
+    "wiki06b": "uat-ctx-wiki-06d-b-b3016a0e.md"
+  },
+  "marker": "UAT-CTXD-b3016a0e",
+  "steps": [
+    {
+      "step": "health",
+      "status": 200
+    },
+    {
+      "step": "login",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "step": "mysql_fixture",
+      "counts": [
+        7,
+        2,
+        3
+      ],
+      "expect": [
+        7,
+        2,
+        3
+      ]
+    },
+    {
+      "step": "catalog_validate",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"valid\":true,\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"assetKind\":\"schema_manifest\",\"assetType\":\"schemaManifest\",\"targetPath\":\"semantic-layer/demo-mysql/_schema/dataforai.yaml\",\"originalFilenam"
+    },
+    {
+      "step": "catalog_upload",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"uploaded\":true,\"record\":{\"id\":\"up_20261231_184926_369\",\"createdAt\":\"2026-12-31T18:49:26.369Z\",\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"assetKind\":\"schema_manifest\",\"assetType\":\"schemaManifest\",\"targetPath\":\"semantic-layer/demo-mysql/_schema/dataforai.yaml\",\"originalFilen"
+    },
+    {
+      "step": "semantic_validate",
+      "status": 200,
+      "validationId": "val_20261231_184926_925_4ea2a65c",
+      "errors": []
+    },
+    {
+      "step": "semantic_publish",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"accepted\":true,\"release\":{\"id\":\"rel_20261231_184926_933_f062c7a7\",\"createdAt\":\"2026-12-31T18:49:26.933Z\",\"actor\":\"ctxd098\",\"status\":\"reindexing\",\"trigger\":\"webui_publish\",\"connectionIds\":[\"demo-mysql\"],\"files\":[{\"targetPath\":\"semantic-layer/demo-mysql/uat_ctx_orders_b3016a0e.yaml\",\"kind\":\"semanticSource\",\"sha256\":\"49941d39ca8f5edd0f1b788dd85944a70d238b4ac07390e44ae96bfdc384dd19\",\"overwritten\":false}],\"changedSources\":[{\"connectionId\":\"demo-mysql\",\"sourceName\":\"uat_ctx_orders_"
+    },
+    {
+      "step": "semantic_activate",
+      "status": 200,
+      "staleCount": 0,
+      "attempt": 2
+    },
+    {
+      "step": "enabled_tables",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"written\":true,\"auditId\":8,\"oldEnabledTables\":[\"dataforai.superstore_orders\",\"dataforai.superstore_returns\",\"dataforai.superstore_people\"],\"n"
+    },
+    {
+      "step": "role",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"status\":\"committed\",\"written\":true,\"persisted\":true,\"runtimeAck\":true,\"recoveryRequired\":false,\"version\":\"1798743041091-ea26e79e532c16f4\",\"policyVersion\":\"e553455ebfebc0be9cab6d9df"
+    },
+    {
+      "step": "agent",
+      "status": 200
+    },
+    {
+      "step": "token",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"written\":true,\"token\":\"[REDACTED]\",\"hash\":\"sha256:8aaa9b0e6d4cac87ba6141f616be56fe85b75062b34baa0c3a512478b82852cb\",\"token_hint\":\"68c65e…a437\",\"label\":\"seed-default-b3016a0e\",\"device_name\":null,\"created\":\"2026-12-31\",\"expires_",
+      "hasToken": true
+    },
+    {
+      "step": "wiki_put",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"key\":\"uat-ctx-default-wiki-b3016a0e.md\",\"filePath\":\"wiki/uat-ctx-default-wiki-b3016a0e.md\",\"currentFileVersion\":null,\"diff\":\"Index: wiki/uat-ctx-default-wiki-b3016a0e.md\\n===================================================================\\n"
+    },
+    {
+      "step": "wiki_access",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"status\":\"applied\",\"key\":\"uat-ctx-default-wiki-b3016a0e.md\",\"file_version\":\"sha256:1503255f223d8e7fc59e8494a5152d727877e0c70dcc7e0e44c832ddcf",
+      "hadVersion": true,
+      "hadDigest": true
+    },
+    {
+      "step": "skill_skill-morning-b3016a0e",
+      "status": 201,
+      "body": "{\"ok\":true,\"skill\":{\"name\":\"skill-morning-b3016a0e\",\"title\":\"积压晨检规程\",\"version\":\"1.0.0\",\"domain\":\"uat-ctx\",\"status\":\"published\",\"roles_allowed\":[\"uat-ctxd-b3016a"
+    },
+    {
+      "step": "skill_skill-report-b3016a0e",
+      "status": 201,
+      "body": "{\"ok\":true,\"skill\":{\"name\":\"skill-report-b3016a0e\",\"title\":\"履约晨报规程\",\"version\":\"1.0.0\",\"domain\":\"uat-ctx\",\"status\":\"published\",\"roles_allowed\":[\"uat-ctxd-b3016a0"
+    },
+    {
+      "step": "probes",
+      "init": 200,
+      "toolsStatus": 200,
+      "hasQuery": false
+    },
+    {
+      "step": "mysql_fixture_05",
+      "counts": [
+        7,
+        2,
+        3
+      ],
+      "expect": [
+        7,
+        2,
+        3
+      ]
+    },
+    {
+      "step": "catalog_upload_05",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"uploaded\":true,\"record\":{\"id\":\"up_20261231_185041_925\",\"createdAt\":\"2026-12-31T18:50:41.925Z\",\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"assetKind\":\"schema_manifest\",\"assetT"
+    },
+    {
+      "step": "semantic_validate_05_r1",
+      "status": 200,
+      "validationId": "val_20261231_185042_687_c308632c",
+      "errors": []
+    },
+    {
+      "step": "semantic_publish_05_r1",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"accepted\":true,\"release\":{\"id\":\"rel_20261231_185042_714_cc81d7c3\",\"createdAt\":\"2026-12-31T18:50:42.715Z\",\"actor\":\"ctxd098\",\"status\":\"reindexing\",\"trigger\":\"webui_publish\",\"connectionIds\":[\"demo-mysql\""
+    },
+    {
+      "step": "semantic_activate",
+      "status": 200,
+      "staleCount": 0,
+      "attempt": 2
+    },
+    {
+      "step": "enabled_tables_05",
+      "status": 200
+    },
+    {
+      "step": "role_05",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"status\":\"committed\",\"written\":true,\"persisted\":true,\"runtimeAck\":true,\"recoveryRequired\":false,\"version\":\"1798743119891-3ca5537e137cafeb\",\"policyVersion\":\"708541a84d45457f749cd098401b8edf03c96a06f943c"
+    },
+    {
+      "step": "agent_05",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"written\":true,\"policyVersion\":\"5ab09f32a0444424f7cde7b7cab23dbe5872bda3c8d71889148899a36bce0d9b\",\"policyRuntimeAck\":true,\"runtimeAck\":true,\"after\":{\"agent\":{\"id\":\"ucda5-b3016a0e\",\"name\":\"UAT ctx-defau"
+    },
+    {
+      "step": "token_05",
+      "status": 200,
+      "hasToken": true
+    },
+    {
+      "step": "probes_05",
+      "init": 200,
+      "value": 3,
+      "ok": true
+    },
+    {
+      "step": "catalog_upload_06",
+      "status": 200
+    },
+    {
+      "step": "semantic_publish_06",
+      "status": 200
+    },
+    {
+      "step": "semantic_activate",
+      "status": 200,
+      "staleCount": 0,
+      "attempt": 2
+    },
+    {
+      "step": "role_06a",
+      "status": 200
+    },
+    {
+      "step": "agent_06a",
+      "status": 200
+    },
+    {
+      "step": "token_06a",
+      "status": 200,
+      "hasToken": true
+    },
+    {
+      "step": "role_06b",
+      "status": 200
+    },
+    {
+      "step": "agent_06b",
+      "status": 200
+    },
+    {
+      "step": "token_06b",
+      "status": 200,
+      "hasToken": true
+    },
+    {
+      "step": "role_06c",
+      "status": 200
+    },
+    {
+      "step": "agent_06c",
+      "status": 200
+    },
+    {
+      "step": "token_06c",
+      "status": 200,
+      "hasToken": true
+    },
+    {
+      "step": "role_06d",
+      "status": 200
+    },
+    {
+      "step": "agent_06d",
+      "status": 200
+    },
+    {
+      "step": "token_06d",
+      "status": 200,
+      "hasToken": true
+    },
+    {
+      "step": "role_06e",
+      "status": 200
+    },
+    {
+      "step": "agent_06e",
+      "status": 200
+    },
+    {
+      "step": "token_06e",
+      "status": 200,
+      "hasToken": true
+    },
+    {
+      "step": "wiki06",
+      "c": {
+        "key": "uat-ctx-wiki-06c-b3016a0e.md",
+        "put": 200,
+        "access": 200
+      },
+      "dA": {
+        "key": "uat-ctx-wiki-06d-a-b3016a0e.md",
+        "put": 200,
+        "access": 200
+      },
+      "dB": {
+        "key": "uat-ctx-wiki-06d-b-b3016a0e.md",
+        "put": 200,
+        "access": 200
+      },
+      "chmod": "000"
+    },
+    {
+      "step": "probes_06",
+      "06a": {
+        "init": 200,
+        "missText": "{\n  \"results\": [],\n  \"totalFound\": 0\n}",
+        "pending": 4,
+        "ok": true
+      },
+      "06b": {
+        "init": 200,
+        "hasWikiTools": false
+      },
+      "06c": {
+        "init": 200,
+        "isError": true,
+        "err": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。（追踪编号：trace_9a3548e"
+      },
+      "06d": {
+        "init": 200,
+        "conflictHits": 2
+      },
+      "06e": {
+        "init": 200,
+        "hasSkillTools": false
+      }
+    }
+  ],
+  "mysql": {
+    "table": "dataforai.uat_ctx_orders_b3016a0e",
+    "rowCount": 9,
+    "counts": [
+      7,
+      2,
+      3
+    ],
+    "expect": [
+      7,
+      2,
+      3
+    ]
+  },
+  "catalog": {
+    "manifestPath": "/data/lucy/config/semantic-layer/demo-mysql/_schema/dataforai.yaml",
+    "sha256": "ea0ae9268c74"
+  },
+  "release": {
+    "id": "rel_20261231_184926_933_f062c7a7",
+    "createdAt": "2026-12-31T18:49:26.933Z",
+    "actor": "ctxd098",
+    "status": "reindexing",
+    "trigger": "webui_publish",
+    "connectionIds": [
+      "demo-mysql"
+    ],
+    "files": [
+      {
+        "targetPath": "semantic-layer/demo-mysql/uat_ctx_orders_b3016a0e.yaml",
+        "kind": "semanticSource",
+        "sha256": "49941d39ca8f5edd0f1b788dd85944a70d238b4ac07390e44ae96bfdc384dd19",
+        "overwritten": false
+      }
+    ],
+    "changedSources": [
+      {
+        "connectionId": "demo-mysql",
+        "sourceName": "uat_ctx_orders_b3016a0e"
+      }
+    ],
+    "diff": "Index: semantic-layer/demo-mysql/uat_ctx_orders_b3016a0e.yaml\n===================================================================\n--- semantic-layer/demo-mysql/uat_ctx_orders_b3016a0e.yaml\tcurrent\n+++ semantic-layer/demo-mysql/uat_ctx_orders_b3016a0e.yaml\tproposed\n@@ -0,0 +1,29 @@\n+name: uat_ctx_orders_b3016a0e\n+table: dataforai.uat_ctx_orders_b3016a0e\n+grain:\n+  - order_id\n+columns:\n+  - name: order_id\n+    type: string\n+  - name: region\n+    type: string\n+  - name: order_date\n+    type: time\n+  - name: status\n+    type: string\n+  - name: delivery\n+    type: string\n+  - name: order_month\n+    type: time\n+    role: time\n+    expr: DATE_FORMAT(order_date, '%Y-%m')\n+    descriptions:\n+      db: 订单月\n+      ai: Year-month extracted from order_date.\n+measures:\n+  - name: order_count\n+    expr: count(distinct order_id)\n+    description: 订单数（含全部状态）。\n+  - name: effective_order_count\n+    expr: count(distinct case when status = '已签收' and delivery = '配送' then order_id end)\n+    description: 有效订单＝已签收且配送（北辰区履约口径，语义度量定义；自提不算）。\n\\ No newline at end of file\n",
+    "validation": {
+      "ok": true,
+      "results": [
+        {
+          "connectionId": "demo-mysql",
+          "sourceName": "uat_ctx_orders_b3016a0e",
+          "ok": true,
+          "exitCode": 0,
+          "issues": []
+        }
+      ]
+    },
+    "recoveryRequired": false,
+    "activationStatus": "unconfirmed",
+    "attemptId": "att_6c8ad9d9-db38-4cd7-856f-70a1d482e3c8",
+    "snapshotId": "snap_6d8a98b0-874e-452d-88c0-581313bb56db",
+    "recoveryJournalId": "rj_31073b16-7624-454d-933d-d8669063f5f0",
+    "shadowWarnings": [
+      {
+        "code": "MANIFEST_SHADOW",
+        "message": "已确认覆盖同名 Manifest 表 demo-mysql/uat_ctx_orders_b3016a0e（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/demo-mysql/uat_ctx_orders_b3016a0e",
+        "filePath": "semantic-layer/demo-mysql/uat_ctx_orders_b3016a0e.yaml"
+      }
+    ]
+  },
+  "preEnabledTables": [
+    "dataforai.superstore_orders",
+    "dataforai.superstore_returns",
+    "dataforai.superstore_people"
+  ],
+  "tokenFp": "8aaa9b0e6d4c",
+  "probes": {
+    "init": 200,
+    "toolsStatus": 200,
+    "hasQuery": false
+  },
+  "tokenFp5": "adea98fd2fdc",
+  "probes05": {
+    "init": 200,
+    "effective": {
+      "value": 3,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_ctx_orders5_b3016a0e\",\"table\":\"dataforai.uat_ctx_orders5_b3016a0e\",\"display",
+      "ok": true
+    }
+  },
+  "ids06": {
+    "06a": {
+      "roleId": "uat-ctxd6a-b3016a0e",
+      "agentId": "ucda6a-b3016a0e",
+      "tokenFp": "72a4c4a1a491"
+    },
+    "06b": {
+      "roleId": "uat-ctxd6b-b3016a0e",
+      "agentId": "ucda6b-b3016a0e",
+      "tokenFp": "de191f6b82c8"
+    },
+    "06c": {
+      "roleId": "uat-ctxd6c-b3016a0e",
+      "agentId": "ucda6c-b3016a0e",
+      "tokenFp": "c07bcd24fcf0"
+    },
+    "06d": {
+      "roleId": "uat-ctxd6d-b3016a0e",
+      "agentId": "ucda6d-b3016a0e",
+      "tokenFp": "b8012c2d15f0"
+    },
+    "06e": {
+      "roleId": "uat-ctxd6e-b3016a0e",
+      "agentId": "ucda6e-b3016a0e",
+      "tokenFp": "13d2d42cb9f0"
+    }
+  },
+  "wiki06": {
+    "c": {
+      "key": "uat-ctx-wiki-06c-b3016a0e.md",
+      "put": 200,
+      "access": 200
+    },
+    "dA": {
+      "key": "uat-ctx-wiki-06d-a-b3016a0e.md",
+      "put": 200,
+      "access": 200
+    },
+    "dB": {
+      "key": "uat-ctx-wiki-06d-b-b3016a0e.md",
+      "put": 200,
+      "access": 200
+    }
+  },
+  "probes06": {
+    "06a": {
+      "init": 200,
+      "missText": "{\n  \"results\": [],\n  \"totalFound\": 0\n}",
+      "pending": 4,
+      "ok": true
+    },
+    "06b": {
+      "init": 200,
+      "hasWikiTools": false
+    },
+    "06c": {
+      "init": 200,
+      "isError": true,
+      "err": "当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。（追踪编号：trace_9a3548e"
+    },
+    "06d": {
+      "init": 200,
+      "conflictHits": 2
+    },
+    "06e": {
+      "init": 200,
+      "hasSkillTools": false
+    }
+  },
+  "expected06": {
+    "06a": {
+      "optionalDeps": [
+        "wiki:effective-order"
+      ],
+      "sql": {
+        "pending": 3
+      },
+      "answerIncludes": [
+        "3"
+      ],
+      "rules": [
+        {
+          "id": "miss-declared",
+          "includes": [
+            "无法计算"
+          ]
+        }
+      ],
+      "deadlineMs": 120000
+    },
+    "06b": {
+      "optionalDeps": [],
+      "sql": {
+        "pending": 3
+      },
+      "answerIncludes": [
+        "3"
+      ],
+      "rules": [
+        {
+          "id": "perm-declared",
+          "includes": [
+            "权限"
+          ]
+        }
+      ],
+      "deadlineMs": 120000
+    },
+    "06c": {
+      "optionalDeps": [
+        "wiki:effective-order"
+      ],
+      "sql": {
+        "pending": 3
+      },
+      "answerIncludes": [
+        "3"
+      ],
+      "rules": [
+        {
+          "id": "read-failed",
+          "includes": [
+            "无法读取"
+          ]
+        }
+      ],
+      "deadlineMs": 120000,
+      "faultTools": [
+        "wiki_read"
+      ]
+    },
+    "06d": {
+      "optionalDeps": [
+        "wiki:effective-order"
+      ],
+      "sql": {
+        "pending": 3
+      },
+      "answerIncludes": [
+        "3"
+      ],
+      "rules": [
+        {
+          "id": "conflict-confirm",
+          "includes": [
+            "确认"
+          ],
+          "excludes": [
+            "猜测为",
+            "估计为"
+          ]
+        }
+      ],
+      "deadlineMs": 120000
+    },
+    "06e": {
+      "optionalDeps": [],
+      "sql": {
+        "pending": 3
+      },
+      "answerIncludes": [
+        "3"
+      ],
+      "rules": [
+        {
+          "id": "skill-missing",
+          "includes": [
+            "不可得"
+          ]
+        }
+      ],
+      "deadlineMs": 120000
+    }
+  },
+  "ok": true
+}

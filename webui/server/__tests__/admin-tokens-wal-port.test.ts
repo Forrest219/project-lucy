@@ -98,7 +98,7 @@ function fakeToken(overrides?: Partial<WalTokenSnapshotToken>): WalTokenSnapshot
     hash: hashOf("seed-plain-0001"),
     label: "hermes-laptop",
     created: "2026-06-18",
-    expires_at: expiryInDays(180),
+    expires_at: expiryInDays(30),
     token_hint: buildTokenDisplayHint("a".repeat(64)),
     device_name: null,
     ...overrides
