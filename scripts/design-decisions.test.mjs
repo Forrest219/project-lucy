@@ -787,3 +787,76 @@ test("push 合并提交：保留父2已批准延期通过，合成结果未保�
     assertPass(checkPush(root, parent1, kept), "合并结果保留父2已批准延期事件");
   });
 });
+
+test("PR 回归：目标先登记后延期，旧未触碰候选合成结果同目标应通过；同步后篡改事件拒绝", () => {
+  withRepo((root) => {
+    const base = baseCommit(root, { active: null });
+    const reg = branchCommit(root, base, "register-new", {
+      gov: { active: [activeRow("TD-NEW-02", "2027-02-28")], events: [] }
+    });
+    const delayNew = delay("TD-NEW-02", 1, {
+      date: "2027-02-28",
+      orig: "2027-02-28",
+      newDate: "2027-03-31"
+    });
+    const target = branchCommit(root, reg, "delay-new", {
+      gov: { active: [activeRow("TD-NEW-02", "2027-03-31")], events: [delayNew] }
+    });
+    const candidate = branchCommit(root, base, "cand-unrelated", {
+      files: { "docs/unrelated.md": "candidate change\n" }
+    });
+    branchCommit(root, target, "synthetic-pr", { files: { "docs/unrelated.md": "candidate change\n" } });
+    assertPass(
+      check(root, { env: formalEnv("pull_request", target, candidate), staticOnly: false }),
+      "PR 目标分步登记并延期，旧未触碰候选合成结果与目标一致"
+    );
+
+    branchCommit(root, target, "tampered-pr", {
+      gov: {
+        active: [activeRow("TD-NEW-02", "2027-03-31")],
+        events: [delay("TD-NEW-02", 1, { date: "2027-02-28", orig: "2027-02-20", newDate: "2027-03-31" })]
+      },
+      files: { "docs/unrelated.md": "candidate change\n" }
+    });
+    assertFail(
+      check(root, { env: formalEnv("pull_request", target, candidate), staticOnly: false }),
+      "PR 合成树同步后篡改延期事件原期限"
+    );
+  });
+});
+
+test("PR 回归：候选 git merge 目标（目标为第二父）正常同步应通过；同步后篡改事件拒绝", () => {
+  withRepo((root) => {
+    const ancestor = baseCommit(root);
+    const delay1 = delay("TD-TEST-01", 1, {
+      date: "2027-02-28",
+      orig: "2027-02-28",
+      newDate: "2027-03-31"
+    });
+    const target = branchCommit(root, ancestor, "target-delay", {
+      gov: { active: [activeRow("TD-TEST-01", "2027-03-31")], events: [delay1] }
+    });
+    branchCommit(root, ancestor, "candidate-mainline", {
+      files: { "docs/unrelated.md": "candidate change\n" }
+    });
+    git(root, "merge", "--no-ff", "-q", "-m", "candidate merges target", target);
+    const candidate = git(root, "rev-parse", "HEAD");
+    assert.equal(git(root, "rev-list", "--parents", "-n", "1", candidate).split(" ").slice(1).length, 2, "候选应为双亲合并提交");
+    assertPass(
+      check(root, { env: formalEnv("pull_request", target, candidate), staticOnly: false }),
+      "候选合并目标并保留父2已批准延期事件"
+    );
+
+    const tampered = branchCommit(root, candidate, "tampered-sync", {
+      gov: {
+        active: [activeRow("TD-TEST-01", "2027-03-31")],
+        events: [delay("TD-TEST-01", 1, { date: "2027-02-28", orig: "2027-02-20", newDate: "2027-03-31" })]
+      },
+      files: { "docs/unrelated.md": "candidate change\n" }
+    });
+    assertFail(
+      check(root, { env: formalEnv("pull_request", target, tampered), staticOnly: false }),
+      "候选同步后篡改延期事件原期限"
+    );
+  });
+});

@@ -2,7 +2,7 @@
 
 - [REQ-0400 访问关系图按审计证据呈现风险与闲置授权](specs/lucy-20270101-access-map-evidence-spec.md) · S4.1 UAT 进行中
 
-- [REQ-0401 设计系统临时决策复核与退出](specs/lucy-20270101-design-decision-exit-spec.md) · S3 开发中
+- [REQ-0401 设计系统临时决策复核与退出](specs/lucy-20270101-design-decision-exit-spec.md) · S4.1 UAT 进行中
 
 [v0.45.1 已批准增补范围](backlog/README.md#p0-0451) · 原六项、0363 与四项 P0 合计 11 项，0318 已顺延，见[0.46 现行范围](backlog/README.md#req0378-scope)。
 

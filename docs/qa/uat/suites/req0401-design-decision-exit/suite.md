@@ -6,7 +6,7 @@
 | 关联需求 | [REQ-0401](../../../../backlog/entries/REQ-0401-design-decision-exit.md) |
 | 配对文档 | [Spec](../../../../specs/lucy-20270101-design-decision-exit-spec.md) · [Plan](../../../../plans/lucy-20270101-design-decision-exit-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md) |
 | 验收面 | 本机 Node 静态检查，按 `2C/4Gi` 预算，`lean` 小型 Markdown 和 Git 夹具，每例复制隔离，不启动服务或复用业务卷 |
-| 当前判定 | NOT RUN · S3 方案 v1.0，已授权，验收待执行 |
+| 当前判定 | NOT RUN · S4.1 UAT 进行中 |
 
 [独立终审记录](../../../../reviews/2027-01-01-access-map-decision-review.md) · 与本目录用例、夹具同版冻结。
 

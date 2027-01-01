@@ -2,7 +2,7 @@
 // 静态结构 / 字段 / 引用 / 当日期限由 design-decision-records.mjs 的 parseRecords 负责，本文件不重复实现。
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { parseRecords } from "./design-decision-records.mjs";
@@ -95,25 +95,46 @@ function mergeBase(root, a, b) {
   return out && /^[0-9a-f]{7,64}$/i.test(out) ? out : null;
 }
 
+const SHA_RE = /^[0-9a-f]{7,64}$/i;
+
 // base..head 的第一父链（含两端）；base 不在第一父链上返回 null。
 function firstParentChain(root, base, head) {
   if (base === head) return [base];
-  const seen = new Set();
-  const list = [];
-  let cur = head;
-  for (let i = 0; i < 20000; i++) {
-    if (!cur || seen.has(cur)) return null;
-    seen.add(cur);
-    list.push(cur);
-    if (cur === base) {
-      list.reverse();
-      return list;
-    }
-    const parent = firstParent(root, cur);
-    if (!parent) return null;
-    cur = parent;
+  if (!git(root, ["merge-base", "--is-ancestor", base, head]).ok) return null;
+  const res = git(root, ["rev-list", "--first-parent", "--parents", head, `^${base}`]);
+  if (!res.ok) return null;
+  const lines = res.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
+  if (lines.length === 0) return null;
+  const shas = [];
+  let prevFirstParent = null;
+  for (const line of lines) {
+    const parts = line.split(/\s+/).filter(Boolean);
+    if (parts.length < 2) return null;
+    const sha = parts[0];
+    const first = parts[1];
+    if (!SHA_RE.test(sha) || !SHA_RE.test(first)) return null;
+    if (prevFirstParent !== null && sha !== prevFirstParent) return null;
+    shas.push(sha);
+    prevFirstParent = first;
   }
-  return null;
+  if (prevFirstParent !== base) return null;
+  shas.reverse();
+  return [base, ...shas];
+}
+
+// 候选第一父链上最靠近候选（HEAD）且已包含 ancestor 的合并提交；找不到返回 null。
+function findSyncedMerge(root, ancestor, candidate) {
+  if (!git(root, ["merge-base", "--is-ancestor", ancestor, candidate]).ok) return null;
+  if (ancestor === candidate) {
+    const parents = commitParents(root, candidate);
+    return parents && parents.length >= 2 ? candidate : null;
+  }
+  const res = git(root, ["rev-list", "--first-parent", "--merges", "--max-count=1", candidate, `^${ancestor}`]);
+  if (!res.ok) return null;
+  const sha = res.stdout.trim().split(/\s+/)[0];
+  if (!sha || !SHA_RE.test(sha)) return null;
+  if (!git(root, ["merge-base", "--is-ancestor", ancestor, sha]).ok) return null;
+  return sha;
 }
 
 // ---------- 文件读取 ----------
@@ -124,8 +145,11 @@ function readWorktreeFile(root, relPath) {
   const abs = path.resolve(rootAbs, relPath.replace(/^\.\//, ""));
   if (abs !== rootAbs && !abs.startsWith(rootAbs + path.sep)) return null;
   try {
-    if (!statSync(abs).isFile()) return null;
-    return readFileSync(abs, "utf8");
+    const rootReal = realpathSync(rootAbs);
+    const absReal = realpathSync(abs);
+    if (absReal !== rootReal && !absReal.startsWith(rootReal + path.sep)) return null;
+    if (!statSync(absReal).isFile()) return null;
+    return readFileSync(absReal, "utf8");
   } catch {
     return null;
   }
@@ -364,6 +388,37 @@ function validateStep({
   }
 }
 
+// 源快照（合并父提交 / PR 候选分支）已登记的事件历史与迁移须按原样前缀保留在目标快照中。
+function validatePreservedHistory({ sourceRec, targetRec, label, add }) {
+  if (!sourceRec || !targetRec) return;
+  for (const [id, sourceEvents] of sourceRec.events) {
+    if (!sourceEvents || sourceEvents.length === 0) continue;
+    const targetEvents = targetRec.events.get(id) ?? [];
+    if (targetEvents.length < sourceEvents.length) {
+      add(`${label} 遗漏已登记的临时决策 ${id} 事件历史（源 ${sourceEvents.length} 条，目标 ${targetEvents.length} 条）`);
+      continue;
+    }
+    for (let i = 0; i < sourceEvents.length; i++) {
+      if (!sameEventRow(sourceEvents[i], targetEvents[i])) {
+        add(`${label} 改写或漏掉临时决策 ${id} 的第 ${i + 1} 条历史事件`);
+        break;
+      }
+    }
+  }
+  const sourceMigrations = sourceRec.migrations ?? [];
+  const targetMigrations = targetRec.migrations ?? [];
+  if (targetMigrations.length < sourceMigrations.length) {
+    add(`${label} 遗漏已登记的历史引用迁移（源 ${sourceMigrations.length} 行，目标 ${targetMigrations.length} 行）`);
+    return;
+  }
+  for (let i = 0; i < sourceMigrations.length; i++) {
+    if (rowRaw(sourceMigrations[i]) !== rowRaw(targetMigrations[i])) {
+      add(`${label} 改写或漏掉历史引用迁移第 ${i + 1} 行`);
+      break;
+    }
+  }
+}
+
 // ---------- 快照 / 差分执行 ----------
 
 function makeIssueCollector(violations, prefix = "") {
@@ -439,7 +494,7 @@ function runReplay({ root, today, env, currentText, currentRecords }) {
       baseLegacy: commitLegacy.get(baseSha) === true,
       headLegacy: commitLegacy.get(headSha) === true
     });
-    // 合并提交：第二及以后父已登记的事件历史与迁移须按原样前缀保留（只读该父快照，不追溯其旧历史）
+    // 合并提交：所有父（含第一父）已登记的事件历史与迁移须按原样前缀保留（只读该父快照，不追溯其旧历史）
     const parents = commitParents(root, headSha);
     if (!headRec) return;
     if (!parents || parents.length === 0) {
@@ -447,36 +502,16 @@ function runReplay({ root, today, env, currentText, currentRecords }) {
       return;
     }
     if (parents.length < 2) return;
-    for (const parentSha of parents.slice(1)) {
+    for (const parentSha of parents) {
       const parentRec = getCommit(parentSha);
       if (!parentRec) continue;
       // 按编号核对事件：源父每条已登记事件须按原样位于目标同编号历史前缀，不要求源父包含目标全部新增事件
-      for (const [id, parentEvents] of parentRec.events) {
-        if (!parentEvents || parentEvents.length === 0) continue;
-        const headEvents = headRec.events.get(id) ?? [];
-        if (headEvents.length < parentEvents.length) {
-          add(`合并提交 ${shortSha(headSha)} 遗漏父提交 ${shortSha(parentSha)} 已登记的临时决策 ${id} 事件历史（父 ${parentEvents.length} 条，目标 ${headEvents.length} 条）`);
-          continue;
-        }
-        for (let i = 0; i < parentEvents.length; i++) {
-          if (!sameEventRow(parentEvents[i], headEvents[i])) {
-            add(`合并提交 ${shortSha(headSha)} 改写或漏掉父提交 ${shortSha(parentSha)} 临时决策 ${id} 的第 ${i + 1} 条历史事件`);
-            break;
-          }
-        }
-      }
-      const parentMigrations = parentRec.migrations ?? [];
-      const headMigrations = headRec.migrations ?? [];
-      if (headMigrations.length < parentMigrations.length) {
-        add(`合并提交 ${shortSha(headSha)} 遗漏父提交 ${shortSha(parentSha)} 已登记的历史引用迁移（父 ${parentMigrations.length} 行，目标 ${headMigrations.length} 行）`);
-      } else {
-        for (let i = 0; i < parentMigrations.length; i++) {
-          if (rowRaw(parentMigrations[i]) !== rowRaw(headMigrations[i])) {
-            add(`合并提交 ${shortSha(headSha)} 改写或漏掉父提交 ${shortSha(parentSha)} 的历史引用迁移第 ${i + 1} 行`);
-            break;
-          }
-        }
-      }
+      validatePreservedHistory({
+        sourceRec: parentRec,
+        targetRec: headRec,
+        label: `合并提交 ${shortSha(headSha)} 对父提交 ${shortSha(parentSha)}`,
+        add
+      });
     }
   };
   const validateChain = (chain, labelPrefix) => {
@@ -524,16 +559,37 @@ function runReplay({ root, today, env, currentText, currentRecords }) {
       notes.push("差分未评：无法解析 HEAD，未执行 Git 差分检查。");
       return result;
     }
-    let chain = firstParentChain(root, base, head);
-    if (!chain) {
-      const mb = mergeBase(root, base, head);
-      if (mb && mb !== head) chain = firstParentChain(root, mb, head);
+    const chain = firstParentChain(root, base, head);
+    if (chain) {
+      validateChain(chain, "差分");
+    } else {
+      // origin/main 分叉或落后于 HEAD：仍须校验候选增量，并对照目标与工作树（禁止旧事件复活）
+      const synced = findSyncedMerge(root, base, head);
+      if (synced) {
+        validateCommitPair(base, synced, "差分同步合并");
+        const tailChain = firstParentChain(root, synced, head);
+        if (tailChain) validateChain(tailChain, "差分");
+        else add("已同步合并提交不在 HEAD 的第一父链上，无法核对候选增量");
+      } else {
+        const mb = mergeBase(root, base, head);
+        const mbChain = mb && mb !== head && mb !== base ? firstParentChain(root, mb, head) : null;
+        if (mbChain) validateChain(mbChain, "差分");
+      }
+      const baseRec = getCommit(base);
+      const headRec = getCommit(head);
+      if (baseRec && currentRecords) {
+        validateStep({
+          baseRec,
+          headRec: currentRecords,
+          label: "差分 origin/main..工作树",
+          add,
+          baseLegacy: commitLegacy.get(base) === true,
+          headLegacy: false,
+          skipEventDirect: eventKeySet(headRec),
+          skipMigrationDirect: migrationKeySet(headRec)
+        });
+      }
     }
-    if (!chain) {
-      notes.push("差分未评：origin/main 不是 HEAD 的第一父祖先，未执行 Git 差分检查。");
-      return result;
-    }
-    validateChain(chain, "差分");
     validateWorktree(head);
     return result;
   }
@@ -661,21 +717,33 @@ function runReplay({ root, today, env, currentText, currentRecords }) {
     return result;
   }
   const candidateChain = firstParentChain(root, ancestor, candidate);
-  if (!candidateChain) {
-    add("候选提交不在共同祖先的第一父链上，无法核对候选增量");
-    return result;
-  }
   validateChain(targetChain, "目标差分");
-  validateChain(candidateChain, "候选差分");
+  if (candidateChain) {
+    validateChain(candidateChain, "候选差分");
+  } else {
+    // 旧分支通过 git merge 最新目标同步后，共同祖先可能落在候选第二父侧：
+    // 取候选第一父链最靠近 HEAD 且已包含共同祖先的合并提交为已同步起点，再校验其后续链。
+    const synced = findSyncedMerge(root, ancestor, candidate);
+    if (!synced) {
+      add("候选提交不在共同祖先的第一父链上，无法核对候选增量");
+      return result;
+    }
+    validateCommitPair(ancestor, synced, "同步合并差分");
+    const tailChain = firstParentChain(root, synced, candidate);
+    if (!tailChain) {
+      add("已同步合并提交不在候选的第一父链上，无法核对候选增量");
+      return result;
+    }
+    validateChain(tailChain, "候选差分");
+  }
 
   const targetRec = getCommit(target);
   const candidateRec = getCommit(candidate);
   const candidateEvents = eventKeySet(candidateRec);
   const candidateMigrations = migrationKeySet(candidateRec);
-  const targetEvents = eventKeySet(targetRec);
-  const targetMigrations = migrationKeySet(targetRec);
 
-  // 合成树 S（工作树）：保留目标主干，同时保留候选已批准事件与迁移
+  // 合成树 S（工作树）：按目标→合成树验证（允许目标在先后提交中登记再延期、旧候选未触碰该项），
+  // 候选→合成树只核对候选已批准事件与迁移按原样前缀保留，不得改写或丢失。
   validateStep({
     baseRec: targetRec,
     headRec: currentRecords,
@@ -686,15 +754,11 @@ function runReplay({ root, today, env, currentText, currentRecords }) {
     skipEventDirect: candidateEvents,
     skipMigrationDirect: candidateMigrations
   });
-  validateStep({
-    baseRec: candidateRec,
-    headRec: currentRecords,
+  validatePreservedHistory({
+    sourceRec: candidateRec,
+    targetRec: currentRecords,
     label: "PR 合成树（相对候选）",
-    add,
-    baseLegacy: commitLegacy.get(candidate) === true,
-    headLegacy: false,
-    skipEventDirect: targetEvents,
-    skipMigrationDirect: targetMigrations
+    add
   });
   return result;
 }

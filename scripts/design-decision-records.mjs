@@ -62,6 +62,7 @@ const FROZEN_ARCHIVE = [
 const FROZEN_ARCHIVE_IDS = new Set(FROZEN_ARCHIVE.map((row) => row[0]));
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ID_RE = /^TD-\S+$/;
 
 function isValidDate(value) {
   if (typeof value !== "string" || !DATE_RE.test(value)) return false;
@@ -107,7 +108,7 @@ function splitSections(lines) {
         if (heading[1].length === 3) {
           const type = SECTION_HEADINGS.get(heading[2].trim());
           if (type) {
-            if (sections.has(type)) duplicates.push(type);
+            if (sections.has(type)) duplicates.push(heading[2].trim());
             else {
               current = { type, heading: heading[2].trim(), lines: [] };
               sections.set(type, current);
@@ -134,17 +135,19 @@ function splitSectionContent(lines) {
       const marker = fenceMatch[1];
       if (!fence) fence = marker;
       else if (fence === marker) fence = null;
-      if (table) {
-        tables.push(table);
-        table = null;
-      }
+      table = null;
       continue;
     }
     if (fence) continue;
     const trimmed = line.trim();
-    // 表行以竖线分隔；缺少开头竖线但以竖线结尾的行（如 `TD-x | a | b |`）同样视为表行，
-    // 交由 parseTable 报结构不合法，避免被当成正文而漏掉其中的过期项。
-    if (trimmed.startsWith("|") || (trimmed.includes("|") && trimmed.endsWith("|"))) {
+    // 表行以竖线分隔；缺少开头竖线但以竖线结尾的行（如 `TD-x | a | b |`）以及
+    // 缺少首尾竖线的 `TD-x | a | b` 行同样视为表行，交由 parseTable 报结构不合法，
+    // 避免被当成正文而漏掉其中的过期项。
+    if (
+      trimmed.startsWith("|") ||
+      (trimmed.includes("|") && trimmed.endsWith("|")) ||
+      /^TD-[^\s|]+\s*\|/.test(trimmed)
+    ) {
       if (!table) {
         table = [];
         tables.push(table);
@@ -353,8 +356,8 @@ export function parseRecords({ text, read, today, legacy = false, final = true, 
 
   const lines = String(text ?? "").split(/\r?\n/);
   const { sections, duplicates } = splitSections(lines);
-  for (const type of duplicates) {
-    report(`治理文件存在重复的三个三级标题：${type}`);
+  for (const heading of duplicates) {
+    report(`治理文件存在重复的三级标题：${heading}`);
   }
 
   // ---------- 当前临时决策 ----------
@@ -385,6 +388,9 @@ export function parseRecords({ text, read, today, legacy = false, final = true, 
           if (!id || id === DASH) {
             report("当前临时决策活动表存在缺少编号的行");
             continue;
+          }
+          if (!ID_RE.test(id)) {
+            report(`当前临时决策活动表编号不合法（须以 TD- 开头，后缀至少一字符且不含空白）：${id}`);
           }
           if (active.has(id)) report(`当前临时决策活动表编号重复：${id}`);
           if (FROZEN_ARCHIVE_IDS.has(id)) report(`活动表不得复用已归档编号：${id}`);
@@ -490,6 +496,9 @@ export function parseRecords({ text, read, today, legacy = false, final = true, 
           if (!id || id === DASH) {
             report("处置历史存在缺少编号的行");
             continue;
+          }
+          if (!ID_RE.test(id)) {
+            report(`处置历史 ${label} 编号不合法（须以 TD- 开头，后缀至少一字符且不含空白）：${id}`);
           }
           for (const name of ["编号", "次序", "动作", "日期", "原期限", "责任人", "复核人", "理由", "依据", "裁决"]) {
             const value = row.get(name);
