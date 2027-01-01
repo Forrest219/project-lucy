@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | Plan / v1.0 · 2027-01-01 |
 | 阶段 | S5 |
-| 收口证据 | [独立跑次](../qa/uat/suites/req0400-access-map-evidence/runs/2027-01-01-codex-amev.md) · [代码审查](../reviews/2027-01-01-req0400-delivery.md) · 仅功能合同，未定版本 |
+| 收口证据 | [第四轮独立复验](../qa/uat/suites/req0400-access-map-evidence/runs/2027-01-01-codex-amev.md#amev-r4) · [代码审查](../reviews/2027-01-01-req0400-delivery.md) · 仅功能合同，未定版本 |
 | 状态 | S5｜开发授权已获得（2027-01-01），功能合同已收口，测试台 PASS |
 | 需求 | [REQ-0400](../backlog/entries/REQ-0400-access-map-evidence.md#来源与背景) · P1 · 目标版本未定 |
 | 台账号 | 无 |
