@@ -8,7 +8,7 @@
 | 本次优化授权边界 | 2026-12-12 委托人批准套件文档优化及计划标记。本次 P1-B 增量仅获 Spec／Plan 文档授权，不授权本增量开发、配置写入或 UAT；既有授权与证据仅覆盖原范围，不能推定本差集已实现。 |
 | 日期 / 功能编号 | 2026-11-23 / P1-77／REQ-030-098 |
 | 目标版本 | `v0.46.0`（2026-12-28 委托人批准自 `v0.45.0` 推迟） |
-| 状态 | S4.2｜2026-12-13 Kimi Code 三轮 UAT 失败，末轮 01／02 答对，02E／05／06 仍失败。2026-12-14 仅修订验收文档，判定器与夹具待对齐，未复跑；2026-12-28 目标版本自 `v0.45.0` 推迟至 `v0.46.0`。 |
+| 状态 | S5｜v1.5.4 功能合同已收口（**PASS WITH FINDINGS**，`mip local`；≠ 可上线）。2027-01-01 隔离 Docker `lean` + Claude Code `2.1.346` 完成 R0 与 SC-01–08 实测全过（REQ-030-113 已 S5，REQ-030-114 已按裁决解绑），见 [S5 跑次](../qa/uat/suites/context-content/runs/2027-01-01-098-claude-code-s5/report.md) 与 [S5 收口记录](../reviews/2027-01-01-req030-098-s5-closure-record.md)。 |
 | 授权边界 | 本次仅修订验收口径。此前授权与历史执行记录不外推至新实现或复跑。 |
 | 后续实现授权 | 2026-12-12 委托人后续明确授权「实现落地」，覆盖本轮发现的 MIX 分列及相对判定、宿主采集和计时缺陷与本地回归；不宣称真实宿主能力已验。本轮执行代码修复、独立代码 CR 与本地测试，不做镜像验证；此前「仅文档」描述前轮套件维护。详 [实现修复记录](../reviews/2026-12-12-three-p0-implementation-fixes-cr.md)。 |
 | 验收 | [Spec](../specs/lucy-20261123-default-business-context-adoption-spec.md) SC-01–SC-08，挂 [UAT-SUITE-CONTEXT-CONTENT](../qa/uat/suites/context-content/suite.md) 默认使用业务上下文组。 |

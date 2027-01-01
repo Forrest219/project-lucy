@@ -33,11 +33,13 @@
 | ADJ-026 | 2026-12-30 | 共用托管能力是否收缩原看板范围 | Live Report Phase 0B「无自由 HTML」、0304 SC-23「拒绝自由脚本、HTML、外部资源和未知绑定」与 ADJ-020 的「隔离的自定义 JavaScript」并存。委托人确认路径 A，保留 0304 范围 | 0373 与既有设计共用入口与版本模型、发布策略、查看身份、快照、内置调度、撤权及审计能力。分别准入和运行。保留 0304 可选加工空间与声明式看板，不移转审批、不改原合同，不预定物理部署 | [REQ-0373 · 共用能力](../design/design-2026-12-30-agent-app-hosting-decisions.md#shared) |
 | ADJ-027 | 2026-12-30 | 固定快照模板如何升级 | ADJ-024「分离存储不自动开通取数」，P06「快照版仅重新发布才变更数据」。委托人确认路径 A，后续更新应复用兼容模板 | 0373 准备期统一数据集、修订、批次、字段含义、水位和状态。固定、调度和参数请求分别授权。兼容批次完整切换，语义或权限变化先重判。保留 ADJ-022、023，不给沙箱查询凭据 | [REQ-0373 · 跨阶段交付](../design/design-2026-12-30-agent-app-hosting-decisions.md#delivery) |
 | ADJ-028 | 2026-12-30 | 重用模板与重新核准 | A03「命中非空预授权可自动通过」与「改动内容、依赖、来源、受众或负责人以及回退均重判」须同时成立。委托人确认路径 A | 0373 每次改版重判。仅可核实的纯展示差异可按有效展示预授权自动通过，保留首次写权及分发确认。不同受众可复用模板，各自核准快照、名单与版本，独立撤权，共同来源失效追溯所有受影响实例 | [REQ-0373 · 改版与受众](../design/design-2026-12-30-agent-app-hosting-decisions.md#revision) |
+| ADJ-033 | 2026-12-31 | 当前主体自查的能力域与命名 | ADJ-005 及 MCP v0.10 §6.1 原限四域六前缀。REQ-0376 初稿暂归数据访问域，涵盖的身份、凭据与有效访问范围跨越数据、知识和治理职责。委托人批准采用 `self` | [MCP §4.1、§6.1](../design/design-2026-12-11-mcp-capability-architecture-spec.md#self-service) 增加主体自助服务域（Self Service）及 `self_` 前缀，首期仅 `self_identity_get`，主体由本次认证确定。仅替代 ADJ-005 对前缀集合的数量限制。无旧名兼容、无新增默认授权，不改握手、权限裁决或已交付工具 | [REQ-0376](../backlog/entries/REQ-0376-self-identity.md) 文档设计，与 [REQ-0179](../backlog/entries/REQ-0179-mcp-initialize-current-identity.md) 联验。未授权开发或实测 |
 
 ## 修订记录
 
 | 日期 | 说明 |
 |---|---|
+| 2026-12-31 | 追加 ADJ-033。ADJ-029～032 已由在途的 REQ-0373、REQ-0374 工作树占用，待各自合入。 |
 | 2026-12-30 | PR #336 路径 A 追加 ADJ-025～028，仅限 REQ-0373 蓝图。保留 ADJ-023 到期停显，未变更、废止既有条目。ADJ-015～018 [引用迁移跟踪](../roadmap/lucy-20261230-agent-app-hosting-roadmap.md#references) |
 | 2026-12-30 | 追加 ADJ-019～024，仅限 REQ-0373 规划。ADJ-015～018 已由[在途拓扑设计](https://github.com/Forrest219/project-lucy/blob/8f2ac1036da4b29d622e8c988211311cdc1d1d50/docs/governance/arch-decisions.md)使用，不在此代录。ADJ-006～014 原文与范围保留 |
 | 2026-12-27 | 追加 ADJ-006–014，REQ-0304 的六项架构边界和三项次级决策。保留原有决策，未作终稿确权或开发授权 |

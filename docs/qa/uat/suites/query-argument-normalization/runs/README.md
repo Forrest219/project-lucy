@@ -1,6 +1,10 @@
 # UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION 跑次槽
 
-已有跑次：[2026-12-25 隔离 Docker lean 部分跑次](2026-12-25-isolated-lean-qan/report.md)（候选 `main@2a8feae9`／镜像 `project-lucy:uat-v0442-2a8feae9`）：**FAIL（部分执行）**，协议面 PASS、QAN-07 原生宿主 FAIL，多项未执行；不得 S5。后续按日期和候选建立独立报告，遵循[套件证据要求](../suite.md)。关联测试台与本套件 08 局部计时对照，禁止存放令牌、正文及原始敏感参数。
+已有跑次：
+- **[2027-01-01 隔离 Docker lean + Claude Code 跑次](2027-01-01-isolated-lean-qan-claude-code/report.md)**（候选 `de5ae9aa`／镜像 `project-lucy:uat-v0460-de5ae9aa`／`gitDirty=false`）：**PASS WITH FINDINGS**（S5｜2027-01-01 委托人批准 07b/07e 宿主澄清/暂停降观察项），协议面 49/49 PASS，Claude Code QAN-07 零旁路且必做全过；见 [S5 收口记录](../../../../../reviews/2027-01-01-req030-113-s5-closure-record.md)。
+- 历史底账：[2026-12-25 隔离 Docker lean 部分跑次](2026-12-25-isolated-lean-qan/report.md)（候选 `main@2a8feae9`，Kimi Code 宿主已取消评估，保留作诊断底账）。
+
+后续按日期和候选建立独立报告，遵循[套件证据要求](../suite.md)。关联测试台与本套件 08 局部计时对照，禁止存放令牌、正文及原始敏感参数。
 
 
 ## 逐题记录

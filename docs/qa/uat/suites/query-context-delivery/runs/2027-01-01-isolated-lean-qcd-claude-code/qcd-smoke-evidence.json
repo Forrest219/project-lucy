@@ -1,0 +1,84 @@
+{
+  "day": "Lane B 接线冒烟（QCD-01 协议级先行）",
+  "date": "2026-12-31",
+  "seedNonce": "cdbaa869",
+  "marker": "UAT-QAN-cdbaa869",
+  "steps": [
+    {
+      "step": "publish",
+      "status": 200,
+      "version": 1
+    },
+    {
+      "step": "withdraw",
+      "status": 200
+    }
+  ],
+  "checks": [
+    {
+      "id": "smoke.publish_task",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "version": 1
+      }
+    },
+    {
+      "id": "smoke.init_with_capability",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "smoke.read_source_directory_block",
+      "ok": true,
+      "detail": {
+        "hasBlock": true,
+        "taskCount": 1
+      }
+    },
+    {
+      "id": "smoke.read_source_business_context",
+      "ok": true,
+      "detail": {
+        "hasBlock": true,
+        "status": "complete",
+        "refs": [
+          "uat_qan_a_cdbaa869.effective_order_count"
+        ]
+      }
+    },
+    {
+      "id": "smoke.query_business_context_2",
+      "ok": true,
+      "detail": {
+        "value": 2,
+        "status": "complete"
+      }
+    },
+    {
+      "id": "smoke.unknown_task_falls_back_to_directory",
+      "ok": true,
+      "detail": {
+        "hasBlock": true
+      }
+    },
+    {
+      "id": "smoke.no_capability_no_blocks",
+      "ok": true,
+      "detail": {
+        "hasBlock": false
+      }
+    },
+    {
+      "id": "smoke.withdrawn_task_degrades",
+      "ok": true,
+      "detail": {
+        "hasBlock": false
+      }
+    }
+  ],
+  "ok": true,
+  "failed": []
+}

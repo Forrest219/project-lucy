@@ -39,7 +39,7 @@
 
 | 编号 | 模式 | 背景与范围 | 约束 | 负责人 / 失效条件 |
 |---|---|---|---|---|
-| TD-187-01 | 访问关系图授权层／访问层双系列与信号样式 | Spec 187 v0.3：同一流带容器叠加授权骨架与访问内核；仅用于 v0.25 P1 访问关系图设计（2026-10-25 需求审查已签核通过，设计口径），不代表组件已实现 | 新增语义角色 `series/grant`、`series/access`，各含 `default` / `subtle`；**闲置授权（原称僵尸授权）的流带本体用 `series/grant` 的 `default`**（与正常授权同色，状态由卡片上的「闲置授权」文字承担，见 [呈现修订 Spec §5.3](../../../docs/specs/lucy-20261030-access-map-quiet-reading-spec.md) 与 [idle-grant-copy](../../../docs/specs/lucy-20261105-access-map-idle-grant-copy-spec.md)）；需复核用 `warning`，确凿越权用 `danger`；需复核虚线、确凿越权实线；禁止裸 hex；状态必须同时有文字或线型，不只靠颜色；实施时验证对比度 | Spec 187 执行者；升级期限：2026-12-31；Spec 187 实施验收（REQ-030-008）时升级到 `01-foundations-color.md` 或移除本条 |
+| TD-187-01 | 访问关系图授权层／访问层双系列与信号样式 | Spec 187 v0.3：同一流带容器叠加授权骨架与访问内核；仅用于 v0.25 P1 访问关系图设计（2026-10-25 需求审查已签核通过，设计口径），不代表组件已实现 | 新增语义角色 `series/grant`、`series/access`，各含 `default` / `subtle`；**闲置授权（原称僵尸授权）的流带本体用 `series/grant` 的 `default`**（与正常授权同色，状态由卡片上的「闲置授权」文字承担，见 [呈现修订 Spec §5.3](../../../docs/specs/lucy-20261030-access-map-quiet-reading-spec.md) 与 [idle-grant-copy](../../../docs/specs/lucy-20261105-access-map-idle-grant-copy-spec.md)）；需复核用 `warning`，确凿越权用 `danger`；需复核虚线、确凿越权实线；禁止裸 hex；状态必须同时有文字或线型，不只靠颜色；实施时验证对比度 | Spec 187 执行者；升级期限：2027-06-30（2027-01-01 因 REQ-030-008 处于 `S5.defer` 顺延）；Spec 187 实施验收（REQ-030-008）时升级到 `01-foundations-color.md` 或移除本条 |
 
 ### 已升格临时决策（归档，编号保留供旧 Spec 引用）
 

@@ -5,12 +5,12 @@
 | 文档类型 / 版本 | 执行编排 Plan / v0.13（对应 v1.5.4） |
 | 日期 / 功能编号 | 2026-12-08 / P1-77／REQ-030-098 |
 | 目标版本 | `v0.46.0`（2026-12-28 委托人批准自 `v0.45.0` 推迟） |
-| 状态 | S4.2｜2026-12-13 Kimi Code 三轮 UAT 失败，末轮 01／02 答对，02E／05／06 仍失败。2026-12-14 仅修订验收文档，判定器与夹具待对齐，未复跑；2026-12-28 目标版本自 `v0.45.0` 推迟至 `v0.46.0`。 |
-| 阶段 | S4.2 |
-| 授权边界 | 既有三轮额度已使用。本次仅文档，不开发、不复跑。 |
+| 状态 | S5｜v1.5.4 功能合同已收口（**PASS WITH FINDINGS**，`mip local`；≠ 可上线）。2027-01-01 隔离 Docker `lean` + Claude Code `2.1.346` 完成 R0、SC-01–08 全量实测并清理保卷（REQ-030-113 已 S5，REQ-030-114 已解绑），见 [S5 跑次](../qa/uat/suites/context-content/runs/2027-01-01-098-claude-code-s5/report.md) 与 [S5 收口记录](../reviews/2027-01-01-req030-098-s5-closure-record.md)。 |
+| 阶段 | S5 |
+| 授权边界 | 2027-01-01 委托人取消 UAT 额度限制，宿主改为 Claude Code（取代 kscc／Kimi Code），REQ-030-113 已收口 S5 且解除对 REQ-030-114 的 S5 前置依赖（见 [裁决记录](../reviews/2027-01-01-req030-113-s5-closure-record.md)）；在新候选上重冻构建复跑 098。 |
 | 验收 | SC-01–08 逐项证据见本文「验收」小节；S5 准入以测试台必做项全过＋落盘跑次为准 |
 | 合同 | [Spec](../specs/lucy-20261123-default-business-context-adoption-spec.md) · [实施 Plan](lucy-20261123-default-business-context-adoption-plan.md) |
-| 出口 | 098 的 S5 须 [113](../specs/lucy-20261214-query-argument-normalization-spec.md) 与 [114](../specs/lucy-20261214-query-context-delivery-spec.md) 分别收口，且本组 R0、SC-02–08 必做全过并有独立跑次。SC-01 仅诊断。 |
+| 出口 | 098 的 S5 须 [113](../specs/lucy-20261214-query-argument-normalization-spec.md) 收口（已 S5），且本组 R0、SC-02–08 必做全过并有独立跑次（2027-01-01 已解除对 114 的前置依赖）。SC-01 仅诊断。 |
 | 不主张 | ≠ UAT PASS；≠ 功能合同收口；≠ 可上线；≠ 改变 0.40 准入纪律（波次 1 全绿前不给非核心发新运行代码授权） |
 
 ## 目标
@@ -67,7 +67,7 @@
 4. G-E 只归档小文本工件；
 5. G-F 用干净 worktree 构建，不等其他席位提交。
 
-**不可省的硬边界**（v1.5 修订）：SC-01–08 的 P1 证据要求；**单验证宿主** live（`kscc` 或 Kimi Code，第二宿主可选）；PERF 的 `initialize` 增量必做，mainPath／dependent 在 live 通过后执行；MIX 已于 2026-12-13 豁免；夹具 seed/cleanup 回执；正式跑次不接受纯手工证据。
+**不可省的硬边界**（v1.5 修订）：SC-01–08 的 P1 证据要求；**单验证宿主** live（Claude Code；2027-01-01 取代 `kscc`／Kimi Code，第二宿主不再要求）；PERF 的 `initialize` 增量必做，mainPath／dependent 在 live 通过后执行；MIX 已于 2026-12-13 豁免；夹具 seed/cleanup 回执；正式跑次不接受纯手工证据。
 
 ## 依赖链（v1.2 解耦后）
 
@@ -87,10 +87,10 @@
 - 历史授权仅覆盖当时范围。判定器和新增夹具尚未按本次口径开发。
 - P0-7（G-A）已于 2026-12-08 由委托人裁定「默认开启」并落地（Spec v1.2③ 合同落地）；SC-01 冻结阻塞解除。
 - 正式 `UAT-CTX-DEFAULT-*` 解锁条件＝历史 P0 工程出口＋当前 Spec §3.1／cases R0 的原生宿主、配置隔离与已修判定器版本／输入契约核验；P0-7 默认裁定已于 2026-12-08 落地，不再要求 REQ-030-096 候选 A 封存回执。
-- 宿主固定为单验证原生 MCP 宿主（`kscc` 或 Kimi Code），含版本、显式模型 ID 与原生 MCP 配置；先按 cases R0 验原生工具、配置隔离与空 cwd，宿主能力不足记 `BLOCKED`，不用 GUI／Bash 代发／仓库知识冒充。
+- 宿主固定为单验证原生 MCP 宿主（**Claude Code**；2027-01-01 委托人取消 kscc／Kimi Code 评估），含版本、显式模型 ID 与原生 MCP 配置；先按 cases R0 验原生工具、配置隔离与空 cwd，宿主能力不足记 `BLOCKED`，不用 GUI／Bash 代发／仓库知识冒充。
 - 夹具 dry-run 只在非正式隔离环境执行，不写正式跑次证据，不占用波次 1 性能窗。
 - 冻结构建一律从 HEAD 的干净 `git worktree` 切出（硬保 gitDirty=false）；工作区在途文件不进构建上下文，冻结指针记录 HEAD 与 dirty 清单（仅记录性信息，不构成带 dirty 开跑许可）。
-- 宿主以 [fixtures](../qa/uat/suites/context-content/fixtures.md) 默认组节显式口径为准：单验证宿主 `kscc` 或 Kimi Code；第二宿主可选。
+- 宿主以 [fixtures](../qa/uat/suites/context-content/fixtures.md) 默认组节显式口径为准：单验证宿主 Claude Code（2027-01-01 起）；不要求第二宿主。
 
 ## P0：正式 UAT 前必须完成（不产生正式 UAT 结论）
 

@@ -130,8 +130,10 @@ describe("identifyRequestDetailed", () => {
         workloadClass: "integration"
       }
     });
+    // REQ-0376: the same hash is configured on two distinct records ("first" and
+    // "second") — reject the whole card as ambiguous instead of first-match-wins.
     await expect(identify("Bearer expired")).resolves.toMatchObject({
-      ok: false, reason: "token_expired", userId: "first"
+      ok: false, reason: "token_ambiguous"
     });
     await expect(identify("Bearer revoked")).resolves.toMatchObject({ ok: false, reason: "token_revoked" });
     await expect(identify("Bearer unknown")).resolves.toMatchObject({ ok: false, reason: "token_unrecognized" });
@@ -222,8 +224,8 @@ describe("identifyRequestDetailed", () => {
       identity: { userId: "u-first", tokenLabel: "obj" }
     });
     await expect(identifyRequestDetailed(`Bearer ${dupTok}`)).resolves.toMatchObject({
-      ok: true,
-      identity: { userId: "u-first", tokenLabel: "first-dup" }
+      ok: false,
+      reason: "token_ambiguous"
     });
 
     // Re-priming cache must drop the previous token index immediately.

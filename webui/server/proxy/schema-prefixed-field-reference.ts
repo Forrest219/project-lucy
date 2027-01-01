@@ -190,6 +190,8 @@ async function rewriteFilterItem(
   return { value: copy ?? item, changed, rewrittenRefs, unresolvable };
 }
 
+const PLAIN_DOTTED_REF = /^[A-Za-z_$][A-Za-z0-9_$-]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)+$/;
+
 async function rewriteMeasureItems(
   items: unknown[],
   rewrite: (field: string) => Promise<RefRewrite>
@@ -200,12 +202,22 @@ async function rewriteMeasureItems(
   for (let i = 0; i < items.length; i += 1) {
     const item = items[i];
     if (typeof item === "string") {
-      const outcome = await rewrite(item);
-      if (outcome.unresolvable) unresolvable = true;
-      if (outcome.rewritten !== null) {
-        items[i] = outcome.rewritten;
-        changed = true;
-        rewrittenRefs += 1;
+      if (PLAIN_DOTTED_REF.test(item.trim())) {
+        const outcome = await rewrite(item);
+        if (outcome.unresolvable) unresolvable = true;
+        if (outcome.rewritten !== null) {
+          items[i] = outcome.rewritten;
+          changed = true;
+          rewrittenRefs += 1;
+        }
+      } else {
+        const outcome = await rewriteExpressionText(item, rewrite);
+        if (outcome.unresolvable) unresolvable = true;
+        if (outcome.changed) {
+          items[i] = outcome.text;
+          changed = true;
+          rewrittenRefs += outcome.rewrittenRefs;
+        }
       }
       continue;
     }

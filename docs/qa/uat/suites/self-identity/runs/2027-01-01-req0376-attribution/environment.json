@@ -1,0 +1,27 @@
+{
+  "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+  "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+  "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+  "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+  "environmentFingerprint": "sha256:b46a80ee24ba8408182c2416e57c2655b3fc9ab8ab7a1e584596b6bf192bad51",
+  "fixtureDigest": "sha256:563cf5399964aab19f2677f283bc2391858a0461f2ed516f74a335ad46e079ae",
+  "clientFingerprint": "lucy-mcp-perf@1.1.0",
+  "roleCategory": "demo_readonly",
+  "oracleRef": "sql:demo-mysql.superstore_orders.sales_2025_11_by_region_margin",
+  "host": "claude:2.1.346 (Claude Code)",
+  "model": "model:DeepSeek-Flash",
+  "supplement": "b19cddc6c0e71591e6f40a5227dc1f6902bc6049260eae5064f85dbe02e57f6e",
+  "dbTruth": "225db88befc0ff9f1aa551bd5457bbe28d0981e889ac20f1d660de36b7f11137",
+  "resources": [
+    "0",
+    "0"
+  ],
+  "arch": "arm64",
+  "ktx": "0.16.0",
+  "runnerSha256": {
+    "matrixlane.mjs": "a7d3456577e8673a4bbf3ddd79d9ebf93811f3e91390da16ddb6a18da69e5e18",
+    "matrix.mjs": "70f7fc2b41f5277aae6a9fa1acd2ec2366878e5c243596dcf930ff5c8be83d58",
+    "matrixprobe.py": "11c263ff09b3844c2ff0b8f9a66bfeeba2e28b7f18c5fa889c25f122b1d0f0c7",
+    "matrixrun.sh": "2b97532154bdd47c4adbda1e729347bb68d9e8e487d162a5258e96eef1e984eb"
+  }
+}

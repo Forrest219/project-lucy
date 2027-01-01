@@ -105,6 +105,17 @@ export interface AccessConfig {
   defaults?: Defaults;
 }
 
+/**
+ * REQ-0376 — minimal, request-local credential metadata for `self_identity_get`.
+ * Non-sensitive only: no key, full hash, match fragment or `token_hint`.
+ * Never written to ordinary logs.
+ */
+export interface CredentialMeta {
+  createdRaw: string | null;
+  expiresAtRaw: string | null;
+  recordKey: string;
+}
+
 export interface Identity {
   userId: string;
   tokenLabel: string;
@@ -118,13 +129,16 @@ export interface Identity {
   evalMark?: boolean;
   /** REQ-0119 — resolved from Agent config on each admission (hot-read). */
   workloadClass?: "interactive" | "integration";
+  /** REQ-0376 — request-local, non-sensitive credential projection metadata. */
+  credentialMeta?: CredentialMeta;
 }
 
 export type IdentifyFailureReason =
   | "missing_bearer"
   | "token_unrecognized"
   | "token_revoked"
-  | "token_expired";
+  | "token_expired"
+  | "token_ambiguous";
 
 export type IdentifyResult =
   | { ok: true; identity: Identity }
@@ -139,7 +153,7 @@ export type IdentifyResult =
 let configCache: AccessConfig | null = null;
 let configCachePath = "";
 let configLoadedAt = 0;
-let configTokenIndex: Map<string, CachedIndexedToken> | null = null;
+let configTokenIndex: BuiltTokenIndex | null = null;
 let configTokenIndexFor: AccessConfig | null = null;
 let configCacheGeneration = 0;
 let inflightLoad: { configPath: string; generation: number; promise: Promise<AccessConfig> } | null = null;
@@ -402,32 +416,50 @@ type IndexedToken = {
   userId: string;
   token: UserToken;
   workloadClass: Identity["workloadClass"];
+  recordKey: string;
 };
 
 type CachedIndexedToken = IndexedToken & {
   legacyOnly: boolean;
 };
 
+type BuiltTokenIndex = {
+  tokenIndex: Map<string, CachedIndexedToken>;
+  ambiguousHashes: Set<string>;
+};
+
 function buildTokenIndex(
   config: AccessConfig,
   cloneTokens: boolean
-): Map<string, CachedIndexedToken> {
+): BuiltTokenIndex {
   const tokenIndex = new Map<string, CachedIndexedToken>();
-  for (const user of config.users) {
+  const ambiguousHashes = new Set<string>();
+  for (let userIndex = 0; userIndex < config.users.length; userIndex++) {
+    const user = config.users[userIndex];
     const userId = user.id;
     const workloadClass = user.workloadClass;
-    for (const token of user.tokens ?? []) {
+    const tokens = user.tokens ?? [];
+    for (let entryIndex = 0; entryIndex < tokens.length; entryIndex++) {
+      const token = tokens[entryIndex];
+      const recordKey = `${userId}#${userIndex}:${entryIndex}`;
       const hashes = configuredTokenHashes(token);
       const hasLegacyValue = Boolean(token.value);
       let indexedToken: UserToken | undefined;
       let hashEntry: CachedIndexedToken | undefined;
       for (let i = 0; i < hashes.length; i++) {
         const normalized = hashes[i].toLowerCase();
-        if (tokenIndex.has(normalized)) continue;
+        const existing = tokenIndex.get(normalized);
+        if (existing) {
+          // Same record's multiple representations were deduplicated; a
+          // collision across distinct records rejects the whole card.
+          if (existing.recordKey !== recordKey) ambiguousHashes.add(normalized);
+          continue;
+        }
         if (!hashEntry) {
           indexedToken = cloneTokens
             ? {
                 label: token.label,
+                created: token.created,
                 expires_at: token.expires_at instanceof Date ? new Date(token.expires_at) : token.expires_at,
                 device_name: token.device_name,
                 actor_id: token.actor_id,
@@ -435,18 +467,22 @@ function buildTokenIndex(
                 eval_mark: token.eval_mark
               }
             : token;
-          hashEntry = { userId, workloadClass, token: indexedToken, legacyOnly: false };
+          hashEntry = { userId, workloadClass, recordKey, token: indexedToken, legacyOnly: false };
         }
         tokenIndex.set(normalized, hashEntry);
       }
       if (hasLegacyValue) {
         const legacyHash = hashToken(token.value!);
-        if (!tokenIndex.has(legacyHash)) {
+        const existing = tokenIndex.get(legacyHash);
+        if (existing) {
+          if (existing.recordKey !== recordKey) ambiguousHashes.add(legacyHash);
+        } else {
           const tok =
             indexedToken ??
             (cloneTokens
               ? {
                   label: token.label,
+                  created: token.created,
                   expires_at: token.expires_at instanceof Date ? new Date(token.expires_at) : token.expires_at,
                   device_name: token.device_name,
                   actor_id: token.actor_id,
@@ -454,15 +490,15 @@ function buildTokenIndex(
                   eval_mark: token.eval_mark
                 }
               : token);
-          tokenIndex.set(legacyHash, { userId, workloadClass, token: tok, legacyOnly: true });
+          tokenIndex.set(legacyHash, { userId, workloadClass, recordKey, token: tok, legacyOnly: true });
         }
       }
     }
   }
-  return tokenIndex;
+  return { tokenIndex, ambiguousHashes };
 }
 
-function getCachedTokenIndex(config: AccessConfig): Map<string, CachedIndexedToken> {
+function getCachedTokenIndex(config: AccessConfig): BuiltTokenIndex {
   if (configTokenIndex && configTokenIndexFor === config) {
     return configTokenIndex;
   }
@@ -483,8 +519,23 @@ export function hashRequestBearer(authHeader: string | undefined): string | unde
   return value ? hashToken(value) : undefined;
 }
 
+function credentialCreatedRaw(token: UserToken): string | null {
+  const value = token.created as unknown;
+  if (value === undefined || value === null) return null;
+  if (typeof value === "string") return value;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? String(value) : value.toISOString();
+  return String(value);
+}
+
+function credentialExpiresAtRaw(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? String(value) : value.toISOString();
+  if (typeof value === "string") return value;
+  return String(value);
+}
+
 function identifyMatchedToken(
-  { userId, token, workloadClass }: IndexedToken,
+  { userId, token, workloadClass, recordKey }: IndexedToken,
   tokenHashPrefix: string,
   sessionId?: string
 ): IdentifyResult {
@@ -505,7 +556,12 @@ function identifyMatchedToken(
       actorId: actor.actorId,
       actorKind: actor.actorKind,
       evalMark: evalMarkFromToken(token) || undefined,
-      workloadClass: workloadClass === "integration" ? "integration" : "interactive"
+      workloadClass: workloadClass === "integration" ? "integration" : "interactive",
+      credentialMeta: {
+        createdRaw: credentialCreatedRaw(token),
+        expiresAtRaw: credentialExpiresAtRaw(token.expires_at),
+        recordKey
+      }
     }
   };
 }
@@ -516,10 +572,11 @@ export function createConfirmedTokenHashResolver(
   revokedTokenHashes: Iterable<string>
 ): (tokenHash: string, sessionId?: string) => IdentifyResult {
   const revoked = new Set(revokedTokenHashes);
-  const tokenIndex = buildTokenIndex(config, true);
+  const { tokenIndex, ambiguousHashes } = buildTokenIndex(config, true);
   return (tokenHash, sessionId) => {
     const tokenHashPrefix = tokenHash.slice(0, 19);
     if (revoked.has(tokenHash)) return { ok: false, reason: "token_revoked", tokenHashPrefix };
+    if (ambiguousHashes.has(tokenHash)) return { ok: false, reason: "token_ambiguous", tokenHashPrefix };
     const matched = tokenIndex.get(tokenHash);
     return matched
       ? identifyMatchedToken(matched, tokenHashPrefix, sessionId)
@@ -550,7 +607,11 @@ export async function identifyRequestDetailed(
   }
 
   const config = await loadConfig();
-  const matched = getCachedTokenIndex(config).get(tokenHash);
+  const { tokenIndex, ambiguousHashes } = getCachedTokenIndex(config);
+  if (ambiguousHashes.has(tokenHash)) {
+    return { ok: false, reason: "token_ambiguous", tokenHashPrefix };
+  }
+  const matched = tokenIndex.get(tokenHash);
   if (!matched) {
     return { ok: false, reason: "token_unrecognized", tokenHashPrefix };
   }

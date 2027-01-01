@@ -5,10 +5,10 @@
 | 文档类型 / 版本 | 实施 Plan / v1.0 |
 | 日期 / 功能编号 | 2026-12-14 / P1-92／REQ-030-113 |
 | 目标版本 | v0.44.0 · 不入核心分母 |
-| 阶段 | S4.2 |
-| 状态 | S4.2｜配对 Spec v1.0，运行代码与单测已合入 `main`（PR #160 `c4cca01f`）；UAT：FAIL（部分执行，2026-12-25 隔离 Docker `lean` 候选 `main@2a8feae9`，见跑次）；不得 S5；≠ 可上线。 |
-| 终审 | 2026-12-14 · [Codex CLI 终审记录](../reviews/2026-12-14-req030-113-114-spec-final-review.md) |
-| 授权边界 | 运行代码与单测已随 PR #160（`c4cca01f`）合入 `main`；UAT：FAIL（部分执行，见跑次）；≠ 可上线。 |
+| 阶段 | S5 |
+| 状态 | S5｜配对 Spec v1.0 功能合同已收口（**PASS WITH FINDINGS**，`mip local`；≠ 可上线）。候选 `de5ae9aa`（`gitDirty=false`）协议面 49/49 PASS ＋ Claude Code 2.1.346 QAN-07 必做全过；2027-01-01 委托人批准 07b/07e 宿主澄清/暂停降观察项，见 [S5 收口记录](../reviews/2027-01-01-req030-113-s5-closure-record.md)。 |
+| 终审 | 2026-12-14 · [Codex CLI 终审记录](../reviews/2026-12-14-req030-113-114-spec-final-review.md) · 2027-01-01 [S5 收口裁决](../reviews/2027-01-01-req030-113-s5-closure-record.md) |
+| 授权边界 | 运行代码与单测已合入（PR #160 ＋ `de5ae9aa5`）；2027-01-01 已收口 S5；≠ 可上线。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
 | 环境与复用 | Docker lean，优先复用已有卷，仅自建小批量隔离夹具。 |
 | 验收 | [Spec](../specs/lucy-20261214-query-argument-normalization-spec.md) SC-01–08 · [UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION](../qa/uat/suites/query-argument-normalization/suite.md) |
