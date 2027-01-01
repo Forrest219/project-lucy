@@ -81,6 +81,7 @@ import { validateSource } from "../ktx.js";
 import { detectOpsSourceWriteConflicts, formOpsSourceGroups } from "./ops-manifest-groups.js";
 import { withOpsWriteLocks } from "./ops-locks.js";
 import { Outcome } from "./ops-outcome.js";
+import { setDirectPreviewInternalFacts } from "./authoring-preview.js";
 import {
   OPS_AUTHORITY_EXECUTION_CONTRACT,
   OpsAuthorityRecheckDeniedError,
@@ -451,6 +452,34 @@ class SourceBatchStageInputs {
     return readSourceTableRawYaml(view.doc, conn, schema, table, overlay);
   }
 
+  /**
+   * REQ-0375 P0-1 — 直接预览作者复核用当前原文（服务端原授权下读回）：
+   * `manifest_yaml` 为 Manifest 单表片段（不混入 overlay），`overlay_yaml` 为原始
+   * overlay 文本；均来自本阶段共享缓存，不额外重复读盘。
+   */
+  async originalFacts(
+    conn: string,
+    schema: string,
+    table: string
+  ): Promise<Record<string, unknown> | undefined> {
+    try {
+      assertSafeSegment(table, "table");
+      const relPath = await this.manifestPath(conn, schema);
+      const { doc } = await this.manifestDoc(relPath);
+      const view = this.writtenManifests.get(relPath) ?? { doc };
+      const tables = valueAsRecord(valueAsRecord(view.doc.toJSON()).tables);
+      if (!tables[table]) return undefined;
+      const manifestYaml = readSourceTableRawYaml(view.doc, conn, schema, table);
+      const overlayPath = path.posix.join("semantic-layer", conn, `${table}.yaml`);
+      const overlayYaml = await this.overlayText(overlayPath).catch(() => "");
+      const facts: Record<string, unknown> = { origin: "read", manifest_yaml: manifestYaml };
+      if (overlayYaml.length > 0) facts.overlay_yaml = overlayYaml;
+      return facts;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** 目标 Manifest 的可写副本：共享基线的克隆（写后登记权威视图）。 */
   async manifestWriteDraft(relPath: string): Promise<Document> {
     const { doc } = await this.manifestDoc(relPath);
@@ -548,6 +577,19 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
     for (const target of targets) {
       const id = sourceImportTargetId(target);
       const payload: OpsSourceImportTargetInput = { ...target };
+      // REQ-0375 P0-1：当前原文与 restore 历史字节只经内部 WeakMap 传给作者复核，
+      // 不写入 payload/before/after 或任何公共响应与持久化计划。
+      const original = await phase.originalFacts(payload.connectionId, payload.schema, payload.table);
+      let restoreCandidate: string | undefined;
+      const pushTarget = (entry: OpsPlanTarget): void => {
+        if (original !== undefined || restoreCandidate !== undefined) {
+          setDirectPreviewInternalFacts(entry, {
+            ...(original === undefined ? {} : { original }),
+            ...(restoreCandidate === undefined ? {} : { restoreCandidate })
+          });
+        }
+        perTarget.push(entry);
+      };
 
       // restore 的 YAML 在执行时刻从版本快照读取（保证落盘的是**当时**的候选内容）。
       let probeYaml = payload.yaml ?? "";
@@ -564,9 +606,10 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
             currentYaml
           );
           probeYaml = draft.rawYaml;
+          restoreCandidate = draft.rawYaml;
         } catch (err) {
           blockers.push(OPS_SOURCE_NOT_FOUND);
-          perTarget.push({
+          pushTarget({
             id,
             groupId: `g:${id}`,
             connectionId: payload.connectionId,
@@ -600,7 +643,7 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
         const code = issue ? OPS_SOURCE_VALIDATION_FAILED :
           (err as { code?: string }).code === "SOURCE_NOT_FOUND" ? OPS_SOURCE_NOT_FOUND : "ops_target_unresolvable";
         blockers.push(code);
-        perTarget.push({
+        pushTarget({
           id,
           groupId: `g:${id}`,
           connectionId: payload.connectionId,
@@ -631,7 +674,7 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
       }
       plannedById.set(id, { input: payload, delta });
 
-      perTarget.push({
+      pushTarget({
         id,
         groupId: `g:${id}`, // 下面的分组会覆盖
         connectionId: payload.connectionId,

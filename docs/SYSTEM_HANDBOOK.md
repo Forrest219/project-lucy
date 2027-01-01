@@ -3887,7 +3887,7 @@ Lucy 负责提供受治理的语义层、业务 Wiki、业务 Skill 与受控查
 
 #### 工具全集
 
-下表是运行时**可授予**的全部工具（75 个：含规范工具名 38 个与兼容工具名 37 个），按类别分组。
+下表是运行时按权限提供的全部工具（76 个），含 39 个规范工具名和 37 个兼容工具名。其中 `gov_config_prepare` 由现有权限派生，无需单独授权。
 
 **两轴授权（现行运行时）：**
 
@@ -3936,6 +3936,7 @@ Lucy 负责提供受治理的语义层、业务 Wiki、业务 Skill 与受控查
 | `lucy_metric_read` | 元信息面 | 仅兼容旧调用，权限与 `metric_get` 一致，不在工具列表中展示 |
 | `lucy_certified_route` | 认证路线 | 运行一条已发布的认证路线，产出与审计；其取数仍走 `lucy_query` 的授权 |
 | `lucy_report_template` | 认证路线 | 按已发布的报告模板产出报告；其取数仍走 `lucy_query` 的授权 |
+| `gov_config_prepare` | 控制面·配置准备 | 由已有的有效配置权限派生，不能单独勾选。接入 Lucy Ops MCP 后，直接用自然语言说明配置目标即可起草或复核，无需另装或点名 Skill。准备阶段只返回候选、差异和审查结果，不写入配置，也不生成提交计划 |
 | `gov_semantic_validate` | 控制面·语义校验 | 规范名（兼容别名 `sl_validate`）：验证语义层定义（控制面与历史 `allow.tools` 的 `sl_validate` 兼容） |
 | `gov_connection_tables_apply` | 控制面·连接配置 | 规范名（兼容别名 `lucy_ops_connection_tables`）：批量维护连接的启用表范围；`allow.ops`＋精确连接 |
 | `gov_source_semantic_apply` | 控制面·连接配置 | 规范名（兼容别名 `lucy_ops_source_import`）：批量导入源表语义；`allow.ops`＋精确连接 |
@@ -3980,7 +3981,7 @@ Lucy 负责提供受治理的语义层、业务 Wiki、业务 Skill 与受控查
 
 #### 选工具时最容易踩的三条
 
-不要一上来就把 75 个全开。三个最容易踩的点：
+请按任务所需的最小范围授权。三个最容易踩的点：
 
 1. **上下文面必须显式授予。** `wiki_search` / `wiki_read` / `lucy_skill_search` / `lucy_skill_read`（及规范名 `wiki_get` / `skill_search` / `skill_get`）不在角色里显式列出就没有——业务 `Skill` 明明已发布，`Agent` 却查不到。这是「配置了也不生效」的头号原因。
 2. **按任务补上下文通道。** 引用 Wiki 业务定义或 Skill 规程时，需要相应工具通道与对象 ACL；简单语义事实题不强制额外检索。`lucy_begin_question` 是可选问询上报，漏调不阻止查数；预算及推断关联仍按运行时规则处理，不应宣称未勾 begin 就没有审计。详见 [意图识别](#mcp-technical-intent) 与 [审计边界](#mcp-technical-audit)。

@@ -248,7 +248,8 @@ function toInternalExecutionArgs(
     canonicalName === "gov_wiki_content_apply" ||
     canonicalName === "gov_wiki_access_apply" ||
     canonicalName === "gov_schema_manifest_apply" ||
-    canonicalName === "gov_source_semantic_get"
+    canonicalName === "gov_source_semantic_get" ||
+    canonicalName === "gov_config_prepare"
   ) {
     return out;
   }
@@ -464,6 +465,9 @@ export function translateIncomingToolCall(
       break;
     case "gov_source_semantic_get":
       executionToolName = "gov_source_semantic_get";
+      break;
+    case "gov_config_prepare":
+      executionToolName = "gov_config_prepare";
       break;
     case "obs_status_get":
       if (args.scope === "publish") {

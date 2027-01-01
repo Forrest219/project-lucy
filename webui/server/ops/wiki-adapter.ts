@@ -74,6 +74,10 @@ import {
 } from "./ops-batch.js";
 import { Outcome } from "./ops-outcome.js";
 import { stableStringify } from "./ops-idempotency.js";
+import {
+  setDirectPreviewInternalFacts,
+  type DirectPreviewInternalFacts
+} from "./authoring-preview.js";
 
 export const OPS_TOOL_WIKI_CONTENT = "gov_wiki_content_apply";
 export const OPS_TOOL_WIKI_ACCESS = "gov_wiki_access_apply";
@@ -567,6 +571,8 @@ interface ContentAnalysis {
   after: Record<string, unknown>;
   targetHash: string;
   preview?: unknown;
+  /** REQ-0375 P0-1：仅内部传递的当前原文与 restore 历史字节（绝不进公共响应/计划）。 */
+  internal?: { originalMarkdown?: string; restoreCandidate?: string };
 }
 
 async function analyzeContentTarget(
@@ -612,6 +618,7 @@ async function analyzeContentTarget(
   let before: Record<string, unknown>;
   let after: Record<string, unknown>;
   let preview: unknown;
+  let internal: { originalMarkdown?: string; restoreCandidate?: string } | undefined;
 
   if (target.operation === "upload") {
     const isCreate = target.mode === "create";
@@ -674,6 +681,7 @@ async function analyzeContentTarget(
     previewDigest = uploadPreview.access.preview_digest;
     targetHash = wikiContentHash(uploadPreview.proposedMarkdown);
     preview = uploadPreview;
+    if (currentText !== null) internal = { originalMarkdown: currentText };
     before = {
       key: target.key,
       exists,
@@ -743,6 +751,7 @@ async function analyzeContentTarget(
     const afterAcl = isCreate
       ? normalizeAclForSummary(writePreview.proposedMarkdown)
       : normalizeAclForSummary(currentText ?? "");
+    if (currentText !== null) internal = { originalMarkdown: currentText };
     before = {
       key: target.key,
       exists,
@@ -795,6 +804,10 @@ async function analyzeContentTarget(
     }
     targetHash = wikiContentHash(restorePreview.proposedMarkdown);
     preview = restorePreview;
+    internal = {
+      ...(currentText !== null ? { originalMarkdown: currentText } : {}),
+      restoreCandidate: restorePreview.proposedMarkdown
+    };
     before = {
       key: target.key,
       exists,
@@ -820,7 +833,7 @@ async function analyzeContentTarget(
     ...(previewDigest ? { preview_digest: previewDigest } : {}),
     target_hash: targetHash
   };
-  return { payload, before, after, targetHash, preview };
+  return { payload, before, after, targetHash, preview, ...(internal ? { internal } : {}) };
 }
 
 function normalizeAclForSummary(markdown: string): { state: string; roles?: string[] } {
@@ -877,7 +890,7 @@ export class OpsWikiContentAdapter implements OpsToolAdapter {
         analysis.after.initial_readers = preset;
         analysis.after.visibility = acl.state === "empty" ? "无人可见" : acl.state === "all" ? "全部角色可见" : "仅指定角色可见";
       }
-      perTarget.push({
+      const planTarget: OpsPlanTarget = {
         id: target.key,
         groupId: "wiki-content-batch",
         connectionId: "",
@@ -895,7 +908,19 @@ export class OpsWikiContentAdapter implements OpsToolAdapter {
           newSummary: analysis.after
         },
         meta: { wikiKey: target.key, ...(wikiInitialReaders ? { wikiInitialReaders } : {}) }
-      });
+      };
+      const internalFacts: DirectPreviewInternalFacts = {
+        ...(analysis.internal?.originalMarkdown !== undefined
+          ? { original: { origin: "read", markdown: analysis.internal.originalMarkdown } }
+          : {}),
+        ...(analysis.internal?.restoreCandidate !== undefined
+          ? { restoreCandidate: analysis.internal.restoreCandidate }
+          : {})
+      };
+      if (internalFacts.original !== undefined || internalFacts.restoreCandidate !== undefined) {
+        setDirectPreviewInternalFacts(planTarget, internalFacts);
+      }
+      perTarget.push(planTarget);
     }
     return {
       perTarget,

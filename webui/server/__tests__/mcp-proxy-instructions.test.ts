@@ -5,7 +5,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { QUESTION_BUDGET_MAX_BUSY_MS, QUESTION_BUDGET_MAX_CALLS } from "../proxy/question-experience";
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
@@ -142,6 +142,13 @@ async function waitForAuditRow(requestId: string, timeoutMs = 1000): Promise<Rec
   }
   throw new Error(`audit row not found for request_id=${requestId}`);
 }
+
+// Keep Vitest's cold transform of the proxy dependency graph out of the first
+// handshake. No server or request is started here. Each test still resets the
+// module cache and imports the proxy after configuring its own upstream.
+beforeAll(async () => {
+  await import("../proxy/mcp-proxy");
+});
 
 beforeEach(async () => {
   vi.resetModules();

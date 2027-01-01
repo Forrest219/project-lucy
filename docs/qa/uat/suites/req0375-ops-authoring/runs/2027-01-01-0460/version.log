@@ -1,0 +1,41 @@
+A canonical ['gov_connection_tables_apply', 'gov_source_semantic_apply', 'gov_config_prepare']
+C canonical []
+gov_config_prepare 200 164.28  ready
+prepare ready None
+gov_source_semantic_apply 200 24.91
+preview needs_review 2 None 6b8d93af14efdbaad8d1754376bf7a11beb314060cee9533ee5ef2019e575d5a 20261229.8
+data_session_begin 200 15.47
+data_query_run 200 1679.49
+rows [[2]]
+isolation probe 0.45.1
+gov_config_prepare 200 11.08  unavailable
+prepare unavailable None
+gov_source_semantic_apply 200 18.37
+preview unavailable 1 {'reason': 'ops_authoring_unavailable'} unavailable unavailable
+data_session_begin 200 9.75
+data_query_run 200 436.35
+rows [[2]]
+isolation probe 0.46.1
+gov_config_prepare 200 22.97  ready
+prepare ready None
+gov_source_semantic_apply 200 20.57
+preview needs_review 2 None 6b8d93af14efdbaad8d1754376bf7a11beb314060cee9533ee5ef2019e575d5a 20261229.8
+data_session_begin 200 9.1
+data_query_run 200 384.25
+rows [[2]]
+isolation probe 0.47.0
+gov_config_prepare 200 7.83  unavailable
+prepare unavailable None
+gov_source_semantic_apply 200 9.65
+preview unavailable 1 {'reason': 'ops_authoring_unavailable'} unavailable unavailable
+data_session_begin 200 7.29
+data_query_run 200 444.2
+rows [[2]]
+gov_config_prepare 200 28.01  ready
+prepare ready None
+gov_source_semantic_apply 200 21.07
+preview needs_review 2 None 6b8d93af14efdbaad8d1754376bf7a11beb314060cee9533ee5ef2019e575d5a 20261229.8
+data_session_begin 200 10.51
+data_query_run 200 409.12
+rows [[2]]
+PASS version matrix

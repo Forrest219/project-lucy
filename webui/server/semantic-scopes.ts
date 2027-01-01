@@ -53,7 +53,6 @@ import {
 } from "./semantic-limits";
 
 const SCOPES_DIR_REL = ".ktx-ui/semantic-scopes";
-const INSTANCE_ID_REL = ".ktx-ui/semantic-instance-id";
 const MAX_SCOPE_RECORDS = 100;
 
 export type SemanticScopeErrorCode =
@@ -148,27 +147,7 @@ function scopePath(projectRoot: string, scopeId: string): string {
   return path.join(scopeDir(projectRoot), `${scopeId}.json`);
 }
 
-/**
- * The stable id of this Lucy instance.
- *
- * Spec §5 requires that a package exported by another instance is refused
- * ("跨实例包本期阻断"). The id is persisted under `.ktx-ui/` so it survives a
- * restart and is regenerated only when the local state is wiped. It is NOT a
- * secret and carries no host information.
- */
-export async function resolveSemanticInstanceId(projectRoot: string): Promise<string> {
-  const abs = path.resolve(projectRoot, INSTANCE_ID_REL);
-  try {
-    const existing = (await readFile(abs, "utf8")).trim();
-    if (existing) return existing;
-  } catch {
-    // fall through and create one
-  }
-  const created = `inst_${randomUUID()}`;
-  await mkdir(path.dirname(abs), { recursive: true });
-  await writeFile(abs, `${created}\n`, "utf8");
-  return created;
-}
+export { resolveSemanticInstanceId } from "./semantic-instance.js";
 
 async function resolveTargetAbsolute(projectRoot: string, relPath: string): Promise<string> {
   const contentPaths = await resolveContentPaths(projectRoot);
