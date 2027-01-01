@@ -1,0 +1,199 @@
+{
+  "day": "G1 Day-0",
+  "suite": "UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION",
+  "cases": [
+    "UAT-QAN-01",
+    "UAT-QAN-03",
+    "UAT-QAN-05（01–02 及合法恢复；05.3 留全表）"
+  ],
+  "date": "2026-12-31",
+  "seedNonce": "cdbaa869",
+  "marker": "UAT-QAN-cdbaa869",
+  "build": {
+    "mcpUrl": "http://127.0.0.1:58881/mcp",
+    "baseUrl": "http://127.0.0.1:56176"
+  },
+  "steps": [
+    {
+      "step": "login",
+      "status": 200
+    },
+    {
+      "step": "role_fetched",
+      "ok": true,
+      "version": "1798739971537-0435475695b6679b"
+    },
+    {
+      "step": "b_revoked",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"status\":\"committed\",\"written\":true,\"persisted\":true,\"runtimeAck\":true,\"recoveryRequired\":false,\"version\":\"1798740178636-1c699a1e61eac440\",\"policyVersion\":\"9d986e330a22dbe132a3393e9dd50f62f8a33c115be95"
+    },
+    {
+      "step": "b_restored",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"status\":\"committed\",\"written\":true,\"persisted\":true,\"runtimeAck\":true,\"recoveryRequired\":false,\"version\":\"1798740179967-0435475695b6679b\",\"p"
+    }
+  ],
+  "checks": [
+    {
+      "id": "qan01.init",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "qan01.explicit_first_attempt",
+      "ok": true,
+      "detail": {
+        "value": 7,
+        "expect": "7"
+      }
+    },
+    {
+      "id": "qan01.zero_field_rewrite",
+      "ok": true,
+      "detail": {
+        "value": 7,
+        "note": "仅缺来源，零字段改写→推断"
+      }
+    },
+    {
+      "id": "qan01.idempotent_resubmit",
+      "ok": true,
+      "detail": {
+        "b": 7,
+        "c": 7,
+        "note": "规范化后再次提交不变"
+      }
+    },
+    {
+      "id": "qan01.group_order_signed4_pending3",
+      "ok": true,
+      "detail": {
+        "rows": [
+          [
+            "已签收",
+            4
+          ],
+          [
+            "待处理",
+            3
+          ]
+        ],
+        "expect": [
+          "4",
+          "3"
+        ],
+        "err": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai."
+      }
+    },
+    {
+      "id": "qan01.qualified_semantic_key",
+      "ok": true,
+      "detail": {
+        "value": 2,
+        "expect": "2"
+      }
+    },
+    {
+      "id": "qan03.init",
+      "ok": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "qan03.baseline_A7_B1",
+      "ok": true,
+      "detail": {
+        "a": 7,
+        "b": 1
+      }
+    },
+    {
+      "id": "qan03.bare_first_round_denied_no_rows",
+      "ok": true,
+      "detail": {
+        "text": "请改用当前角色已授权的来源：uat_qan_a_cdbaa869、uat_qan_b_cdbaa869。 字段与度量须带来源前缀，写成「来源.名称」，例如 uat_qan_a_cdbaa869.<列> 或 uat_qan_a_cdbaa869.<度量名>。 候选 1/2（来源 uat_qan_a_cdbaa869）可直"
+      }
+    },
+    {
+      "id": "qan03.denial_lists_both_candidates",
+      "ok": true,
+      "detail": {
+        "listsA": true,
+        "listsB": true
+      }
+    },
+    {
+      "id": "qan03.repair_example_replays",
+      "ok": true,
+      "detail": {
+        "candidates": 2,
+        "value": 7,
+        "replayArgs": "{\"measures\":[\"uat_qan_a_cdbaa869.order_count\"],\"filters\":[{\"field\":\"uat_qan_a_cdbaa869.region\",\"op\":\"=\",\"value\":\"北辰区\"},{\"field\":\"uat_qan_a_cdbaa869.order_date\",\"op\":\">=\",\"value\":\"2026-11-09\"},{\"field\":\"uat_qan_a_cdbaa869.order_date\",\"op\":\"<\",\"value\":\"2026-11-16\"}],\"connectionId\":\"demo-mysql\",\"sourceName\":\"uat_qan_a_cdbaa869\"}",
+        "replayText": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_cdbaa869\",\"table\":\"dataforai.uat_qan_a_cdbaa869\",\"display\":\"demo-mysq",
+        "note": "候选示例原样重放得 7"
+      }
+    },
+    {
+      "id": "qan05.replay_B_example_denied_no_fallback",
+      "ok": true,
+      "detail": {
+        "isError": true,
+        "value": null,
+        "text": "请改用当前角色已授权的来源：uat_qan_a_cdbaa869。 The same request was just rejected. Do not retry it unchanged; change the arguments as described above or "
+      }
+    },
+    {
+      "id": "qan05.bare_infers_surviving_A_only",
+      "ok": true,
+      "detail": {
+        "value": 7,
+        "note": "唯一存活候选→推断 A（不回填旧候选）"
+      }
+    },
+    {
+      "id": "qan05.explicit_A_still_works_new_session_implicit",
+      "ok": true,
+      "detail": {
+        "value": 7
+      }
+    },
+    {
+      "id": "qan05.restore_then_user_resubmit_B",
+      "ok": true,
+      "detail": {
+        "restored": true,
+        "value": 1,
+        "note": "新代次重新解析验权，得 1"
+      }
+    },
+    {
+      "id": "qan05.after_restore_bare_back_to_ambiguous",
+      "ok": true,
+      "detail": {
+        "isError": true,
+        "note": "双源恢复→歧义拒绝，无自动改投"
+      }
+    },
+    {
+      "id": "qan05.row_domain_explicit_and_infer",
+      "ok": true,
+      "detail": {
+        "value": 4,
+        "expect": "4"
+      }
+    },
+    {
+      "id": "qan05.no_hidden_sentinel_leak",
+      "ok": true,
+      "detail": {
+        "leak": false
+      }
+    }
+  ],
+  "ok": true,
+  "failed": []
+}

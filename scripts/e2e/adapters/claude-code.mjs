@@ -54,7 +54,7 @@ export function prepare({ workDir, mcpUrl }) {
       lucy: {
         type: "http",
         url: mcpUrl,
-        headers: { Authorization: `Bearer \${env:${TOKEN_ENV}}` }
+        headers: { Authorization: `Bearer \${${TOKEN_ENV}}` }
       }
     }
   };
@@ -84,6 +84,7 @@ export function buildInvocation({
     "--mcp-config",
     prepared.mcpConfigPath,
     "--strict-mcp-config",
+    "--disable-slash-commands",
     "--permission-mode",
     "bypassPermissions"
   ];

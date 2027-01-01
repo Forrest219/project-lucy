@@ -157,4 +157,28 @@ describe("normalizeSchemaPrefixedFieldRefs (REQ-0263)", () => {
     expect(isFormedDetailQuery(args)).toBe(true);
     expect(isFormedDetailQuery({ measures: ["s.m"] })).toBe(false);
   });
+
+  it("REQ-030-113 QAN-02 regression: string measure expressions with multiple two-part source.col refs are not falsely rejected", async () => {
+    const mapWithOrders = sourceMap([
+      entry("dataforai", "uat_qan_a", "dataforai.uat_qan_a")
+    ]);
+    const expr = "count(distinct case when uat_qan_a.status = '已签收' and uat_qan_a.delivery = '配送' then uat_qan_a.order_id end)";
+    const result = await normalizeSchemaPrefixedFieldRefs({
+      connectionId: CONNECTION,
+      measures: [expr]
+    }, CONNECTION, { sourceMap: mapWithOrders });
+    expect(result.unresolvable).toBe(false);
+    expect(result.args.measures).toEqual([expr]);
+
+    const schemaExpr = "count(distinct case when dataforai.uat_qan_a.status = '已签收' then dataforai.uat_qan_a.order_id end)";
+    const rewritten = await normalizeSchemaPrefixedFieldRefs({
+      connectionId: CONNECTION,
+      measures: [schemaExpr]
+    }, CONNECTION, { sourceMap: mapWithOrders });
+    expect(rewritten.unresolvable).toBe(false);
+    expect(rewritten.rewrittenRefCount).toBe(2);
+    expect(rewritten.args.measures).toEqual([
+      "count(distinct case when uat_qan_a.status = '已签收' then uat_qan_a.order_id end)"
+    ]);
+  });
 });
