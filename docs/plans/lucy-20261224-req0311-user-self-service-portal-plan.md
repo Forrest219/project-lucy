@@ -18,6 +18,8 @@
 | 最后更新 | 2026-12-24 |
 | 独立审阅 | [S1 v0.1 审阅记录](../reviews/2026-12-24-req0311-s1-review.md) · [v0.2 复审](../reviews/2026-12-24-req0311-s1-v02-review.md) |
 
+> **[2026-12-28 投入决定](../backlog/entries/REQ-0311-user-self-service-portal.md#来源与背景)**　优先核实约定的 Owner 入口，按 USP-01／15 在同一候选对账。保留 OIDC、权限、故障恢复及其余必测，禁止据三个探测地址推导新入口。 [验证步骤](../qa/uat/suites/user-self-service-portal/cases.md#验证边界)
+
 ## 1. 目标
 
 交付独立门户和 Owner 绑定管理。以 Spec §3–5 为身份、状态、API 和 IA 的唯一合同。全程保留原管理员及无门户身份的纯 MCP 路径。

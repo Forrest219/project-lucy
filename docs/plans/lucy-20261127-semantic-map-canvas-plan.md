@@ -11,6 +11,8 @@
 | 验收 | Spec `SC-01`–`SC-16`；交互合同 E1–E12；`UAT-SUITE-SEMANTIC-MAP` |
 | 关联 | [Spec](../specs/lucy-20261127-semantic-map-canvas-spec.md) · [设计](../design/design-2026-11-27-semantic-map-canvas.md) · [REQ-0121](../backlog/entries/REQ-0121-semantic-map-canvas.md) · [UAT](../qa/uat/suites/semantic-map/suite.md) · [INDEX](../qa/uat/INDEX.md) |
 
+> **[2026-12-28 投入决定](../backlog/entries/REQ-0121-semantic-map-canvas.md#来源与背景)**　先找一例真实跨表排障，缺样本就暂停。下列设计、并行抽样与规模准备均不启动。 [验证步骤](../qa/uat/suites/semantic-map/cases.md#验证边界)
+
 ## 目标
 
 按 Spec 落地只读语义地图：按连接投影 formal join 并集拓扑（Schema 岛 → 连通团 → 表侧栏），支持筛选／降级态／钻取工作台；无写盘；规模上守节点预算。不改 ACL／MCP 问数语义；不挂未确认导航。

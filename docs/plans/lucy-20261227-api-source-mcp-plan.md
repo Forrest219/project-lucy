@@ -17,6 +17,8 @@
 | 设计章节 | [页面蓝图](../../webui/docs/design-system/25-new-page-blueprint.md) · [浮层](../../webui/docs/design-system/15-components-overlay.md) · [状态](../../webui/docs/design-system/16-patterns-states.md) · [配置页](../../webui/docs/design-system/20-patterns-page-layout.md) |
 | 架构对齐 | MCP §6.2 · MCP §6.3 · MCP §6.5 · MCP ADR-04 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-07 · AUTH-08 · AUTH-09 · AUTH-10 · AUTH-11 · AUTH-12 · 治理面 §2 · 治理面 §4 · 治理面 §5 · AR-02 · AR-03 · AR-05 · ADJ-004 |
 
+> **[2026-12-28 投入决定](../backlog/entries/REQ-0207-domestic-dashboard-api-data-assessment.md#来源与背景)**　暂停同条件整轮及逐种排版补丁。先复用摘要核对判据，复用已有混合退货负控与退出记录，仅补缺失观测。上游就绪后先跑真实 API-06／07，再按原计划完成 API-15。 [验证步骤](../qa/uat/suites/api-source-mcp/cases.md#验证边界)
+
 ## 目标
 
 用同一个已授权操作完成固定参数查数与限定语义分析。用户沿用现有 MCP 地址、客户端和凭据。管理员只维护上游操作、口径和授权，免建同步表、加工任务、定时任务与独立 MCP 服务。跨源关联或历史重建仍按已有产品路径评估。版本范围同时涵盖 A 和 B，不能以导入成功或单个示例接口可用结案。
