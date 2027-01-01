@@ -51,6 +51,7 @@ import { redactAuditSummary } from "../security/redaction.js";
 import { hydrateTimeoutDiagnostics } from "../proxy/timeout-diagnostics.js";
 import { canonicalAuditJson } from "../proxy/audit-privacy.js";
 import { INGRESS_SETTLE_GRACE_MS, resolveIngressDeliveryTerminal } from "../proxy/ingress-reconcile.js";
+import { shouldIncludeAuthFailures } from "./audit-auth-failure-filter.js";
 import { readMembershipGeneration } from "./audit-inquiry-serial.js";
 import { inquiryKindMatches, inquiryKindOfTurn, parseInquiryKindFilter } from "./audit-inquiry-kind.js";
 import {
@@ -85,7 +86,8 @@ import {
   buildToolFilterSql,
   buildToolQueryMeta,
   detectAccessLogToolColumns,
-  matchesToolFilterInMemory
+  matchesToolFilterInMemory,
+  parseToolModeQuery
 } from "./audit-tool-filter-sql.js";
 
 type AnyRow = Record<string, any>;
@@ -667,10 +669,8 @@ export type CallLite = {
 
 /** Resolve the active canonical tool filter from trace filters (legacy `tool` ⇒ record). */
 export function canonicalToolFilter(filters: CanonicalFilters): ResolvedToolSearchFilter | null {
-  const rawTool = typeof filters.tool === "string" ? filters.tool.trim() : "";
-  if (!rawTool) return null;
-  const mode: ToolSearchMode = isValidToolSearchMode(filters.toolMode) ? filters.toolMode : "record";
-  return resolveToolSearchFilter(rawTool, mode);
+  const parsed = parseToolModeQuery(filters.tool, filters.toolMode);
+  return parsed.ok && parsed.active ? parsed.resolved : null;
 }
 
 /** Additive tool metadata echoed on calls / turns / facets responses. */
@@ -1999,6 +1999,10 @@ function buildAuthFailureWhere(
   if (typeof filters.clientIp === "string" && filters.clientIp) {
     conditions.push("IFNULL(client_ip, '') LIKE @clientIp");
     params.clientIp = `%${filters.clientIp}%`;
+  }
+  if (typeof filters.tokenHashPrefix === "string" && filters.tokenHashPrefix.length > 0) {
+    conditions.push("token_hash_prefix = @tokenHashPrefix");
+    params.tokenHashPrefix = filters.tokenHashPrefix;
   }
   return { conditions, params };
 }
@@ -3808,13 +3812,14 @@ function mergeCallsWithAuthFailures(
   limit: number,
   offset: number
 ): { authFailureCount: number; entries: AnyRow[] } {
-  // R2-04 — any explicit tool mode excludes standalone 401 rows unconditionally.
-  const explicitToolMode = isValidToolSearchMode(filters.toolMode);
-  const includeAuthFailures =
-    !explicitToolMode && filters.includeAuthFailures !== "0" && filters.includeAuthFailures !== "false";
-  const auth = includeAuthFailures
-    ? loadAuthFailuresPaged(database, filters, watermark, limit, offset)
-    : { count: 0, entries: [] };
+  // REQ-0378 R2-04 — any explicit tool mode excludes standalone 401 rows unconditionally.
+  if (isValidToolSearchMode(filters.toolMode)) {
+    return { authFailureCount: 0, entries: callEntries };
+  }
+  if (!shouldIncludeAuthFailures(filters, { mode: "trace" })) {
+    return { authFailureCount: 0, entries: callEntries };
+  }
+  const auth = loadAuthFailuresPaged(database, filters, watermark, limit, offset);
   const merged = [...callEntries, ...auth.entries].sort((a, b) =>
     a.ts === b.ts ? 0 : a.ts < b.ts ? 1 : -1
   );

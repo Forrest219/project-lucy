@@ -7,7 +7,7 @@
 | 配对文档 | [Spec v0.5](../../../../specs/lucy-20270101-webui-mcp-tool-names-spec.md) · [Plan v0.5](../../../../plans/lucy-20270101-webui-mcp-tool-names-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md) |
 | 验收面 | Docker `lean`（`2C/4Gi`）、纯 MCP（default + legacy）、API、前台浏览器（1440×900） |
 | 性能基线 | `mip local`（若涉及共享审计写入或 ACL 热路径再按 Plan 评估 `mip linked`） |
-| 当前判定 | **NOT RUN**（2027-01-01 获 S3 开发授权后首登，实现中） |
+| 当前判定 | **PASS**（2027-01-01 候选 `b49260bc7` 隔离 Docker `lean` `2C/4Gi` + 纯 MCP + 真实前台 Chrome `1440×900` 全量通过；详见[跑次报告](runs/2027-01-01-req0378-lean-docker-browser.md)；PR #368 待合入，≠ 功能合同收口，≠ 可上线） |
 
 ## 前置与原任务
 

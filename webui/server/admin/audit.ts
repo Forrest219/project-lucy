@@ -31,6 +31,11 @@ import {
   traceSchemaMode,
   traceSchemaUnsupportedResult
 } from "./audit-inquiry-trace-read.js";
+import {
+  shouldIncludeAuthFailures,
+  type AuthFailureWhereFilter
+} from "./audit-auth-failure-filter.js";
+export { shouldIncludeAuthFailures } from "./audit-auth-failure-filter.js";
 import { mapSlicesYielding, yieldToEventLoop } from "./yield-slices.js";
 import { formatAuditLocalTimestamp as formatAuditLocalTimestampIn } from "./audit-local-timestamp.js";
 import { ActorUnresolvedError, trustedActorFromRequest } from "../security/request-actor.js";
@@ -4893,12 +4898,10 @@ function buildAuditCsvFieldMetadataV2(kind: "calls" | "turns", generatedAt = new
  * an auth failure is never re-labelled as a tool call and never enters
  * access_log. `auth_failure_log.csv` in the evidence pack stays its own file.
  */
-function buildAuthFailureWhere(q: {
-  since?: string;
-  until?: string;
-  user?: string;
-  clientIp?: string;
-}): { where: string; params: Array<string | number> } {
+function buildAuthFailureWhere(q: AuthFailureWhereFilter): {
+  where: string;
+  params: Array<string | number>;
+} {
   const conditions: string[] = [];
   const params: Array<string | number> = [];
   if (q.since) {
@@ -4917,46 +4920,19 @@ function buildAuthFailureWhere(q: {
     conditions.push("IFNULL(client_ip, '') LIKE ?");
     params.push(`%${q.clientIp}%`);
   }
+  if (typeof q.tokenHashPrefix === "string" && q.tokenHashPrefix.length > 0) {
+    conditions.push("token_hash_prefix = ?");
+    params.push(q.tokenHashPrefix);
+  }
   return {
     where: conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "",
     params
   };
 }
 
-const CALL_SCOPED_ACCESS_GRADES = new Set([
-  "query",
-  "metadata",
-  "governance",
-  "protocol",
-  "connect"
-]);
-
-export function shouldIncludeAuthFailures(
-  q: AccessLogFilterQuery & { includeAuthFailures?: string }
-): boolean {
-  if (q.includeAuthFailures === "0" || q.includeAuthFailures === "false") return false;
-  if (q.includeAuthFailures === "1" || q.includeAuthFailures === "true") return true;
-  const hasText = (v?: string) => Boolean(v && v.trim());
-  const grade = q.accessGrade?.trim().toLowerCase();
-  const hasCallOnlyFilter =
-    hasText(q.callSource) ||
-    hasText(q.outcome) ||
-    hasText(q.primaryStatus) ||
-    hasText(q.tool) ||
-    hasText(q.tableSearch) ||
-    hasText(q.sessionId) ||
-    hasText(q.turnId) ||
-    hasText(q.eventId) ||
-    hasText(q.key) ||
-    hasText(q.platform) ||
-    hasText(q.deviceName) ||
-    Boolean(grade && CALL_SCOPED_ACCESS_GRADES.has(grade));
-  return !hasCallOnlyFilter;
-}
-
 export function countAuthFailures(
   database: Awaited<ReturnType<typeof getAuditDb>>,
-  q: { since?: string; until?: string; user?: string; clientIp?: string }
+  q: AuthFailureWhereFilter
 ): number {
   const { where, params } = buildAuthFailureWhere(q);
   const row = database.prepare(`SELECT COUNT(*) AS cnt FROM auth_failure_log ${where}`).get(...params) as {
@@ -4967,7 +4943,7 @@ export function countAuthFailures(
 
 export function queryAuthFailures(
   database: Awaited<ReturnType<typeof getAuditDb>>,
-  q: { since?: string; until?: string; user?: string; clientIp?: string },
+  q: AuthFailureWhereFilter,
   limit = 50,
   offset = 0
 ): Array<{
@@ -5717,7 +5693,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // filtered call count and rendered list stay consistent.
     // R2-04 — explicit tool modes never mix standalone 401 rows.
     const includeAuthFailures =
-      toolParsed.active && toolParsed.explicitMode ? false : shouldIncludeAuthFailures(qWithWindow);
+      toolParsed.active && toolParsed.explicitMode
+        ? false
+        : shouldIncludeAuthFailures(qWithWindow, { mode: "legacy" });
 
     const database = await getAuditDb();
     const resolved = resolveCallIdentityQuery(database, qWithWindow);

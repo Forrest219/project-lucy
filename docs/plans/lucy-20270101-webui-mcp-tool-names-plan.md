@@ -12,11 +12,11 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AUTH-03 · 治理面 §2 · AR-02 · AR-05 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [14 筛选](../../webui/docs/design-system/14-components-filter-input.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) · [21 文档站](../../webui/docs/design-system/21-patterns-docs-site.md) |
-| 状态 | S3｜开发授权已获得（2027-01-01），实现中，UAT NOT RUN |
+| 状态 | S3｜开发授权已获得（2027-01-01），实现完成，UAT PASS（候选 `b49260bc7` 隔离 Docker `lean` `2C/4Gi` + 纯 MCP + 前台 Chrome 14 路由全过，PR #368 待合入，≠ 功能合同收口，≠ 可上线） |
 | 授权边界 | 委托人 2027-01-01 授权开发 REQ-0378（PR 暂不合并，UAT 与发布另行推进）。 |
-| 验收 | [UAT-SUITE-REQ0378-WEBUI-MCP-TOOL-NAMES](../qa/uat/suites/req0378-webui-mcp-tool-names/suite.md) · SC-01～SC-13，未执行（NOT RUN）。 |
+| 验收 | [UAT-SUITE-REQ0378-WEBUI-MCP-TOOL-NAMES](../qa/uat/suites/req0378-webui-mcp-tool-names/suite.md) · SC-01～SC-13，**PASS**（[2027-01-01 跑次](../qa/uat/suites/req0378-webui-mcp-tool-names/runs/2027-01-01-req0378-lean-docker-browser.md)）。 |
 | 配对 Spec | [功能合同与产品取舍](../specs/lucy-20270101-webui-mcp-tool-names-spec.md) |
-| 拆出项 | [REQ-0389](lucy-20270101-role-save-lossless-authorization-intent-plan.md) · [REQ-0390](lucy-20270101-credential-last-mcp-call-attribution-plan.md) · [REQ-0391](lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) |
+| 拆出项 | [REQ-0389](lucy-20270101-role-save-lossless-authorization-intent-plan.md) · [REQ-0390](lucy-20270101-credential-last-mcp-call-attribution-plan.md) · [REQ-0397](lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) |
 | 核对基线 | 主干 `4b583cec1`，现场调研 v0.45.1 `5ac67d73`。主干 `access_log` 有 `endpoint_id`、无 `channel` 列。下列为待实施路径。 |
 
 ## 目标
@@ -71,13 +71,13 @@
 |---|---|---|
 | F01、F02、R2-01、R2-02、R3-01、R3-02、V01～V04 | 角色三种写入入口、意图确认、有效授权来源、候选降级、撤权判据 | [REQ-0389](lucy-20270101-role-save-lossless-authorization-intent-plan.md) |
 | R2-03、R3-03、R3-05、V05、V07 | 凭据最近 MCP 工具调用、前缀归属碰撞、两页联验 | [REQ-0390](lucy-20270101-credential-last-mcp-call-attribution-plan.md) |
-| R3-04、V06、R2-04（无工具条件部分） | 排行下钻快照、独立鉴权失败合并口径 | [REQ-0391](lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) |
+| R3-04、V06、R2-04（无工具条件部分） | 排行下钻快照、独立鉴权失败合并口径 | [REQ-0397](lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-plan.md) |
 
 ### 执行依赖与反例
 
 1. **A 冻结基线。** 以独立清单交叉核对注册表全部规范名和别名，标出仅调用、受限分派、条件能力及未分类原键。单独核查 `connection_list`、`entity_details`、指标两项、模板两路和控制面发布。先取服务端权威配置和映射版本，再生成只读投影。
 2. **B 验证留痕。** 未增列、仅通道列、仅名称列及完整库分别覆盖。以 `server/admin/routes/audit-test-reconcile.ts:1–22,117–155` 的隔离测试入口手工补建。比较正常首写后重放与元数据先行后重放，核实首笔不变。测试开关不带入生产，不把手工补建记作生产自动恢复。
-3. **C 验证检索与 401 排除。** 主干 `4b583cec1` 问题验证已证实 Trace 路径（`audit-inquiry-trace-query-core.ts:3643`）未自动排除 `tool` 筛选下的 401，故本条新版三个工具模式必须显式传入并强制校验 `includeAuthFailures=0` 及冲突拒绝（通用调用专属筛选的 Trace 对齐归 REQ-0391）。旧路由和无工具条件与升级前基线对照。构造旧端忽略参数仍返回 200 的反例，校验实际回显后再消费，不能用扩大范围的重查或完整导出替代。
+3. **C 验证检索与 401 排除。** 主干 `4b583cec1` 问题验证已证实 Trace 路径（`audit-inquiry-trace-query-core.ts:3643`）未自动排除 `tool` 筛选下的 401，故本条新版三个工具模式必须显式传入并强制校验 `includeAuthFailures=0` 及冲突拒绝（通用调用专属筛选的 Trace 对齐归 REQ-0397）。旧路由和无工具条件与升级前基线对照。构造旧端忽略参数仍返回 200 的反例，校验实际回显后再消费，不能用扩大范围的重查或完整导出替代。
 4. **D 验证显示不入载荷。** 用同一旧名、规范名、混合与未知项的角色，分别在升级前后执行打开、取消、改备注并保存，抓取请求载荷逐字节比较。含名称恰为 `lucy_query` 的角色 ID 的 Agent 字段验证原文。
 5. **E 核对真实入口。** 从列表跟随 `?mode=copy`，确认 `/new` 仍为新建。保存原协议清单、原始配置差异与用户输入对照。补查候选提交新增入口，未核销不得宣称完整覆盖。
 
@@ -122,7 +122,7 @@ SC-09 在授权后登记 UAT 时逐项覆盖 E1～126，逐行填写路由、实
 
 ## 取证方法
 
-真实前台浏览器逐页记录导航开始至主内容可交互、触发筛选至结果稳定和各 API 请求耗时，分列呈现。保留截图、对照请求、事件集合差异及首败。按元素编号逐一对应，新增项先修订清单。含公开页与帮助，不默认测移动端。按页面差异跑设计系统、术语、导航及对应回归。
+真实前台浏览器逐页记录导航开始至主内容可交互、触发筛选至结果稳定和各 API 请求耗时，分列呈现。保留截图、对照请求、事件集合差异及首败。按元素编号逐一对应，新增项先修订清单。含公开页与帮助，不默认测移动端。按页面差异跑设计系统、术语、导航及对应回归。本条 14 条路由 `1440×900` 真实前台 Chrome 分列计时与截图已落盘于 UAT 跑次报告 [2027-01-01 跑次（PASS）](../qa/uat/suites/req0378-webui-mcp-tool-names/runs/2027-01-01-req0378-lean-docker-browser.md)（上方「证据」字段仅对应独立 `docs/ui-ux-feedback/` 复盘档）。
 
 ## 风险与回退
 
@@ -135,11 +135,11 @@ SC-09 在授权后登记 UAT 时逐项覆盖 E1～126，逐行填写路由、实
 
 ## 完成定义
 
-本次交付按 S3 开发授权完成批次 A–E 实现、单测、组件回归及门禁校验并提交实现 PR（暂不合并）；功能合同收口与 Docker／前台浏览器 UAT（SC-01～13、E1–126）待后续验收阶段执行。当前 UAT NOT RUN。
+本次交付已完成批次 A–E 实现、单测、组件回归、门禁校验以及隔离 Docker `lean` `2C/4Gi` + 纯 MCP + 真实前台 Chrome `1440×900` 全量 UAT（Day-0、SC-01～13、14 条路由 `E1–E126` 均 PASS，详见 [2027-01-01 跑次报告](../qa/uat/suites/req0378-webui-mcp-tool-names/runs/2027-01-01-req0378-lean-docker-browser.md)）；PR #368 待审阅合入，尚未推进功能合同收口（S5），≠ 可上线。
 
 ## 修订记录
 
-2027-01-01 · v0.5 按 MECE 聚焦工具名称统一。角色写入拆至 REQ-0389，凭据最近业务使用与碰撞拆至 REQ-0390，快照与 Trace 鉴权失败口径拆至 REQ-0391（三项均已完成主干 `4b583cec1` 问题验证）。去除对 0198 联验和未合入 `channel` 列的依赖。SC 由 17 条精简为 13 条，同步注明未触发导航 IA 独立确认。同日获委托人明示确权推进至 S2（仍未授权开发）。
+2027-01-01 · v0.5 按 MECE 聚焦工具名称统一。角色写入拆至 REQ-0389，凭据最近业务使用与碰撞拆至 REQ-0390，快照与 Trace 鉴权失败口径拆至 REQ-0397（三项均已完成主干 `4b583cec1` 问题验证）。去除对 0198 联验和未合入 `channel` 列的依赖。SC 由 17 条精简为 13 条，同步注明未触发导航 IA 独立确认。同日获委托人明示确权推进至 S2（仍未授权开发）。
 
 2027-01-01 · v0.4 按 R3-01～R3-06 绑定 V01～V07 和逐组件取证。
 

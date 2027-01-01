@@ -5,6 +5,7 @@ import {
   RADAR_END,
   RADAR_START,
   TRAIN_SPEC_CAPACITY,
+  isLightweightItem,
   analyzeRelease,
   checkScopeHygiene,
   renderRadarMarkdown,
@@ -472,14 +473,15 @@ ${rows.join("\n")}
   assert.equal(atLimit.gaps.some((g) => g.code === "GAP-TRAIN-CAPACITY"), false);
 });
 
-test("GAP-S4-WIP yellow when global S4.* with Spec >3; counts by stable ID not stage variants", () => {
+test("GAP-S4-WIP yellow when global S4.* with Spec >4; counts by stable ID not stage variants", () => {
   const backlog = `
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
 | REQ-9801 | — | 需求 | P1 | S4甲 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261208-s4a-spec.md) |
 | REQ-9802 | — | 需求 | P1 | S4乙 | S4.1｜ | v0.45.0 | [Spec](../specs/lucy-20261208-s4b-spec.md) |
 | REQ-9803 | — | 需求 | P1 | S4丙 | S4.2｜ | — | [Spec](../specs/lucy-20261208-s4c-spec.md) |
-| REQ-9804 | — | 需求 | P1 | S4丁超限 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261208-s4d-spec.md) |
+| REQ-9804 | — | 需求 | P1 | S4丁 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261208-s4d-spec.md) |
+| REQ-9807 | — | 需求 | P1 | S4戊超限 | S4｜ | v0.45.0 | [Spec](../specs/lucy-20261208-s4e-spec.md) |
 | REQ-9805 | — | 需求 | P1 | S3不计 | S3｜ | v0.99.0 | [Spec](../specs/lucy-20261208-s3-spec.md) |
 | REQ-9806 | — | 需求 | P1 | 无Spec的S4不计 | S4｜ | v0.99.0 | [正文](entries/REQ-9806.md) |
 `;
@@ -504,17 +506,17 @@ test("GAP-S4-WIP yellow when global S4.* with Spec >3; counts by stable ID not s
       return "| 阶段 | S4 |\n| 状态 | S4｜待验收 |\n";
     },
   });
-  assert.equal(over.counts.globalS4Wip, 4);
+  assert.equal(over.counts.globalS4Wip, 5);
   assert.equal(over.counts.globalS4WipLimit, GLOBAL_S4_WIP_LIMIT);
   const gap = over.gaps.find((g) => g.code === "GAP-S4-WIP");
   assert.ok(gap);
   assert.equal(gap.severity, "YELLOW");
   assert.match(gap.detail, /REQ-9801/);
-  assert.match(gap.detail, /REQ-9804/);
+  assert.match(gap.detail, /REQ-9807/);
   assert.doesNotMatch(gap.detail, /REQ-9805|REQ-9806/);
 
   const atLimitBacklog = backlog.replace(
-    "| REQ-9804 | — | 需求 | P1 | S4丁超限 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261208-s4d-spec.md) |\n",
+    "| REQ-9807 | — | 需求 | P1 | S4戊超限 | S4｜ | v0.45.0 | [Spec](../specs/lucy-20261208-s4e-spec.md) |\n",
     ""
   );
   const atLimit = analyzeRelease({
@@ -531,13 +533,13 @@ test("GAP-S4-WIP yellow when global S4.* with Spec >3; counts by stable ID not s
       return "| 阶段 | S4 |\n| 状态 | S4｜待验收 |\n";
     },
   });
-  assert.equal(atLimit.counts.globalS4Wip, 3);
+  assert.equal(atLimit.counts.globalS4Wip, 4);
   assert.equal(atLimit.gaps.some((g) => g.code === "GAP-S4-WIP"), false);
 
   const md = renderRadarMarkdown(over);
   assert.equal(over.counts.trainSpecSlots, 3); // 9801／9804／9805 挂 v0.99.0 且有 Spec
   assert.match(md, /列车 Spec 席位 \*\*3\/5\*\*/);
-  assert.match(md, /全局 S4\.\* WIP \*\*4\/3\*\*/);
+  assert.match(md, /全局 S4\.\* WIP \*\*5\/4\*\*/);
 });
 
 test("non-core corrections require the matching train and backlog target and cannot remove blockers", () => {
@@ -574,4 +576,49 @@ ${rows}
     add + "\n" + defer.replace("v0.99.x", "v0.98.0"), add + "\n" + add.replace("0902", "0901")]) {
     assert.ok(run(bad).scopeAlignmentIssues.length);
   }
+});
+
+test("轻量项豁免：仅当优先级列同时含「轻量≤1人周」与「不入既有核心分母」才不计容量", () => {
+  assert.equal(isLightweightItem({ priority: "P1（不入既有核心分母；轻量≤1人周）" }), true);
+  assert.equal(isLightweightItem({ priority: "P1（轻量≤1人周）" }), false);
+  assert.equal(isLightweightItem({ priority: "P1（不入既有核心分母）" }), false);
+  assert.equal(isLightweightItem({ priority: "P0" }), false);
+
+  const mk = (n, light) => {
+    const rows = [];
+    for (let i = 1; i <= n; i += 1) {
+      const pr = light && i > 5 ? "P1（不入既有核心分母；轻量≤1人周）" : "P1";
+      rows.push(`| REQ-${9900 + i} | — | 缺陷 | ${pr} | 轻量${i} | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261208-lw-${i}-spec.md) |`);
+    }
+    return `
+| 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
+|---|---|---|---|---|---|---|---|
+${rows.join("\n")}
+`;
+  };
+  const scope = `
+## 本次发版阻断项
+
+| 稳定 ID | 波次／闸 | 类别 | 静态合同边界 |
+|---|---|---|---|
+| \`REQ-9901\` | 波次 1 | 底座 | lw |
+`;
+  const run = (backlog) =>
+    analyzeRelease({
+      version: "v0.99.0",
+      scopeText: scope,
+      releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+      backlogTexts: [backlog],
+      indexText: "",
+      scopeVersions: ["v0.99.0"],
+      readSpec: () => "| 阶段 | S4 |\n| 状态 | S4｜待验收 |\n",
+    });
+  const exempt = run(mk(8, true));
+  assert.equal(exempt.counts.lightweightExempt, 3);
+  assert.equal(exempt.counts.trainSpecSlots, 5);
+  assert.equal(exempt.gaps.some((g) => g.code === "GAP-TRAIN-CAPACITY"), false);
+  assert.equal(exempt.counts.globalS4Wip, 5);
+  const noExempt = run(mk(8, false));
+  assert.equal(noExempt.counts.trainSpecSlots, 8);
+  assert.ok(noExempt.gaps.some((g) => g.code === "GAP-TRAIN-CAPACITY" && g.severity === "YELLOW"));
 });

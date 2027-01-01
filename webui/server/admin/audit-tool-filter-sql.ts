@@ -75,16 +75,18 @@ export type ParsedToolModeQuery =
 function readSingleQueryValue(
   raw: unknown,
   duplicateReason: ToolModeQueryErrorReason
-): { ok: true; value: string } | { ok: false; reason: ToolModeQueryErrorReason } {
-  if (raw === undefined || raw === null) return { ok: true, value: "" };
+): { ok: true; value: string; rawValue: string } | { ok: false; reason: ToolModeQueryErrorReason } {
+  if (raw === undefined || raw === null) return { ok: true, value: "", rawValue: "" };
   if (Array.isArray(raw)) {
-    if (raw.length === 0) return { ok: true, value: "" };
+    if (raw.length === 0) return { ok: true, value: "", rawValue: "" };
     if (raw.length > 1) return { ok: false, reason: duplicateReason };
     const only = raw[0];
-    return { ok: true, value: only == null || typeof only === "object" ? "" : String(only).trim() };
+    const str = only == null || typeof only === "object" ? "" : String(only);
+    return { ok: true, value: str.trim(), rawValue: str };
   }
-  if (typeof raw === "object") return { ok: true, value: "" };
-  return { ok: true, value: String(raw).trim() };
+  if (typeof raw === "object") return { ok: true, value: "", rawValue: "" };
+  const str = String(raw);
+  return { ok: true, value: str.trim(), rawValue: str };
 }
 
 function includeAuthFailuresForced(raw: unknown): boolean {
@@ -100,7 +102,8 @@ function includeAuthFailuresForced(raw: unknown): boolean {
  *
  * - duplicate/conflicting repeated params are rejected (never silently drop a condition);
  * - `toolMode` without `tool` is rejected;
- * - omitted `toolMode` keeps the legacy exact `record` semantics;
+ * - omitted `toolMode` keeps the legacy exact `record` semantics (including
+ *   whitespace-only non-empty `tool`, per REQ-0391 SC-01);
  * - explicit tool modes conflict with `includeAuthFailures=1|true` (R2-04).
  */
 export function parseToolModeQuery(
@@ -116,6 +119,28 @@ export function parseToolModeQuery(
   const input = toolValue.value;
   if (!input) {
     if (modeValue.value) return { ok: false, reason: "tool_mode_without_tool" };
+    // REQ-0391 SC-01: legacy `?tool=%20%20` (non-empty raw string, no explicit
+    // toolMode) must still filter `tool = '  '` (0 rows) rather than silently
+    // dropping the filter.
+    if (toolValue.rawValue.length > 0) {
+      return {
+        ok: true,
+        active: true,
+        explicitMode: false,
+        mode: "record",
+        input: toolValue.rawValue,
+        resolved: {
+          mode: "record",
+          input: toolValue.rawValue,
+          mapped: false,
+          capabilityId: null,
+          canonicalName: null,
+          matchToolValues: [toolValue.rawValue],
+          fallbackToRecordWithinMcp: false,
+          mappingVersion: MCP_TOOL_MAPPING_VERSION
+        }
+      };
+    }
     return { ok: true, active: false };
   }
 

@@ -261,4 +261,41 @@ describe("auth failure timeline (SC-21)", () => {
     expect(shouldIncludeAuthFailures({ callSource: "agent", includeAuthFailures: "1" })).toBe(true);
     expect(shouldIncludeAuthFailures({ since: "2026-10-11T00:00:00.000Z", includeAuthFailures: "0" })).toBe(false);
   });
+
+  it("REQ-0391: legacy re-export keeps parity with pure module across all 7 AccessGrades and modes", async () => {
+    const { shouldIncludeAuthFailures } = await import("../admin/audit");
+    const { CALL_SCOPED_ACCESS_GRADES, shouldIncludeAuthFailures: pure } = await import(
+      "../admin/audit-auth-failure-filter"
+    );
+    expect(shouldIncludeAuthFailures).toBe(pure);
+    expect([...CALL_SCOPED_ACCESS_GRADES].sort()).toEqual(
+      ["ask", "browse", "connect", "control", "prepare", "query", "unclassified"].sort()
+    );
+
+    // Legacy: all 7 current AccessGrades exclude auth failures.
+    for (const grade of ["connect", "browse", "prepare", "ask", "query", "control", "unclassified"]) {
+      expect(shouldIncludeAuthFailures({ accessGrade: grade }), grade).toBe(false);
+    }
+    // Deprecated / wrong-case / non-narrowing grades keep auth failures on legacy.
+    for (const grade of ["all", "exclude_connect", "metadata", "governance", "protocol", "QUERY"]) {
+      expect(shouldIncludeAuthFailures({ accessGrade: grade }), grade).toBe(true);
+    }
+    // shared raw-string filters (whitespace suppresses in both paths)
+    expect(shouldIncludeAuthFailures({ tool: "  " })).toBe(false);
+    expect(shouldIncludeAuthFailures({ turnId: "  " }, { mode: "legacy" })).toBe(false);
+    expect(shouldIncludeAuthFailures({ turnId: "  " }, { mode: "trace" })).toBe(true);
+    expect(shouldIncludeAuthFailures({ eventId: "  " })).toBe(true);
+    expect(shouldIncludeAuthFailures({ callSource: "AGENT" })).toBe(true);
+    expect(shouldIncludeAuthFailures({ callSource: " agent " })).toBe(false);
+
+    // Explicit switch normalization
+    expect(shouldIncludeAuthFailures({ tool: "lucy_query", includeAuthFailures: " TRUE " })).toBe(true);
+    expect(shouldIncludeAuthFailures({ includeAuthFailures: " False " })).toBe(false);
+
+    // Trace-only dimensions are ignored by legacy but effective on trace.
+    expect(shouldIncludeAuthFailures({ questionState: "reported" }, { mode: "legacy" })).toBe(true);
+    expect(shouldIncludeAuthFailures({ questionState: "reported" }, { mode: "trace" })).toBe(false);
+    expect(shouldIncludeAuthFailures({ accessClass: "all" }, { mode: "trace" })).toBe(true);
+    expect(shouldIncludeAuthFailures({ accessClass: "interactive" }, { mode: "trace" })).toBe(false);
+  });
 });

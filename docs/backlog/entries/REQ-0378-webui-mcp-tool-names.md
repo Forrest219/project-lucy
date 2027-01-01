@@ -6,7 +6,7 @@
 | 稳定 ID | REQ-0378 |
 | 类型 | 缺陷 |
 | 优先级 | P1（0.46 非核心优化，保留旧名精确检索） |
-| 阶段 | S3｜开发授权已获得（2027-01-01），实现中，UAT NOT RUN |
+| 阶段 | S3｜开发授权已获得（2027-01-01），实现完成，UAT PASS（PR #368 待合入，≠ 功能合同收口，≠ 可上线） |
 | 目标版本 | v0.46.0 |
 | 授权边界 | 2027-01-01 委托人授权开发 REQ-0378（PR 暂不合并，UAT 与发布另行推进）。保持[0.46 现行范围](../README.md#req0378-scope)。 |
 
@@ -50,7 +50,7 @@
 |---|---|---|
 | [REQ-0389](REQ-0389-role-save-lossless-authorization-intent.md) | 角色保存无损与非授权编辑隔离 | 问题验证：转向收窄（P1 待排），4 项保存无损缺口已实测证实 |
 | [REQ-0390](REQ-0390-credential-last-mcp-call-attribution.md) | 凭据最近业务使用与前缀碰撞归属 | 问题验证：待证暂缓（P2 待排），等待 REQ-0198 合入后重评 |
-| [REQ-0391](REQ-0391-ranking-drilldown-snapshot-and-auth-failure-scope.md) | 调用监控下钻快照一致与 Trace 鉴权失败过滤对齐 | 问题验证：继续（P1 待排），Trace 泄漏 401 与下钻 1 小时偏差均已实测证实 |
+| [REQ-0397](REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md) | 调用监控下钻快照一致与鉴权失败合并口径（Trace 401 已由主干 REQ-0391 先行修复） | 问题验证：继续（P1 待排），下钻 1 小时偏差与复合事件键待跟进 |
 
 ## 非目标与边界
 

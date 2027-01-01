@@ -3,11 +3,11 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 实施 Plan / v0.2（问题验证通过，聚焦两项已证实缺陷） |
-| 稳定 ID | REQ-0391 |
+| 稳定 ID | REQ-0397 |
 | 台账号 | 无 |
 | 日期 | 2027-01-01 |
 | 目标版本 | 待排 |
-| 需求台 | [缺陷正文](../backlog/entries/REQ-0391-ranking-drilldown-snapshot-and-auth-failure-scope.md) |
+| 需求台 | [缺陷正文](../backlog/entries/REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md) |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AR-05 · 治理面 §2 |

@@ -13,11 +13,11 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | MCP §6.3 · ADJ-004 · ADJ-005 · AUTH-03 · 治理面 §2 · AR-02 · AR-05 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [14 筛选](../../webui/docs/design-system/14-components-filter-input.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) · [21 文档站](../../webui/docs/design-system/21-patterns-docs-site.md) |
-| 状态 | S3｜开发授权已获得（2027-01-01），实现中，UAT NOT RUN |
+| 状态 | S3｜开发授权已获得（2027-01-01），实现完成，UAT PASS（候选 `b49260bc7` 隔离 Docker `lean` `2C/4Gi` + 纯 MCP + 前台 Chrome 14 路由全过，PR #368 待合入，≠ 功能合同收口，≠ 可上线） |
 | 授权边界 | 委托人 2027-01-01 授权开发 REQ-0378（PR 暂不合并，UAT 与发布另行推进）。 |
-| 验收 | [UAT-SUITE-REQ0378-WEBUI-MCP-TOOL-NAMES](../qa/uat/suites/req0378-webui-mcp-tool-names/suite.md) · SC-01～SC-13，未执行（NOT RUN）。 |
+| 验收 | [UAT-SUITE-REQ0378-WEBUI-MCP-TOOL-NAMES](../qa/uat/suites/req0378-webui-mcp-tool-names/suite.md) · SC-01～SC-13，**PASS**（[2027-01-01 跑次](../qa/uat/suites/req0378-webui-mcp-tool-names/runs/2027-01-01-req0378-lean-docker-browser.md)）。 |
 | 配对 Plan | [实施与验收计划](../plans/lucy-20270101-webui-mcp-tool-names-plan.md) |
-| 拆出项 | [REQ-0389 角色保存与授权意图](lucy-20270101-role-save-lossless-authorization-intent-spec.md) · [REQ-0390 凭据最近 MCP 工具调用](lucy-20270101-credential-last-mcp-call-attribution-spec.md) · [REQ-0391 排行下钻快照与鉴权失败口径](lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-spec.md) |
+| 拆出项 | [REQ-0389 角色保存与授权意图](lucy-20270101-role-save-lossless-authorization-intent-spec.md) · [REQ-0390 凭据最近 MCP 工具调用](lucy-20270101-credential-last-mcp-call-attribution-spec.md) · [REQ-0397 排行下钻快照与鉴权失败口径](lucy-20270101-ranking-drilldown-snapshot-and-auth-failure-scope-spec.md) |
 | 基于材料 | [来源与背景](../backlog/entries/REQ-0378-webui-mcp-tool-names.md#来源与背景) · [单一注册表与双轨兼容](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) §4 · [审计分页](lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md) · [调用监控](lucy-20261227-req0328-call-monitor-spec.md) |
 
 ## 闭口层级
@@ -25,7 +25,7 @@
 - 层级：功能合同
 - 本条承诺：用户能用客户端工具名（默认规范名或旧名）在审计、监控、对账中追到同一能力的新旧调用，并在各页看到同一名称体系。本条不改变授权、保存和调用结果。
 - 本条出口：运维方用三种模式查新旧记录并逐事件核对列表、下钻与可比导出（SC-01～05、08、10～13）。治理方与问数方在各页看到统一名称，授权与调用结果保持升级前（SC-06、07、09）。未增删改导航一级分组、二级菜单项或分页 Tab，未触发导航 IA 独立确认。
-- 不在本条出口：角色保存与授权写入意图（REQ-0389）、凭据最近 MCP 工具调用与归属（REQ-0390）、排行下钻快照与鉴权失败合并口径（REQ-0391）、全库迁移、生产自动补建、客户现场改配、整版升级回退、完整 MIP、其他需求整套 UAT 和正式发布取证。
+- 不在本条出口：角色保存与授权写入意图（REQ-0389）、凭据最近 MCP 工具调用与归属（REQ-0390）、排行下钻快照与鉴权失败合并口径（REQ-0397）、全库迁移、生产自动补建、客户现场改配、整版升级回退、完整 MIP、其他需求整套 UAT 和正式发布取证。
 - 上线关系：本条收口不表示可上线。
 
 ## 产品取舍
@@ -45,7 +45,7 @@
 | 名称取证、审计新增字段、三种检索、监控合并、导出一致、页面显示统一、纯 MCP 兼容 | 本条 REQ-0378 | 直接对应已证实的 0 对 269 条差异 |
 | 角色保存无损、授权意图确认、有效授权来源、候选完整性、撤权判据 | [REQ-0389](../backlog/entries/REQ-0389-role-save-lossless-authorization-intent.md) | 属授权写入面，机理是整表重构与旧端缺省，不是名称 |
 | Agent 详情“最近 MCP 工具调用”与凭据前缀归属碰撞 | [REQ-0390](../backlog/entries/REQ-0390-credential-last-mcp-call-attribution.md) | 属凭据统计面，依赖 0198 D7，机理是归属而非名称 |
-| 排行到审计的原快照一致、独立鉴权失败合并展示与复合事件键 | [REQ-0391](../backlog/entries/REQ-0391-ranking-drilldown-snapshot-and-auth-failure-scope.md) | 属读一致性与统计口径，机理是水印与事件类型 |
+| 排行到审计的原快照一致、独立鉴权失败合并展示与复合事件键 | [REQ-0397](../backlog/entries/REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md) | 属读一致性与统计口径，机理是水印与事件类型 |
 
 ## 一、名称取证与显示规则
 
@@ -105,7 +105,7 @@ MCP 工具行沿用现有 `endpoint_id` 判定：`endpoint_id IS NULL OR endpoin
 
 | 入口 | 必须保持的边界 |
 |---|---|
-| 流水、问询、排行下钻 | 使用同一事件谓词，按各自单位去重。排行下钻传实际时间上下界、通道与模式，单笔失败传可核对的事件定位。排行与审计之间的原快照精确一致归 [REQ-0391](../backlog/entries/REQ-0391-ranking-drilldown-snapshot-and-auth-failure-scope.md)。旧接口缺能力时禁用不支持的入口，用户可明确重选记录值。 |
+| 流水、问询、排行下钻 | 使用同一事件谓词，按各自单位去重。排行下钻传实际时间上下界、通道与模式，单笔失败传可核对的事件定位。排行与审计之间的原快照精确一致归 [REQ-0397](../backlog/entries/REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md)。旧接口缺能力时禁用不支持的入口，用户可明确重选记录值。 |
 | 筛选列表导出、对账 | 支持筛选的路径复用原读快照和谓词，导出点击时不重算相对时间。跨页对比事件或问询 ID 集。仅支持时长的对账入口、旧问询回退或完整导出若不能表达当前条件，标明原范围，禁止作为“当前筛选结果”执行。需要核对时在相同窗口和水印下对可比明细逐 ID 比较。 |
 | 完整导出、证据包 | 保留独立入口、原签名与字段顺序。明确标出不继承的条件，不伪称筛选导出。 |
 
@@ -117,7 +117,7 @@ MCP 工具行沿用现有 `endpoint_id` 判定：`endpoint_id IS NULL OR endpoin
 |---|---|---|
 | 新版三种工具模式 | 均按调用事件筛选，显式排除独立鉴权失败（`includeAuthFailures=0`）。与强制包含冲突时拒绝。工具级拒绝仍按调用事件匹配。 | 列表、摘要、分面、分页和筛选导出不混入无工具的 401。调用总数只计命中调用，问询按问询键另计。 |
 
-无工具条件或旧请求沿用各接口原有鉴权失败开关与默认行为，本条不改。独立鉴权失败的合并展示、复合事件键与对账口径归 [REQ-0391](../backlog/entries/REQ-0391-ranking-drilldown-snapshot-and-auth-failure-scope.md)。
+无工具条件或旧请求沿用各接口原有鉴权失败开关与默认行为，本条不改。独立鉴权失败的合并展示、复合事件键与对账口径归 [REQ-0397](../backlog/entries/REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md)。
 
 ## 三、角色与 Agent 的显示统一
 
@@ -156,7 +156,7 @@ MCP 工具行沿用现有 `endpoint_id` 判定：`endpoint_id IS NULL OR endpoin
 | SC-02 | 同一查询分别用默认名和旧名发起，成功与拒绝各一笔。详情逐笔对照实际请求，记录值保持原值，未执行时无执行名。原名精确查不混入未采集历史，旧书签按原值复现。 |
 | SC-03 | 新旧混库含同名、别名、多对一、歧义、空、未知、退役、协议与非工具行。无伪造原名和误并，未知值可精确检索，旧记录及证据摘要不变。 |
 | SC-04 | 同一问询多次调用两个别名。按三种模式跨页、叠加结果筛选并核对分面、可比导出及对账。调用按事件类型和原表 ID 核对，问询按问询键核对，同桶只计一次。加入同号独立 401，新版工具筛选不返回独立 401，无工具条件的旧接口结果与升级前一致。 |
-| SC-05 | 构造两个分散在原前十之外、合并后进入前十的别名。排行、失败行、慢标记说明符合原窗口与统计合同，下钻继承实际时间上下界、模式与来源，命中集与同条件列表一致。排行原快照的逐 ID 精确一致归 REQ-0391。 |
+| SC-05 | 构造两个分散在原前十之外、合并后进入前十的别名。排行、失败行、慢标记说明符合原窗口与统计合同，下钻继承实际时间上下界、模式与来源，命中集与同条件列表一致。排行原快照的逐 ID 精确一致归 REQ-0397。 |
 | SC-06 | 新建、仅旧名、仅规范名、混合、含未知项均验。每能力单一主项，配置数可解释。开页、切换、取消、刷新后草稿哈希不变。同一表单同一操作的保存载荷与升级前逐字节相同，保存后旧授权实调结果不漂移。 |
 | SC-07 | 纯 MCP 客户端用原凭据分别建默认与兼容会话。`tools/list`、实调及拒绝与升级前逐项一致，本条未改分派与授权。条件关闭时不误报，恢复后合法问数成功。 |
 | SC-08 | 快速切换、后退、旧令牌、并发新写、投影延迟及计数冲突不得串窗或伪零。旧端忽略 `toolMode` 返回 200、回显缺失或错配时不呈现为成功，不缓存、不导出。未授权者无详情、计数或导出。 |
@@ -168,7 +168,7 @@ MCP 工具行沿用现有 `endpoint_id` 判定：`endpoint_id IS NULL OR endpoin
 
 最低配置 2C/4Gi，[lean 档](../qa/uat/scale-baseline.md)复用具名卷，小批量构造隔离角色与合成审计记录。规模与性能按 Plan 单独判定。
 
-**编号对照。** v0.4 的 SC-01～05、09～13 在本条顺延为 SC-01～05、07～11，v0.4 的 SC-14 前半为 SC-12，SC-17 为 SC-13，SC-06 改为只验显示。v0.4 的 SC-07、08、15、16 归 REQ-0389，SC-14 后半及 V05、V07 归 REQ-0390，SC-05、10、17 的快照与独立鉴权失败部分及 V06 归 REQ-0391。
+**编号对照。** v0.4 的 SC-01～05、09～13 在本条顺延为 SC-01～05、07～11，v0.4 的 SC-14 前半为 SC-12，SC-17 为 SC-13，SC-06 改为只验显示。v0.4 的 SC-07、08、15、16 归 REQ-0389，SC-14 后半及 V05、V07 归 REQ-0390，SC-05、10、17 的快照与独立鉴权失败部分及 V06 归 REQ-0397。
 
 ## 页面与组件核验（F06、R2-05）
 
@@ -357,7 +357,7 @@ New terms: 实际请求名（原始工具名，已补登术语表）、记录值
 
 ## 修订记录
 
-2027-01-01 · v0.5 按 MECE 聚焦工具名称统一：角色保存与授权意图拆至 REQ-0389，凭据最近业务使用与碰撞拆至 REQ-0390，排行快照与 Trace 鉴权失败口径拆至 REQ-0391（三项均已完成主干 `4b583cec1` 问题验证）。去除对未合入主干的 `channel` 列和 0198 联验的依赖，SC 由 17 条精简为 13 条，元素由 E1–130 精简为 E1–126。2027-01-01 获委托人明示确权推进至 S2（仍未授权开发）。
+2027-01-01 · v0.5 按 MECE 聚焦工具名称统一：角色保存与授权意图拆至 REQ-0389，凭据最近业务使用与碰撞拆至 REQ-0390，排行快照与 Trace 鉴权失败口径拆至 REQ-0397（三项均已完成主干 `4b583cec1` 问题验证）。去除对未合入主干的 `channel` 列和 0198 联验的依赖，SC 由 17 条精简为 13 条，元素由 E1–130 精简为 E1–126。2027-01-01 获委托人明示确权推进至 S2（仍未授权开发）。
 
 2027-01-01 · v0.4 按 R3-01～R3-06 修订意图确认、有效来源、凭据碰撞、跨页快照和 0198 页面分工。
 
