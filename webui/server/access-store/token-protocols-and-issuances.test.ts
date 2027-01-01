@@ -113,8 +113,13 @@ describe("REQ-0198 token-protocols & WAL v1->v2 & token_issuances", () => {
     const writer = openControlWriterConnection(dbPath);
     try {
       expect(writer.db.pragma("user_version", { simple: true })).toBe(ACCESS_STORE_SCHEMA_VERSION);
+      const storedProto = writer.db.prepare("SELECT protocols FROM tokens WHERE token_hash = ?").pluck().get(legacyHash);
+      expect(storedProto).toBe('["mcp"]');
       const doc = readWalAccessDocument(writer.db) as unknown as AccessConfig;
-      expect(doc.users[0]?.tokens[0]?.protocols).toEqual(["mcp"]);
+      const resolver = createConfirmedTokenHashResolver(doc, []);
+      const resolved = resolver(legacyHash);
+      expect(resolved.ok).toBe(true);
+      if (resolved.ok) expect(resolved.identity.protocols).toEqual(["mcp"]);
     } finally {
       writer.close();
     }

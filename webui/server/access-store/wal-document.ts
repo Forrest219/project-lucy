@@ -109,9 +109,13 @@ export function projectWalAccessDocument(rows: WalAccessDocumentRows): Record<st
     if (Object.hasOwn(fields, "value") || !/^sha256:[0-9a-f]{64}$/.test(row.token_hash)) throw new Error("access_token_unverified");
     const rawProtocols = row.protocols ?? DEFAULT_TOKEN_PROTOCOLS_JSON;
     const parsedProtocols = parseStoredTokenProtocols(rawProtocols);
-    const protocolFields = parsedProtocols.ok
-      ? { protocols: [...parsedProtocols.protocols] }
-      : { protocols: [] as string[], protocols_corrupted: true, protocols_corrupted_reason: parsedProtocols.reason };
+    const isDefaultMcpOnly =
+      parsedProtocols.ok && parsedProtocols.protocols.length === 1 && parsedProtocols.protocols[0] === "mcp";
+    const protocolFields = !parsedProtocols.ok
+      ? { protocols: [] as string[], protocols_corrupted: true, protocols_corrupted_reason: parsedProtocols.reason }
+      : isDefaultMcpOnly
+        ? {}
+        : { protocols: [...parsedProtocols.protocols] };
     const entries = byAgent.get(row.agent_id) ?? [];
     entries.push({ ...fields, hash: row.token_hash, created: row.issued_at, expires_at: row.expires_at, ...protocolFields });
     byAgent.set(row.agent_id, entries);
