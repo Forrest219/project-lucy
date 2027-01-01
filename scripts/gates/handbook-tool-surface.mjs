@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 本地门禁：`docs/SYSTEM_HANDBOOK.md` 的「可用工具面」节的**工具全集**必须与
- * 运行时**实际可授予的工具全集完全相等**。
+ * 运行时**按权限提供的工具全集完全相等**，含派生工具，不能据此推断可单独授权。
  *
  * 背景（为什么需要这道门禁）：
  *
@@ -199,7 +199,7 @@ export function extractObjectArrayNames(sourceText, constName, filePath, fieldNa
 }
 
 /**
- * Read the **complete** set of grantable MCP tool names from the runtime.
+ * Read the **complete** set of registered MCP tool names from the runtime.
  *
  * Five registries, unioned:
  *   - `DATA_PLANE_TOOLS`   — query / read / validate tools
@@ -246,7 +246,7 @@ const TOOL_NAME_RE = /^[a-z][a-z0-9_]*$/;
  * Read the tool names the handbook's 可用工具面 section declares.
  *
  * 该节必须包含恰好一个 **canonical tool table** — the one whose
- * header cell reads 「工具」. Every row of that table lists one grantable
+ * header cell reads 「工具」. Every row of that table lists one registered
  * tool in its first cell (a cell may hold several, e.g.
  * `` `wiki_search` / `wiki_read` ``).
  *
@@ -334,7 +334,7 @@ export function readHandbookToolNames(markdown) {
     throw new ToolSurfaceError(
       `no canonical tool table found in §可用工具面 of ${HANDBOOK_PATH}; ` +
         `expected a markdown table whose first header cell is 「工具」 and whose rows ` +
-        `list one grantable tool per row.`
+        `list one registered tool per row.`
     );
   }
   if (duplicates.size > 0) {
@@ -394,7 +394,7 @@ export function assertToolSurfaceParity(runtimeNames, handbookNames) {
   const lines = [];
   if (missing.length > 0) {
     lines.push(
-      `missing-in-handbook: ${missing.length} tool(s) are grantable at runtime but absent ` +
+      `missing-in-handbook: ${missing.length} tool(s) are registered at runtime but absent ` +
         `from §可用工具面 — add one row per tool to that section's tool table: ` +
         missing.join(", ")
     );
