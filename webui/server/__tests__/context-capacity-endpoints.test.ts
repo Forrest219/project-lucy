@@ -89,7 +89,7 @@ describe("REQ-0374 SC-05/06/07/08: Server preview & save capacity symmetry", () 
     if (prevDeployMode === undefined) delete process.env.LUCY_DEPLOYMENT_MODE;
     else process.env.LUCY_DEPLOYMENT_MODE = prevDeployMode;
     invalidateSkillsCache();
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("SC-05 & SC-08: Skill 4 endpoints return identical capacity, catch frontmatter crossing threshold, preserve 428/409, and track configVersion", async () => {
