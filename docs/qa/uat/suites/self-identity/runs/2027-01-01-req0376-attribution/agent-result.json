@@ -1,0 +1,6 @@
+{
+  "scenario": "FOLLOW_REGION_WARM",
+  "metric": "agent-simple",
+  "status": "REGRESSION",
+  "comparisons": []
+}

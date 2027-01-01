@@ -22,6 +22,7 @@ const FIXTURE_TOOLS: McpToolInfo[] = [
   { name: "lucy_skill_read", description: "读取业务 Skill 的操作规范", globalDenied: false },
   { name: "sl_validate", description: "验证语义层定义", globalDenied: false },
   { name: "custom_probe", description: "ungrouped probe", globalDenied: false },
+  { name: "self_identity_get", description: "核对当前连接已认证 Agent、授权角色、凭据元数据与生效访问范围摘要（仅当前连接，不能找回密钥）。", globalDenied: false },
 ];
 
 function Controlled({
@@ -78,7 +79,7 @@ describe("RoleToolGrants", () => {
     expect(screen.getByText(new RegExp(`已选 ${READONLY_QA_PRESET.length} 个`))).toBeInTheDocument();
     expect(screen.getByText("当前与只读问答一致")).toBeInTheDocument();
     expect(document.body.textContent ?? "").toContain(
-      "角色只能授予受控查数与知识能力；不能授予直接执行 SQL，也不能绕过 Lucy 的权限与审计通道。"
+      "角色只能授予受控查数、知识能力与只读身份自查等已登记能力；不能授予直接执行 SQL，也不能绕过 Lucy 的权限与审计通道。"
     );
   });
 
@@ -116,5 +117,64 @@ describe("RoleToolGrants", () => {
     expect(
       screen.queryByPlaceholderText("输入工具名后回车")
     ).not.toBeInTheDocument();
+  });
+
+  it("REQ-0376: self_identity_get 归入「其他」组、带翻译防御、预设不选、全选仅改草稿可手动勾选", () => {
+    render(<Controlled initial={[]} />);
+    const checkbox = screen.getByRole("checkbox", { name: /self_identity_get/ });
+    expect(checkbox).not.toBeChecked();
+    const label = checkbox.closest("label");
+    const groupGrid = label?.parentElement;
+    expect(groupGrid?.previousElementSibling?.textContent).toBe("其他");
+    const nameSpan = screen.getByText("self_identity_get");
+    expect(nameSpan).toHaveAttribute("translate", "no");
+    expect(nameSpan).toHaveClass("notranslate");
+
+    fireEvent.click(screen.getByRole("button", { name: "业务问答" }));
+    const presetSelected = JSON.parse(screen.getByTestId("selected-value").textContent ?? "[]") as string[];
+    expect(presetSelected).not.toContain("self_identity_get");
+    expect(BUSINESS_QA_PRESET).not.toContain("self_identity_get");
+    expect(READONLY_QA_PRESET).not.toContain("self_identity_get");
+
+    fireEvent.click(screen.getByRole("button", { name: "只读问答" }));
+    const readonlySelected = JSON.parse(screen.getByTestId("selected-value").textContent ?? "[]") as string[];
+    expect(readonlySelected).not.toContain("self_identity_get");
+
+    fireEvent.click(screen.getByRole("button", { name: "全选" }));
+    const allSelected = JSON.parse(screen.getByTestId("selected-value").textContent ?? "[]") as string[];
+    expect(allSelected).toContain("self_identity_get");
+
+    // Manual toggle updates only the draft and can be removed again.
+    fireEvent.click(screen.getByRole("button", { name: "只读问答" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /self_identity_get/ }));
+    const manualSelected = JSON.parse(screen.getByTestId("selected-value").textContent ?? "[]") as string[];
+    expect(manualSelected).toContain("self_identity_get");
+  });
+
+  it("REQ-0376: 0 条可授予工具时在面板内显示受限原因，加载中不显示", () => {
+    const { rerender } = render(
+      <RoleToolGrants
+        candidates={[
+          { name: "sl_query", description: "deny", globalDenied: true },
+          { name: "self_identity_get", description: "deny", globalDenied: true }
+        ]}
+        candidatesLoading={false}
+        value={[]}
+        onChange={() => undefined}
+      />
+    );
+    expect(screen.getByTestId("role-tools-no-grantable")).toHaveTextContent(
+      "当前无可授予的 MCP 工具（已被系统或全局策略限制）。"
+    );
+    rerender(
+      <RoleToolGrants
+        candidates={[]}
+        candidatesLoading
+        value={[]}
+        onChange={() => undefined}
+      />
+    );
+    expect(screen.queryByTestId("role-tools-no-grantable")).not.toBeInTheDocument();
+    expect(screen.getByText("工具候选：正在加载…")).toBeInTheDocument();
   });
 });

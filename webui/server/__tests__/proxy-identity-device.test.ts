@@ -130,8 +130,10 @@ describe("identifyRequestDetailed", () => {
         workloadClass: "integration"
       }
     });
+    // REQ-0376: the same hash is configured on two distinct records ("first" and
+    // "second") — reject the whole card as ambiguous instead of first-match-wins.
     await expect(identify("Bearer expired")).resolves.toMatchObject({
-      ok: false, reason: "token_expired", userId: "first"
+      ok: false, reason: "token_ambiguous"
     });
     await expect(identify("Bearer revoked")).resolves.toMatchObject({ ok: false, reason: "token_revoked" });
     await expect(identify("Bearer unknown")).resolves.toMatchObject({ ok: false, reason: "token_unrecognized" });

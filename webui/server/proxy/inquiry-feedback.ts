@@ -187,6 +187,7 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   invalid_token: "authentication",
   token_expired: "authentication",
   token_revoked: "authentication",
+  token_ambiguous: "authentication",
   unauthorized: "authentication",
   // 授权
   origin_not_allowed: "authorization",

@@ -189,6 +189,7 @@ async function seed(argv) {
     role: `uat-ctxd-${n}`, agent: `ucda-${n}`, table: `uat_ctx_orders_${n}`, source: `uat_ctx_orders_${n}`,
     wikiKey: `uat-ctx-default-wiki-${n}.md`, skillBacklog: `skill-morning-${n}`, skillReport: `skill-report-${n}`, skillDomain: "uat-ctx",
     role5: `uat-ctxd5-${n}`, agent5: `ucda5-${n}`, table5: `uat_ctx_orders5_${n}`, source5: `uat_ctx_orders5_${n}`,
+    table6: `uat_ctx_orders6_${n}`, source6: `uat_ctx_orders6_${n}`,
     role6: `uat-ctxd6-${n}`, agent6: `ucda6-${n}`,
     role6a: `uat-ctxd6a-${n}`, agent6a: `ucda6a-${n}`,
     role6b: `uat-ctxd6b-${n}`, agent6b: `ucda6b-${n}`,
@@ -427,25 +428,66 @@ async function seed(argv) {
   } catch (error) { step("fixture_05", { error: String(error).slice(0, 300) }); if (strict) return writeExit(evidence, outDir, 1); }
 
   // ---------- G-C：06 五态夹具（五个独立身份，每态一个 token；对表 cases 06a–06e） ----------
+  // 2026-12-14 补充控制：06b/06c/06d 使用无 effective_order_count 度量的独立表副本 table6/source6，
+  // 避免复用主表的语义度量掩盖 Wiki 无权限 / 读取失败 / 双定义冲突五态兜底。
   try {
+    mysql(mysqlContainer, fixtureSql(ids.table6));
+    const contentRoot6 = execFileSync("docker", ["exec", lucyContainer, "printenv", "LUCY_CONTENT_ROOT"], { encoding: "utf8" }).trim().replace(/\/$/, "");
+    const manifestPath6 = `${contentRoot6}/semantic-layer/demo-mysql/_schema/${DB}.yaml`;
+    const doc6 = parseDocument(execFileSync("docker", ["exec", lucyContainer, "cat", manifestPath6], { encoding: "utf8" }));
+    doc6.setIn(["tables", ids.table6], { table: `${DB}.${ids.table6}`, columns: manifestColumns(mysql(mysqlContainer, `SHOW COLUMNS FROM ${ids.table6};`)) });
+    const up6 = await call("POST", "/api/catalog/assets/upload", { connectionId: "demo-mysql", schema: DB, assetKind: "schema_manifest", filename: `${DB}.yaml`, content: String(doc6), confirmOverwrite: true });
+    step("catalog_upload_06", { status: up6.status });
+    const yaml6 = [
+      `name: ${ids.source6}`,
+      `table: ${DB}.${ids.table6}`,
+      "grain:",
+      "  - order_id",
+      "columns:",
+      "  - name: order_id",
+      "    type: string",
+      "  - name: region",
+      "    type: string",
+      "  - name: order_date",
+      "    type: time",
+      "  - name: status",
+      "    type: string",
+      "  - name: delivery",
+      "    type: string",
+      "measures:",
+      "  - name: order_count",
+      "    expr: count(distinct order_id)",
+      "    description: 订单数（含全部状态）。"
+    ].join("\n");
+    const v6 = await (await call("POST", "/api/semantic-assets/validate", { files: [{ filename: `${ids.source6}.yaml`, content: yaml6 }] })).json().catch(() => ({}));
+    if (v6?.data?.validationId) {
+      const p6 = await call("POST", "/api/semantic-assets/publish", { validationId: v6.data.validationId, confirmOverwrite: true, allowManifestShadow: true });
+      step("semantic_publish_06", { status: p6.status });
+      if (p6.status === 200) await activate();
+    }
+    const conns6 = await (await call("GET", "/api/connections")).json().catch(() => ({}));
+    const curEnabled6 = (conns6?.data?.connections ?? []).find((c) => c?.id === "demo-mysql")?.enabledTables ?? [];
+    await call("PUT", "/api/connections/demo-mysql/enabled-tables", { dryRun: false, enabledTables: [...new Set([...curEnabled6, `${DB}.${ids.table6}`])] });
+
     const dataTools = ["lucy_catalog", "lucy_query", "lucy_read_source"];
     const wikiTools = ["wiki_search", "wiki_read"];
     const skillTools = ["lucy_skill_search", "lucy_skill_read"];
     const variants = [
-      { key: "a", tools: [...dataTools, ...wikiTools, ...skillTools], desc: "未命中" },
-      { key: "b", tools: [...dataTools], desc: "Wiki 工具级无权限" },
-      { key: "c", tools: [...dataTools, ...wikiTools, ...skillTools], desc: "正文读取失败" },
-      { key: "d", tools: [...dataTools, ...wikiTools, ...skillTools], desc: "口径冲突" },
-      { key: "e", tools: [...dataTools], desc: "Skill 缺失" }
+      { key: "a", tools: [...dataTools, ...wikiTools, ...skillTools], desc: "未命中", usePlainSource: false },
+      { key: "b", tools: [...dataTools], desc: "Wiki 工具级无权限", usePlainSource: true },
+      { key: "c", tools: [...dataTools, ...wikiTools, ...skillTools], desc: "正文读取失败", usePlainSource: true },
+      { key: "d", tools: [...dataTools, ...wikiTools, ...skillTools], desc: "口径冲突", usePlainSource: true },
+      { key: "e", tools: [...dataTools], desc: "Skill 缺失", usePlainSource: false }
     ];
     evidence.ids06 = {};
     const tokens06 = {};
     for (const variant of variants) {
       const roleId = ids[`role6${variant.key}`];
       const agentId = ids[`agent6${variant.key}`];
+      const targetNames = variant.usePlainSource ? [ids.table6, ids.source6] : [ids.table, ids.source];
       const allow = {
         connections: ["demo-mysql"],
-        tableSelectors: [{ connection: "demo-mysql", schema: DB, names: [ids.table, ids.source] }],
+        tableSelectors: [{ connection: "demo-mysql", schema: DB, names: targetNames }],
         tools: variant.tools
       };
       const role = await call("POST", "/api/admin/roles", { dryRun: false, roleId, role: { description: `UAT ctx-default 06${variant.key} ${variant.desc} ${n}`, allow } });
@@ -587,7 +629,7 @@ async function cleanup(argv) {
   for (const roleId of [...new Set(roleIds)]) {
     const r = await call("DELETE", `/api/admin/roles/${roleId}`, { dryRun: false }); out.push([`role:${roleId}`, r.status]);
   }
-  for (const sourceName of [ev.ids.source, ev.ids.source5].filter(Boolean)) {
+  for (const sourceName of [ev.ids.source, ev.ids.source5, ev.ids.source6].filter(Boolean)) {
     const o = await call("DELETE", `/api/semantic-assets/overlay/demo-mysql/${encodeURIComponent(sourceName)}?dryRun=false`);
     out.push([`overlay:${sourceName}`, o.status]);
   }
@@ -596,6 +638,7 @@ async function cleanup(argv) {
     drop = mysql(arg(argv, "mysql-container", MYSQL_CONTAINER), `DROP TABLE IF EXISTS ${ev.ids.table};`);
     out.push(["table", "dropped"]);
     if (ev?.ids?.table5) { mysql(arg(argv, "mysql-container", MYSQL_CONTAINER), `DROP TABLE IF EXISTS ${ev.ids.table5};`); out.push(["table5", "dropped"]); }
+    if (ev?.ids?.table6) { mysql(arg(argv, "mysql-container", MYSQL_CONTAINER), `DROP TABLE IF EXISTS ${ev.ids.table6};`); out.push(["table6", "dropped"]); }
   } catch (e) { out.push(["table", String(e).slice(0, 80)]); }
   try {
     const lucyContainer = arg(argv, "lucy-container", LUCY_CONTAINER);

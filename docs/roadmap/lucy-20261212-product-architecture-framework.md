@@ -2,11 +2,14 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Roadmap（全产品架构框架与总纲索引） / v1.0 |
-| 日期 | 2026-12-12 |
+| 文档类型 / 版本 | Roadmap（全产品架构框架与总纲索引） / v1.1 |
+| 日期 | 2026-12-31 |
+| 适用域 | 架构 |
+| 对齐依据 | [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §4、§6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §6 · [裁定账](../governance/arch-decisions.md) |
+| 架构对齐 | MCP §4.1 · MCP §6.1 · MCP §6.3 · AUTH-06 · ADJ-033 |
 | 关联需求 | [REQ-0258](../backlog/entries/REQ-0258-permission-authorization-blueprint.md) |
-| 状态 | 设计基线已确权并发布（2026-12-12，Codex CLI R2：READY）；作为产品迭代roadmap共同架构依据，各总纲原批准范围分别保留 |
-| 授权边界 | 委托人批准[蓝图计划](lucy-20261212-permission-authorization-blueprint.md)，并明确这批总纲是未来整个产品体系迭代 roadmap 的核心框架，要求架构协调一致。本次只调整设计正文归属、引用与评审接入 |
+| 状态 | v1.1 同步 ADJ-033 命名裁定，v1.0 设计基线已确权并发布（2026-12-12，Codex CLI R2：READY）；作为产品迭代roadmap共同架构依据，各总纲原批准范围分别保留 |
+| 授权边界 | 委托人批准[蓝图计划](lucy-20261212-permission-authorization-blueprint.md)，并明确这批总纲是未来整个产品体系迭代 roadmap 的核心框架，要求架构协调一致。本轮仅同步自查域及命名，未批准运行实现 |
 | 正文所有者 | 本文持有总纲关系、架构接口、roadmap 接入和冲突处理流程；具体能力、授权和治理执行语义分别由下表正文持有 |
 | 核对记录 | [设计交叉核对与发布记录](../reviews/2026-12-12-permission-authorization-blueprint-review.md) |
 
@@ -16,10 +19,10 @@
 
 | 入口 | 当前版本（lint 事实源） | 唯一负责的主题 | 仍由其他合同拥有 | 本次批准边界 |
 |---|---|---|---|---|
-| [MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) | v0.10-draft（2026-12-17） | 产品能力域、协议原语、工具粒度、命名、注册与兼容接口 | 身份职责和通用权限归权限总纲；执行资源合同归治理面及专项 | 整稿仍草稿；原职责原则已批准并迁入权限总纲；2026-12-17 委托人确认 `v0.44.0` 排期及 ADR-01～04／默认 `canonical` 无感升级裁决（ADJ-004／005），具体运行实现仍按各专项 Spec 终稿确权与开发授权办理 |
+| [MCP 能力体系总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) | v0.11-draft（2026-12-31） | 产品能力域、协议原语、工具粒度、命名、注册与兼容接口 | 身份职责和通用权限归权限总纲；执行资源合同归治理面及专项 | 整稿仍草稿。ADJ-033 确认主体自助服务域、`self_` 与 `self_identity_get`。原职责原则已批准并迁入权限总纲；2026-12-17 委托人确认 `v0.44.0` 排期及 ADR-01～04／默认 `canonical` 无感升级裁决（ADJ-004／005），具体运行实现仍按各专项 Spec 终稿确权与开发授权办理 |
 | [权限与授权体系总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) | v1.0（2026-12-12） | 身份职责、执行授权、数据／知识范围、组合、发权／撤权及跨通道安全不变量 | 具体字段、错误码、写事务及 UAT归专项；注册结构归MCP | 继承已有合同；本轮归属整理与跨域设计终审后作为设计基线 |
 | [治理面统一架构合同](lucy-20261209-governance-plane-unified-architecture.md) | v1.1（2026-12-09） | Agent／角色／令牌读写模型、提交／发布、准入、容量与反乘法资源规则 | 全平台权限语义归权限总纲；其他域执行协议仍由原专项拥有 | 现有合同层已确权；§12未完成终审的附录仍保留原限制，不扩成所有域通用执行引擎 |
-| 本文 | v1.0（2026-12-12） | 总纲分工、共同接口、roadmap映射与冲突处理 | 第一性原理、阶段、三台账、导航审批及术语仍归DEVELOPMENT等既有治理 | 按委托人本轮批准建立；不产生运行实施授权 |
+| 本文 | v1.1（2026-12-31） | 总纲分工、共同接口、roadmap映射与冲突处理 | 第一性原理、阶段、三台账、导航审批及术语仍归DEVELOPMENT等既有治理 | 按委托人本轮批准建立；不产生运行实施授权 |
 
 「当前版本」列是 Spec／Plan 头部「架构对齐」字段与总纲基线漂移复核的事实源（见 [DEVELOPMENT 落盘清单第 24 条](../governance/DEVELOPMENT.md)；`lint:spec-docs` 规则 `arch-align`）。总纲修订时必须同批更新本列，并在其修订记录登记「新增／变更／废止契约」影响面清单及受影响 REQ。
 
@@ -102,6 +105,10 @@ flowchart TD
 本轮按[计划](lucy-20261212-permission-authorization-blueprint.md)交付权限总纲、共同框架、规则归属／冲突与14组设计走查、必要索引与上位引用。终审范围和验证命令写入[核对记录](../reviews/2026-12-12-permission-authorization-blueprint-review.md)。
 
 后续每次修改共同接口，由该主题正文维护者同步受影响消费者和映射；实施负责人仍更新原Spec／测试台。原职责批准、MCP待决ADR及治理面附录状态不得因为框架版本更新自动改变。
+
+## 修订记录
+
+2026-12-31 v1.1 同步 [MCP v0.11 影响清单](../design/design-2026-12-11-mcp-capability-architecture-spec.md#self-impact)与 [ADJ-033](../governance/arch-decisions.md)。新增主体自查域，变更 §1 版本索引，废止六前缀上限。仅 [REQ-0376](../backlog/entries/REQ-0376-self-identity.md) 采用新名。REQ-0179 的握手与 REQ-0252 的存量映射不变。权限和执行两个接口保持原合同，新增能力准入与实测待专项办理。
 
 ## Terminology Compliance
 

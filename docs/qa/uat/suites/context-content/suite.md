@@ -45,7 +45,7 @@
 
 此组未来跑次使用 `runs/YYYY-MM-DD-<agent>-ctx-default.md`，按用例表逐项记录。现有 `judge-context-content.mjs` 继续覆盖原真读真用与 ACL 组。默认上下文组的判定器与采集器已支持 kscc／ksxc／Kimi Code 三种 stream-json，**52 项本地单测**通过；两次正式跑次证据见 [2026-12-13 跑次](runs/2026-12-13-kscc-ctx-default-uat.md)。各组独立登记，旧 ACL 组 PASS WITH GAP 不覆盖本组。
 
-S4.2｜2026-12-13 Kimi Code 三轮 UAT 失败，末轮 01／02 答对，02E／05／06 仍失败。2026-12-14 仅修订验收文档，判定器与夹具待对齐，未复跑。 [最新报告](runs/2026-12-13-kimi-s3-uat.md)
+**S5｜PASS WITH FINDINGS**（`mip local`；≠ 可上线）：2027-01-01 隔离 Docker `lean`（`project-lucy:uat-v0460-de5ae9aa`，`gitDirty=false`）+ Claude Code `2.1.346` 完成 R0、SC-01–08 全套实测（核心 8/8＋五态 5/5 达标、`initialize` 12 轮 A/B 通过、5×3 轮全部 ≤120s、SC-08 37+52 单测全绿）；REQ-030-113 已 S5，REQ-030-114 已按委托人裁决解绑。见 [2027-01-01 S5 跑次](runs/2027-01-01-098-claude-code-s5/report.md) · [S5 收口记录](../../../../reviews/2027-01-01-req030-098-s5-closure-record.md) · 历史底账：[2026-12-13 Kimi 三轮](runs/2026-12-13-kimi-s3-uat.md)。
 
 ## 边界
 
