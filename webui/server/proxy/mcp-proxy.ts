@@ -111,7 +111,7 @@ import { advanceChannelProgress, setChannelDemand } from "../runtime/authorizati
 import { assertSkillsPassthroughPolicy, skillsPassthroughRequested } from "../auth/deployment-mode.js";
 import { ReleaseLedger, type ReleaseOperationContext } from "../security/ledger.js";
 import {
-  beginGatedResponse, installGatedResponseForAdmittedRequest, writeAuditUnavailable,
+  beginGatedResponse, installGatedResponseForAdmittedRequest, noteResponseDenial, writeAuditUnavailable,
   observeResponseRelease, responseDenied, type ResponseCommitConfig
 } from "../security/response-commit.js";
 import { forwardDurableSubscription } from "../security/sse-subscription.js";
@@ -132,7 +132,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { TOOL_REGISTRY, canonicalizeToolName, formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
+import { TOOL_REGISTRY, SELF_IDENTITY_GET_TOOL, canonicalizeToolName, formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
 import {
   MCP_TOOL_PROFILE_HEADER,
   appendLegacySkillAliasBridge,
@@ -144,7 +144,12 @@ import {
 } from "../mcp/tool-profile.js";
 import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getCommittedCurrentIdentity, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, resolveSelfIdentityRuntimeScope, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
+import { fallbackCurrentIdentity, injectCurrentIdentitySection, type CurrentIdentityProjection } from "./current-identity.js";
+import { buildSelfIdentityProjection, isSelfIdentityEmptyArgs, resolveSelfIdentityInstanceLabel } from "./self-identity.js";
+import { readBrandingState } from "../branding.js";
+import { isTokenExpired } from "./token-expiry.js";
+import { isAccessRecoveryRequired } from "../access-recovery.js";
 import {
   canonicalMetricToolName,
   executeMetricRead,
@@ -2023,6 +2028,20 @@ function lucyCatalogTool() {
   };
 }
 
+function selfIdentityGetTool() {
+  const entry = TOOL_REGISTRY.find((item) => item.canonicalName === SELF_IDENTITY_GET_TOOL);
+  return {
+    name: SELF_IDENTITY_GET_TOOL,
+    description: entry?.description
+      ?? "核对当前连接已认证 Agent、授权角色、凭据元数据与生效访问范围摘要（仅当前连接，不能找回密钥）。",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false
+    }
+  };
+}
+
 function lucyReadSourceTool() {
   return {
     name: "lucy_read_source",
@@ -2119,12 +2138,12 @@ function semanticQueryInputProperties(maxLimit: number) {
     segments: { type: "array", items: { type: "string", minLength: 1 } },
     order_by: {
       type: "array",
-      description: "Sort items ({field, direction?: 'asc'|'desc'}). field accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Synonyms order_by/orderBy must match if both provided.",
+      description: "Sort items ({field, direction?: 'asc'|'desc'}). For string measures like 'source.measure', field MUST repeat the full 'source.measure' (never a bare short name); also accepts selected 'source.dimension', object measures[].name, or non-granularity dimensions[].name (exact match). Omit order_by if sorting is not requested. Synonyms order_by/orderBy must match if both provided.",
       items: orderByRef
     },
     orderBy: {
       type: "array",
-      description: "Alias of order_by. Accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Must match order_by if both provided.",
+      description: "Alias of order_by. For string measures like 'source.measure', field MUST repeat the full 'source.measure' (never a bare short name); also accepts selected 'source.dimension', object measures[].name, or non-granularity dimensions[].name (exact match). Must match order_by if both provided.",
       items: orderByRef
     },
     limit: { type: "number", minimum: 1, maximum: maxLimit }
@@ -2363,7 +2382,8 @@ function localToolBuilders(
     { name: METRIC_SEARCH_TOOL, build: lucyMetricSearchToolDescriptor },
     { name: METRIC_READ_TOOL, build: lucyMetricReadToolDescriptor },
     { name: "lucy_certified_route", build: lucyCertifiedRouteTool },
-    { name: "lucy_report_template", build: lucyReportTemplateTool }
+    { name: "lucy_report_template", build: lucyReportTemplateTool },
+    { name: SELF_IDENTITY_GET_TOOL, build: selfIdentityGetTool }
   ];
   if (frozenDetailConfigured()) builders.push({ name: DETAIL_FETCH_TOOL, build: detailFetchTool });
   if (isDataModelingEnabled()) {
@@ -3918,6 +3938,7 @@ function lucyQueryMeasuresRequiredReason(args: unknown): string | undefined {
 
 function validateLucyToolArgs(toolName: string, args: unknown): string | undefined {
   if (
+    toolName === SELF_IDENTITY_GET_TOOL ||
     !toolName.startsWith("lucy_") ||
     toolName === "lucy_catalog" ||
     toolName === "lucy_begin_question" ||
@@ -5107,7 +5128,7 @@ async function buildRoleAwareInstructionsUntimed(
   }
 }
 
-const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|data_[a-z0-9_]+|gov_[a-z0-9_]+|obs_[a-z0-9_]+|skill_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|wiki_get|connection_list|kx_catalog|sl_read_source|sl_query|sl_validate)\b/g;
+const INSTRUCTION_TOOL_NAME_RE = /\b(?:lucy_[a-z0-9_]+|data_[a-z0-9_]+|gov_[a-z0-9_]+|obs_[a-z0-9_]+|skill_[a-z0-9_]+|self_[a-z0-9_]+|metric_search|metric_get|wiki_search|wiki_read|wiki_get|connection_list|kx_catalog|sl_read_source|sl_query|sl_validate)\b/g;
 
 /** REQ-0260 SC-04 + REQ-0252 §5.2: instructions may name only tools present in this session's tools/list (derived per profile). */
 export function filterInstructionToolReferences(
@@ -5145,8 +5166,23 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
   if (profile !== "canonical" || !visible.has("data_query_run")) return "";
   // Freshness alone can expose data_schema_get, so schema visibility is
   // insufficient to recommend a definition read.
-  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
+  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment，order_by 同样使用完整的 source.measure 或已选 source.dimension（或临时聚合显式声明的 name），勿写未声明的度量短名；用户未要求排序时可不传 order_by。"
     + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。";
+}
+
+/**
+ * REQ-0179 — Current Identity projection for this handshake.
+ * Reads the committed in-process policy snapshot synchronously (no disk scan, no
+ * dynamic-work slot); falls back to the authenticated userId so a legitimate
+ * handshake is never broken by identity formatting.
+ */
+function currentIdentityForHandshake(identity: Identity): CurrentIdentityProjection {
+  return getCommittedCurrentIdentity(identity.userId) ?? fallbackCurrentIdentity(identity.userId);
+}
+
+function injectCurrentIdentityIfEnabled(identity: Identity, text: string): string {
+  if (!instructionsInjectionEnabled() || !text) return text;
+  return injectCurrentIdentitySection(text, currentIdentityForHandshake(identity));
 }
 
 async function instructionsForSession(
@@ -5157,7 +5193,19 @@ async function instructionsForSession(
 ): Promise<string | undefined> {
   if (!text) return text;
   const visible = await sessionListedToolNames(identity, sessionId, profile);
-  return filterInstructionToolReferences(text + databaseQueryGuide(visible, profile), visible, profile);
+  // Keep the REQ-0179 snapshot stable. Only recommend a live check when the session can perform it.
+  const recheckGuide = visible.has(SELF_IDENTITY_GET_TOOL)
+    ? "\n\n## Live identity verification\n普通身份问题按 Current Identity 回答并注明连接时点。"
+      + "用户明确要求重新确认当前 Agent、角色或权限，或询问当前凭据、签发和到期信息时，"
+      + `调用一次 ${SELF_IDENTITY_GET_TOOL}（空参数），按 as_of 注明核对时点。握手快照不能代替复核。`
+      + "复核失败时说明无法确认。普通问数无需自查。"
+    : "";
+  const filtered = filterInstructionToolReferences(
+    text + databaseQueryGuide(visible, profile) + recheckGuide, visible, profile
+  );
+  // REQ-0179: identity injection MUST run after tool-name filtering, otherwise role
+  // ids like `lucy_admin` / `data_sales` would be rewritten as unlisted tool names.
+  return injectCurrentIdentityIfEnabled(identity, filtered);
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -9282,7 +9330,8 @@ async function handlePost(
   res: ServerResponse,
   admitted: AdmittedRequest,
   readWait: SemanticReadWaitContext,
-  invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>
+  invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>,
+  identifyBearer: IdentifyBearer
 ): Promise<void> {
   const trace = new TraceRecorder({ traceId: `trace_${randomUUID()}` });
   const timeoutDiagnostics = new TimeoutDiagnosticsRecorder({
@@ -9339,7 +9388,7 @@ async function handlePost(
   try {
     await runWithTrace(traceContext, async () => {
       try {
-        await handlePostTraced(req, res, admitted, trace, traceContext, readWait, invokeControlPlaneTool, circuitAttempt);
+        await handlePostTraced(req, res, admitted, trace, traceContext, readWait, invokeControlPlaneTool, circuitAttempt, identifyBearer);
       } catch (err) {
         if (err && typeof err === "object") {
           (err as { [AUDIT_CAPTURE_ERROR_KEY]?: AuditCapture })[AUDIT_CAPTURE_ERROR_KEY] =
@@ -9363,7 +9412,8 @@ async function handlePostTraced(
   traceContext: TraceRequestContext,
   readWait: SemanticReadWaitContext,
   invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>,
-  circuitAttempt: { permit?: ConnectionCircuitPermit }
+  circuitAttempt: { permit?: ConnectionCircuitPermit },
+  identifyBearer: IdentifyBearer
 ): Promise<void> {
   const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
   const explicitTurnId = resolveHeaderPairOrReject400(req.headers, "X-Gateway-Turn-Id", "x-lucy-turn-id") ?? undefined;
@@ -9421,6 +9471,12 @@ async function handlePostTraced(
   let initializeClientInfo: { name: string; version?: string } | undefined;
   let initializeContextBlocksVersion: number | undefined;
   let queryNormalizationReason: string | undefined;
+  /**
+   * REQ-0376 — only the boolean argument-shape verdict for `self_identity_get`.
+   * Raw arguments never enter inquiry capture, audit summaries, fingerprints,
+   * rejection context or upstream.
+   */
+  let selfIdentityArgsValid = true;
   /**
    * REQ-0137 §3.2.2 — pre-normalization request keys for lucy_query /
    * lucy_explain_query. `where` is normalized into `filters` before ACL, but
@@ -9725,71 +9781,95 @@ async function handlePostTraced(
     if (rpcMethod === "tools/call") {
       const params = parsed.params as Record<string, unknown> | undefined;
       const rawRequestedTool = canonicalMetricToolName(params?.name as string | undefined);
-      // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
-      const split = splitInquiryCaptureArgs(params?.arguments);
-      canonicalDatabaseQuery = requestToolProfile === "canonical" && rawRequestedTool === "data_query_run";
-      if (rawRequestedTool && catalogTools.has(rawRequestedTool)) {
-        const grants = await allowedToolNames(identity);
-        catalogDispatch = dispatchCatalog(rawRequestedTool, split.execArgs, grants);
-        unionCatalog = rawRequestedTool === "data_catalog_list" && grants.includes("lucy_catalog") && grants.includes("kx_catalog");
-        toolName = catalogDispatch.handler;
-        if (catalogDispatch.invalid) queryNormalizationReason = "invalid_arguments:data_catalog_list:parameters";
+      if (rawRequestedTool === SELF_IDENTITY_GET_TOOL) {
+        // REQ-0376 A 批 — identify the self-inspection entry BEFORE any inquiry
+        // capture split/summary/fingerprint. Only the boolean shape verdict is kept.
+        selfIdentityArgsValid = isSelfIdentityEmptyArgs(params?.arguments);
+        toolName = SELF_IDENTITY_GET_TOOL;
+        toolArgs = {};
+        inquiryCapture = undefined;
+        argsSummary = undefined;
         if (params) {
-          params.name = toolName;
-          params.arguments = split.execArgs;
+          params.name = SELF_IDENTITY_GET_TOOL;
+          // Never retain or forward the caller's raw argument value.
+          params.arguments = {};
         }
-      } else if (rawRequestedTool) {
-        const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
-        if (!translated.ok) {
-          toolName = rawRequestedTool;
-          queryNormalizationReason = translated.auditReasonParam;
-        } else {
-          toolName = translated.executionToolName;
-          split.execArgs = translated.executionArgs;
-          if (params) {
-            params.name = translated.executionToolName;
-            params.arguments = translated.executionArgs;
-          }
-        }
+        setAuditExecArgs({});
+        traceContext.rejection = {
+          identityId: identity.userId,
+          tool: SELF_IDENTITY_GET_TOOL,
+          args: null,
+          sessionScope: sessionId || "default"
+        };
+        queryMeta = {};
+        queryTables = [];
       } else {
-        toolName = rawRequestedTool;
-      }
-      inquiryCapture = split.capture;
-      if (split.capture && params) params.arguments = split.execArgs;
-      if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
-        caliberBindingRawArgs =
-          split.execArgs && typeof split.execArgs === "object" && !Array.isArray(split.execArgs)
-            ? { ...(split.execArgs as Record<string, unknown>) }
-            : undefined;
-        const normalized = canonicalizeLucyQueryArgs(split.execArgs, toolName);
-        if (normalized.ok) {
-          toolArgs = normalized.args;
+        // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
+        const split = splitInquiryCaptureArgs(params?.arguments);
+        canonicalDatabaseQuery = requestToolProfile === "canonical" && rawRequestedTool === "data_query_run";
+        if (rawRequestedTool && catalogTools.has(rawRequestedTool)) {
+          const grants = await allowedToolNames(identity);
+          catalogDispatch = dispatchCatalog(rawRequestedTool, split.execArgs, grants);
+          unionCatalog = rawRequestedTool === "data_catalog_list" && grants.includes("lucy_catalog") && grants.includes("kx_catalog");
+          toolName = catalogDispatch.handler;
+          if (catalogDispatch.invalid) queryNormalizationReason = "invalid_arguments:data_catalog_list:parameters";
+          if (params) {
+            params.name = toolName;
+            params.arguments = split.execArgs;
+          }
+        } else if (rawRequestedTool) {
+          const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
+          if (!translated.ok) {
+            toolName = rawRequestedTool;
+            queryNormalizationReason = translated.auditReasonParam;
+          } else {
+            toolName = translated.executionToolName;
+            split.execArgs = translated.executionArgs;
+            if (params) {
+              params.name = translated.executionToolName;
+              params.arguments = translated.executionArgs;
+            }
+          }
+        } else {
+          toolName = rawRequestedTool;
+        }
+        inquiryCapture = split.capture;
+        if (split.capture && params) params.arguments = split.execArgs;
+        if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
+          caliberBindingRawArgs =
+            split.execArgs && typeof split.execArgs === "object" && !Array.isArray(split.execArgs)
+              ? { ...(split.execArgs as Record<string, unknown>) }
+              : undefined;
+          const normalized = canonicalizeLucyQueryArgs(split.execArgs, toolName);
+          if (normalized.ok) {
+            toolArgs = normalized.args;
+          } else {
+            toolArgs = split.execArgs;
+            queryNormalizationReason = normalized.reason;
+          }
         } else {
           toolArgs = split.execArgs;
-          queryNormalizationReason = normalized.reason;
         }
-      } else {
-        toolArgs = split.execArgs;
+        if (toolArgs !== params?.arguments && params) {
+          params.arguments = toolArgs;
+        }
+        setAuditExecArgs(toolArgs);
+        const args = params?.arguments as Record<string, unknown> | undefined;
+        if (args) {
+          // Keep only a safe subset of args for logging (Spec 137 — no raw question)
+          argsSummary = summarizeArgsForAudit(toolName, args);
+        }
+        traceContext.rejection = {
+          identityId: identity.userId,
+          tool: toolName ?? "",
+          args: toolArgs ?? null,
+          sessionScope: sessionId || "default"
+        };
+        const rawQueryAudit = queryAuditMeta(toolArgs, toolName);
+        const { queryTables: extractedQueryTables, ...safeQueryMeta } = rawQueryAudit;
+        queryMeta = safeQueryMeta;
+        queryTables = extractedQueryTables ?? [];
       }
-      if (toolArgs !== params?.arguments && params) {
-        params.arguments = toolArgs;
-      }
-      setAuditExecArgs(toolArgs);
-      const args = params?.arguments as Record<string, unknown> | undefined;
-      if (args) {
-        // Keep only a safe subset of args for logging (Spec 137 — no raw question)
-        argsSummary = summarizeArgsForAudit(toolName, args);
-      }
-      traceContext.rejection = {
-        identityId: identity.userId,
-        tool: toolName ?? "",
-        args: toolArgs ?? null,
-        sessionScope: sessionId || "default"
-      };
-      const rawQueryAudit = queryAuditMeta(toolArgs, toolName);
-      const { queryTables: extractedQueryTables, ...safeQueryMeta } = rawQueryAudit;
-      queryMeta = safeQueryMeta;
-      queryTables = extractedQueryTables ?? [];
     } else {
       setAuditExecArgs(parsed.params);
     }
@@ -10324,7 +10404,9 @@ async function handlePostTraced(
 
   const invalidArgumentsReason = queryNormalizationReason ?? (
     rpcMethod === "tools/call" && toolName
-      ? validateLucyToolArgs(toolName, toolArgs)
+      ? toolName === SELF_IDENTITY_GET_TOOL
+        ? (selfIdentityArgsValid ? undefined : "invalid_arguments:self_identity_get:unexpected_arguments")
+        : validateLucyToolArgs(toolName, toolArgs)
       : undefined
   );
   // REQ-030-114 — 校验通过后捕获并剥离 contextTask：代理消费，不传给 KTX。
@@ -10441,6 +10523,14 @@ async function handlePostTraced(
     const shapeHint = invalidArgumentsReason === "invalid_arguments:lucy_query:query_shape_required"
       ? LUCY_QUERY_MEASURES_HINT
       : undefined;
+    if (toolName === SELF_IDENTITY_GET_TOOL) {
+      // REQ-0376 — surface the stable machine code without echoing input values or schema.
+      await respondInvalidArguments(invalidArgumentsReason, undefined, {
+        detail_reason: "invalid_arguments:self_identity_get:unexpected_arguments",
+        retryable: false
+      });
+      return;
+    }
     await respondInvalidArguments(invalidArgumentsReason, shapeHint);
     return;
   }
@@ -12605,6 +12695,375 @@ async function buildDenialRepairPayload(
       }
     }
 
+    if (toolName === SELF_IDENTITY_GET_TOOL) {
+      // REQ-0376 — local, parameter-less self inspection. Uses the metadata pool
+      // (no query-round consumption), re-reads the precomputed bounded scope,
+      // and guards release through `observeResponseRelease` `beforeFlush`.
+      const handlerSpan = trace.start("local_handler");
+      const workloadClass = resolveWorkloadClass(identity.workloadClass);
+      const workloadGate = getMcpExecutionCapacity().tryAcquireIntegrationBorrow({
+        agentId: identity.userId,
+        workloadClass
+      });
+      const respondCapacity = async (
+        reason: string,
+        scope: string,
+        active: number,
+        max: number,
+        retryAfterMs: number
+      ): Promise<void> => {
+        circuitAttempt.permit?.cancel();
+        getMcpAgentUsageTracker().noteCapacityReject(identity.userId, workloadClass);
+        const capacityDetail = `scope=${scope}; retry_after_ms=${retryAfterMs}`;
+        const visibleText = `查询并发已达上限：active=${active}; max=${max}; ${capacityDetail}`;
+        const responseBody = renderFailureBody(
+          {
+            jsonrpc: "2.0",
+            id: requestId,
+            result: {
+              isError: true,
+              content: [{ type: "text", text: visibleText }],
+              data: {
+                reason,
+                retryable: true,
+                retryAfterMs,
+                next_step: { action: "reduce_concurrency_and_retry", max_inflight: max }
+              },
+              _meta: {
+                lucy: {
+                  capacityScope: scope,
+                  retryAfterMs,
+                  retryable: true,
+                  next_step: { action: "reduce_concurrency_and_retry", max_inflight: max }
+                }
+              }
+            }
+          },
+          {
+            origin: "local",
+            reason,
+            category: "capacity",
+            retryable: true,
+            retryAfterMs,
+            nextStep: { action: "reduce_concurrency_and_retry", max_inflight: max }
+          },
+          { visiblePrefix: visibleText }
+        );
+        res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+        res.end(responseBody);
+        handlerSpan.end({ status: "error", reasonCode: "execution_unavailable", attrs: { handler: "self_identity_get" } });
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName,
+          ...queryMeta,
+          outcome: "denied",
+          decisionReason: reason,
+          errorDetail: `${reason}:active=${active};max=${max};${capacityDetail}`,
+          executionEvidence: executionEvidenceFromObservation({
+            authorizationAllowed: true,
+            notExecuted: true
+          }),
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...(await auditMeta(identity, reason))
+        });
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: "denied",
+          startedAt: new Date(start).toISOString(),
+          turnId: requestMeta.lucyTurnId ?? null,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: false,
+          reason,
+          policySource: "rate_limit"
+        });
+      };
+      if (workloadGate && !workloadGate.allowed) {
+        await respondCapacity(
+          "query_concurrency_exceeded",
+          workloadGate.scope,
+          workloadGate.active,
+          workloadGate.max,
+          workloadGate.retryAfterMs
+        );
+        return;
+      }
+      const metaSlot = getMcpMetaExecutionCapacity().tryAcquire({
+        tokenKey: identity.tokenHashPrefix ?? identity.userId
+      });
+      if (!metaSlot.allowed) {
+        if (workloadGate?.allowed) workloadGate.lease.release();
+        await respondCapacity(
+          "meta_concurrency_exceeded",
+          metaSlot.scope,
+          metaSlot.active,
+          metaSlot.max,
+          metaSlot.retryAfterMs
+        );
+        return;
+      }
+      try {
+        const runtimeScope = await resolveSelfIdentityRuntimeScope(identity).catch(() => null);
+        if (!runtimeScope?.ok || !runtimeScope.granted) {
+          const body = Buffer.from(stringifyInquiryResponse(
+            {
+              jsonrpc: "2.0",
+              id: requestId,
+              error: {
+                code: -32003,
+                message: "Access denied: authorization_revoked",
+                data: { code: "authorization_revoked", reason: "authorization_revoked" }
+              }
+            },
+            { origin: "local", reason: "authorization_revoked", category: "authorization" }
+          ));
+          noteResponseDenial(res, "authorization_revoked", body.byteLength);
+          res.writeHead(403, { "content-type": "application/json", "content-length": body.byteLength });
+          res.end(body);
+          handlerSpan.end({ status: "error", reasonCode: "gate_denied", attrs: { handler: "self_identity_get" } });
+          recordRequestAudit({
+            ts: new Date().toISOString(),
+            userId: identity.userId,
+            client: identity.client,
+            tool: toolName,
+            ...queryMeta,
+            outcome: "error",
+            decisionReason: "authorization_revoked",
+            errorDetail: runtimeScope?.ok ? "self_identity_not_granted" : (runtimeScope?.reason ?? "policy_unavailable"),
+            executionEvidence: executionEvidenceFromObservation({
+              authorizationDenied: true,
+              notExecuted: true
+            }),
+            durationMs: Date.now() - start,
+            responseBytes: body.byteLength,
+            requestId,
+            ...requestMeta,
+            ...(await auditMeta(identity, "authorization_revoked"))
+          });
+          recordMcpTraceForTool({
+            traceId,
+            identity,
+            toolName,
+            status: "denied",
+            startedAt: new Date(start).toISOString(),
+            turnId: requestMeta.lucyTurnId ?? null,
+            sessionId: requestMeta.lucySessionId ?? null,
+            requestId,
+            argsSummary,
+            allowed: false,
+            reason: "authorization_revoked",
+            policySource: "access_policy"
+          });
+          return;
+        }
+        const captured = {
+          policyVersion: runtimeScope.policyVersion,
+          snapshotHash: runtimeScope.snapshotHash
+        };
+        const authHeader = normalizeHeader(req.headers.authorization);
+        const matchedMeta = identity.credentialMeta ?? null;
+        const matchedExpiresRaw = matchedMeta?.expiresAtRaw ?? null;
+        const isStillValid = async (): Promise<string | undefined> => {
+          const barrier = currentBarrierHandle();
+          if (!barrier || !barrier.isCurrent()) return "barrier_not_current";
+          if (barrier.sendAdmission() !== "allow") return "barrier_send_denied";
+          if (isTokenExpired(matchedExpiresRaw, Date.now())) return "token_expired";
+          if (isAccessRecoveryRequired()) return "access_recovery_required";
+          const status = getPolicyRuntimeStatus();
+          if (status.degradedGlobal || !status.policyVersion || status.policyVersion !== captured.policyVersion) {
+            return "policy_changed";
+          }
+          const fresh = await identifyBearer(authHeader, sessionId).catch(() => null);
+          if (!fresh || !fresh.ok) return "reidentify_failed";
+          if (fresh.identity.userId !== identity.userId) return "subject_changed";
+          const freshMeta = fresh.identity.credentialMeta ?? null;
+          if (matchedMeta) {
+            if (!freshMeta || freshMeta.recordKey !== matchedMeta.recordKey) return "credential_changed";
+            if ((freshMeta.expiresAtRaw ?? null) !== matchedExpiresRaw) return "expires_at_drifted";
+          } else if (freshMeta) {
+            return "credential_metadata_changed";
+          }
+          if (isTokenExpired(freshMeta?.expiresAtRaw ?? matchedExpiresRaw, Date.now())) return "token_expired";
+          const freshRuntime = await resolveSelfIdentityRuntimeScope(identity).catch(() => null);
+          if (
+            !freshRuntime?.ok
+            || freshRuntime.policyVersion !== captured.policyVersion
+            || freshRuntime.snapshotHash !== captured.snapshotHash
+            || !freshRuntime.granted
+          ) {
+            return "policy_or_grant_changed";
+          }
+          return undefined;
+        };
+        const revokedBody = (): Buffer => Buffer.from(stringifyInquiryResponse(
+          {
+            jsonrpc: "2.0",
+            id: requestId ?? null,
+            error: {
+              code: -32003,
+              message: "Access denied: authorization_revoked",
+              data: { code: "authorization_revoked", reason: "authorization_revoked" }
+            }
+          },
+          { origin: "local", reason: "authorization_revoked", category: "authorization" }
+        ));
+        const respondRevoked = async (detail: string): Promise<void> => {
+          const body = revokedBody();
+          noteResponseDenial(res, "authorization_revoked", body.byteLength);
+          res.writeHead(403, { "content-type": "application/json", "content-length": body.byteLength });
+          res.end(body);
+          handlerSpan.end({ status: "error", reasonCode: "gate_denied", attrs: { handler: "self_identity_get", detail } });
+          recordRequestAudit({
+            ts: new Date().toISOString(),
+            userId: identity.userId,
+            client: identity.client,
+            tool: toolName,
+            ...queryMeta,
+            outcome: "error",
+            decisionReason: "authorization_revoked",
+            errorDetail: "authorization_revoked",
+            executionEvidence: executionEvidenceFromObservation({
+              authorizationDenied: true,
+              notExecuted: true
+            }),
+            durationMs: Date.now() - start,
+            responseBytes: body.byteLength,
+            requestId,
+            ...requestMeta,
+            ...(await auditMeta(identity, "authorization_revoked"))
+          });
+          recordMcpTraceForTool({
+            traceId,
+            identity,
+            toolName,
+            status: "denied",
+            startedAt: new Date(start).toISOString(),
+            turnId: requestMeta.lucyTurnId ?? null,
+            sessionId: requestMeta.lucySessionId ?? null,
+            requestId,
+            argsSummary,
+            allowed: false,
+            reason: "authorization_revoked",
+            policySource: "access_policy"
+          });
+        };
+
+        const preCheck = await isStillValid();
+        if (preCheck) {
+          await respondRevoked(preCheck);
+          return;
+        }
+        const projectRoot = await resolveProjectRoot();
+        const brandingState = await readBrandingState(projectRoot).catch(() => null);
+        const instanceLabel = resolveSelfIdentityInstanceLabel(brandingState);
+        const identityProjection = getCommittedCurrentIdentity(identity.userId)
+          ?? fallbackCurrentIdentity(identity.userId);
+        const visibleActions = await sessionListedToolNames(identity, sessionId, requestToolProfile).catch(() => null);
+        if (!visibleActions) {
+          await respondRevoked("projection_unavailable");
+          return;
+        }
+        let rowLimit: number | null = null;
+        try {
+          rowLimit = resolveQueryLimitPolicy(identity.workloadClass).maxLimit;
+        } catch {
+          rowLimit = null;
+        }
+        const built = buildSelfIdentityProjection({
+          asOfMs: Date.now(),
+          instanceLabel,
+          identity: {
+            userId: identity.userId,
+            tokenLabel: identity.tokenLabel,
+            credentialMeta: identity.credentialMeta ?? null,
+            displayName: identityProjection.displayName
+          },
+          roles: identityProjection.roles,
+          actions: [...visibleActions],
+          scope: runtimeScope.scope,
+          supportRef: traceId ?? null,
+          rowLimit
+        });
+        if (!built.ok) {
+          await respondRevoked(built.reason);
+          return;
+        }
+        const beforePrepareCheck = await isStillValid();
+        if (beforePrepareCheck) {
+          await respondRevoked(beforePrepareCheck);
+          return;
+        }
+        const responseBody = JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          result: {
+            content: [{ type: "text", text: built.text }],
+            structuredContent: built.card
+          }
+        });
+        const release = observeResponseRelease(res, () => {
+          // Failure is delivered through the release promise below.
+        }, async () => {
+          const invalid = await isStillValid();
+          if (!invalid) return undefined;
+          return { reason: "authorization_revoked", status: 403, body: revokedBody() };
+        });
+        res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+        res.end(responseBody);
+        const releaseFailure = await release;
+        handlerSpan.end({
+          status: releaseFailure ? "error" : "ok",
+          reasonCode: releaseFailure ? "gate_denied" : "allowed",
+          attrs: { handler: "self_identity_get" }
+        });
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName,
+          ...queryMeta,
+          outcome: releaseFailure ? "error" : "ok",
+          decisionReason: releaseFailure ? releaseFailure.reason : "allowed",
+          errorDetail: releaseFailure ? releaseFailure.reason : undefined,
+          executionEvidence: executionEvidenceFromObservation(
+            releaseFailure
+              ? { authorizationDenied: true, notExecuted: true }
+              : { executed: true, authorizationAllowed: true }
+          ),
+          durationMs: Date.now() - start,
+          responseBytes: releaseFailure ? releaseFailure.bytes : Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...(await auditMeta(identity, releaseFailure ? releaseFailure.reason : "allowed"))
+        });
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: releaseFailure ? "denied" : "ok",
+          startedAt: new Date(start).toISOString(),
+          turnId: requestMeta.lucyTurnId ?? null,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: !releaseFailure,
+          reason: releaseFailure ? releaseFailure.reason : "allowed",
+          policySource: "access_policy"
+        });
+        return;
+      } finally {
+        metaSlot.lease.release();
+        if (workloadGate?.allowed) workloadGate.lease.release();
+      }
+    }
     if (toolName === "connection_list" || toolName === "lucy_catalog" || toolName === "kx_catalog") {
       const handler = trace.start("local_handler");
       // P0-2：独立目录读取有并发上限与客户端取消；结局不得记成功（见 settleCatalogWithoutResult）。
@@ -15857,11 +16316,15 @@ async function buildDenialRepairPayload(
     let decision: InstructionsDecision;
     if (integrationStatic) {
       await loadDataQaInstructions();
-      decision = {
-        kind: "basic",
-        text: buildBasicInstructions(),
-        reason: "protocol_fallback"
-      };
+      const integrationBarrier = currentBarrierHandle();
+      // REQ-0179: never emit an identity snapshot after revocation during the handshake.
+      decision = integrationBarrier && !integrationBarrier.isCurrent()
+        ? { kind: "revoked" }
+        : {
+            kind: "basic",
+            text: buildBasicInstructions(),
+            reason: "protocol_fallback"
+          };
     } else {
       // P1-75 §2.2：动态指引自 ingress 起 1 秒内决策（可与上游握手并行）；到点／失败／容量满走基础指引。
       decision = await (pendingInitializeInstructions ?? decideInitializeInstructions(identity, requestMeta.lucySessionId, {
@@ -17425,7 +17888,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         if (admitted.route === "skills") {
           await handleSkillsPassthrough(req, res, admitted);
         } else if (req.method === "POST") {
-          await handlePost(req, res, admitted, readWait, invokeControlPlaneTool);
+          await handlePost(req, res, admitted, readWait, invokeControlPlaneTool, identifyBearer);
         } else {
           await handlePassthrough(req, res, admitted);
         }

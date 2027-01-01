@@ -828,6 +828,15 @@
         "reason": "本套件验收配置助手控制面写／门禁与既有 WebUI 回归（若适用）；范围不含问数暖态热路径。MCP 功能收口不依赖 UAT-MIP；若未来主张问数暖态性能，须另挂 mcp-inquiry-performance 对照与可比基线，缺证不得主张该性能收口。"
       }
     },
+    "UAT-SUITE-SELF-IDENTITY": {
+      "dir": "self-identity",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0376 涉及认证匹配与生效授权快照，须执行受影响 MIP 专项，另交 DI-11 命中与未命中对照。"
+      }
+    },
     "UAT-SUITE-MCP-INIT-IDENTITY": {
       "dir": "mcp-initialize-current-identity",
       "faces": [
@@ -2184,6 +2193,30 @@
       "mip": {
         "status": "linked",
         "reason": "REQ-0319 改动 mcp-proxy.ts 与 mcp-process-work.ts 共享准入与热重载热路径，须执行受影响场景 UAT-MIP 确认无性能回退。"
+      }
+    },
+    "UAT-SUITE-REST-SEMANTIC-DETAIL": {
+      "dir": "rest-semantic-detail",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0385 共享执行租约、权限及响应提交，须验受影响场景 UAT-MIP。"
+      }
+    },
+    "UAT-SUITE-REST-SEMANTIC-PAGING": {
+      "dir": "rest-semantic-paging",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0386 共享执行租约、权限及响应提交，须验受影响场景 UAT-MIP。"
       }
     },
     "UAT-SUITE-REST-SEMANTIC-API": {

@@ -1,0 +1,67 @@
+{
+  "scenario": "FOLLOW_REGION_WARM",
+  "metric": "simple",
+  "status": "REGRESSION",
+  "comparisons": [
+    {
+      "a": {
+        "runId": "mip-mybsyayt-jrdx5p",
+        "n": 40,
+        "p50": 385.4490000009537,
+        "p95": 441.794999986887,
+        "max": 462.9510000050068
+      },
+      "b": {
+        "runId": "mip-mybszwk7-nhtv4j",
+        "n": 40,
+        "p50": 447.45800000429153,
+        "p95": 822.3669999837875,
+        "max": 1026.9560000002384
+      },
+      "deltas": [
+        {
+          "key": "p95",
+          "ms": 380.57199999690056,
+          "ratio": 0.8614221528269818
+        }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": true,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+    },
+    {
+      "a": {
+        "runId": "mip-mybt5ozc-4vsbpq",
+        "n": 40,
+        "p50": 378.37900000810623,
+        "p95": 429.5940000116825,
+        "max": 515.8949999809265
+      },
+      "b": {
+        "runId": "mip-mybt1znl-uzetw6",
+        "n": 40,
+        "p50": 420.97999998927116,
+        "p95": 517.2919999957085,
+        "max": 661.613999992609
+      },
+      "deltas": [
+        {
+          "key": "p95",
+          "ms": 87.69799998402596,
+          "ratio": 0.20414158480249042
+        }
+      ],
+      "absolute": "p95",
+      "limitMs": 5000,
+      "regressed": true,
+      "overA": false,
+      "overB": false,
+      "deadlineA": false,
+      "deadlineB": false
+    }
+  ]
+}

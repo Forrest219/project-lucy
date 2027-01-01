@@ -1,0 +1,1016 @@
+[
+  {
+    "sha": "4b583cec190f653c38bd54a1a12a192da5b9b790",
+    "surface": {
+      "instructions": "985fd47d336487a387d9f359867064e6fee658fa25c21cb9752add97b815259f",
+      "hasIdentity": false,
+      "liveCheck": false,
+      "mentionsSelf": false,
+      "toolNames": [
+        "data_catalog_list",
+        "data_query_explain",
+        "data_query_run",
+        "data_schema_get",
+        "data_session_begin",
+        "data_session_continue",
+        "skill_get",
+        "skill_search",
+        "wiki_get",
+        "wiki_search"
+      ],
+      "tools": "d1b5fd9d7f1042af416597d9628db9e07fcb69a113ec60e89935658510e2de3f",
+      "query": "c57c0e25282d38e1b47ed9f8af9f648201c8252affccb0c9d2b9955814969573"
+    },
+    "ktx": "0.16.0",
+    "globalDegraded": false,
+    "degradedAgents": [
+      "uat_compat_row_scoped"
+    ],
+    "items": [
+      {
+        "short": "total_sales",
+        "digest": "bcce6f927c514ab987446cc64ee96016072083d221c2c841687680daa7ea2d97",
+        "fullInputDigest": "49c8694d546b6e15caabef6f4600edf35ce520131bf6dcf0522e3e7a0c94f805",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 35.41
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 1935.98
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "9ead9f0ff3b91b9ee79cffcbcf2ad95954bf373c2b62361a47635c3a795e4eac",
+        "fullInputDigest": "65e1b115fb6475bae4d6d25d94863b2e9f4188b00e70a8d88ab84275e66eb461",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 11.64
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 463.49
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "1afc21d7891dc6196cc1bd6b50799748a3bcfec4b7cec780107f09a26cb7bcfa",
+        "fullInputDigest": "ad8f3e7aa181bb703be7a09e63cd773cb07460cee8c15c3731b2d71309a89162",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 15.86
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 438.95
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "8a9dd17a2a9b3590f0fe7437d9b6c52a2161e694267533fdb1ebb018e3281900",
+        "fullInputDigest": "2c298328dad29e0aea6d0ba7ee34986b9c108873dd22b036382c47ac77459c0f",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 21.9
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974",
+                8
+              ],
+              [
+                "East",
+                "12409.4956",
+                6
+              ],
+              [
+                "Southwest",
+                "6358.1566",
+                8
+              ],
+              [
+                "Northeast",
+                "4274.1399",
+                5
+              ]
+            ],
+            "elapsed": 418.61
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "593fad700483a4578823fec7b4925fcce3741156558656286df55836107c22af",
+        "fullInputDigest": "e4007a18c9c0ac38eb33007e6d4efe3a9060334405a6585d19bb99bb5d91cbce",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 23.73
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974",
+                8
+              ],
+              [
+                "East",
+                "12409.4956",
+                6
+              ],
+              [
+                "Southwest",
+                "6358.1566",
+                8
+              ],
+              [
+                "Northeast",
+                "4274.1399",
+                5
+              ]
+            ],
+            "elapsed": 580.41
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "706229a44ddfbfc0b97c04cd094a126d0aadfd26e8eeca3b659f59989b553481",
+        "fullInputDigest": "80e9194ab920a5f254a5188be374a151daa4208606e09df60b2ed97aead27f3c",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 14.63
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974",
+                8
+              ],
+              [
+                "East",
+                "12409.4956",
+                6
+              ],
+              [
+                "Southwest",
+                "6358.1566",
+                8
+              ],
+              [
+                "Northeast",
+                "4274.1399",
+                5
+              ]
+            ],
+            "elapsed": 492.94
+          }
+        ]
+      },
+      {
+        "short": "region",
+        "digest": "ac56e887556a52622f05cf70ab36783ee7b47723f0c5b548b3f2b3e6bd849d3b",
+        "fullInputDigest": "c9fc6e837fdfab601072557824352a5a219f6b37b41b1e623b81729e231e8e2c",
+        "direction": "asc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 15.52
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ]
+            ],
+            "elapsed": 410.82
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "9c0d3e4aa9504b36620979516e52d8e3b79851900c285f671ef36cdc09951456",
+        "fullInputDigest": "67300f69ef001318e08a32346a8536e9ff1bab6ee050061cdcb4e5d6e4848d8b",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 19.43
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 591.67
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "sha": "3c036548fc318aead21facb4b20044f569fbd6b3",
+    "surface": {
+      "instructions": "204c10aee7c439c6d33e50fb15cd54bcadfbefb94a5bb59b894ca15cc00f5447",
+      "hasIdentity": true,
+      "liveCheck": false,
+      "mentionsSelf": false,
+      "toolNames": [
+        "data_catalog_list",
+        "data_query_explain",
+        "data_query_run",
+        "data_schema_get",
+        "data_session_begin",
+        "data_session_continue",
+        "skill_get",
+        "skill_search",
+        "wiki_get",
+        "wiki_search"
+      ],
+      "tools": "d1b5fd9d7f1042af416597d9628db9e07fcb69a113ec60e89935658510e2de3f",
+      "query": "c57c0e25282d38e1b47ed9f8af9f648201c8252affccb0c9d2b9955814969573"
+    },
+    "ktx": "0.16.0",
+    "globalDegraded": false,
+    "degradedAgents": [
+      "uat_compat_row_scoped"
+    ],
+    "items": [
+      {
+        "short": "total_sales",
+        "digest": "bcce6f927c514ab987446cc64ee96016072083d221c2c841687680daa7ea2d97",
+        "fullInputDigest": "49c8694d546b6e15caabef6f4600edf35ce520131bf6dcf0522e3e7a0c94f805",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 27.23
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 1739.87
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "9ead9f0ff3b91b9ee79cffcbcf2ad95954bf373c2b62361a47635c3a795e4eac",
+        "fullInputDigest": "65e1b115fb6475bae4d6d25d94863b2e9f4188b00e70a8d88ab84275e66eb461",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 24.47
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 351.13
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "1afc21d7891dc6196cc1bd6b50799748a3bcfec4b7cec780107f09a26cb7bcfa",
+        "fullInputDigest": "ad8f3e7aa181bb703be7a09e63cd773cb07460cee8c15c3731b2d71309a89162",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 9.49
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 330.02
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "8a9dd17a2a9b3590f0fe7437d9b6c52a2161e694267533fdb1ebb018e3281900",
+        "fullInputDigest": "2c298328dad29e0aea6d0ba7ee34986b9c108873dd22b036382c47ac77459c0f",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 10.29
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974",
+                8
+              ],
+              [
+                "East",
+                "12409.4956",
+                6
+              ],
+              [
+                "Southwest",
+                "6358.1566",
+                8
+              ],
+              [
+                "Northeast",
+                "4274.1399",
+                5
+              ]
+            ],
+            "elapsed": 342.51
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "593fad700483a4578823fec7b4925fcce3741156558656286df55836107c22af",
+        "fullInputDigest": "e4007a18c9c0ac38eb33007e6d4efe3a9060334405a6585d19bb99bb5d91cbce",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 10.66
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974",
+                8
+              ],
+              [
+                "East",
+                "12409.4956",
+                6
+              ],
+              [
+                "Southwest",
+                "6358.1566",
+                8
+              ],
+              [
+                "Northeast",
+                "4274.1399",
+                5
+              ]
+            ],
+            "elapsed": 320.49
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "706229a44ddfbfc0b97c04cd094a126d0aadfd26e8eeca3b659f59989b553481",
+        "fullInputDigest": "80e9194ab920a5f254a5188be374a151daa4208606e09df60b2ed97aead27f3c",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 11.05
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974",
+                8
+              ],
+              [
+                "East",
+                "12409.4956",
+                6
+              ],
+              [
+                "Southwest",
+                "6358.1566",
+                8
+              ],
+              [
+                "Northeast",
+                "4274.1399",
+                5
+              ]
+            ],
+            "elapsed": 301.78
+          }
+        ]
+      },
+      {
+        "short": "region",
+        "digest": "ac56e887556a52622f05cf70ab36783ee7b47723f0c5b548b3f2b3e6bd849d3b",
+        "fullInputDigest": "c9fc6e837fdfab601072557824352a5a219f6b37b41b1e623b81729e231e8e2c",
+        "direction": "asc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 10.45
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ]
+            ],
+            "elapsed": 303.19
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "9c0d3e4aa9504b36620979516e52d8e3b79851900c285f671ef36cdc09951456",
+        "fullInputDigest": "67300f69ef001318e08a32346a8536e9ff1bab6ee050061cdcb4e5d6e4848d8b",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 11.37
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 320.59
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "sha": "e02d01441fd220ace899efb4cf7f468dbd675d26",
+    "surface": {
+      "instructions": "204c10aee7c439c6d33e50fb15cd54bcadfbefb94a5bb59b894ca15cc00f5447",
+      "hasIdentity": true,
+      "liveCheck": false,
+      "mentionsSelf": false,
+      "toolNames": [
+        "data_catalog_list",
+        "data_query_explain",
+        "data_query_run",
+        "data_schema_get",
+        "data_session_begin",
+        "data_session_continue",
+        "skill_get",
+        "skill_search",
+        "wiki_get",
+        "wiki_search"
+      ],
+      "tools": "d1b5fd9d7f1042af416597d9628db9e07fcb69a113ec60e89935658510e2de3f",
+      "query": "c57c0e25282d38e1b47ed9f8af9f648201c8252affccb0c9d2b9955814969573"
+    },
+    "ktx": "0.16.0",
+    "globalDegraded": false,
+    "degradedAgents": [
+      "uat_compat_row_scoped"
+    ],
+    "items": [
+      {
+        "short": "total_sales",
+        "digest": "bcce6f927c514ab987446cc64ee96016072083d221c2c841687680daa7ea2d97",
+        "fullInputDigest": "49c8694d546b6e15caabef6f4600edf35ce520131bf6dcf0522e3e7a0c94f805",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 22.23
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 1502.18
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "9ead9f0ff3b91b9ee79cffcbcf2ad95954bf373c2b62361a47635c3a795e4eac",
+        "fullInputDigest": "65e1b115fb6475bae4d6d25d94863b2e9f4188b00e70a8d88ab84275e66eb461",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 10.25
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 356.58
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "1afc21d7891dc6196cc1bd6b50799748a3bcfec4b7cec780107f09a26cb7bcfa",
+        "fullInputDigest": "ad8f3e7aa181bb703be7a09e63cd773cb07460cee8c15c3731b2d71309a89162",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 8.85
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 343.65
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "8a9dd17a2a9b3590f0fe7437d9b6c52a2161e694267533fdb1ebb018e3281900",
+        "fullInputDigest": "2c298328dad29e0aea6d0ba7ee34986b9c108873dd22b036382c47ac77459c0f",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 9.13
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974",
+                8
+              ],
+              [
+                "East",
+                "12409.4956",
+                6
+              ],
+              [
+                "Southwest",
+                "6358.1566",
+                8
+              ],
+              [
+                "Northeast",
+                "4274.1399",
+                5
+              ]
+            ],
+            "elapsed": 337.69
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "593fad700483a4578823fec7b4925fcce3741156558656286df55836107c22af",
+        "fullInputDigest": "e4007a18c9c0ac38eb33007e6d4efe3a9060334405a6585d19bb99bb5d91cbce",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 10.21
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974",
+                8
+              ],
+              [
+                "East",
+                "12409.4956",
+                6
+              ],
+              [
+                "Southwest",
+                "6358.1566",
+                8
+              ],
+              [
+                "Northeast",
+                "4274.1399",
+                5
+              ]
+            ],
+            "elapsed": 313.35
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "706229a44ddfbfc0b97c04cd094a126d0aadfd26e8eeca3b659f59989b553481",
+        "fullInputDigest": "80e9194ab920a5f254a5188be374a151daa4208606e09df60b2ed97aead27f3c",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 7.63
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974",
+                8
+              ],
+              [
+                "East",
+                "12409.4956",
+                6
+              ],
+              [
+                "Southwest",
+                "6358.1566",
+                8
+              ],
+              [
+                "Northeast",
+                "4274.1399",
+                5
+              ]
+            ],
+            "elapsed": 349.42
+          }
+        ]
+      },
+      {
+        "short": "region",
+        "digest": "ac56e887556a52622f05cf70ab36783ee7b47723f0c5b548b3f2b3e6bd849d3b",
+        "fullInputDigest": "c9fc6e837fdfab601072557824352a5a219f6b37b41b1e623b81729e231e8e2c",
+        "direction": "asc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 8.03
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ]
+            ],
+            "elapsed": 365.69
+          }
+        ]
+      },
+      {
+        "short": "total_sales",
+        "digest": "9c0d3e4aa9504b36620979516e52d8e3b79851900c285f671ef36cdc09951456",
+        "fullInputDigest": "67300f69ef001318e08a32346a8536e9ff1bab6ee050061cdcb4e5d6e4848d8b",
+        "direction": "desc",
+        "tests": [
+          {
+            "isError": true,
+            "reason": "invalid_arguments",
+            "rows": [],
+            "elapsed": 14.44
+          },
+          {
+            "isError": false,
+            "reason": null,
+            "rows": [
+              [
+                "Central South",
+                "12808.3974"
+              ],
+              [
+                "East",
+                "12409.4956"
+              ],
+              [
+                "Southwest",
+                "6358.1566"
+              ],
+              [
+                "Northeast",
+                "4274.1399"
+              ]
+            ],
+            "elapsed": 323.84
+          }
+        ]
+      }
+    ]
+  }
+]

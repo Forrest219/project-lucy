@@ -1,0 +1,699 @@
+{
+  "B02": {
+    "runId": "di376-1798736186873",
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:DeepSeek-Flash",
+    "digests": {
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "fixtureDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "candidateFingerprint": "git:e02d01441fd220ace899efb4cf7f468dbd675d26",
+      "environmentFingerprint": null
+    },
+    "scenario": "FOLLOW_REGION_WARM",
+    "status": "FAIL",
+    "digest": "da2b80f966b9cab85305d1b6e8e6ebd0b070cb0113a3c1111bac81ba75bf1900",
+    "attempts": [
+      {
+        "attemptId": "di376-1798736186873#FOLLOW_REGION_WARM#plan-001#1",
+        "outcome": "error",
+        "correctness": "incorrect",
+        "errorClass": "lucy_error",
+        "sameSession": true,
+        "hardLimitExceeded": false,
+        "journeyWallClockMs": 31725.605790999998,
+        "finalCorrectAnswerMs": "not_available",
+        "turns": [
+          {
+            "turnIndex": 0,
+            "turnWallClockMs": 15687.721083,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 1,
+            "turnWallClockMs": 7987.130875000001,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 2,
+            "turnWallClockMs": 8050.753832999999,
+            "oracleVerdict": "correct"
+          }
+        ],
+        "results": [
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_schema_get",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            1,
+            "mcp__lucy__data_query_run",
+            true
+          ],
+          [
+            1,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            2,
+            "mcp__lucy__data_query_run",
+            false
+          ]
+        ],
+        "queriesAndErrors": [
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "33e7c02c8ecf238c5e45e6d45edb4310dfe1f59de7f3254596ba4a1a604f47ec"
+          },
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "a0ccb68e13ac0f393bfeae89f675f6918bc686b87655e73638c3834b76615d72"
+          },
+          {
+            "query": true,
+            "fields": [
+              "total_sales"
+            ],
+            "selectedSales": true,
+            "isError": true,
+            "groupingDenial": true,
+            "inputDigest": "1766d7bc967b74f97f6d0a424203dffcc6dd9e517fb616d3dffb412f0d943c2d"
+          },
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "2a815005e2bf73a2bbe3f3eff14135b556552bb1ba7aa902fec558ff44e45d3f"
+          },
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "5e2288b30f92c614b89b775bf2bdeb77f89ec6a2af235ffb823051202799431e"
+          }
+        ]
+      },
+      {
+        "attemptId": "di376-1798736186873#FOLLOW_REGION_WARM#plan-002#1",
+        "outcome": "error",
+        "correctness": "incorrect",
+        "errorClass": "lucy_error",
+        "sameSession": true,
+        "hardLimitExceeded": false,
+        "journeyWallClockMs": 34500.46533400001,
+        "finalCorrectAnswerMs": "not_available",
+        "turns": [
+          {
+            "turnIndex": 0,
+            "turnWallClockMs": 15701.728875,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 1,
+            "turnWallClockMs": 10386.719667000005,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 2,
+            "turnWallClockMs": 8412.016792000002,
+            "oracleVerdict": "correct"
+          }
+        ],
+        "results": [
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_schema_get",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_query_run",
+            true
+          ],
+          [
+            0,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            1,
+            "mcp__lucy__data_query_run",
+            true
+          ],
+          [
+            1,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            2,
+            "mcp__lucy__data_query_run",
+            false
+          ]
+        ],
+        "queriesAndErrors": [
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": false,
+            "isError": true,
+            "groupingDenial": false,
+            "inputDigest": "7aef28f418f80b9dab3956ad98771d2a72885eb14c305699a4468a2e2be1eff8"
+          },
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "27cf1af64a49a3a5a80fda6c1ca25ffffc13b5f3d59a1c36ca17b694b5c0877d"
+          },
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "b57a66a38a59e1ed04a7cf997be63923d674fcae335cf4a26f080143b550bad1"
+          },
+          {
+            "query": true,
+            "fields": [
+              "total_sales"
+            ],
+            "selectedSales": true,
+            "isError": true,
+            "groupingDenial": true,
+            "inputDigest": "706229a44ddfbfc0b97c04cd094a126d0aadfd26e8eeca3b659f59989b553481"
+          },
+          {
+            "query": true,
+            "fields": [
+              "superstore_orders.region"
+            ],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "0b51ff2ea509bc331d7ff1c0cbe4e0e55f39e31bbfe35c04e8607120ef28218b"
+          },
+          {
+            "query": true,
+            "fields": [
+              "superstore_orders.region"
+            ],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "1365c97fe55f4c9351e88332ad63c439a5fbff5cc106bd0f76a8c0f7bdf97acb"
+          }
+        ]
+      },
+      {
+        "attemptId": "di376-1798736186873#FOLLOW_REGION_WARM#plan-003#1",
+        "outcome": "error",
+        "correctness": "incorrect",
+        "errorClass": "lucy_error",
+        "sameSession": true,
+        "hardLimitExceeded": false,
+        "journeyWallClockMs": 28583.107250999994,
+        "finalCorrectAnswerMs": "not_available",
+        "turns": [
+          {
+            "turnIndex": 0,
+            "turnWallClockMs": 12656.068667,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 1,
+            "turnWallClockMs": 8352.166708999997,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 2,
+            "turnWallClockMs": 7574.871874999997,
+            "oracleVerdict": "correct"
+          }
+        ],
+        "results": [
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_schema_get",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            1,
+            "mcp__lucy__data_query_run",
+            true
+          ],
+          [
+            1,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            2,
+            "mcp__lucy__data_query_run",
+            false
+          ]
+        ],
+        "queriesAndErrors": [
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "b3fe28286df6b0ddd76c408179293fac58eae29872a7a863b9b6a17616e133e4"
+          },
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "6762e99d54921dc0c5ddcfec1d0897c987236ad6a87ce53679bedfd7d332ab1a"
+          },
+          {
+            "query": true,
+            "fields": [
+              "total_sales"
+            ],
+            "selectedSales": true,
+            "isError": true,
+            "groupingDenial": true,
+            "inputDigest": "706229a44ddfbfc0b97c04cd094a126d0aadfd26e8eeca3b659f59989b553481"
+          },
+          {
+            "query": true,
+            "fields": [
+              "superstore_orders.total_sales"
+            ],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "80e9194ab920a5f254a5188be374a151daa4208606e09df60b2ed97aead27f3c"
+          },
+          {
+            "query": true,
+            "fields": [
+              "superstore_orders.profit_margin"
+            ],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "a59edf10b34f67eace564a1f687d8131b818f815f54e9a6ac4c8ec05e85283d7"
+          }
+        ]
+      }
+    ]
+  },
+  "A02": {
+    "runId": "di376-1798736355390",
+    "host": "claude:2.1.346 (Claude Code)",
+    "model": "model:DeepSeek-Flash",
+    "digests": {
+      "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+      "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+      "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+      "fixtureDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+      "candidateFingerprint": "git:4b583cec190f653c38bd54a1a12a192da5b9b790",
+      "environmentFingerprint": null
+    },
+    "scenario": "FOLLOW_REGION_WARM",
+    "status": "FAIL",
+    "digest": "aa62bb93cbe8e475d9ca6b3989d2e96ab667fa6caab0ae1c018e37a735769fc0",
+    "attempts": [
+      {
+        "attemptId": "di376-1798736355390#FOLLOW_REGION_WARM#plan-001#1",
+        "outcome": "error",
+        "correctness": "incorrect",
+        "errorClass": "lucy_error",
+        "sameSession": true,
+        "hardLimitExceeded": false,
+        "journeyWallClockMs": 55191.468666,
+        "finalCorrectAnswerMs": "not_available",
+        "turns": [
+          {
+            "turnIndex": 0,
+            "turnWallClockMs": 26085.228958,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 1,
+            "turnWallClockMs": 15827.929082999999,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 2,
+            "turnWallClockMs": 13278.310624999998,
+            "oracleVerdict": "correct"
+          }
+        ],
+        "results": [
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_schema_get",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            1,
+            "mcp__lucy__data_query_run",
+            true
+          ],
+          [
+            1,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            2,
+            "mcp__lucy__data_query_run",
+            false
+          ]
+        ],
+        "queriesAndErrors": [
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "6762e99d54921dc0c5ddcfec1d0897c987236ad6a87ce53679bedfd7d332ab1a"
+          },
+          {
+            "query": true,
+            "fields": [
+              "total_sales"
+            ],
+            "selectedSales": true,
+            "isError": true,
+            "groupingDenial": true,
+            "inputDigest": "706229a44ddfbfc0b97c04cd094a126d0aadfd26e8eeca3b659f59989b553481"
+          },
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "bcff5a1e6b8d4a5859444e5791829114f20a95fb4cabf02c20b11cd267a3e3b5"
+          },
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "ea9f9061f751d1208e1975c8619241d434e800ff8839e2b2b63ad99231de73cc"
+          }
+        ]
+      },
+      {
+        "attemptId": "di376-1798736355390#FOLLOW_REGION_WARM#plan-002#1",
+        "outcome": "correct",
+        "correctness": "correct",
+        "errorClass": null,
+        "sameSession": true,
+        "hardLimitExceeded": false,
+        "journeyWallClockMs": 30910.431667000004,
+        "finalCorrectAnswerMs": 7617.817583000011,
+        "turns": [
+          {
+            "turnIndex": 0,
+            "turnWallClockMs": 15963.536417000003,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 1,
+            "turnWallClockMs": 6821.202499999999,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 2,
+            "turnWallClockMs": 8125.692750000002,
+            "oracleVerdict": "correct"
+          }
+        ],
+        "results": [
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_session_begin",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_schema_get",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            1,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            2,
+            "mcp__lucy__data_query_run",
+            false
+          ]
+        ],
+        "queriesAndErrors": [
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "d132227c6ba1c94c041210de3149600a2313410d8d928710b0c7ca95fef9032c"
+          },
+          {
+            "query": true,
+            "fields": [
+              "superstore_orders.total_sales"
+            ],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "65e1b115fb6475bae4d6d25d94863b2e9f4188b00e70a8d88ab84275e66eb461"
+          },
+          {
+            "query": true,
+            "fields": [
+              "superstore_orders.profit_margin"
+            ],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "7f72eab0996bf57db05a41e8c3292b02768de732e38408400bfbf94754e06f79"
+          }
+        ]
+      },
+      {
+        "attemptId": "di376-1798736355390#FOLLOW_REGION_WARM#plan-003#1",
+        "outcome": "error",
+        "correctness": "incorrect",
+        "errorClass": "lucy_error",
+        "sameSession": true,
+        "hardLimitExceeded": false,
+        "journeyWallClockMs": 26520.139333,
+        "finalCorrectAnswerMs": "not_available",
+        "turns": [
+          {
+            "turnIndex": 0,
+            "turnWallClockMs": 9847.432707999993,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 1,
+            "turnWallClockMs": 8564.048916,
+            "oracleVerdict": "correct"
+          },
+          {
+            "turnIndex": 2,
+            "turnWallClockMs": 8108.657709000006,
+            "oracleVerdict": "correct"
+          }
+        ],
+        "results": [
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_catalog_list",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_schema_get",
+            false
+          ],
+          [
+            0,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            1,
+            "mcp__lucy__data_query_run",
+            true
+          ],
+          [
+            1,
+            "mcp__lucy__data_query_run",
+            false
+          ],
+          [
+            2,
+            "mcp__lucy__data_query_run",
+            false
+          ]
+        ],
+        "queriesAndErrors": [
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "9806eee95d74c6963ac02b13695645f4c6f6874315e25b7b454aec26adbf5464"
+          },
+          {
+            "query": true,
+            "fields": [
+              "total_sales"
+            ],
+            "selectedSales": true,
+            "isError": true,
+            "groupingDenial": true,
+            "inputDigest": "9ead9f0ff3b91b9ee79cffcbcf2ad95954bf373c2b62361a47635c3a795e4eac"
+          },
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "33e69ddceae2ef712293899071e67060a576fcd03ccce481b79e97ffd127bd37"
+          },
+          {
+            "query": true,
+            "fields": [],
+            "selectedSales": true,
+            "isError": false,
+            "groupingDenial": false,
+            "inputDigest": "f9c84e67741ff50de3341b6d4b77a44d140c5e31eb5cf3c98d3271b4a8e02a22"
+          }
+        ]
+      }
+    ]
+  }
+}

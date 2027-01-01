@@ -47,6 +47,7 @@
     "onboarding:check": "node scripts/onboarding/check-env.mjs",
     "lint:version": "node scripts/release/lucy-version-governance.mjs",
     "version:open": "node scripts/release/version-open.mjs",
+    "ci:preflight": "node scripts/gates/ci-preflight.mjs",
     "lint:version-target": "node scripts/release/version-target-check.mjs",
     "lint:future-version-merge-gate": "node scripts/gates/future-version-merge-gate.mjs",
     "lint:future-version-merge-gate:test": "node --test scripts/gates/future-version-merge-gate.test.mjs",
