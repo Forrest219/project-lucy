@@ -74,44 +74,11 @@ metadata:
 
 ## Manifest 规则
 
-目标文件名：`<schema>.yaml`（上传后落到 `semantic-layer/<connection>/_schema/`）。
-
-```yaml
-tables:
-  <source_name>:
-    table: <schema>.<physical_table>
-    columns:
-      - name: <col>
-        type: time|string|number|boolean
-        pk: true          # 若主键
-        nullable: false   # 若非空
-        descriptions:
-          db: <中文：单位、口径、别名、陷阱>
-          ai: <中文：给 Agent 的短说明，可含关键词>
-    descriptions:
-      db: <中文：表角色、grain、关联键>
-      ai: <中文>
-    # joins 可选。relationship 仅 many_to_one|one_to_many|one_to_one
-    # 禁止 many_to_many。事实↔事实仅期间对齐 → 省略 joins，描述写清对齐键。
-    joins:
-      - to: <other_source>
-        "on": <等值条件>
-        relationship: many_to_one   # 或 one_to_many / one_to_one
-        source: formal
-```
+目标文件名：`<schema>.yaml`（上传后落到 `semantic-layer/<connection>/_schema/`）。完整 YAML 模板见 [manifest-overlay-notes.md](references/manifest-overlay-notes.md)。
 
 新上传 Manifest 的顶层／tables 节点不写 `grain`、`measures`、`segments`，派生列 `expr`／`role` 只放业务 overlay。`--mode project` 对历史混放仅报告待审，不据此倒推旧配置发布曾失败，也不自动迁移。
 
-类型映射：`date/datetime/timestamp`→`time`；`varchar/text`→`string`；数值→`number`。
-
-### JOIN 快速决策
-
-| 场景 | 动作 |
-|---|---|
-| 事实 → 维度（FK） | `relationship: many_to_one` |
-| 维度 → 事实 | `relationship: one_to_many` |
-| 真一对一 | `relationship: one_to_one` |
-| 两张明细事实表按 `fiscal_year`/`date` 对齐做杜邦等 | **不写 joins**；描述 + Wiki 写对齐键与公式 |
+类型映射：`date/datetime/timestamp`→`time`；`varchar/text`→`string`；数值→`number`。JOIN 规则：事实→维用 `many_to_one`，维→事实用 `one_to_many`，真 1:1 用 `one_to_one`；事实↔事实期间对齐**不写 joins**，在中文描述 + Wiki 写对齐键与公式。
 
 ## Overlay / Source 规则（WebUI 上传包）
 
@@ -126,20 +93,12 @@ tables:
 
 ### 默认行数度量 `row_count`（REQ-0232）
 
-每个新生成的独立 source 文件声明一条行数度量，供问数方计记录数。它是聚合入口，不能推导为明细查询必须传度量；明细、预览与取全按当前实际可见工具和回执分别处理：
+每个新生成的独立 source 文件声明 `row_count`（`expr: count(1)`，描述以「行数：」开头，分区表注明须带分区过滤；示例见 [manifest-overlay-notes.md](references/manifest-overlay-notes.md)）。它是聚合入口，不替代其他业务度量；若同名度量或同名列 `row_count` 已存在则在 README 列出冲突且不新增；不批量改写已发布 source。
 
-```yaml
-measures:
-  - name: row_count
-    expr: count(1)
-    description: "行数：表记录数（count(1)），不是业务对象去重数；分区表必须带分区过滤。"
-```
+### 上下文容量约束（与 WebUI 导入同口径）
 
-- 名称固定 `row_count`；`expr` 固定 `count(1)`；描述以「行数：」开头，写明这是记录数而非业务对象去重数。
-- 分区表（Hive／Doris 外表等）描述必须提醒带分区过滤，避免全表扫描。
-- 若同名度量或同名列 `row_count` 已存在：不新增，在 README 列出冲突表（lint 对已有同名列放行）。
-- 只用于新生成的文件；不批量改写已发布的 source（改度量会触发发布后的执行视图重载与回读）。
-- 其他度量（金额、人数等）仍按业务口径另写，`row_count` 不替代它们。
+- 单表语义 YAML 按 `estTokens = ceil(UTF-8 字节 / 3)` 估算，**建议值 `≤ 4,000 estTokens`（约 12 KB）**。超过 `4,000` 时优先精简冗余注释，将长篇口径说明拆入关联业务 Wiki。
+- **风险红线 `> 16,000 estTokens`（约 48 KB）**：实测部分主流 Agent 客户端在约 5 万字符处截断单次 MCP 工具回包；`lint-semantic-yaml.py` 会分别输出 `CAPACITY_ADVISE`（> 4k）与 `CAPACITY_CLIFF_RISK`（> 16k）告警。
 
 ## 从业务问题反查描述
 

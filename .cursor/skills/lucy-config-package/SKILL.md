@@ -84,6 +84,7 @@ metadata:
 - **逻辑随数据而动**：不把样本日期写死进口径；公式用字段名。
 - **用户可见文案中文**：见中文规范；术语关键词可英文。
 - **新建语义契约**（存量预览按上方专用流程）：`joins[].relationship` 仅 `many_to_one|one_to_many|one_to_one`；事实↔事实期间对齐不写 joins。完整规则见 [lucy-semantic-author/references/schema-lint-rules.md](../lucy-semantic-author/references/schema-lint-rules.md)。交付前 **必须** 跑 `lint-semantic-yaml.py`，失败不得交付。
+- **上下文容量同口径核验**：语义 YAML、Wiki、业务 Skill 统一按 `estTokens = ceil(UTF-8 字节 / 3)` 核对（建议值 `≤ 4,000`，截断风险线 `> 16,000`）；`lint-semantic-yaml.py` 与 `review.py` 输出的 `CAPACITY_ADVISE` / `CAPACITY_CLIFF_RISK` 须写入交付 README 与拆分建议，与 WebUI 导入口径保持一致。
 - **不写 secrets**：不把密码、token 写入任何产出文件。
 - **不直接改生产 PVC**：默认只写新的候选目录，报告与依据另置；用户确认后再说如何在 WebUI 导入。
 

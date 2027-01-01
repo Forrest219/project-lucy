@@ -5,6 +5,7 @@ import { ApiError, apiGet } from "../../lib/apiClient";
 import { publishSemanticAssets } from "../../lib/semantic-assets";
 import { queryKeys } from "../../lib/queryKeys";
 import { PublishImpactReview } from "./PublishImpactReview";
+import { CapacityAdviceNotice } from "../CapacityAdviceNotice";
 import { PublishSnapshotConfirmPanel } from "./PublishSnapshotConfirmPanel";
 import { QueryBindRiskPanel } from "./QueryBindRiskPanel";
 import type { SemanticAssetReleaseRecord, SemanticBatchPlanResponse } from "../../lib/types";
@@ -131,6 +132,8 @@ export function PublishBatchPlanPanel(props: PublishBatchPlanPanelProps) {
             本次导入候选 {candidateRows.length} 个目标；另有 {unrelatedRows.length} 个既有待同步磁盘变更会一并进入本次索引。
             索引为整批同步，不能按导入范围局部生效。
           </p>
+
+          <CapacityAdviceNotice capacity={plan.capacity} className="mt-2" />
 
           {plan.effectiveTargets?.length > 0 && plan.effectiveTargets.every(key =>
             /^semantic-layer\/[^/]+\/(?:_schema\/)?[^/]+\.yaml$/.test(key)) && (

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import clsx from "clsx";
 import { DiffViewer } from "../components/DiffViewer";
+import { CapacityAdviceNotice } from "../components/CapacityAdviceNotice";
 import { MeasureForm } from "../components/MeasureForm";
 import { SegmentForm } from "../components/SegmentForm";
 import { YamlPreview } from "../components/YamlPreview";
@@ -815,6 +816,7 @@ function ChangeReview({
       {previewError ? <p className="pl-error">{previewError}</p> : null}
       {saveError ? <p className="pl-error">{saveError}</p> : null}
       {validationError ? <p className="pl-error">{validationError}</p> : null}
+      <CapacityAdviceNotice capacity={preview?.capacity} className="mt-2" />
 
       <section className="pl-inspector-section">
         <ChangeSummary rows={changeSummary} files={preview?.files ?? []} />

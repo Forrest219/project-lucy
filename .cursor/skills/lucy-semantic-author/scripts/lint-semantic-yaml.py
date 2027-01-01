@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -22,6 +23,57 @@ except ImportError:
 ALLOWED_RELATIONSHIPS = frozenset({"many_to_one", "one_to_many", "one_to_one"})
 ALLOWED_COLUMN_TYPES = frozenset({"string", "number", "time", "boolean"})
 ROW_COUNT = re.compile(r"count\s*\(\s*1\s*\)", re.IGNORECASE)
+DEFAULT_CAPACITY_DIVISOR = 3
+DEFAULT_RECOMMEND_TOKENS = 4000
+DEFAULT_CLIFF_TOKENS = 16000
+
+
+def load_capacity_thresholds(config_path: Path | None = None) -> dict:
+    divisor = DEFAULT_CAPACITY_DIVISOR
+    recommend = DEFAULT_RECOMMEND_TOKENS
+    cliff = DEFAULT_CLIFF_TOKENS
+    candidates = [config_path] if config_path else [
+        Path(__file__).resolve().parents[4] / "webui/config/context-capacity.json"
+    ]
+    for cand in candidates:
+        if cand is None or not cand.is_file():
+            continue
+        try:
+            raw = json.loads(cand.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                d = raw.get("estimatorDivisor")
+                r = raw.get("recommendTokens")
+                if isinstance(d, (int, float)) and d > 0:
+                    divisor = d
+                if isinstance(r, int) and r > 0:
+                    recommend = r
+                break
+        except (OSError, ValueError):
+            break
+    return {"estimatorDivisor": divisor, "recommendTokens": recommend, "cliffTokens": cliff}
+
+
+def assess_file_capacity(path: Path, thresholds: dict | None = None) -> dict:
+    cfg = thresholds or load_capacity_thresholds()
+    raw = path.read_bytes()
+    n_bytes = len(raw)
+    est = math.ceil(n_bytes / cfg["estimatorDivisor"]) if n_bytes > 0 else 0
+    recommend = cfg["recommendTokens"]
+    cliff = cfg["cliffTokens"]
+    if est > cliff:
+        state = "cliff_risk"
+    elif est > recommend:
+        state = "advise"
+    else:
+        state = "ok"
+    return {
+        "path": str(path),
+        "bytes": n_bytes,
+        "estTokens": est,
+        "recommendTokens": recommend,
+        "cliffTokens": cliff,
+        "state": state,
+    }
 
 
 def iter_yaml_files(root: Path) -> list[Path]:
@@ -265,13 +317,29 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--mode", choices=["upload", "project"], default="upload")
     parser.add_argument("--physical-manifest", type=Path)
     parser.add_argument("--connection-id")
+    parser.add_argument("--capacity-config", type=Path)
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv[1:])
-    errors, warnings, entries = [], [], []
+    thresholds = load_capacity_thresholds(args.capacity_config)
+    errors, warnings, entries, capacity_files = [], [], [], []
     files = sorted({p for arg in args.paths for p in iter_yaml_files(Path(arg).expanduser().resolve())})
     if not files:
         errors.append("no .yaml/.yml files found")
     for path in files:
+        cap = assess_file_capacity(path, thresholds)
+        capacity_files.append(cap)
+        if cap["state"] == "cliff_risk":
+            warnings.append(
+                f"{path}: CAPACITY_CLIFF_RISK: 估算约 {cap['estTokens']} tokens，"
+                f"超过主流 Agent 客户端截断风险线 {cap['cliffTokens']} tokens（建议值 {cap['recommendTokens']} tokens）；"
+                "纯 MCP 环境下极易被宿主截断，请拆分或精简长描述/注释"
+            )
+        elif cap["state"] == "advise":
+            warnings.append(
+                f"{path}: CAPACITY_ADVISE: 估算约 {cap['estTokens']} tokens，"
+                f"超过建议值 {cap['recommendTokens']} tokens（估算值）；"
+                "建议入口保留摘要与核心列定义，长业务口径拆入关联 Wiki"
+            )
         try:
             docs = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
         except (OSError, yaml.YAMLError) as err:
@@ -297,8 +365,21 @@ def main(argv: list[str]) -> int:
         for join in entry["joins"]:
             if isinstance(join, dict) and join.get("to") not in known:
                 warnings.append(f"{entry['name']}: join target {join.get('to')!r} not present in supplied context; reference closure unverified")
+    exceeded = sorted(
+        [c for c in capacity_files if c["state"] != "ok"],
+        key=lambda c: (-c["estTokens"], c["path"]),
+    )
+    capacity_summary = {
+        "estimatorDivisor": thresholds["estimatorDivisor"],
+        "recommendTokens": thresholds["recommendTokens"],
+        "cliffTokens": thresholds["cliffTokens"],
+        "totalExceeded": len(exceeded),
+        "cliffRiskCount": sum(1 for c in exceeded if c["state"] == "cliff_risk"),
+        "exceeded": exceeded[:5],
+    }
     report = {"status": "FAIL" if errors else "PASS", "scope": "static_only", "mode": args.mode,
               "files": len(files), "errors": errors, "warnings": sorted(set(warnings)), "coverage": coverage,
+              "capacity": capacity_summary,
               "runtimeVerified": False, "businessConfirmed": False, "fullRetrievalVerified": False}
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))

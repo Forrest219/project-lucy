@@ -2442,6 +2442,26 @@
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
+    },
+    {
+      "path": "scripts/capacity/__tests__/check-and-lint.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads builtin capacity assets and writes synthetic repos under temporary directories; no Docker or network",
+      "command": "node --test scripts/capacity/__tests__/check-and-lint.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/capacity/__tests__/probe-and-derive.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "runs stub-mode capacity probe fixtures under temporary directories; no Docker or network",
+      "command": "node --test scripts/capacity/__tests__/probe-and-derive.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
     }
   ]
 }

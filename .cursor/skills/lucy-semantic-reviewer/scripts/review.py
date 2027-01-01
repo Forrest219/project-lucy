@@ -62,17 +62,28 @@ def weak(name, value):
 
 
 class Review:
-    def __init__(self):
+    def __init__(self, capacity_thresholds=None):
         self.findings = []
         self.sources = {}
         self.locations = {}
         self.fields = self.checked = 0
         self.body_checked = []
+        self.capacity_thresholds = capacity_thresholds or LINT['load_capacity_thresholds']()
+        self.capacity_files = []
 
     def issue(self, code, at, level='FAIL'):
         self.findings.append(dict(level=level, code=code, at=at))
 
+    def check_capacity(self, path, label):
+        cap = LINT['assess_file_capacity'](path, self.capacity_thresholds)
+        self.capacity_files.append({**cap, 'path': label})
+        if cap['state'] == 'cliff_risk':
+            self.issue('CAPACITY_CLIFF_RISK', f"{label} ({cap['estTokens']}>{cap['cliffTokens']} estTokens)", 'REVIEW')
+        elif cap['state'] == 'advise':
+            self.issue('CAPACITY_ADVISE', f"{label} ({cap['estTokens']}>{cap['recommendTokens']} estTokens)", 'REVIEW')
+
     def source_file(self, path, mode):
+        self.check_capacity(path, path.name)
         doc = load(path)
         errors, warnings = [], []
         entries = LINT['lint_manifest_or_overlay'](doc, Path(path.name), errors, warnings, mode)
@@ -218,6 +229,7 @@ class Review:
                     for m in doc.get('measures') or [] if isinstance(m, dict) and text(m.get('name'))}
         wiki_keys, case_versions = set(), {}
         if args.wiki:
+            self.check_capacity(args.wiki, args.wiki.name)
             connections = set()
             wiki = load(args.wiki, True)
             if not all(text(wiki.get(k)) for k in ('title', 'summary')):
@@ -261,6 +273,7 @@ class Review:
                 else:
                     self.issue('INVALID_CASE_TYPE', case_id)
         if args.skill:
+            self.check_capacity(args.skill, args.skill.name)
             skill = load(args.skill, True)
             require(skill.get('status') == 'draft' and skill.get('roles_allowed') == []
                     and 'allowed_roles' not in skill, 'new Skill must be draft with empty ACL')
@@ -291,10 +304,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('semantic', type=Path)
     parser.add_argument('--mode', choices=['project', 'upload'], default='project')
-    for name in ['rules', 'catalog-rules', 'body-rules', 'skill', 'wiki', 'eval']:
+    for name in ['rules', 'catalog-rules', 'body-rules', 'skill', 'wiki', 'eval', 'capacity-config']:
         parser.add_argument('--' + name, type=Path)
     args = parser.parse_args()
-    review = Review()
+    thresholds = LINT['load_capacity_thresholds'](args.capacity_config)
+    review = Review(thresholds)
     location = 'semantic'
     try:
         require(not args.semantic.is_symlink(), 'symlink root')
@@ -317,9 +331,22 @@ def main():
         review.issue('INVALID_INPUT', f'{location}: {exc}')
     levels = ['PASS', 'REVIEW', 'FAIL']
     code = max((levels.index(f['level']) for f in review.findings), default=0)
+    exceeded_cap = sorted(
+        [c for c in review.capacity_files if c['state'] != 'ok'],
+        key=lambda c: (-c['estTokens'], c['path']),
+    )
+    cap_summary = {
+        'estimatorDivisor': thresholds['estimatorDivisor'],
+        'recommendTokens': thresholds['recommendTokens'],
+        'cliffTokens': thresholds['cliffTokens'],
+        'totalExceeded': len(exceeded_cap),
+        'cliffRiskCount': sum(1 for c in exceeded_cap if c['state'] == 'cliff_risk'),
+        'exceeded': exceeded_cap[:5],
+    }
     print(json.dumps(dict(status=levels[code], scope='static_only', businessConfirmed=False,
                           runtimeVerified=False, fields=review.fields, checked=review.checked,
-                          bodyRulesChecked=review.body_checked, findings=review.findings), ensure_ascii=False, indent=2))
+                          bodyRulesChecked=review.body_checked, capacity=cap_summary,
+                          findings=review.findings), ensure_ascii=False, indent=2))
     return code
 
 
