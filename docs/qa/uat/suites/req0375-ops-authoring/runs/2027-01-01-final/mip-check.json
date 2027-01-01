@@ -1,0 +1,937 @@
+{
+  "warm": {
+    "sha256": "8edf9ad407b1208e294fcbbc5b2ee21ee19379f5bf33dec04161f37b4fb24d0e",
+    "cells": [
+      {
+        "stack": "base",
+        "role": "A",
+        "method": "denial",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 27.88,
+        "p95_ms": 104.33,
+        "codes": {
+          "ops_grant_unmatched": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "A",
+        "method": "gov_config_prepare",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 62.905,
+        "p95_ms": 148.24,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "A",
+        "method": "initialize",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 32.745000000000005,
+        "p95_ms": 148.59,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "A",
+        "method": "recovery",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 48.29,
+        "p95_ms": 409.48,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "A",
+        "method": "tools/list",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 42.275,
+        "p95_ms": 97.86,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "C",
+        "method": "data_query_run",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 807.12,
+        "p95_ms": 1314.6,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "C",
+        "method": "data_session_begin",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 36.295,
+        "p95_ms": 100.11,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "C",
+        "method": "initialize",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 44.595,
+        "p95_ms": 126.66,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "C",
+        "method": "tools/list",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 41.06,
+        "p95_ms": 93.24,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "A",
+        "method": "denial",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 26.229999999999997,
+        "p95_ms": 92.32,
+        "codes": {
+          "ops_grant_unmatched": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "A",
+        "method": "gov_config_prepare",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 60.56,
+        "p95_ms": 188.76,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "A",
+        "method": "initialize",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 27.240000000000002,
+        "p95_ms": 78.73,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "A",
+        "method": "recovery",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 49.98,
+        "p95_ms": 192.18,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "A",
+        "method": "tools/list",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 36.14,
+        "p95_ms": 78.37,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "C",
+        "method": "data_query_run",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 783.595,
+        "p95_ms": 2629.29,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "C",
+        "method": "data_session_begin",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 32.815,
+        "p95_ms": 131.16,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "C",
+        "method": "initialize",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 40.77,
+        "p95_ms": 85.74,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "C",
+        "method": "tools/list",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 35.085,
+        "p95_ms": 85.98,
+        "codes": {
+          "ok": 44
+        }
+      }
+    ]
+  },
+  "quiet": {
+    "sha256": "610103d7aaa70a5d7a94d9c24c0f403b40179010e1f280c33ac470d906155884",
+    "cells": [
+      {
+        "stack": "base",
+        "role": "A",
+        "method": "denial",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 31.905,
+        "p95_ms": 80.35,
+        "codes": {
+          "ops_grant_unmatched": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "A",
+        "method": "gov_config_prepare",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 69.84,
+        "p95_ms": 125.91,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "A",
+        "method": "initialize",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 39.805,
+        "p95_ms": 95.87,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "A",
+        "method": "recovery",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 79.0,
+        "p95_ms": 315.01,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "A",
+        "method": "tools/list",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 42.095,
+        "p95_ms": 90.9,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "C",
+        "method": "data_query_run",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 1118.2,
+        "p95_ms": 1721.63,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "C",
+        "method": "data_session_begin",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 49.955,
+        "p95_ms": 102.14,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "C",
+        "method": "initialize",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 56.175,
+        "p95_ms": 110.81,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "base",
+        "role": "C",
+        "method": "tools/list",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 42.79,
+        "p95_ms": 80.66,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "A",
+        "method": "denial",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 37.415000000000006,
+        "p95_ms": 54.68,
+        "codes": {
+          "ops_grant_unmatched": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "A",
+        "method": "gov_config_prepare",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 64.92500000000001,
+        "p95_ms": 131.47,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "A",
+        "method": "initialize",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 36.5,
+        "p95_ms": 140.21,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "A",
+        "method": "recovery",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 73.285,
+        "p95_ms": 284.49,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "A",
+        "method": "tools/list",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 40.19,
+        "p95_ms": 93.56,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "C",
+        "method": "data_query_run",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 1103.52,
+        "p95_ms": 1621.29,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "C",
+        "method": "data_session_begin",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 46.185,
+        "p95_ms": 119.88,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "C",
+        "method": "initialize",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 40.68,
+        "p95_ms": 95.67,
+        "codes": {
+          "ok": 44
+        }
+      },
+      {
+        "stack": "cand",
+        "role": "C",
+        "method": "tools/list",
+        "n": 44,
+        "ok": 44,
+        "p50_ms": 41.82,
+        "p95_ms": 82.65,
+        "codes": {
+          "ok": 44
+        }
+      }
+    ]
+  },
+  "service": [
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-cumulative.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 274.29,
+      "request_id": "b10fc6a8-4de6-49de-904e-6230308a4f36",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-cumulative.1",
+      "id": 5,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 20.6,
+      "request_id": "0059ee18-25df-458a-86c2-8aef104281f1",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-cumulative.1",
+      "id": 6,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 2781.95,
+      "request_id": "efcea3de-795a-4c8c-9d9d-17bbb70cb420",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-cumulative.1",
+      "id": 7,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 2856.75,
+      "request_id": "d9a35f13-4932-44ac-b198-4a8a6644dd08",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-cumulative.1",
+      "id": 8,
+      "action": "gov_config_prepare",
+      "result": "unavailable",
+      "ms": 5064.51,
+      "request_id": "9da96b46-0a7d-4f6d-9ba2-b2c8768e621d",
+      "audit_indices": [
+        0,
+        1
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-cumulative.1",
+      "id": 9,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 217.86,
+      "request_id": "7eac3fb7-1306-470e-a503-ba55c0acb8e0",
+      "audit_indices": [
+        0,
+        1
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-stages1active3.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 179.34,
+      "request_id": "d0112770-47a9-4098-b28b-594cce3ede5d",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-stages1queue0.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 555.87,
+      "request_id": "052fdddc-5fdb-4057-8a3a-041cceb23fb7",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-stages1queue1.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 497.9,
+      "request_id": "4504c0b7-80f7-437c-ae37-a0139bd2dc65",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-stages1queue3.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 30.12,
+      "request_id": "3ff4685b-942c-494b-b28e-e0f018fff5af",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-stages1revoked0.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 658.23,
+      "request_id": "ca8c4c32-bd36-4043-9a13-9221bdce637a",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-stages1revoked1.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 684.7,
+      "request_id": "b9840f72-65a6-4ef5-ac8a-2aed9dcf9be0",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-stages1revoked2.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 681.38,
+      "request_id": "b6721509-2f67-4467-a563-437812580dbe",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-stages1revoked3.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 29.82,
+      "request_id": "5e38afd2-eac1-49d7-9378-ceecfcf9da94",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-stages1revoked3.1",
+      "id": 5,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 20.68,
+      "request_id": "aa390535-b7df-4ccf-bb6c-7188282758ce",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-stages1active0.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "no_response",
+      "request_id": null,
+      "audit_indices": []
+    },
+    {
+      "run": "slow",
+      "connection": "pure-A-canonical-stages1queue2.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "no_response",
+      "request_id": null,
+      "audit_indices": []
+    },
+    {
+      "run": "restore",
+      "connection": "pure-A-canonical-bad.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "unavailable",
+      "ms": 25.23,
+      "request_id": "013c792a-8814-4614-82a5-287ff11ebe02",
+      "audit_indices": []
+    },
+    {
+      "run": "restore",
+      "connection": "pure-A-canonical-bad.1",
+      "id": 5,
+      "action": "gov_source_semantic_apply",
+      "result": "unavailable",
+      "ms": 19.07,
+      "request_id": null,
+      "plan_schema_version": 1,
+      "audit_indices": []
+    },
+    {
+      "run": "restore",
+      "connection": "pure-A-canonical-good.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 197.98,
+      "request_id": "fd2214bd-0dad-4811-a0d3-b5c2a4687d49",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "restore",
+      "connection": "pure-A-canonical-good.1",
+      "id": 5,
+      "action": "gov_source_semantic_apply",
+      "result": "needs_review",
+      "ms": 39.11,
+      "request_id": "auth_86c6fff7-3df6-4ba2-8ddf-e146ae4b507e",
+      "plan_schema_version": 2,
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "restore",
+      "connection": "pure-A-canonical-recovery.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 53.22,
+      "request_id": "eac59469-53ad-4931-99c0-19aec9f6e332",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "restore",
+      "connection": "pure-A-canonical-recovery.1",
+      "id": 5,
+      "action": "gov_source_semantic_apply",
+      "result": "needs_review",
+      "ms": 57.33,
+      "request_id": "auth_3e894dc9-2aa5-4ce2-86ff-ad1cb8e55e9a",
+      "plan_schema_version": 2,
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "restore",
+      "connection": "pure-C-canonical-bad.1",
+      "id": 5,
+      "action": "data_query_run",
+      "result": "ok",
+      "ms": 885.01,
+      "request_id": null,
+      "audit_indices": []
+    },
+    {
+      "run": "restore",
+      "connection": "pure-C-canonical-good.1",
+      "id": 5,
+      "action": "data_query_run",
+      "result": "ok",
+      "ms": 2646.66,
+      "request_id": null,
+      "audit_indices": []
+    },
+    {
+      "run": "restore",
+      "connection": "pure-C-canonical-recovery.1",
+      "id": 5,
+      "action": "data_query_run",
+      "result": "ok",
+      "ms": 703.95,
+      "request_id": null,
+      "audit_indices": []
+    },
+    {
+      "run": "startbad",
+      "connection": "pure-A-canonical-bad.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "unavailable",
+      "ms": 30.03,
+      "request_id": "1466e9a2-c0fa-44d7-83ab-49961c6472ad",
+      "audit_indices": []
+    },
+    {
+      "run": "startbad",
+      "connection": "pure-A-canonical-bad.1",
+      "id": 5,
+      "action": "gov_source_semantic_apply",
+      "result": "unavailable",
+      "ms": 27.0,
+      "request_id": null,
+      "plan_schema_version": 1,
+      "audit_indices": []
+    },
+    {
+      "run": "startbad",
+      "connection": "pure-A-canonical-recovery.1",
+      "id": 4,
+      "action": "gov_config_prepare",
+      "result": "ready",
+      "ms": 227.6,
+      "request_id": "9f44d4fe-50f1-465d-999f-8322788938fe",
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "startbad",
+      "connection": "pure-A-canonical-recovery.1",
+      "id": 5,
+      "action": "gov_source_semantic_apply",
+      "result": "needs_review",
+      "ms": 44.28,
+      "request_id": "auth_221a9b84-2146-4c2c-8af2-9216559824a1",
+      "plan_schema_version": 2,
+      "audit_indices": [
+        0
+      ]
+    },
+    {
+      "run": "startbad",
+      "connection": "pure-C-canonical-bad.1",
+      "id": 5,
+      "action": "data_query_run",
+      "result": "ok",
+      "ms": 2832.94,
+      "request_id": null,
+      "audit_indices": []
+    },
+    {
+      "run": "startbad",
+      "connection": "pure-C-canonical-recovery.1",
+      "id": 5,
+      "action": "data_query_run",
+      "result": "ok",
+      "ms": 594.87,
+      "request_id": null,
+      "audit_indices": []
+    }
+  ],
+  "budget_tests": [
+    {
+      "name": "authoring-budget 限额与环境 > 冻结 Spec 默认值：排队 2,000、执行 5,000、总 8,000、直接预览 3,000 ms",
+      "passed": true
+    },
+    {
+      "name": "authoring-budget 限额与环境 > 保留环境变量调低能力（正整数生效，非法或空值回落默认）",
+      "passed": true
+    },
+    {
+      "name": "authoring-budget 单调计时与边界 > 从建立时刻起按注入的单调时钟计时，不依赖墙钟",
+      "passed": true
+    },
+    {
+      "name": "authoring-budget 单调计时与边界 > 排队 2000 可通过、2001 超限；耗尽后闸门关闭",
+      "passed": true
+    },
+    {
+      "name": "authoring-budget 单调计时与边界 > 执行 5000 可通过、5001 超限",
+      "passed": true
+    },
+    {
+      "name": "authoring-budget 单调计时与边界 > 总预算 8000 可通过、8001 超限（含无阶段计时开销）",
+      "passed": true
+    },
+    {
+      "name": "authoring-budget 单调计时与边界 > 多目标累计排队与执行逐目标扣减，不重置",
+      "passed": true
+    },
+    {
+      "name": "authoring-budget 单调计时与边界 > 多目标累计排队超限与累计总预算超限分别判定",
+      "passed": true
+    },
+    {
+      "name": "authoring-budget 单调计时与边界 > 重叠作业分别计费：并发排队与并发执行各自累计",
+      "passed": true
+    },
+    {
+      "name": "authoring-budget 单调计时与边界 > dispose 结算遗留阶段；超时后新预算（恢复）可正常派发",
+      "passed": true
+    },
+    {
+      "name": "authoring-pool 共享预算 > 两个目标累计执行超限：第二目标超时，新预算恢复后可再次完成",
+      "passed": true
+    },
+    {
+      "name": "authoring-prepare 累计时限（测试替身不改 runAuthor 前两参） > 两个目标单项未超而累计执行超限：第二目标超时且无候选，新请求恢复",
+      "passed": true
+    },
+    {
+      "name": "authoring-prepare 累计时限（测试替身不改 runAuthor 前两参） > 超时后不再派发后续目标，全部无候选且可重试",
+      "passed": true
+    }
+  ],
+  "miss": [
+    {
+      "round": "warm",
+      "run": "red",
+      "actor": "80b1d0eb348eb64e",
+      "calls": {
+        "initialize": 44,
+        "notifications/initialized": 44,
+        "tools/list": 44,
+        "data_session_begin": 44,
+        "data_query_run": 44
+      },
+      "authoring_rows": 0,
+      "stack": "base",
+      "method": "data_query_run",
+      "p50_ms": 807.12,
+      "p95_ms": 1314.6
+    },
+    {
+      "round": "warm",
+      "run": "gate",
+      "actor": "80b1d0eb348eb64e",
+      "calls": {
+        "initialize": 44,
+        "notifications/initialized": 44,
+        "tools/list": 44,
+        "data_session_begin": 44,
+        "data_query_run": 44
+      },
+      "authoring_rows": 0,
+      "stack": "cand",
+      "method": "data_query_run",
+      "p50_ms": 783.595,
+      "p95_ms": 2629.29
+    },
+    {
+      "round": "quiet",
+      "run": "red",
+      "actor": "80b1d0eb348eb64e",
+      "calls": {
+        "initialize": 44,
+        "notifications/initialized": 44,
+        "tools/list": 44,
+        "data_session_begin": 44,
+        "data_query_run": 44
+      },
+      "authoring_rows": 0,
+      "stack": "base",
+      "method": "data_query_run",
+      "p50_ms": 1118.2,
+      "p95_ms": 1721.63
+    },
+    {
+      "round": "quiet",
+      "run": "gate",
+      "actor": "80b1d0eb348eb64e",
+      "calls": {
+        "initialize": 44,
+        "notifications/initialized": 44,
+        "tools/list": 44,
+        "data_session_begin": 44,
+        "data_query_run": 44
+      },
+      "authoring_rows": 0,
+      "stack": "cand",
+      "method": "data_query_run",
+      "p50_ms": 1103.52,
+      "p95_ms": 1621.29
+    }
+  ]
+}

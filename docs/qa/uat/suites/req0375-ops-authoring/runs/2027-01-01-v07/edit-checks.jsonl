@@ -1,0 +1,45 @@
+{"name":"preseed orders overlay exists","ok":true}
+{"name":"preseed manifest joins commit","ok":true}
+{"name":"preseed manifest has joins to customers","ok":true}
+{"name":"preseed overlay has measures","ok":true}
+{"name":"B review prepare not error","ok":true}
+{"name":"B review prepare target status ready/needs_review","ok":true}
+{"name":"B review prepare has no submit credentials","ok":true}
+{"name":"B review steps subset (semantic_review passed, wiki/procedure/eval skipped)","ok":true}
+{"name":"B review prepare zero write","ok":true}
+{"name":"candidate has unique target description line","ok":true}
+{"name":"candidate changes exactly one line","ok":true}
+{"name":"unselected measures/grain preserved in candidate","ok":true}
+{"name":"B preview not error","ok":true}
+{"name":"B preview returns plan_id+confirm_digest and no blockers","ok":true}
+{"name":"B preview plan v2 + audit request_id","ok":true}
+{"name":"B preview authoring ready/needs_review, no blocking findings","ok":true}
+{"name":"B preview write_set is orders overlay only","ok":true}
+{"name":"B preview zero write (manifest/overlay/version unchanged; unselected cols+joins kept)","ok":true}
+{"name":"B preview permissions unchanged (access.yaml hash)","ok":true}
+{"name":"B preview tools unchanged","ok":true}
+{"name":"legacy B visible legacy tool","ok":true}
+{"name":"legacy B review next_step tool=lucy_ops_source_import","ok":false}
+{"name":"legacy B review steps subset same ids","ok":true}
+{"name":"legacy B preview ok with v2 plan","ok":true}
+{"name":"legacy B preview zero write","ok":true}
+{"name":"precondition receipts has no overlay","ok":true}
+{"name":"A draft (prepare no materials) no submit plan","ok":true}
+{"name":"A draft prepare zero write","ok":true}
+{"name":"A draft (apply no yaml) rejected without plan","ok":true}
+{"name":"A preview ok with v2 plan + per_target audit","ok":true}
+{"name":"A preview write_set receipts overlay only","ok":true}
+{"name":"A preview zero write","ok":true}
+{"name":"A explicit cancel (no submit) zero write","ok":true}
+{"name":"missing confirm_digest rejected","ok":true}
+{"name":"missing digest zero write","ok":true}
+{"name":"wrong confirm_digest rejected","ok":true}
+{"name":"wrong digest zero write","ok":true}
+{"name":"legal confirm succeeded persisted","ok":true}
+{"name":"readback receipts overlay persisted","ok":true}
+{"name":"submission did not publish/change manifest","ok":true}
+{"name":"same-key replay no error and no duplicate effect","ok":true}
+{"name":"final permissions unchanged (access.yaml hash)","ok":true}
+{"name":"final tools unchanged","ok":true}
+{"name":"audit query via stack.sh exec","ok":true}
+{"name":"audit authoring_runs captured request_ids","ok":true}

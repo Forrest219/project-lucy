@@ -8,6 +8,11 @@
 | 事实源分工 | **需求台 SOT**＝本文件＋[归档池](archive.md)；**开发漏斗唯一事实源**＝各 Spec 头部「阶段」格（本表「漏斗阶段」列仅为同码镜像，由 `lint:inventory-stage` 强校验）；**测试台 SOT**＝[`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)；**现行发版范围**＝[发版台账](../releases/README.md)；**0.40 核心 check**＝[`lucy-20261204-lucy-0-40-core-direction.md`](../roadmap/lucy-20261204-lucy-0-40-core-direction.md) |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。新需求稳定 ID 自 `REQ-0113` 起连续递增（永不嵌入版本号或优先级）；历史 `REQ-030-001`–`112`（`047` 历史跳号不回填；`REQ-030-013／016` 合并承载）与 `P0-*`／`P1-*`／`P2-*` 保留为不可变别名；`REQ-TE-001`–`008` 与 `REQ-CAL-001` 保留原未来池授权边界（概念未升 Spec 前禁改运行代码）。池级变更留痕由 git 提交历史＋Spec 头部 Changelog 承担，本表禁堆砌长篇状态散文；「暂缓开发」条目保留在活跃表，阶段镜像维持现行 S 码、目标版本置 `—`，以标题后缀标注，重启须重新走终稿确权与开发授权，不映射 `S5.defer` 归档。**版本列车 Spec 容量**（切片挂车有独立 Spec ≤5／全局 S4.* ≤3，只警报不阻断）见 [DEVELOPMENT「版本列车 Spec 容量」](../governance/DEVELOPMENT.md#版本列车-spec-容量只警报不阻断) |
 
+<a id="ops-authoring-0461"></a>
+## v0.46.1 配置作者 Skill 自动调用 · 2026-12-31
+
+委托人批准将 [REQ-0402](entries/REQ-0402-ops-authoring.md) 列为 [v0.46.1 范围单](../backlog/ops-authoring-0461-scope.md)的核心功能及发版阻断项，优先级 P1。六项作者按同一需求计入核心分母。用户只接入 Lucy Ops MCP 即可按任务自动调用，无需另装或点名。保持 [v0.46.0](#neutral-046) 六项范围不变。S5｜v0.7 功能验收 PASS，未合入。[v0.6 交叉评审](../reviews/2027-01-01-req0375-ops-authoring-v06-cross-review.md)后暂停以原 S5 放行，追加授权开发、UAT、提交与推送原分支，不合入。
+
 <a id="req0378-scope"></a>
 ## v0.46.0 现行范围单增补 · 2027-01-01
 
@@ -27,9 +32,9 @@
 <a id="neutral-046"></a>
 ## v0.46.0 受治理的数据消费 · 2026-12-31
 
-<<<<<<< HEAD
+
 **12 月 31 日现值**　按[非核心范围勘误](#非核心范围勘误)补列 [REQ-0376](entries/REQ-0376-self-identity.md)，与 REQ-0179 分别覆盖握手和按需自查。共七项独立功能 Spec（一项核心、六项非核心），超出五项容量提示线；`v0.46.0-preview` 已于 12 月 31 日（PR #349）开线，开发中按优先级复核七项并行投入。唯一功能阻断项仍为 REQ-0198 Phase 1。下列 12 月 30 日六项为当日基线。
-=======
+
 <a id="req0198-split"></a>
 ### 2026-12-31 按用户结果拆分 · 当前裁定
 
@@ -44,7 +49,7 @@
 2027-01-01，REQ-0198 v1.7 [增量独立终审](../reviews/2027-01-01-req0198-v1.7-incremental-final-review.md)通过（S2），完成 [S3 开工前核对](../reviews/2027-01-01-req0198-s3-readiness-check.md)并获委托人批准推进至 **S3**（开发授权已获得）。REQ-0385、REQ-0386 仍为 S1，未授权开发。三项 UAT NOT RUN。原 v1.4 S2 为拆分前历史确权，v1.5 为整包评审稿。各份分别复审、授权、验收和收口。
 
 ### 2026-12-30 列车记录（0198 范围以上文为准）
->>>>>>> origin/main
+
 
 以下保留 12 月 30 日原裁定与 B0 对照。现行指标接入、验收边界及第七项优化见[1 月 1 日范围单增补](#req0378-scope)。
 
@@ -95,11 +100,11 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 
 > 下方 0.46 旧值仅存档，已由[现行增补](#req0378-scope)替代。其他版本仍按各自勘误执行。
 
-<<<<<<< HEAD
+
 **0.46.0** 的当前范围见[12 月 31 日增补](#neutral-046)。此前六项范围及 REQ-0198 现行前置、运行模式、F6 与工时见[12 月 30 日 B0 裁定](#req0198-b0)。核对本版时以该表对应的 v1.4 合同为准。
-=======
+
 **0.46.0** 的六项范围与 0198 阻断边界按[12 月 31 日拆分裁定](#req0198-split)，原 B0 未冲突条款继续有效。
->>>>>>> origin/main
+
 
 [0.45.0](../releases/v0.45.0-scope.md) 和 [0.50.0](../releases/v0.50.0-scope.md) 的“关联制品”均指向本需求台。对下列行，拉取需求和核算验收分母时采用已批准的现值。原件保留开线及规划历史，行号按 `7a3691e67`。依[版本合同 §2.1](../specs/lucy-20261118-version-axis-naming-spec.md)，开发中不能单独改写发布保留区正文。版本负责人在后续允许修订时核销对应差异，未列项仍按原合同。
 
@@ -173,6 +178,7 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0402 | — | 需求 | P1（v0.46.1 核心功能及发版阻断项） | Lucy Ops MCP 自动调用配置作者 Skill | S5｜ | v0.46.1 | [正文](entries/REQ-0402-ops-authoring.md) · [范围单](../backlog/ops-authoring-0461-scope.md) · [Spec](../specs/lucy-20261231-ops-authoring-spec.md) · [Plan](../plans/lucy-20261231-ops-authoring-plan.md) · [UAT](../qa/uat/suites/req0375-ops-authoring/suite.md) |
 | REQ-0396 | — | 概念 | P2（占位，不入既有核心分母） | 指标类型与粒度校验、REST 目录对齐 | S0｜ | —（候选 0.48） | [正文](entries/REQ-0396-metric-type-grain-validation-and-rest-catalog.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
 | REQ-0395 | — | 概念 | P1（占位，不入既有核心分母） | 指标与 MCP 问数的连通优化 | S0｜ | 0.47（迭代优化，不入核心分母） | [正文](entries/REQ-0395-metric-query-connectivity.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
 | REQ-0394 | — | 概念 | P1（占位，不入既有核心分母） | 指标多绑定与组件指标 | S0｜ | —（0.47 迭代优化候选） | [正文](entries/REQ-0394-metric-multi-binding-and-components.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |

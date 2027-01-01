@@ -271,7 +271,10 @@ describe("L25-16 S1 逐对象完整匹配", () => {
     const result = await resolveEffectivePermissionsForAdmin("ops_split_agent");
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.permissions.opsTools).toEqual(["lucy_ops_connection_tables"]);
+    expect(result.permissions.opsTools).toEqual([
+      "gov_config_prepare",
+      "lucy_ops_connection_tables"
+    ]);
   });
 
   it("跨 grant 拼接不成立：A 的域 + B 的连接 → 拒绝", async () => {

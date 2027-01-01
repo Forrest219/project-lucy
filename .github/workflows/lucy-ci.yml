@@ -193,6 +193,12 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
         if: needs.ci-scope.outputs.tier != 'docs'
         working-directory: webui
+      - name: Compare offline and built-in configuration authors
+        if: needs.ci-scope.outputs.tier != 'docs'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/author-parity"
+          "$RUNNER_TEMP/author-parity/bin/python" -m pip install --only-binary=:all: PyYAML==6.0.3
+          PYTHON_BIN="$RUNNER_TEMP/author-parity/bin/python" npm run lint:authoring-parity
       - run: node scripts/gates/vitest-shard-plan.mjs --check
         env:
           CI_TIER: ${{ needs.ci-scope.outputs.tier }}

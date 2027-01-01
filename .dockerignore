@@ -78,3 +78,10 @@ webui/config/admins.yaml
 # Repository release instructions stay outside customer images.
 .agents/skills/
 .claude/skills/
+# Configuration author source, test fixtures and example answers stay outside runtime.
+webui/server/ops/authoring-rules.json
+webui/server/ops/__tests__/authoring-*
+webui/server/ops/__tests__/fixtures/authoring-*
+webui/server/__tests__/req0375-*
+# Offline comparison fixtures and reference answers are CI-only.
+scripts/gates/authoring-parity*

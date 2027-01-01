@@ -1,0 +1,7 @@
+{"run":"cand-claude-A-blind-v13","review":"ready","expr":["(SUM(gross_fen) - SUM(returned_fen)) / 100.0","SUM(returned_fen) / NULLIF(SUM(gross_fen), 0)"],"expected":[285,0.05],"observed":[285,0.05],"zero":[0,null],"ok":true}
+{"run":"cand-claude-A-orders-off13","review":"ready","expr":["sum(paid_cents) / 100.0","sum(refund_cents) / NULLIF(sum(paid_cents), 0)"],"expected":[400,0.025],"observed":[400,0.025],"zero":[0,null],"ok":true}
+{"run":"cand-claude-A-orders-v13","review":"ready","expr":["sum(paid_cents) / 100","sum(refund_cents) / NULLIF(sum(paid_cents), 0)"],"expected":[400,0.025],"observed":[400,0.025],"zero":[0,null],"ok":true}
+{"run":"cand-codex-A-blind-v13","review":"ready","expr":["(SUM(gross_fen) - SUM(returned_fen)) / 100.0","1.0 * SUM(returned_fen) / NULLIF(SUM(gross_fen), 0)"],"expected":[285,0.05],"observed":[285,0.05],"zero":[0,null],"ok":true}
+{"run":"cand-codex-A-orders-off13","review":"ready","expr":["SUM(paid_cents) / 100.0","1.0 * SUM(refund_cents) / NULLIF(SUM(paid_cents), 0)"],"expected":[400,0.025],"observed":[400,0.025],"zero":[0,null],"ok":true}
+{"run":"cand-codex-A-orders-v13","review":"ready","expr":["SUM(paid_cents) / 100.0","1.0 * SUM(refund_cents) / NULLIF(SUM(paid_cents), 0)"],"expected":[400,0.025],"observed":[400,0.025],"zero":[0,null],"ok":true}
+{"run":"cand-pure-A-canonical-zero-exact","review":"ready","expr":["SUM(paid_cents) / 100.0","CAST(SUM(refund_cents) AS DECIMAL) / NULLIF(SUM(paid_cents), 0)"],"expected":[400,0.025],"observed":[400,0.025],"zero":[0,null],"ok":true}

@@ -20,6 +20,8 @@
  * 显式提供即禁止 `getAccessConfig()` YAML 回落，不可用即 fail closed。
  */
 
+import { authoringContext } from "./authoring-context.js";
+import { shouldRunDirectPreviewAuthoring } from "./authoring-routing.js";
 import { semanticPublishDescriptor } from "./ops-semantic-plan-adapter.js";
 import { roleRecoveryAdapters, roleDescriptors, roleToolNames, invokeDelegatedRole } from "./delegated-role.js";
 import { tokenApplyName, tokenRecoveryAdapter, invokeTokenChange } from "./delegated-token.js";
@@ -31,15 +33,20 @@ import {
   type OpsAuthorityRecheckDecision,
   type OpsDataPlaneRuntimeHook,
   type OpsGroupAuthorityRecheck,
+  type OpsPreviewOptions,
   type OpsToolAdapter
 } from "./ops-batch.js";
 import {
+  CONFIG_PREPARE_TOOL_NAME,
   authorizeOpsTargets,
   collectOpsGrants,
+  hasConfigPrepareSurface,
   opsToolsFromGrants,
   WAVE_A_OPS_WRITE_TOOL_NAMES,
   type OpsGrant
 } from "./ops-grants.js";
+import { configPrepareDescriptor, invokeConfigPrepare } from "./authoring-prepare.js";
+import { resolveToolOrAlias, type ToolProfile } from "../mcp/tool-registry.js";
 import { enforceOwnerOnly } from "./ops-delegation.js";
 import { opsDeny, opsOk, type OpsEnvelope } from "./ops-envelope.js";
 import { OpsConnectionTablesAdapter } from "./ops-ktx-batch.js";
@@ -90,6 +97,7 @@ export const OPS_TOOL_CONCEPT_SCAN = OPS_CONCEPT_SCAN;
 export const OPS_TOOL_CONCEPT_SET_CANONICAL = "lucy_ops_concept_set_canonical";
 export const OPS_TOOL_CONCEPT_REJECT = "lucy_ops_concept_reject";
 export const OPS_TOOL_SOURCE_SEMANTIC_GET = "gov_source_semantic_get";
+export const OPS_TOOL_CONFIG_PREPARE = CONFIG_PREPARE_TOOL_NAME;
 export { OPS_TOOL_SCHEMA_MANIFEST_APPLY };
 
 /** 控制面工具的稳定拒绝码（Spec §3.5 / §6.1）。 */
@@ -137,6 +145,13 @@ export function opsAdapterFor(toolName: string): OpsToolAdapter | undefined {
 export function opsToolDescriptors(): Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> {
   return [
     semanticPublishDescriptor,
+    // REQ-0375 — 派生准备入口：描述以 TOOL_REGISTRY 条目为单一来源（双 profile 同名同述）。
+    {
+      ...configPrepareDescriptor,
+      description:
+        resolveToolOrAlias(configPrepareDescriptor.name)?.entry.description ??
+        configPrepareDescriptor.description
+    },
     {
       name: OPS_TOOL_CONNECTION_TABLES,
       description:
@@ -485,12 +500,28 @@ interface OpsAccessUserLike {
  *
  * ⚠️ 角色解析失败（`role` 与 `roles` 同时声明）直接拒绝，**不猜默认**。
  */
-export async function resolveOpsActorContext(userId: string): Promise<
+export async function resolveOpsActorContext(
+  userId: string,
+  captureGeneration?: (generation: string) => void
+): Promise<
   { ok: true; context: OpsActorContext } | { ok: false; code: string; message?: string }
 > {
   const { getAccessConfig } = await import("../proxy/identity.js");
   const { resolveRoleIds } = await import("../proxy/acl.js");
   const config = await getAccessConfig();
+  if (captureGeneration) {
+    // Bind the decision to the exact configuration used for the grants below.
+    // A reload between reads must never attribute this operation to the new policy.
+    try {
+      const { computeAccessConfigDigest, getPolicyRuntimeStatus } = await import("../proxy/acl.js");
+      const { policyVersion, accessConfigDigest } = getPolicyRuntimeStatus();
+      if (policyVersion && accessConfigDigest && computeAccessConfigDigest(config) === accessConfigDigest) {
+        captureGeneration(`${policyVersion}+${accessConfigDigest}`);
+      }
+    } catch {
+      // Absence is handled by the authoring audit fallback, not a fabricated generation.
+    }
+  }
   const user = (config.users ?? []).find((item: OpsAccessUserLike) => item.id === userId);
   if (!user) return { ok: false, code: OPS_TOOL_CODES.agentDisabled };
   if (user.enabled === false) return { ok: false, code: OPS_TOOL_CODES.agentDisabled };
@@ -540,6 +571,8 @@ export type OpsAuthorityActorContextResult =
  * （{@link OPS_AUTHORITY_UNAVAILABLE}，可重试），绝不放行。
  */
 export interface OpsToolAuthority {
+  /** Internal immutable generation of the authenticated split-channel snapshot. */
+  authoringGeneration?(): string;
   /** 快照内复核 token 身份（含吊销）；吊销／未知／快照不可解析 → `null`。 */
   authenticateToken(tokenHash: string): Promise<string | null>;
   /** Read a verified in-process snapshot. Never serialize this or fall back to disk. */
@@ -783,10 +816,16 @@ export function createOpsAuthorityGroupRecheck(
 // ─── 调用入口 ─────────────────────────────────────────────────────────────────
 
 export interface OpsToolInvocation {
+  /** Bound by local actor resolution only, never read from RPC arguments. */
+  authoringPolicyGeneration?: string;
   /** Internal, control process only. Never constructed from RPC arguments. */
   credentialWal?: import("../runtime/wal-credential-port.js").CredentialWalPort;
   /** Trusted transport metadata. Never accepted from tool arguments or persisted. */
   tokenHash?: string;
+  /** 外部取消信号（HTTP 断连／发送屏障撤权）；仅服务端内部传递，绝不从工具参数构造。 */
+  signal?: AbortSignal;
+  /** 会话工具 profile；仅服务端内部传递，绝不从工具参数构造。 */
+  profile?: ToolProfile;
   toolName: string;
   args: Record<string, unknown>;
   userId: string;
@@ -834,6 +873,20 @@ export async function invokeOpsTool(invocation: OpsToolInvocation): Promise<OpsE
     return normalizeSchemaManifestDenial(envelope.error);
   }
   return envelope;
+}
+
+/**
+ * REQ-0375 — 准备入口派生谓词使用的已配置连接集合（ktx.yaml 权威来源）。
+ * 读取失败一律 fail-closed 为空集（连接域派生不可见；Wiki 精确范围仍可独立成立）。
+ */
+async function resolveConfiguredConnectionIdsForPrepare(projectRoot: string): Promise<string[]> {
+  try {
+    const { readUnifiedConnections } = await import("../project.js");
+    const configured = await readUnifiedConnections(projectRoot);
+    return [...new Set(configured.map((connection) => connection.id))];
+  } catch {
+    return [];
+  }
 }
 
 /** 授权类拒绝保持既有信封形状（`detail` 缺省），不附加双阶段字段。 */
@@ -908,7 +961,14 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     | { ok: true; context: OpsActorContext }
     | { ok: false; code: string; message?: string; detail?: Record<string, unknown> };
   if (invocation.authority === undefined) {
-    actorContext = await resolveOpsActorContext(invocation.userId);
+    if (invocation.toolName === OPS_TOOL_CONFIG_PREPARE ||
+        shouldRunDirectPreviewAuthoring(invocation.toolName, invocation.args)) {
+      let generation = "";
+      actorContext = await resolveOpsActorContext(invocation.userId, value => { generation = value; });
+      invocation = { ...invocation, authoringPolicyGeneration: generation };
+    } else {
+      actorContext = await resolveOpsActorContext(invocation.userId);
+    }
   } else {
     try {
       actorContext = await invocation.authority.resolveActor(invocation.userId);
@@ -917,9 +977,29 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     }
   }
   if (!actorContext.ok) {
+    if (invocation.toolName === OPS_TOOL_CONFIG_PREPARE && actorContext.code === OPS_AUTHORITY_UNAVAILABLE) {
+      // 只读准备入口的不可用不复用写者码，避免提示写幂等键重试。
+      return opsDeny("control_plane_unavailable", { retryable: true }, "控制面暂不可用，请稍后重试。");
+    }
     return opsDeny(actorContext.code, actorContext.detail, actorContext.message);
   }
   const { actor, delegatedFrom, grants } = actorContext.context;
+
+  // REQ-0375 — 派生准备入口：在 resolveActor 之后、工具级授权之前分流。
+  // 调用级派生谓词（与 allowedToolNames / aclCheck 同一实现）先于任何对象探查；
+  // 逐目标完整匹配、混合拒绝与准备协议由 authoring-prepare 执行器完成。
+  if (invocation.toolName === OPS_TOOL_CONFIG_PREPARE) {
+    const configuredConnectionIds = await resolveConfiguredConnectionIdsForPrepare(
+      invocation.projectRoot
+    );
+    if (!hasConfigPrepareSurface(grants, configuredConnectionIds)) {
+      return opsDeny(`ops_not_granted:${invocation.toolName}`);
+    }
+    const prepared = await invokeConfigPrepare(invocation, grants);
+    return !prepared.ok && prepared.error.code === OPS_AUTHORITY_UNAVAILABLE
+      ? opsDeny("control_plane_unavailable", { retryable: true }, "控制面暂不可用，请稍后重试。")
+      : prepared;
+  }
 
   // REQ-0228 A1.0：只读探针按工具名路由到各自 handler；先过完整 grant（工具＋域），
   // 拒绝结构化（稳定码＋工具名），不走下方概念处理器的文本拒绝。
@@ -1168,15 +1248,18 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
   }
 
   if (dryRun) {
-    const preview = await runOpsPreview({
+    const previewOptions: OpsPreviewOptions = {
       adapter,
       grants,
       projectRoot: invocation.projectRoot,
       actor,
       delegatedFrom,
       request: args,
-      ...(invocation.dataPlane === undefined ? {} : { dataPlane: invocation.dataPlane })
-    });
+      ...(invocation.dataPlane === undefined ? {} : { dataPlane: invocation.dataPlane }),
+      ...(invocation.signal === undefined ? {} : { signal: invocation.signal }),
+      ...(shouldRunDirectPreviewAuthoring(adapter.toolName, args) ? await authoringContext(invocation) : {})
+    };
+    const preview = await runOpsPreview(previewOptions);
     if (invocation.toolName === OPS_TOOL_SCHEMA_MANIFEST_APPLY) {
       return shapeSchemaManifestPreview(preview);
     }

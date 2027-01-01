@@ -102,6 +102,10 @@ function hookFixture(t) {
     if (!existsSync("${plan}")) throw new Error("fixture Plan deleted");
     if (readFileSync("${plan}", "utf8").includes("invalid")) throw new Error("fixture Plan invalid");
   `);
+  // Exercise the same snapshot check at the two direct Node entry points.
+  for (const gate of ["authoring-rules.mjs", "export-ops-authors.mjs"]) {
+    writeFileSync(path.join(repo, "scripts/gates", gate), 'import "../fixture-check.mjs";\n');
+  }
   const writePlan = (value) => writeFileSync(path.join(repo, plan), value + "\n");
   writePlan("initial");
   succeed("add", ".");
