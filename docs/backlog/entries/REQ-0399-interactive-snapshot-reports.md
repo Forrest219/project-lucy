@@ -1,8 +1,8 @@
-# REQ-0395 A3 固定快照交互增强
+# REQ-0399 A3 固定快照交互增强
 
 | 元数据 | 内容 |
 |---|---|
-| 稳定 ID | REQ-0395 |
+| 稳定 ID | REQ-0399 |
 | 类型 | 需求 · A3 交互增强 |
 | 优先级 | P2（建议，后续储备，不入既有核心分母） |
 | 阶段 | S0｜无独立 Spec |
@@ -19,7 +19,7 @@
 
 仅考虑新建固定快照的交互。候选包括趋势、排名、分类联动、排序、缩放、悬停、重置及受控事件。离线 ECharts、地图与许可、脚本运行方式均需另评。退货率须先证明选中行归属、去重、批次与覆盖，不得把迟批算零。双客户端扩展另评，不能用 Kimi 的静态样本证明 Claude 的交互路径。
 
-[A2](REQ-0380-html-migration.md)处理旧件迁移。J18 原包仍拒绝，仅复核独立获准的单区域重建。实名分发另依赖 [B1-a](REQ-0394-named-sharing.md)，不得沿用原静态批准发布变化后的内容。改版、动态查询与刷新仍归 C1、E、D。沿用[愿景](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)与[母蓝图](REQ-0373-agent-app-hosting.md)。
+[A2](REQ-0380-html-migration.md)处理旧件迁移。J18 原包仍拒绝，仅复核独立获准的单区域重建。实名分发另依赖 [B1-a](REQ-0398-named-sharing.md)，不得沿用原静态批准发布变化后的内容。改版、动态查询与刷新仍归 C1、E、D。沿用[愿景](../../governance/vision.md)、[架构框架](../../roadmap/lucy-20261212-product-architecture-framework.md)与[母蓝图](REQ-0373-agent-app-hosting.md)。
 
 ## 进入 S1 前的对照
 

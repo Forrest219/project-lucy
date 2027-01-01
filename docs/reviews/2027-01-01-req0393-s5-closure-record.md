@@ -8,7 +8,7 @@
 | 测试台跑次 | `UAT-SUITE-REQ0374-HTML-SNAPSHOT-MVP` → [2027-01-01-m1-docker-uat.md](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/runs/2027-01-01-m1-docker-uat.md)（**PASS WITH FINDINGS**） |
 | 候选提交与构建 | `43e1a90f279c23a4ec8cd3ff3bca4b363a613906`（`gitDirty=false`，`lucy-req0393:m1`，PR #361 分支 `feat/req0393-html-snapshot-hosting-mvp`） |
 | 收口日期 | 2027-01-01 |
-| 收口结论 | **S5（M1 功能合同已收口）** · 不表示可上线；不代表 `B1-a`（`REQ-0394`，维持 S1）或母蓝图 `REQ-0373`（维持 S0）已完成 |
+| 收口结论 | **S5（M1 功能合同已收口）** · 不表示可上线；不代表 `B1-a`（`REQ-0398`，维持 S1）或母蓝图 `REQ-0373`（维持 S0）已完成 |
 
 ## 1. 验收与工程门禁汇总
 
@@ -31,7 +31,7 @@
 
 - **收口范围**：仅收口 M1（`REQ-0393` / `A1` 单进程默认 Docker 拓扑下的个人纯静态 HTML 快照托管功能合同）。
 - **明确不收口 / 留待后续**：
-  - `REQ-0394`（B1-a 实名分享与撤回）：维持 `S1`（`NOT RUN`），M1 已按 `ADJ-036` 冻结最小预留引用字段与失效语义。
-  - `REQ-0395`（A3 交互增强）与母蓝图 `REQ-0373`：维持 `S0`。
+  - `REQ-0398`（B1-a 实名分享与撤回）：维持 `S1`（`NOT RUN`），M1 已按 `ADJ-036` 冻结最小预留引用字段与失效语义。
+  - `REQ-0399`（A3 交互增强）与母蓝图 `REQ-0373`：维持 `S0`。
   - 多进程 split/WAL 拓扑支持与发布档 `UAT-MIP` 压测归 Release Gate；split 拓扑下托管默认 fail-closed 关闭。
   - Kimi CLI `2.11.1` 客户端侧 `select_tools` 偶发路由回退（F-01）与未等自然 24 小时跨夜时钟（F-03）已在跑次报告如实披露，不阻断 M1 功能合同收口。

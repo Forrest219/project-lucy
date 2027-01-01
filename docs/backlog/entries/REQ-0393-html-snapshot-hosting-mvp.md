@@ -7,7 +7,7 @@
 | 优先级 | P1（建议，不入既有核心分母） |
 | 阶段 | S5｜[Spec](../../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [Plan](../../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) · [S5 收口](../../reviews/2027-01-01-req0393-s5-closure-record.md) |
 | 目标版本 | — |
-| 授权边界 | 2027-01-01 委托人确认 D1～D4（[ADJ-036](../../governance/arch-decisions.md)）并授权推进 M1 范围定型、S2 终审、开发、隔离 Docker UAT 至 S5 与提 PR #361；不改导航 IA，不合并/发布，B1-a（`REQ-0394`）维持 S1 独立解耦 |
+| 授权边界 | 2027-01-01 委托人确认 D1～D4（[ADJ-036](../../governance/arch-decisions.md)）并授权推进 M1 范围定型、S2 终审、开发、隔离 Docker UAT 至 S5 与提 PR #361；不改导航 IA，不合并/发布，B1-a（`REQ-0398`）维持 S1 独立解耦 |
 
 ## 2027-01-01 · M1 Docker UAT 与 S5 收口
 
@@ -31,7 +31,7 @@
 
 - 任务　作者把固定双期指标与分类表保存为仅本人可读的书签。
 - 证据　[范围复核](../../reviews/2027-01-01-req0373-static-scope-review.md)记录静态样本、合成身份的适用边界及未决项。下文 M0 与 Lite 保留当轮记录。
-- 决定　A1 v0.6 独立承接 M1，20 例与 E1～E27 均待验。不依赖 B1-a 或 A3。 [REQ-0395 A3](REQ-0395-interactive-snapshot-reports.md) 仅登记 S0。未批准开发。
+- 决定　A1 v0.6 独立承接 M1，20 例与 E1～E27 均待验。不依赖 B1-a 或 A3。 [REQ-0399 A3](REQ-0399-interactive-snapshot-reports.md) 仅登记 S0。未批准开发。
 
 ## M0 第一轮记录（2027-01-01）
 
@@ -59,6 +59,6 @@
 
 ## 边界
 
-A1 的停止为终止托管。另建报告另发个人链接。多人分享见 [B1-a](REQ-0394-named-sharing.md)，同链接改版及回退见 [C1](REQ-0379-report-revisions.md)，历史文件转换见 [A2](REQ-0380-html-migration.md)。无自动更新、动态查询、通用代码部署。0304 SC-23、Live Report Phase 0B 及 0311 既有合同不变。
+A1 的停止为终止托管。另建报告另发个人链接。多人分享见 [B1-a](REQ-0398-named-sharing.md)，同链接改版及回退见 [C1](REQ-0379-report-revisions.md)，历史文件转换见 [A2](REQ-0380-html-migration.md)。无自动更新、动态查询、通用代码部署。0304 SC-23、Live Report Phase 0B 及 0311 既有合同不变。
 
 [Demo MVP](../../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md) 采用 A1 v0.8 草案，见[技术合同](../../design/design-2027-01-01-app-hosting-core-contracts.md)。M1 核对自然语言创作、数字、隔离与复访，M2 由 B1-a 另行核准收件人。个人确认不会生成分享资格。

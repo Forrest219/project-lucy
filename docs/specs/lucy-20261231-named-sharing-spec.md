@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 功能 Spec / v0.6 |
 | 日期 / 基线 | 2027-01-01 · 文档及源码 56da1c1ef，主干治理对照 a6470e2c3，合入前复核同号草案 |
-| 稳定 ID | [REQ-0394](../backlog/entries/REQ-0394-named-sharing.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)）· [实施计划](../plans/lucy-20261231-named-sharing-plan.md) |
+| 稳定 ID | [REQ-0398](../backlog/entries/REQ-0398-named-sharing.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)）· [实施计划](../plans/lucy-20261231-named-sharing-plan.md) |
 | 阶段 | S1 |
 | 状态 | S1｜v0.6 草案，B1-a 依赖静态 M1，实名分享独立验收。终稿未确权，未获开发授权 |
 | 授权边界 | 委托人批准继续多方并行验证与评审。仅限设计证据和文档。未确权、未授权开发、导航变更、产品 UAT 或发布。见[静态准入复审](../reviews/2027-01-01-req0373-static-s2-gate.md)及[四项补证复审](../reviews/2027-01-01-req0373-static-s2-recheck.md) |
@@ -20,7 +20,7 @@
 
 - 任务：[LUS-005 US-03、09～11，R2、R10、R11](../stories/LUS-005-agent-app-hosting.md#demo)。分析师把固定报告交给实名同事，关掉 Agent 后同事仍能使用，误发能撤回。
 - 取舍：遵守 ADJ-034、035。先验证 B1-a 单人逐次审批。[B1-b](../backlog/entries/REQ-0387-enterprise-sharing-governance.md) 独立入池。现有走查与合成模型无法证明真人复访、独立身份或在读停显，须补证。失败保留 [A1](lucy-20261231-html-snapshot-hosting-mvp-spec.md) 与纯 MCP。
-- 可验证结果：同一链接在批准前拒绝、批准后可用、撤回后停显。另一名独立获批者继续使用。见[用例](../qa/uat/suites/req0394-named-sharing/cases.md)。
+- 可验证结果：同一链接在批准前拒绝、批准后可用、撤回后停显。另一名独立获批者继续使用。见[用例](../qa/uat/suites/req0398-named-sharing/cases.md)。
 
 <a id="lite"></a>
 ## M2 · 静态 M1 后向一位同事演示

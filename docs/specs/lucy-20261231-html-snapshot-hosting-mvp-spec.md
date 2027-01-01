@@ -7,7 +7,7 @@
 | 稳定 ID | [REQ-0393](../backlog/entries/REQ-0393-html-snapshot-hosting-mvp.md)（母蓝图 [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md)）· [实施计划](../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) |
 | 阶段 | S5 |
 | 状态 | S5｜v0.9 UAT PASS WITH FINDINGS 已收口（2027-01-01 隔离 Docker `lean` 2C/4Gi + 前台 Chrome 159 + Kimi CLI 2.11.1 实测通过，M1 功能合同已收口，见[UAT 跑次](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/runs/2027-01-01-m1-docker-uat.md)与[S5 收口记录](../reviews/2027-01-01-req0393-s5-closure-record.md)） |
-| 收口范围 | M1 单进程默认 Docker 拓扑下的个人纯静态 HTML 快照托管功能合同（SC-01～SC-20、E1～E27、`mip local`）；B1-a（`REQ-0394`）维持 S1，split/WAL 与发布档 `UAT-MIP` 归 Release Gate |
+| 收口范围 | M1 单进程默认 Docker 拓扑下的个人纯静态 HTML 快照托管功能合同（SC-01～SC-20、E1～E27、`mip local`）；B1-a（`REQ-0398`）维持 S1，split/WAL 与发布档 `UAT-MIP` 归 Release Gate |
 | 授权边界 | 委托人于 2027-01-01 确认 D1～D4 并授权完成 M1 开发、验证与提 PR；不改导航 IA，不访问客户实例，不合并/发布。S2 终审见[M1 独立终审](../reviews/2027-01-01-req0393-m1-s2-independent-review.md) |
 | 目标版本 | —（最早候选窗口 v0.51，不入当前列车核心分母） |
 | 台账号 | 无 |
@@ -28,7 +28,7 @@
 - 层级：功能合同
 - 本条承诺：新建 P04-2 分离模板和固定快照，个人独立登录确认、查看、终止与删除，含必要的授权、审计、清理、恢复及资源保护。
 - 本条出口：M1 独立验收覆盖 SC-01～20、E1～E27 和[综合清单](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md#lite) L01～06、L10。关闭分享仍可完整验收。
-- 不在本条出口：原件迁移 A2、[A3 交互增强](../backlog/entries/REQ-0395-interactive-snapshot-reports.md)、实名名单及分发审批 B1、分区 B2、改版与回退 C1、反馈交接 C2、刷新及在线取数 D/E、资产运营 F。无原件内嵌快照、匿名查看、自动免审或后台写回。REQ-0304 SC-23 与 Live Report Phase 0B 保持原合同。
+- 不在本条出口：原件迁移 A2、[A3 交互增强](../backlog/entries/REQ-0399-interactive-snapshot-reports.md)、实名名单及分发审批 B1、分区 B2、改版与回退 C1、反馈交接 C2、刷新及在线取数 D/E、资产运营 F。无原件内嵌快照、匿名查看、自动免审或后台写回。REQ-0304 SC-23 与 Live Report Phase 0B 保持原合同。
 - 上线关系：本条收口不表示可上线。
 
 ## 合同适用范围

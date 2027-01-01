@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 | Roadmap · 跨合同里程碑清单 |
 | 版本 / 日期 | v0.6 / 2027-01-01 |
-| 状态 | S0｜母项规划；A1（`REQ-0393`）M1 已完成 S5 功能合同收口（2027-01-01 Docker UAT PASS WITH FINDINGS）；B1-a（`REQ-0394`）维持 S1 草案、M2 为 NOT RUN |
+| 状态 | S0｜母项规划；A1（`REQ-0393`）M1 已完成 S5 功能合同收口（2027-01-01 Docker UAT PASS WITH FINDINGS）；B1-a（`REQ-0398`）维持 S1 草案、M2 为 NOT RUN |
 | 授权边界 | 范围复核后追加隔离补证与独立审阅。未授权开发、产品 UAT、导航变更、排期或发布 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](lucy-20261212-product-architecture-framework.md) · [REQ-0373](../backlog/entries/REQ-0373-agent-app-hosting.md) · [Live Report](../design/design-agent-live-report.md) · [REQ-0304](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) |
@@ -49,13 +49,13 @@
 
 ## 交付依赖与停止条件
 
-首版验收采用静态内容。仅要求 Kimi CLI，另行评估 Claude Code。交互增强归 [A3 交互增强](../backlog/entries/REQ-0395-interactive-snapshot-reports.md)，暂缓退货、地图、图表、联动、脚本与 J18 重建。现场只演示一个获批人，完整回归另验 D。
+首版验收采用静态内容。仅要求 Kimi CLI，另行评估 Claude Code。交互增强归 [A3 交互增强](../backlog/entries/REQ-0399-interactive-snapshot-reports.md)，暂缓退货、地图、图表、联动、脚本与 J18 重建。现场只演示一个获批人，完整回归另验 D。
 
 | 节点 | 输入、责任与结果 | 失败处理 |
 |---|---|---|
 | M0 设计补证 | 产品、数据方确认任务、真实获准同版批次与独立基准。平台复核回执、干净客户端、静态语法、隔离、现权与恢复依据。分享另核可信名册和独立审批 | 按[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md)分项判定。共同前置不足阻断两项，仅分享不足可继续审 A1。终审与 S3 分开 |
 | M1 作者独立可用 | A1 自身获 S3 后按 [Plan](../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) 六批执行。关闭 B1-a。[A1 套件](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/cases.md#lite) 20 例、E1～E27、L01～06 和 L10 全部留证。明确托管才写，重复提交仅一个链接 | 未核实本人、误写、错数、摘要变更、无法独立停显均停止。保留原问数与本地成果 |
-| M2 实名交付 | 已过 M1，B1-a 独立获 S3 后按 [Plan](../plans/lucy-20261231-named-sharing-plan.md) a1～a4。相同候选构建重核 M1，[B1-a 套件](../qa/uat/suites/req0394-named-sharing/cases.md#lite) 14 例、E1～E27，追加 L07～09，复核 L10 | 权限不足、超时或身份无法区分即关闭分享。A 已验合法自用仍保留。不能凭单 B 演示通过整套 |
+| M2 实名交付 | 已过 M1，B1-a 独立获 S3 后按 [Plan](../plans/lucy-20261231-named-sharing-plan.md) a1～a4。相同候选构建重核 M1，[B1-a 套件](../qa/uat/suites/req0398-named-sharing/cases.md#lite) 14 例、E1～E27，追加 L07～09，复核 L10 | 权限不足、超时或身份无法区分即关闭分享。A 已验合法自用仍保留。不能凭单 B 演示通过整套 |
 
 独立准备 A、O、B、名单外 C、范围不足 E 和只读 R，另备获批 D 及合法对照报告。使用 2C/4Gi、lean、可重建隔离数据集与两台设备。示例日期只作练习，产品应记录实际获准期界与水位。禁止使用客户原件或把预制报告当成新生成。
 
@@ -98,5 +98,5 @@
 - [ ] Kimi CLI 同一候选构建、相同口径，连续三次独立干净会话从原话生成合规模板，无手改。分别保留仅创作与明确托管对照。每次登记版本、自动发现、工具调用、首败及复测。构建变化后重计受影响项。
 - [ ] 单列观测目标。原话提交至可操作预览 ≤120 秒（含模型、本人查验与回原对话），本人确认至 URL 可读 ≤5 秒，现场全程 ≤8 分钟。真实前台 Chrome 1440×900 冷首访、同版复访每组 ≥20 次，P95 分别 ≤3 秒、≤1.5 秒。分开记录模型、取数、API、前台绘制、登录与人工等待。观测超标须定位、记录影响与复核意见，不能靠删样改善结果。撤权、隔离和清理逐次按硬时限判定。
 - [ ] 记录纯问数调用数、延迟分布、错误及资源峰值。明显回退须定位。若共享缓存、权限热路径、调度、引擎或跨请求放大受影响，按实际差异升级对应专项 MIP，补齐前不得通过。
-- [ ] 每条记录填写构建提交及镜像摘要、环境、客户端、匿名化主体、报告摘要、操作号、起止时刻、预期、实测、判定、负责人及证据相对路径。正式跑次归 [A1 套件](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/suite.md)和 [B1-a 套件](../qa/uat/suites/req0394-named-sharing/suite.md) 各自 runs/，按[测试台](../qa/uat/INDEX.md)回填。联验只引用对应跑次，不另造第三套通过记录。禁止存入凭据、原始名单与业务明细。
+- [ ] 每条记录填写构建提交及镜像摘要、环境、客户端、匿名化主体、报告摘要、操作号、起止时刻、预期、实测、判定、负责人及证据相对路径。正式跑次归 [A1 套件](../qa/uat/suites/req0393-html-snapshot-hosting-mvp/suite.md)和 [B1-a 套件](../qa/uat/suites/req0398-named-sharing/suite.md) 各自 runs/，按[测试台](../qa/uat/INDEX.md)回填。联验只引用对应跑次，不另造第三套通过记录。禁止存入凭据、原始名单与业务明细。
 - [ ] 产品负责人核对现场步骤与业务结果，平台负责人复核授权、停显、恢复与清理，QA 核验证据与首败复验。未执行 NOT RUN，缺前置 BLOCKED，偏离硬判据 FAIL。任一必做项缺失、误放行、错误数字、影响原问数或无法停显均不得宣称 M2 通过。

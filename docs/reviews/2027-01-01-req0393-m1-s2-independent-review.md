@@ -5,11 +5,11 @@
 | 条目 | 版本 | 交互六问（含 D2 复评） | S2 结论 | 产品验收状态 |
 |---|---|---|---|---|
 | [REQ-0393](../backlog/entries/REQ-0393-html-snapshot-hosting-mvp.md) A1 个人静态 HTML 报告托管 | [Spec v0.9](../specs/lucy-20261231-html-snapshot-hosting-mvp-spec.md) · [Plan v0.9](../plans/lucy-20261231-html-snapshot-hosting-mvp-plan.md) · [核心合同 v0.6](../design/design-2027-01-01-app-hosting-core-contracts.md) | **全部通过**（含锁定 iframe + 外层滚动 + 外层「复制核准汇总」与 `sr-only` 摘要复评） | **APPROVED（S2 闭环，依委托人 2027-01-01 授权转入 S3 开发与 PR）** | M1 20 例、E1～E27 待开发完成后实测（当前 NOT RUN） |
-| [REQ-0394](../backlog/entries/REQ-0394-named-sharing.md) B1-a 实名分享与撤回 | Spec v0.6 · Plan v0.6 | 通过（沿用前轮） | **维持 S1（解耦，不阻塞 M1）** | M2 14 例 NOT RUN |
+| [REQ-0398](../backlog/entries/REQ-0398-named-sharing.md) B1-a 实名分享与撤回 | Spec v0.6 · Plan v0.6 | 通过（沿用前轮） | **维持 S1（解耦，不阻塞 M1）** | M2 14 例 NOT RUN |
 
 ## 一、历史编号映射与主干对齐核验
 
-- 无冲突重编号（委托人 D4 确认）：`REQ-0374` → `REQ-0393`（A1）、`REQ-0378` → `REQ-0394`（B1-a）、`REQ-0389` → `REQ-0395`（A3）。历史评审文件（`2027-01-01-req0373-*`）保留原号作为不可变审计事实；现行台账、Spec、Plan、UAT 套件、`suite-faces.json`、`INDEX.md` 与 `e2e-ledger.md` 均已同步为新号并登记历史别名。
+- 无冲突重编号（委托人 D4 确认）：`REQ-0374` → `REQ-0393`（A1）、`REQ-0378` → `REQ-0398`（B1-a）、`REQ-0389` → `REQ-0399`（A3）。历史评审文件（`2027-01-01-req0373-*`）保留原号作为不可变审计事实；现行台账、Spec、Plan、UAT 套件、`suite-faces.json`、`INDEX.md` 与 `e2e-ledger.md` 均已同步为新号并登记历史别名。
 - 已合并 `origin/main`（`7a042b5cb`），对齐 `3559e0c01`《新 Spec 的最小充分验收范围》与 `59260a66a` 默认 `2C/4Gi` + `lean` 夹具基线。
 
 ## 二、上轮三项 A1 阻断项逐项闭合核验
@@ -38,7 +38,7 @@
 ## 四、导航 IA 与 M2 预留边界复核
 
 - 导航 IA 零变更：不增删改一级分组、二级菜单或分页 Tab；`/apps`、`/apps/:slug` 为直达页，作者预配折叠区嵌入既有 `/admin/roles/:roleId`。
-- M2（`REQ-0394`）最小逻辑契约字段（`instance_id`、`report_id`、`slug`、`version`、`author_uid`、`binding_id`、`snapshot_id`、`content_digest`、`lineage_json`、`revocation_epoch`、`operation_id`、`cleanup_deadline`）已冻结于 A1 持久化模型与内部服务接口。
+- M2（`REQ-0398`）最小逻辑契约字段（`instance_id`、`report_id`、`slug`、`version`、`author_uid`、`binding_id`、`snapshot_id`、`content_digest`、`lineage_json`、`revocation_epoch`、`operation_id`、`cleanup_deadline`）已冻结于 A1 持久化模型与内部服务接口。
 
 ## 五、终审结论
 

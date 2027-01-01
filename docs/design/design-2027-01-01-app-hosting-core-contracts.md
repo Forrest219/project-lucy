@@ -28,7 +28,7 @@
 <a id="lite"></a>
 ## M1 与 M2 的静态报告约束
 
-[综合清单](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md#lite)沿用 Lite 编号。以下是两份合同共用的静态路径，适用于 §1～6。静态 A1 可以独立交付。实名分享在此之上逐人授权。[A3 交互增强](../backlog/entries/REQ-0395-interactive-snapshot-reports.md) 单独待评。保留[既有可行性记录](../reviews/2027-01-01-req0373-demo-lite-s2-readiness.md)。
+[综合清单](../roadmap/lucy-20261231-app-hosting-demo-mvp-checklist.md#lite)沿用 Lite 编号。以下是两份合同共用的静态路径，适用于 §1～6。静态 A1 可以独立交付。实名分享在此之上逐人授权。[A3 交互增强](../backlog/entries/REQ-0399-interactive-snapshot-reports.md) 单独待评。保留[既有可行性记录](../reviews/2027-01-01-req0373-demo-lite-s2-readiness.md)。
 
 | 接点 | 候选规则及失败出口 |
 |---|---|

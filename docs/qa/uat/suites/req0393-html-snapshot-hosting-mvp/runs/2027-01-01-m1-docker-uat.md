@@ -70,7 +70,7 @@
 
 - **F-01（Kimi CLI 2.11.1 客户端工具路由观察）**：在 Kimi CLI `2.11.1` 复测中，3 组独立会话均成功向实机 Docker MCP 网关发出标准 JSON-RPC 请求并拿到真实 `correlationId`（本地对照组 0 次调用），但客户端 `select_tools` 存在直接工具调用偶发回退至本地 HTTP 调用的现象；Lucy MCP 网关协议与鉴权行为本身无异常。
 - **F-02（首轮缺陷留痕）**：上述 `tool_unclassified`（`e28c37e4b`）与 `inputSchema` 缺描述（`43e1a90f2`）均已修复并在干净最终镜像 `43e1a90f2` 复测通过，保留首败记录备查。
-- **F-03（范围边界）**：① 未等待自然 24 小时跨夜时钟，以真实 `docker compose down + up -d --wait` 重启后断 Agent 复访实证跨重启持久化；② 多进程 split/WAL 拓扑与整版发布档 `UAT-MIP` 按 `ADJ-036` 归 Release Gate，单进程外拓扑代码已配置 `isSplitTopologyBlocked()` fail-closed 保护；③ `B1-a`（`REQ-0394`）按 D1 维持 S1 解耦不在本次出口。
+- **F-03（范围边界）**：① 未等待自然 24 小时跨夜时钟，以真实 `docker compose down + up -d --wait` 重启后断 Agent 复访实证跨重启持久化；② 多进程 split/WAL 拓扑与整版发布档 `UAT-MIP` 按 `ADJ-036` 归 Release Gate，单进程外拓扑代码已配置 `isSplitTopologyBlocked()` fail-closed 保护；③ `B1-a`（`REQ-0398`）按 D1 维持 S1 解耦不在本次出口。
 
 ## 备注
 

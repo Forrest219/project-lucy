@@ -28,7 +28,7 @@
 <a id="lite"></a>
 ### M1 终审前补证与停止条件
 
-按[静态合同](../design/design-2027-01-01-app-hosting-core-contracts.md#lite)和[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md)复核。原 M0 交互证据转交 [A3 交互增强](../backlog/entries/REQ-0395-interactive-snapshot-reports.md)，保留原失败。以下均须在独立终审前有依据，验证另行授权。
+按[静态合同](../design/design-2027-01-01-app-hosting-core-contracts.md#lite)和[范围复核](../reviews/2027-01-01-req0373-static-scope-review.md)复核。原 M0 交互证据转交 [A3 交互增强](../backlog/entries/REQ-0399-interactive-snapshot-reports.md)，保留原失败。以下均须在独立终审前有依据，验证另行授权。
 
 | 责任 | 必备设计依据 | 停止条件 |
 |---|---|---|

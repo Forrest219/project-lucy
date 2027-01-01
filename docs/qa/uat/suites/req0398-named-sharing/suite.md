@@ -3,7 +3,7 @@
 | 字段 | 值 |
 |---|---|
 | Suite ID / 版本 | `UAT-SUITE-REQ0378-NAMED-SHARING` / v0.6 |
-| 关联 | [REQ-0394](../../../../backlog/entries/REQ-0394-named-sharing.md) · [Spec](../../../../specs/lucy-20261231-named-sharing-spec.md) · [Plan](../../../../plans/lucy-20261231-named-sharing-plan.md) · [测试台](../../INDEX.md) |
+| 关联 | [REQ-0398](../../../../backlog/entries/REQ-0398-named-sharing.md) · [Spec](../../../../specs/lucy-20261231-named-sharing-spec.md) · [Plan](../../../../plans/lucy-20261231-named-sharing-plan.md) · [测试台](../../INDEX.md) |
 | 当前状态 | **NOT RUN**，S1 草案。无正式跑次，未获开发或 UAT 授权 |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [约定](../../CONVENTIONS.md) · [技术判据](../../../../design/design-2027-01-01-app-hosting-core-contracts.md) |
 | 验收面 | strict · WebUI、API、MCP。Docker lean 2C/4Gi，桌面 Chrome 1440×900 |

@@ -89,7 +89,7 @@ export type ApprovedReportSummary = {
 };
 
 /**
- * M2 (REQ-0394) reserved logical contract fields frozen by A1 (ADJ-036 Q6.1).
+ * M2 (REQ-0398) reserved logical contract fields frozen by A1 (ADJ-036 Q6.1).
  */
 export type AuthoritativeReportRecord = {
   instanceId: string;
