@@ -6,7 +6,7 @@
 | 文档类型 / 版本 | 功能设计基线 / v0.3-requirements-review |
 | 日期 / 目标版本 | 2026-10-20；2026-10-25 收口 / v0.25 |
 | 功能编号 / 优先级 | L25-08 / P1-3 |
-| 状态 | **已实现；SC-01–14 验收 Deferred → `0.30.0` 池 [`REQ-030-008`](../../docs/plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md)（2026-11-03）**。提交 `28780eae`；落点 `access-map.ts` ＋ `AccessMap.tsx`。本版产品闭口不把 Spec 187 主矩阵计入分母；叠加条以 quiet-reading／chart-first／geometry 各自 Spec 为准。SC 仍未执行，不改成通过。记录见 [D 剥离](../../docs/reviews/2026-11-03-product-close-peel-d.md) |
+| 状态 | **已实现；SC-01–14 验收 Deferred → `0.30.0` 池 [`REQ-030-008`](../../docs/plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md)（2026-11-03）**。提交 `28780eae`；落点 `access-map.ts` ＋ `AccessMap.tsx`。本版产品闭口不把 Spec 187 主矩阵计入分母；叠加条以 quiet-reading／chart-first／geometry 各自 Spec 为准。SC 仍未执行，不改成通过。记录见 [D 剥离](../../docs/reviews/2026-11-03-product-close-peel-d.md)。2027-01-01 按 REQ-0400 B1 标清现行呈现与设计指针（见下文「证据口径修订」），原 SC 判定与 Deferred 归属不变 |
 | 授权来源 | 2026-10-25 Forrest 批准按项目规范完成 P1 梯队 Spec |
 | 撰写人 / 委托人 | Mavis（minimax Code）；v0.3 由 Kimi 收口 / Forrest |
 | 基于材料 | `docs/plans/2026-10-18-lucy-2.5-upgrade-proposal.md`（L25-01 / L25-03）；`webui/docs/06-navigation-ia.md`；`webui/docs/00-product-terminology-standard.md`；`webui/docs/131-lucy-admin-catalog-bound-role-spec.md`；`webui/server/admin/permission-display.ts`；`webui/server/proxy/acl.ts`；`webui/server/proxy/audit.ts`；`webui/server/admin/metric-window.ts`；`webui/docs/design-system/README.md` |
@@ -28,6 +28,12 @@
 > **访问层筛选修订（有效指针，2026-11-04；trust 硬锁 2026-11-05）**：路径主键、角色归因、守恒算法、边状态判定顺序**不变**。进入访问路径构建的允许调用候选集合在时间窗、`trust`、Token 条件上**相与**问询种类（`inquiryKind`）与访问等级（`accessGrade`）；主工具条两下拉与问询／等级缺省非法行为以 [`docs/specs/lucy-20261102-access-map-audit-echo-spec.md`](../../docs/specs/lucy-20261102-access-map-audit-echo-spec.md) 为准。**`trust` 固定已确认关联、取消关联口径下拉与 `include_candidate`** 以 [`docs/specs/lucy-20261105-access-map-confirmed-only-spec.md`](../../docs/specs/lucy-20261105-access-map-confirmed-only-spec.md) 为准。本文 §4.2／§5.2／§6.3／§7.4 仅作交叉指针，不在此重写算法正文。
 >
 > **小时明细与页壳再修订（有效指针，2026-11-04；已落地）**：授权面、边状态、路径守恒**不变**。「数据表」视图、凭证清单 UI、Token 过滤 UI、图下口径折叠的**有效呈现**以 [`docs/specs/lucy-20261104-access-map-hourly-detail-spec.md`](../../docs/specs/lucy-20261104-access-map-hourly-detail-spec.md) 为准：数据表为小时审计明细；不再展示凭证清单；**取消 Token 条件**（`token` 忽略）；口径常驻一行（窗口起止＋覆盖率压缩句＋快照哈希）。§7.5「全部边／节点可读」主表义务按该 Spec **D11 能力收缩**（小时明细 + Canvas 非 normal 边键盘入口）。本文 §4.5／§7.3／§7.5 作历史语义与交叉指针，不以旧边级表／凭证清单 UI 为现行呈现合同。
+
+> **证据口径修订（有效指针，2027-01-01；REQ-0400 v1.0）**：本文的**路径计算**（§4.2 授权路径／访问路径定义、去重与角色归因；§4.3／§5.1 守恒）、**身份口径**（§4.9 快照与身份匹配、§6.3 参数口径、术语与 Protected DOM）与**审计规则**（§4.9 证据边界、§5.2 访问层构建）保持不变，继续有效。**冲突的双层表达已被 [REQ-0400 Spec](../../docs/specs/lucy-20270101-access-map-evidence-spec.md) 取代**：§4.1 授权骨架＋访问内核双层叠加、§4.4 表中「UI 表现」列（含把 `overflow` 与确凿越权并列为危险实线）、§7.4 图例与信号样式、§9 中 `TD-187-01` 双系列着色口径与综合遵循点，以及 §10 原 SC 验收映射中与现行呈现冲突的断言，按下述指针执行：
+>
+> - **现行呈现合同**：[REQ-0400 Spec](../../docs/specs/lucy-20270101-access-map-evidence-spec.md)（访问优先、证据等级、降级与展示范围），承接 [使用优先](../../docs/specs/lucy-20261105-access-map-usage-first-spec.md) 与 [桑基还原](../../docs/specs/lucy-20261117-access-map-sankey-restoration-spec.md)（闲置聚合）。
+> - **颜色与可视化通则**：[`design-system/01-foundations-color.md`](design-system/01-foundations-color.md)（v1.3：语义色、禁止裸色、危险色有确证依据、非纯色识别、必要图形对比度 ≥ 3:1）与 [`design-system/22-patterns-data-visualization.md`](design-system/22-patterns-data-visualization.md)（定量与示意尺度分列、图例与图形一一对应、可访问替代、缺数与零分开）；`TD-187-01` 升格史保留在 [`design-system/99-governance.md`](design-system/99-governance.md) 与 [设计系统索引](design-system/README.md)，不再延期。
+> - **历史原判不变**：§4.4 状态判定条件与状态名、§10 SC-01–SC-14 仍未执行、`REQ-030-008` 仍为 `S5.defer`；原矩阵逐项处置见 [2027-01-01 REQ-0400 历史矩阵处置记录](../../docs/reviews/2027-01-01-req0400-legacy-matrix.md)。
 
 ---
 
@@ -102,6 +108,8 @@ v0.25 提案 L25-01 的验收标准是「不打开 YAML，能说出这个 Agent 
 | SC-13 | 需复核记录披露快照可关联数、总数、缺失数与覆盖率；缺失／无效快照不判确凿越权，低覆盖率不解释为低越权率 |
 | SC-14 | 与 L25-01 在同一配置／目录快照下按表集合并集对账；授权路径数、去重表数、访问路径数、调用数分别表达 |
 
+> **处置指针（2027-01-01，REQ-0400 B3）**：上表 SC-01–SC-14 为历史原判，全部未执行、不改记通过；各项处置（保留／修订／替代／延续拆出／提请替代）、责任、裁决边界与残余补验见 [2027-01-01 REQ-0400 历史矩阵处置记录](../../docs/reviews/2027-01-01-req0400-legacy-matrix.md)。
+
 ---
 
 ## 2. Non-Goals
@@ -153,6 +161,8 @@ v0.25 提案 L25-01 的验收标准是「不打开 YAML，能说出这个 Agent 
 ## 4. 语义模型（Normative）
 
 ### 4.1 双层对照总览
+
+> **现行指针（2027-01-01，REQ-0400）**：本节「授权骨架（宽度）＋访问内核」双层叠加表达已被 [使用优先](../../docs/specs/lucy-20261105-access-map-usage-first-spec.md)、[桑基还原](../../docs/specs/lucy-20261117-access-map-sankey-restoration-spec.md) 与 [REQ-0400 Spec](../../docs/specs/lucy-20270101-access-map-evidence-spec.md) 取代：现行画布以访问路径为定量尺度，授权余量以封顶虚线轮廓示意并按父节点聚合。下文为历史原判，其量纲定义（授权路径与访问路径同以 `(Agent, Role, Table)` 计数）与 §4.2／§4.3 路径计算仍有效。
 
 一张图，两个度量：
 
@@ -241,6 +251,8 @@ AccessPath = (AgentId, RoleId, ConnectionId, Schema, TableName)
 
 ### 4.4 访问内核 = 访问路径数
 
+> **现行指针（2027-01-01，REQ-0400）**：下表的**状态判定条件与状态名**（`normal`／`dormant`／`needs_review`／`overflow`）继续作为服务端口径保留，但「UI 表现」列已由 [REQ-0400 Spec](../../docs/specs/lucy-20270101-access-map-evidence-spec.md)「核心流程」判据取代：图形与可读说明按调用时证据等级判定——`overflow` 仅作内部枚举；未确认差异为 `warning` 虚线中线；仅在调用时确证（至少一项 `confirmed_unauthorized` 且证据一致）时出现 `danger` 实线轮廓，优先于复核且同一边不叠加复核线；闲置余量按直接父节点聚合为封顶虚线轮廓示意。本节其余量纲与守恒定义仍有效。
+
 每条访问路径在它经过的每一跳上贡献 1，与授权侧同构。因此访问层本身也守恒，且可直接与授权层逐边比较：
 
 | 条件 | 边状态 | UI 表现 | 含义 |
@@ -253,6 +265,8 @@ AccessPath = (AgentId, RoleId, ConnectionId, Schema, TableName)
 `overflow` 与 `needs_review` 在数据上互斥于同一条边（`grantPaths==0` 时 `accessPaths>grantPaths` 必然成立），实现时按上表顺序判定，`needs_review` 优先。
 
 ### 4.5 Token 凭证清单（不参与守恒）
+
+> **现行指针（2026-11-04 起；2027-01-01 维持）**：凭证清单 UI 与 Token 过滤已按 [小时明细 Spec](../../docs/specs/lucy-20261104-access-map-hourly-detail-spec.md) D5／D11 取消（`token` 参数忽略、不再展示凭证清单），本节交互诚实性条款为历史合同；Token 不承载授权的语义与「不参与守恒」仍有效。
 
 **Token 不携带任何授权。** 它是 Agent 的 1:N 凭证，作用是**调用归因**——把一次调用落到具体的持有者与客户端上。因此：
 
@@ -499,6 +513,8 @@ function buildAccessLayer(
 
 ### 5.3 边聚合与状态判定
 
+> **现行指针（2027-01-01，REQ-0400）**：本节路径聚合、逐调用快照评估与证据字段（`reviewEvaluations`、`confirmedUnauthorized`、`snapshotCoverage`）继续有效；风险信号的证据等级、证据不一致降级（且不得出现确证）、摘要与图例同判口径以 [REQ-0400 Spec](../../docs/specs/lucy-20270101-access-map-evidence-spec.md)「核心流程」为准；服务端 `signals` 原始计数可能重叠，禁止前端直接相加或改 API 字段。
+
 ```ts
 function mergeLayers(
   grant: GrantLayer,
@@ -675,6 +691,8 @@ GET /api/admin/access-map
 
 ### 7.4 图例与信号
 
+> **现行指针（2027-01-01，REQ-0400）**：本节旧图例（流带宽度 = 授权路径数；深色内核 = 访问路径数；虚线 = 凭证清单等）已被 usage-first、桑基还原与 [REQ-0400 Spec](../../docs/specs/lucy-20270101-access-map-evidence-spec.md) 取代；现行图例按 REQ-0400「判据」表与 [`design-system/22-patterns-data-visualization.md`](design-system/22-patterns-data-visualization.md) 执行：实心带宽 = 已确认访问路径数（accent），授权余量 = 封顶虚线轮廓示意（muted、淡填充），未确认差异 = `warning` 虚线中线，调用时确证 = `danger` 实线轮廓；审计不可用时图例随数据切换，不显示「僵尸授权」「零访问」「零风险」等旧结论（「僵尸授权」为禁用旧称，现行用「闲置授权」）。下文保留为历史原判。
+
 - 图例固定在图区上方，说明：流带宽度 = 授权路径数；深色内核 = 访问路径数；虚线 = 凭证清单；警示描边 = 需复核 / 确凿越权。
 - 图例须标明**关联口径：已确认关联**（静态；禁止「含候选」可切换标签；禁止「问询计入」）；统计窗口起止仍须可见。
 - **主筛选呈现**（问询种类、访问等级下拉；筛选行对齐）改指 audit-echo §5；**关联口径硬锁**改指 confirmed-only Spec；本条不另定工具条控件布局。
@@ -748,7 +766,8 @@ webui/server/admin/access-map.ts 服务端：授权层 + 访问层构建 + 降�
 
 | 章节 | 遵循点 |
 |---|---|
-| `design-system/01-foundations-color.md` | 流带与内核只引用语义层 token（`fg/*` / `border/*` / `brand/*` / `success|warning|danger|info/*`），**禁止裸 hex**。状态色仅用于状态语义（僵尸授权 / 需复核 / 确凿越权），不得用于普通强调 |
+| `design-system/01-foundations-color.md` | 流带、图形与标记只引用语义层 token（`fg/*` / `border/*` / `brand/*` / `success|warning|danger|info/*`），**禁止裸 hex**。危险色仅在有确证依据时用于危险语义，不得用于普通强调；非纯色识别；必要图形对比度 ≥ 3:1（v1.3，`REQ-0400` B1 后按此现行口径；原「僵尸授权 / 需复核 / 确凿越权」映射见下） |
+| `design-system/22-patterns-data-visualization.md` | 定量尺度（实心带宽 = 访问路径数）与示意尺度（闲置余量封顶虚线轮廓）分列；图例与图形一一对应、随数据状态切换；文字与键盘等价替代；缺数与零分开（`REQ-0400` B1 新增） |
 | `design-system/02-foundations-grid-spacing.md` | 图区按桌面基线布局；最小可读宽度锁定，不做窄屏适配 |
 | `design-system/03-foundations-typography.md` | 节点标签两行结构：主行名称用正文级字号，副行计数用次要文本色 |
 | `design-system/10-components-button.md` | 图/表切换、信号筛选、返回全图等按钮走既有按钮分层与图标约定（`lucide-react`） |
@@ -757,11 +776,20 @@ webui/server/admin/access-map.ts 服务端：授权层 + 访问层构建 + 降�
 
 **设计登记已完成，组件已挂载，验收未执行。**
 
-`webui/docs/design-system/99-governance.md` 的 TD-187-01 已登记：`series/grant` 与 `series/access` 各含 `default` / `subtle`；僵尸授权的流带本体使用 `series/grant` 的 `default`（状态由卡片文字承担）、需复核使用 `warning`，确凿越权使用 `danger`；需复核为虚线、确凿越权为实线；禁止裸 hex，状态不得只靠颜色区分。着色口径的逐项表述见 [呈现修订 Spec §5.3](../../docs/specs/lucy-20261030-access-map-quiet-reading-spec.md)。两组系列色实施时仍须验证流带与背景对比度，`danger` 不得用于非状态语义。本 Spec 的 §7.4 图例与 §4.4 状态引用以该登记为准。
+> **现行指针（2027-01-01，REQ-0400 B1）**：上表「遵循点」与下段 `TD-187-01` 着色登记为 2026-10-20 历史登记，保留原判。按 [REQ-0400 Spec](../../docs/specs/lucy-20270101-access-map-evidence-spec.md)「现行依据与拟替代范围」：
+>
+> - 颜色规则以 [`design-system/01-foundations-color.md`](design-system/01-foundations-color.md)（v1.3）为准：语义色、禁止裸色、危险色有确证依据、非纯色识别、必要图形对比度 ≥ 3:1；不新增四个专用 token，不强制 `series/grant`／`series/access` 双系列。
+> - 数据可视化通则以 [`design-system/22-patterns-data-visualization.md`](design-system/22-patterns-data-visualization.md) 为准：定量与示意尺度分列、图例与图形一一对应、可访问替代、缺数与零分开。
+> - 访问关系图业务状态、证据等级、降级与展示范围以 [REQ-0400 Spec](../../docs/specs/lucy-20270101-access-map-evidence-spec.md) 为准；本文 §7.4 图例与 §4.4 状态 UI 表现不再以 `TD-187-01` 原登记为准。
+> - `TD-187-01` 升格史保留在 [`design-system/99-governance.md`](design-system/99-governance.md)「已升格临时决策」与 [设计系统索引](design-system/README.md)，不再延期。
+>
+> **历史原文（已替代）**：`webui/docs/design-system/99-governance.md` 的 TD-187-01 已登记：`series/grant` 与 `series/access` 各含 `default` / `subtle`；僵尸授权的流带本体使用 `series/grant` 的 `default`（状态由卡片文字承担）、需复核使用 `warning`，确凿越权使用 `danger`；需复核为虚线、确凿越权为实线；禁止裸 hex，状态不得只靠颜色区分。着色口径的逐项表述见 [呈现修订 Spec §5.3](../../docs/specs/lucy-20261030-access-map-quiet-reading-spec.md)。两组系列色实施时仍须验证流带与背景对比度，`danger` 不得用于非状态语义。本 Spec 的 §7.4 图例与 §4.4 状态引用以该登记为准。
 
 ---
 
 ## 10. 验收映射
+
+> **处置指针（2027-01-01，REQ-0400 B3）**：**SC-01–SC-14 原判全部未执行**，`REQ-030-008` 仍为 `S5.defer`。各项按 [REQ-0400 Plan](../../docs/plans/lucy-20270101-access-map-evidence-plan.md)「历史矩阵处置提案」与 [2027-01-01 REQ-0400 历史矩阵处置记录](../../docs/reviews/2027-01-01-req0400-legacy-matrix.md) 分别记保留、修订、替代、延续拆出或提请替代，不迁移通过数；与现行呈现冲突的原断言（如 SC-03 访问内核／僵尸授权、SC-04 Token 过滤、SC-08 折叠表现、SC-09 全边表、SC-12 旧全量命令）不再作为现行呈现合同直接执行。下表原断言文本保留为历史记录。
 
 **SC-01–SC-14 全部未执行。** 实现完成不等于验收通过；不把文档 lint 或上游既有功能证据转记为本功能验收通过。
 

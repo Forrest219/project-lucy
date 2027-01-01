@@ -1,0 +1,19 @@
+[
+  {
+    "url": "admins",
+    "ok": true,
+    "mode": "required",
+    "accounts": [
+      {
+        "role": "owner",
+        "enabled": true
+      }
+    ]
+  },
+  {
+    "url": "admins/duty-policy",
+    "ok": true,
+    "mode": "legacy",
+    "accounts": []
+  }
+]

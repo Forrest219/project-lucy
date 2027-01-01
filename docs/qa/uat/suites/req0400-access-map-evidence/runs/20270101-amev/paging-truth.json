@@ -1,0 +1,249 @@
+{
+  "pagingTotals": {
+    "rows": 300,
+    "allowCalls": 250,
+    "denyCalls": 50
+  },
+  "pagingTruth": [
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T14:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T15:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T16:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T17:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "prepare",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "real",
+      "accessGrade": "query",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "browse",
+      "allowCalls": 8,
+      "denyCalls": 2
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "prepare",
+      "allowCalls": 9,
+      "denyCalls": 1
+    },
+    {
+      "hour": "2027-01-01T18:00:00+08:00",
+      "table": "superstore_orders",
+      "inquiryKind": "unreported_query",
+      "accessGrade": "query",
+      "allowCalls": 8,
+      "denyCalls": 2
+    }
+  ]
+}

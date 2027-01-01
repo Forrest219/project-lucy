@@ -1,0 +1,15 @@
+200 0.005747
+{"counts":{"agents":1,"roles":1,"connections":1,"schemas":0,"tables":2,"tokens":2,"edges":4,"grantPaths":2,"grantUsers":1,"accessPaths":1,"accessUsers":1},"unconfirmed":1}
+6472e2102068c09b820b986f34ecbfa073d39f78d3748f3418e85f91f8eb29ab  -
+200 0.009265 旧参数样本甲（已脱敏）
+{"counts":{"agents":1,"roles":1,"connections":1,"schemas":0,"tables":2,"tokens":2,"edges":4,"grantPaths":2,"grantUsers":1,"accessPaths":1,"accessUsers":1},"unconfirmed":1}
+6472e2102068c09b820b986f34ecbfa073d39f78d3748f3418e85f91f8eb29ab  -
+200 0.009351 旧参数样本乙（已脱敏）
+{"counts":{"agents":1,"roles":1,"connections":1,"schemas":0,"tables":2,"tokens":2,"edges":4,"grantPaths":2,"grantUsers":1,"accessPaths":1,"accessUsers":1},"unconfirmed":1}
+6472e2102068c09b820b986f34ecbfa073d39f78d3748f3418e85f91f8eb29ab  -
+200 0.008299 &layer=schema
+{"counts":{"agents":1,"roles":1,"connections":1,"schemas":1,"tables":2,"tokens":2,"edges":5,"grantPaths":2,"grantUsers":1,"accessPaths":1,"accessUsers":1},"unconfirmed":1}
+5c17410eb653f922b295f430b597408ff8edf287c0b451326f285e797cc74dfc  -
+200 0.007836 short
+{"counts":{"agents":1,"roles":1,"connections":1,"schemas":0,"tables":2,"tokens":2,"edges":4,"grantPaths":2,"grantUsers":1,"accessPaths":0,"accessUsers":0},"unconfirmed":1}
+e82e31959a0c6fe7bd79f1746a83bf87ec3a702be1d01453b2f457655161d64e  -

@@ -1,0 +1,92 @@
+{
+  "focus": {
+    "aggNodeId": "idle-agg:conn:lucy-ops",
+    "before": {
+      "tag": "body",
+      "testid": null,
+      "text": "L Lucy WebUI 可信 Agent 数据层 搜索页面和导航入口 ⌘ K 运行状态 系统概览 调用监控 使用概况 运维步骤 数据接入 连接概览 启用表范围",
+      "outlineStyle": "none",
+      "outlineWidth": "3px",
+      "outlineColor": "rgb(24, 24, 27)",
+      "boxShadow": "none"
+    },
+    "focused": {
+      "tag": "button",
+      "testid": "access-map-node-button-idle-agg:conn:lucy-ops",
+      "text": "闲置授权 · 12 张表 授权路径 12 条",
+      "outlineStyle": "none",
+      "outlineWidth": "1px",
+      "outlineColor": "rgb(0, 95, 204)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(255, 255, 255) 0px 0px 0px 2px, rgb(24, 30, 37) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+    },
+    "listOpened": true,
+    "openMs": 3.8,
+    "rowOpenedDrawer": true,
+    "drawerOpenMs": 9.8,
+    "focusAfterClose": {
+      "tag": "button",
+      "testid": "access-map-node-button-idle-agg:conn:lucy-ops",
+      "text": "闲置授权 · 12 张表 授权路径 12 条",
+      "outlineStyle": "none",
+      "outlineWidth": "1px",
+      "outlineColor": "rgb(0, 95, 204)",
+      "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(255, 255, 255) 0px 0px 0px 2px, rgb(24, 30, 37) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+    },
+    "focusReturnedToRow": false
+  },
+  "checks": [
+    {
+      "id": "deep-idle-keyboard",
+      "area": "UAT-AMEV-05",
+      "description": "键盘从闲置入口打开清单与详情并关闭，焦点归还入口/行",
+      "expected": "list & drawer open via keyboard; focus returns to row/entry",
+      "observed": {
+        "listOpened": true,
+        "rowOpenedDrawer": true,
+        "focusAfterClose": {
+          "tag": "button",
+          "testid": "access-map-node-button-idle-agg:conn:lucy-ops",
+          "text": "闲置授权 · 12 张表 授权路径 12 条",
+          "outlineStyle": "none",
+          "outlineWidth": "1px",
+          "outlineColor": "rgb(0, 95, 204)",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(255, 255, 255) 0px 0px 0px 2px, rgb(24, 30, 37) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+        },
+        "focusReturnedToRow": false
+      },
+      "status": "FAIL"
+    },
+    {
+      "id": "deep-non-color-outline-vs-midline",
+      "area": "UAT-AMEV-05",
+      "description": "去色后仍可区分需复核中线（虚线）与确凿越权轮廓（实线）",
+      "expected": "midline dasharray != none; outline dasharray == none",
+      "observed": {
+        "midlineDashed": [],
+        "outlineSolid": [
+          {
+            "testid": "access-map-outline-e|agent:demo_agent|role:demo_readonly",
+            "dasharray": "none",
+            "strokeWidth": "2px",
+            "stroke": "rgb(180, 35, 24)"
+          },
+          {
+            "testid": "access-map-outline-e|role:demo_readonly|conn:demo-mysql",
+            "dasharray": "none",
+            "strokeWidth": "2px",
+            "stroke": "rgb(180, 35, 24)"
+          },
+          {
+            "testid": "access-map-outline-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+            "dasharray": "none",
+            "strokeWidth": "2px",
+            "stroke": "rgb(180, 35, 24)"
+          }
+        ],
+        "midDashedAll": false,
+        "outlineSolidAll": true
+      },
+      "status": "FAIL"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-02 主误判回归：当前差异不等于调用时确证 > 未确认 overflow 只有 warning 虚线中线，不得出现 danger 实线或「确凿越权」 257ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-02 主误判回归：当前差异不等于调用时确证 > 确证优先于复核：danger 实线轮廓、不叠加复核中线，明确「调用当时授权亦不覆盖」 57ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-02 主误判回归：当前差异不等于调用时确证 > 证据与标志冲突 → 标明「证据不一致」并计入需复核，不出现确证 175ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-02 同一差异换快照：前四种只有复核中线与相应解释 > secret 快照为 covered → G1/A2 与 G0/A1 均只有 warning 虚线，不出现确证 95ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-02 同一差异换快照：前四种只有复核中线与相应解释 > secret 快照为 missing → G1/A2 与 G0/A1 均只有 warning 虚线，不出现确证 87ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-02 同一差异换快照：前四种只有复核中线与相应解释 > secret 快照为 invalid → G1/A2 与 G0/A1 均只有 warning 虚线，不出现确证 105ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-02 同一差异换快照：前四种只有复核中线与相应解释 > secret 快照为 mismatch → G1/A2 与 G0/A1 均只有 warning 虚线，不出现确证 84ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-02 同一差异换快照：前四种只有复核中线与相应解释 > 第五种（确证）→ 只有 danger 实线，无复核中线，并说明调用当时未覆盖 53ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-02 同一差异换快照：前四种只有复核中线与相应解释 > 混合调用：一条路径含确证与未知调用，逐调用依据保真，未知项仍未知 28ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-01 访问尺度与闲置余量 > 实心带宽度只按访问路径数：重复调用与未确认候选不放大 42ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-01 访问尺度与闲置余量 > 虚线轮廓图例含封顶与示意宽度说明 21ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-01 访问尺度与闲置余量 > 只有候选调用时披露未确认未计入，不对闲置授权断言「调用 0 次／从未使用」 30ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-01 访问尺度与闲置余量 > 部分使用的余量只标余量，不写整条边调用为零或闲置授权 26ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-01 访问尺度与闲置余量 > Schema 层闲置清单按直接父节点聚合，可打开并返回 48ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-01 访问尺度与闲置余量 > 同表多入边：任一入边有已确认访问则该表不列闲置 20ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-03 混合与聚合 > 三条基准边互斥计边：未确认溢出＋确证复核＋普通 → 复核 1、确证 1，分母 3 24ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-03 混合与聚合 > 互斥计数不直接相加原始 signals：两条 needs_review 中一条已确证 → 需复核 1 26ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-03 混合与聚合 > 折叠聚合：合并后 state 恢复 normal 仍保留成员复核风险与键盘入口，抽屉分列成员 54ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-03 混合与聚合 > 折叠聚合含确证成员：危险实线且不叠加复核线，仅标明已确认成员 38ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-03 混合与聚合 > 缺失折叠映射：披露范围、不猜成员、保留原边列表可读 39ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-03 混合与聚合 > 覆盖率按 pathKey 去重：三条评估路径（覆盖、确证、未知）为 2/3；无评估显示不适用 36ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-04 不可用、部分授权、过期响应与恢复 > 审计不可用：图例切换为授权仅示意，无假闲置/假零/残留危险信号 33ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-04 不可用、部分授权、过期响应与恢复 > 审计不可用恢复后按新响应重算：图例与确证轮廓同步恢复 47ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-04 不可用、部分授权、过期响应与恢复 > 授权 partial：保留失败数与配置审计入口，保留有效确证，暂停闲置判定并提示需核查 21ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-04 不可用、部分授权、过期响应与恢复 > 授权不可用三态：读取不可读／格式非法／路径不一致分别展示原因与配置审计入口 43ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-04 不可用、部分授权、过期响应与恢复 > 慢旧请求不得覆盖快新结果；更新中暂停旧风险读数 138ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-04 不可用、部分授权、过期响应与恢复 > 请求失败显示重试，重试后恢复且旧详情不可复现 93ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-04 不可用、部分授权、过期响应与恢复 > 无授权空态与筛选无匹配分开提示，清空筛选后恢复 37ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-05 阅读、键盘入口与合法范围 > 风险徽标键盘激活抽屉，关闭后焦点回到原按钮 34ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-05 阅读、键盘入口与合法范围 > 闲置清单为可聚焦按钮，激活进入同一详情抽屉，关闭后关闭抽屉 34ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-05 阅读、键盘入口与合法范围 > 数据表保持小时明细独立粒度，不把边状态分配给每一行 39ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-05 阅读、键盘入口与合法范围 > 密集与截断：展示返回的折叠数量、截断列与范围，不以渲染子集冒充总数 32ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-05 阅读、键盘入口与合法范围 > URL 的 agent 限定范围且不要求同时写 focus；清空后恢复全图 22ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-05 阅读、键盘入口与合法范围 > 未选择对象保留定位提示；focus 存在时显示聚焦位置 14ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-05 阅读、键盘入口与合法范围 > 错误参数不被静默改写；修正参数后恢复 21ms
+ ✓ src/__tests__/access-map-evidence.test.tsx > SC-05 阅读、键盘入口与合法范围 > 授权不可用优先于审计不可用：不渲染图，只给出授权配置恢复入口 11ms
+ ✓ server/__tests__/p1-access-map-contract.test.ts > P1-3 §10 — SC-11 术语 lint 与新术语登记 > SC-11 — 术语 lint 真实通过，且术语标准 §4.8「访问权限升级」已登记 6 个新词 681ms
+ ✓ server/__tests__/p1-access-map-contract.test.ts > P1-3 §10 — SC-06 详情页深链与过滤预置 > SC-06 — Agent／Role 详情页深链携带过滤参数，跳转后独立页的过滤已正确预置 64ms
+ ✓ server/__tests__/p1-access-map-contract.test.ts > P1-3 §10 — SC-12 零回归 > SC-12 — 访问关系图是只读旁路：不改配置、不改运行时授权、不新增写入口 101ms
+ ✓ server/__tests__/p1-access-map-contract.test.ts > P1-3 §10 — SC-14 与 L25-01 同源对账 > SC-14 — 同一快照下摘要表集合 = 授权路径表集合并集；四种计数分别表达 50ms
+ ✓ server/__tests__/p1-access-map-conservation.test.ts > P1-3 §10 — SC-02 流带宽度守恒 > SC-02 — 随机权限配置下，非凭证节点的入流授权路径数 == 出流授权路径数（误差 0） 299ms
+ ✓ server/__tests__/p1-access-map-conservation.test.ts > P1-3 §10 — SC-02 流带宽度守恒 > SC-02 反向验证 — 篡改一条边的宽度后守恒判定必须变红 31ms
+ ✓ server/__tests__/p1-access-map-evidence.test.ts > REQ-0400 SC-01 访问尺度、候选排除与窗口 > 重复调用不放大访问路径数；候选未计入但披露；显式 token 旧参数不改变投影 6ms
+ ✓ server/__tests__/p1-access-map-evidence.test.ts > REQ-0400 SC-01 访问尺度、候选排除与窗口 > 168h→24h：授权全集不变，T1 已确认访问由 1 条变 0；旧 token 不改投影 1ms
+ ✓ server/__tests__/p1-access-map-evidence.test.ts > REQ-0400 SC-02 同一差异换快照（真实聚合） > 同一 G1/A2 与 G0/A1 只换快照：前四种不确证，第五种只有确证路径 3ms
+ ✓ server/__tests__/p1-access-map-evidence.test.ts > REQ-0400 SC-02 同一差异换快照（真实聚合） > 混合调用：一条路径含确证与未知调用 → 路径结论确证，逐调用证据仍区分未知 1ms
+ ✓ server/__tests__/p1-access-map-evidence.test.ts > REQ-0400 SC-03 混合、聚合与折叠（真实聚合） > 基准三边（未确认溢出／确证复核／普通）：原始 signals 可重叠，逐边证据可复算 1ms
+ ✓ server/__tests__/p1-access-map-evidence.test.ts > REQ-0400 SC-03 混合、聚合与折叠（真实聚合） > 覆盖率按 pathKey 去重：覆盖、确证、未知三条路径 → 2/3；无评估时分子分母为 0 0ms
+ ✓ server/__tests__/p1-access-map-evidence.test.ts > REQ-0400 SC-03 混合、聚合与折叠（真实聚合） > 真实折叠：列上限 24 折叠两张表，合并边合计恢复 normal 仍保留成员风险证据与 foldedMemberIds 1ms
+ ✓ server/__tests__/p1-access-map-evidence.test.ts > REQ-0400 SC-04 部分授权与审计不可用（真实聚合） > 授权 partial：保留失败主体披露，可判定路径的确证不被降级 0ms
+ ✓ server/__tests__/p1-access-map-evidence.test.ts > REQ-0400 SC-04 部分授权与审计不可用（真实聚合） > 审计不可用：不产任何确证，授权骨架仍在 0ms
+ Test Files  4 passed (4)
+      Tests  51 passed (51)
+   Start at  19:06:54
+   Duration  10.05s (transform 3.26s, setup 403ms, import 4.85s, tests 3.21s, environment 1.14s)
