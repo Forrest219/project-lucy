@@ -24,8 +24,32 @@ import {
   accessMapEdgeStateLabel,
   type AccessMapHourlyDetail,
   type AccessMapHourlyDetailRow,
-  type AccessMapResponse
+  type AccessMapResponse,
+  type AccessMapSnapshotEvaluation
 } from "../components/admin/AccessMapTypes";
+
+/**
+ * REQ-0400：确证必须带逐调用依据（reviewEvaluations 中存在 confirmed_unauthorized
+ * 且调用级 evidence 同结论），否则按「证据不一致」降级为需复核。
+ */
+function confirmedSnapshotEvaluation(
+  pathKey: string,
+  sourceName: string,
+  callId: string
+): AccessMapSnapshotEvaluation {
+  return {
+    pathKey,
+    agentId: "agent_a",
+    roleId: "role_reader",
+    connectionId: "mysql_main",
+    schema: "finance",
+    sourceName,
+    calls: 1,
+    result: "confirmed_unauthorized",
+    reason: null,
+    evidence: [{ callId, result: "confirmed_unauthorized", reason: null }]
+  };
+}
 
 function makeNode(
   id: string,
@@ -668,7 +692,14 @@ describe("访问关系图阅读降噪（呈现修订 Spec §7）", () => {
         accessUsers: 1,
         accessCalls: 5,
         state: "overflow",
-        confirmedUnauthorized: true
+        confirmedUnauthorized: true,
+        reviewEvaluations: [
+          confirmedSnapshotEvaluation(
+            "path:orders-confirmed",
+            "orders",
+            "call-confirmed-orders"
+          )
+        ]
       })
     ];
     response.render = { nodes: response.nodes, edges: response.edges, folded: { nodes: 0, edges: 0 } };
@@ -1410,7 +1441,14 @@ describe("访问关系图几何语言（geometry Spec §7 组件侧）", () => {
         accessUsers: 1,
         accessCalls: 5,
         state: "overflow",
-        confirmedUnauthorized: true
+        confirmedUnauthorized: true,
+        reviewEvaluations: [
+          confirmedSnapshotEvaluation(
+            "path:customers-confirmed",
+            "customers",
+            "call-confirmed-customers"
+          )
+        ]
       })
     ];
     response.render = { nodes: response.nodes, edges: response.edges, folded: { nodes: 0, edges: 0 } };

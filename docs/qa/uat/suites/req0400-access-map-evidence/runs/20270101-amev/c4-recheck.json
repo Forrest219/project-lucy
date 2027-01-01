@@ -1,0 +1,992 @@
+{
+  "before": "82015e5e0",
+  "candidate": "4a8a01458f4430a6f348d01bbf584b43d26892ac",
+  "mode": "enforced",
+  "browser": "Chrome 1440x900 headed",
+  "unit": "ms",
+  "failureInjection": "24h first request held then controlled 500, retry live",
+  "beforeBrowser": [
+    {
+      "role": "anonymous",
+      "api": [],
+      "readyMs": 108,
+      "focus": true,
+      "path": "/login",
+      "direct": {
+        "status": 401,
+        "ms": 8,
+        "code": "AUTH_REQUIRED",
+        "data": false
+      },
+      "leak": false,
+      "message": [
+        "登录账户",
+        "登录",
+        "无法登录？ 查看系统手册 · 接入首页"
+      ]
+    },
+    {
+      "role": "operator",
+      "api": [
+        {
+          "params": "?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=73",
+          "status": 403,
+          "ms": 8
+        }
+      ],
+      "login": 200,
+      "readyMs": 171,
+      "focus": true,
+      "path": "/admin/access-map",
+      "direct": {
+        "status": 403,
+        "ms": 6,
+        "code": "DUTY_NOT_GRANTED",
+        "data": false
+      },
+      "leak": false,
+      "message": [
+        "角色权限",
+        "行权限视图",
+        "登录账户",
+        "当前职责未覆盖此操作，请联系所有者核对动作、视图和范围"
+      ]
+    },
+    {
+      "role": "owner",
+      "api": [
+        {
+          "params": "?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=73",
+          "status": 200,
+          "ms": 20
+        },
+        {
+          "params": "?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=73",
+          "status": 500,
+          "ms": 22
+        }
+      ],
+      "login": 200,
+      "readyMs": 172,
+      "focus": true,
+      "path": "/admin/access-map",
+      "direct": {
+        "status": 200,
+        "ms": 8,
+        "data": true
+      },
+      "before": {
+        "buttons": 3,
+        "titles": 3
+      },
+      "updatingMs": 67,
+      "pending": {
+        "buttons": 3,
+        "titles": 3
+      },
+      "failure": {
+        "buttons": 0,
+        "titles": 0
+      },
+      "retryMs": 58,
+      "retry": {
+        "buttons": 3,
+        "titles": 3
+      },
+      "retryFocus": true
+    }
+  ],
+  "afterBrowser": [
+    {
+      "role": "anonymous",
+      "api": [],
+      "readyMs": 135,
+      "focus": true,
+      "path": "/login",
+      "direct": {
+        "status": 401,
+        "ms": 9,
+        "code": "AUTH_REQUIRED",
+        "data": false
+      },
+      "leak": false,
+      "message": [
+        "登录账户",
+        "登录",
+        "无法登录？ 查看系统手册 · 接入首页"
+      ]
+    },
+    {
+      "role": "operator",
+      "api": [
+        {
+          "params": "?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=73",
+          "status": 403,
+          "ms": 7
+        }
+      ],
+      "login": 200,
+      "readyMs": 146,
+      "focus": true,
+      "path": "/admin/access-map",
+      "direct": {
+        "status": 403,
+        "ms": 5,
+        "code": "DUTY_NOT_GRANTED",
+        "data": false
+      },
+      "leak": false,
+      "message": [
+        "角色权限",
+        "行权限视图",
+        "登录账户",
+        "当前职责未覆盖此操作，请联系所有者核对动作、视图和范围"
+      ]
+    },
+    {
+      "role": "owner",
+      "api": [
+        {
+          "params": "?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=73",
+          "status": 200,
+          "ms": 224
+        },
+        {
+          "params": "?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=73",
+          "status": 500,
+          "ms": 3
+        },
+        {
+          "params": "?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=73",
+          "status": 200,
+          "ms": 19
+        }
+      ],
+      "login": 200,
+      "readyMs": 357,
+      "focus": true,
+      "path": "/admin/access-map",
+      "direct": {
+        "status": 200,
+        "ms": 10,
+        "data": true
+      },
+      "before": {
+        "buttons": 3,
+        "titles": 3
+      },
+      "updatingMs": 44,
+      "pending": {
+        "buttons": 0,
+        "titles": 0
+      },
+      "failure": {
+        "buttons": 0,
+        "titles": 0
+      },
+      "retryMs": 56,
+      "retry": {
+        "buttons": 3,
+        "titles": 3
+      },
+      "retryFocus": true
+    }
+  ],
+  "beforePaging": [
+    {
+      "limit": 5,
+      "off": 0,
+      "ms": 6,
+      "total": 30,
+      "window": {
+        "startIso": "2026-12-25T13:02:05.045Z",
+        "endIso": "2027-01-01T13:02:05.045Z",
+        "asOf": "2027-01-01T13:02:05.045Z"
+      },
+      "matched": true
+    },
+    {
+      "limit": 5,
+      "off": 5,
+      "ms": 6,
+      "total": 33,
+      "window": {
+        "startIso": "2026-12-25T13:02:05.169Z",
+        "endIso": "2027-01-01T13:02:05.169Z",
+        "asOf": "2027-01-01T13:02:05.169Z"
+      },
+      "matched": false
+    }
+  ],
+  "rebuildTrace": [
+    {
+      "utc": "2027-01-01T13:03:54.308Z",
+      "calls": 300,
+      "high": 302,
+      "reported": 150,
+      "linked": 150,
+      "manual": 0,
+      "status": "complete",
+      "watermark": "302"
+    },
+    {
+      "utc": "2027-01-01T13:03:55.170Z",
+      "calls": 300,
+      "high": 602,
+      "reported": 150,
+      "linked": 150,
+      "manual": 150,
+      "status": "complete",
+      "watermark": "302"
+    },
+    {
+      "utc": "2027-01-01T13:03:55.479Z",
+      "calls": 300,
+      "high": 602,
+      "reported": 150,
+      "linked": 150,
+      "manual": 150,
+      "status": "in_progress",
+      "watermark": "602"
+    },
+    {
+      "utc": "2027-01-01T13:03:55.485Z",
+      "calls": 300,
+      "high": 602,
+      "reported": 150,
+      "linked": 126,
+      "manual": 126,
+      "status": "in_progress",
+      "watermark": "602"
+    },
+    {
+      "utc": "2027-01-01T13:03:55.487Z",
+      "calls": 300,
+      "high": 602,
+      "reported": 150,
+      "linked": 102,
+      "manual": 102,
+      "status": "in_progress",
+      "watermark": "602"
+    },
+    {
+      "utc": "2027-01-01T13:03:55.493Z",
+      "calls": 300,
+      "high": 602,
+      "reported": 150,
+      "linked": 54,
+      "manual": 54,
+      "status": "in_progress",
+      "watermark": "602"
+    },
+    {
+      "utc": "2027-01-01T13:03:55.500Z",
+      "calls": 300,
+      "high": 602,
+      "reported": 150,
+      "linked": 29,
+      "manual": 29,
+      "status": "in_progress",
+      "watermark": "602"
+    },
+    {
+      "utc": "2027-01-01T13:03:55.512Z",
+      "calls": 300,
+      "high": 602,
+      "reported": 150,
+      "linked": 5,
+      "manual": 5,
+      "status": "in_progress",
+      "watermark": "602"
+    },
+    {
+      "utc": "2027-01-01T13:03:55.518Z",
+      "calls": 300,
+      "high": 602,
+      "reported": 150,
+      "linked": 0,
+      "manual": 0,
+      "status": "in_progress",
+      "watermark": "602"
+    },
+    {
+      "utc": "2027-01-01T13:03:55.520Z",
+      "calls": 300,
+      "high": 602,
+      "reported": 150,
+      "linked": 60,
+      "manual": 0,
+      "status": "in_progress",
+      "watermark": "602"
+    },
+    {
+      "utc": "2027-01-01T13:03:55.524Z",
+      "calls": 300,
+      "high": 602,
+      "reported": 150,
+      "linked": 150,
+      "manual": 0,
+      "status": "in_progress",
+      "watermark": "602"
+    },
+    {
+      "utc": "2027-01-01T13:03:55.536Z",
+      "calls": 300,
+      "high": 602,
+      "reported": 150,
+      "linked": 150,
+      "manual": 0,
+      "status": "complete",
+      "watermark": "602"
+    }
+  ],
+  "probeTimeTotal": [
+    [
+      "2027-01-01T13:03:55.457Z",
+      11,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.485Z",
+      12,
+      33
+    ],
+    [
+      "2027-01-01T13:03:55.519Z",
+      13,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.541Z",
+      14,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.562Z",
+      15,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.581Z",
+      16,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.603Z",
+      17,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.625Z",
+      18,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.648Z",
+      19,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.669Z",
+      20,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.689Z",
+      21,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.707Z",
+      22,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.725Z",
+      23,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.742Z",
+      24,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.759Z",
+      25,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.778Z",
+      26,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.800Z",
+      27,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.817Z",
+      28,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.835Z",
+      29,
+      30
+    ],
+    [
+      "2027-01-01T13:03:55.853Z",
+      30,
+      30
+    ]
+  ],
+  "transientSample": [
+    12,
+    {
+      "startIso": "2026-12-25T13:03:55.485Z",
+      "endIso": "2027-01-01T13:03:55.485Z",
+      "asOf": "2027-01-01T13:03:55.485Z"
+    },
+    33,
+    [
+      [
+        "2027-01-01T16:00:00+08:00",
+        "real",
+        "browse",
+        8,
+        2
+      ],
+      [
+        "2027-01-01T16:00:00+08:00",
+        "real",
+        "prepare",
+        8,
+        2
+      ],
+      [
+        "2027-01-01T16:00:00+08:00",
+        "real",
+        "query",
+        9,
+        1
+      ],
+      [
+        "2027-01-01T16:00:00+08:00",
+        null,
+        "browse",
+        8,
+        2
+      ],
+      [
+        "2027-01-01T16:00:00+08:00",
+        null,
+        "prepare",
+        9,
+        1
+      ],
+      [
+        "2027-01-01T16:00:00+08:00",
+        null,
+        "query",
+        8,
+        2
+      ],
+      [
+        "2027-01-01T17:00:00+08:00",
+        "real",
+        "browse",
+        8,
+        2
+      ],
+      [
+        "2027-01-01T17:00:00+08:00",
+        "real",
+        "prepare",
+        8,
+        2
+      ],
+      [
+        "2027-01-01T17:00:00+08:00",
+        "real",
+        "query",
+        9,
+        1
+      ],
+      [
+        "2027-01-01T17:00:00+08:00",
+        null,
+        "browse",
+        8,
+        2
+      ],
+      [
+        "2027-01-01T17:00:00+08:00",
+        null,
+        "prepare",
+        9,
+        1
+      ],
+      [
+        "2027-01-01T17:00:00+08:00",
+        null,
+        "query",
+        8,
+        2
+      ]
+    ]
+  ],
+  "stable": "2027-01-01T13:07:45.487Z {\"calls\":300,\"high\":904,\"reported\":150,\"linked\":150,\"manual\":0,\"status\":\"complete\",\"watermark\":\"904\"}",
+  "browserPaging": {
+    "role": "owner",
+    "api": [
+      {
+        "params": "?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&view=table&detailLimit=5",
+        "status": 200,
+        "ms": 30
+      },
+      {
+        "params": "?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&view=table&detailLimit=5&detailOffset=5",
+        "status": 200,
+        "ms": 36
+      }
+    ],
+    "login": 200,
+    "readyMs": 195,
+    "focus": true,
+    "path": "/admin/access-map",
+    "direct": {
+      "status": 200,
+      "ms": 9,
+      "data": true
+    },
+    "next": 82,
+    "prev": 66,
+    "pages": [
+      {
+        "limit": 5,
+        "off": 0,
+        "ms": 9,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.238Z",
+          "endIso": "2027-01-01T13:07:57.238Z",
+          "asOf": "2027-01-01T13:07:57.238Z"
+        },
+        "matched": true
+      },
+      {
+        "limit": 5,
+        "off": 5,
+        "ms": 7,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.362Z",
+          "endIso": "2027-01-01T13:07:57.362Z",
+          "asOf": "2027-01-01T13:07:57.362Z"
+        },
+        "matched": true
+      },
+      {
+        "limit": 5,
+        "off": 10,
+        "ms": 26,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.489Z",
+          "endIso": "2027-01-01T13:07:57.489Z",
+          "asOf": "2027-01-01T13:07:57.489Z"
+        },
+        "matched": true
+      },
+      {
+        "limit": 5,
+        "off": 15,
+        "ms": 25,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.516Z",
+          "endIso": "2027-01-01T13:07:57.516Z",
+          "asOf": "2027-01-01T13:07:57.516Z"
+        },
+        "matched": true
+      },
+      {
+        "limit": 5,
+        "off": 20,
+        "ms": 23,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.541Z",
+          "endIso": "2027-01-01T13:07:57.541Z",
+          "asOf": "2027-01-01T13:07:57.541Z"
+        },
+        "matched": true
+      },
+      {
+        "limit": 5,
+        "off": 25,
+        "ms": 20,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.563Z",
+          "endIso": "2027-01-01T13:07:57.563Z",
+          "asOf": "2027-01-01T13:07:57.563Z"
+        },
+        "matched": true
+      },
+      {
+        "limit": 6,
+        "off": 0,
+        "ms": 20,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.583Z",
+          "endIso": "2027-01-01T13:07:57.583Z",
+          "asOf": "2027-01-01T13:07:57.583Z"
+        },
+        "matched": true
+      },
+      {
+        "limit": 6,
+        "off": 6,
+        "ms": 20,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.602Z",
+          "endIso": "2027-01-01T13:07:57.602Z",
+          "asOf": "2027-01-01T13:07:57.602Z"
+        },
+        "matched": true
+      },
+      {
+        "limit": 6,
+        "off": 12,
+        "ms": 33,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.629Z",
+          "endIso": "2027-01-01T13:07:57.629Z",
+          "asOf": "2027-01-01T13:07:57.629Z"
+        },
+        "matched": true
+      },
+      {
+        "limit": 6,
+        "off": 18,
+        "ms": 20,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.656Z",
+          "endIso": "2027-01-01T13:07:57.656Z",
+          "asOf": "2027-01-01T13:07:57.656Z"
+        },
+        "matched": true
+      },
+      {
+        "limit": 6,
+        "off": 24,
+        "ms": 19,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.675Z",
+          "endIso": "2027-01-01T13:07:57.675Z",
+          "asOf": "2027-01-01T13:07:57.675Z"
+        },
+        "matched": true
+      },
+      {
+        "limit": 200,
+        "off": 0,
+        "ms": 20,
+        "total": 30,
+        "window": {
+          "startIso": "2026-12-25T13:07:57.694Z",
+          "endIso": "2027-01-01T13:07:57.694Z",
+          "asOf": "2027-01-01T13:07:57.694Z"
+        },
+        "matched": true
+      }
+    ],
+    "truth": [
+      {
+        "hour": "2027-01-01T16:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "browse",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T16:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "prepare",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T16:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "query",
+        "allowCalls": 9,
+        "denyCalls": 1
+      },
+      {
+        "hour": "2027-01-01T16:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "browse",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T16:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "prepare",
+        "allowCalls": 9,
+        "denyCalls": 1
+      },
+      {
+        "hour": "2027-01-01T16:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "query",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T17:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "browse",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T17:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "prepare",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T17:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "query",
+        "allowCalls": 9,
+        "denyCalls": 1
+      },
+      {
+        "hour": "2027-01-01T17:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "browse",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T17:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "prepare",
+        "allowCalls": 9,
+        "denyCalls": 1
+      },
+      {
+        "hour": "2027-01-01T17:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "query",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T18:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "browse",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T18:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "prepare",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T18:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "query",
+        "allowCalls": 9,
+        "denyCalls": 1
+      },
+      {
+        "hour": "2027-01-01T18:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "browse",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T18:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "prepare",
+        "allowCalls": 9,
+        "denyCalls": 1
+      },
+      {
+        "hour": "2027-01-01T18:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "query",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T19:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "browse",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T19:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "prepare",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T19:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "query",
+        "allowCalls": 9,
+        "denyCalls": 1
+      },
+      {
+        "hour": "2027-01-01T19:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "browse",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T19:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "prepare",
+        "allowCalls": 9,
+        "denyCalls": 1
+      },
+      {
+        "hour": "2027-01-01T19:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "query",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T20:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "browse",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T20:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "prepare",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T20:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "real",
+        "accessGrade": "query",
+        "allowCalls": 9,
+        "denyCalls": 1
+      },
+      {
+        "hour": "2027-01-01T20:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "browse",
+        "allowCalls": 8,
+        "denyCalls": 2
+      },
+      {
+        "hour": "2027-01-01T20:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "prepare",
+        "allowCalls": 9,
+        "denyCalls": 1
+      },
+      {
+        "hour": "2027-01-01T20:00:00+08:00",
+        "table": "superstore_orders",
+        "inquiryKind": "unreported_query",
+        "accessGrade": "query",
+        "allowCalls": 8,
+        "denyCalls": 2
+      }
+    ]
+  },
+  "fixedWindow": {
+    "startIso": "2026-12-25T13:07:58.640Z",
+    "endIso": "2027-01-01T13:07:58.640Z",
+    "asOf": "2027-01-01T13:07:58.640Z"
+  },
+  "fixedResults": [
+    {
+      "limit": 5,
+      "totals": [
+        30,
+        30,
+        30,
+        30,
+        30,
+        30
+      ],
+      "equalToBrowserPagingTruth": true
+    },
+    {
+      "limit": 6,
+      "totals": [
+        30,
+        30,
+        30,
+        30,
+        30
+      ],
+      "equalToBrowserPagingTruth": true
+    },
+    {
+      "limit": 200,
+      "totals": [
+        30
+      ],
+      "equalToBrowserPagingTruth": true
+    }
+  ]
+}

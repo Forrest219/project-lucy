@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Lucy WebUI 颜色规范（Foundations） |
 | 文档类型 | Spec |
-| 版本 | v1.2 |
-| 撰写日期 | 2026-08-04（v1.2：2027-01-01） |
+| 版本 | v1.3 |
+| 撰写日期 | 2026-08-04（v1.3：2027-01-01） |
 | 撰写人 | Codex |
 | 委托人 | zhangxingchen |
 | 基于材料 | 现有 `webui/src/styles/tokens.css` 色彩 token、`REQ-0214`（`docs/specs/lucy-20261207-ux-foundation-and-tokens-spec.md` v0.2，OQ-01 已闭合）与 UI/UX 反馈 |
@@ -19,6 +19,7 @@
 | v1.0 | 2026-08-04：初稿，语义色分层、状态映射与基础使用约束 |
 | v1.1 | 2026-12-25：按 `REQ-0214` OQ-01 写入 WCAG 2.2 AA 硬标准（正文 ≥ 4.5:1、大字与图形 ≥ 3:1）；新增状态色 strong token 文字规则；登记 `--token-color-brand-strong`；明确 `fg-subtle` 仅用于图形；补焦点环与浮层焦点归还规则；补 `:root` token 调整记录 |
 | v1.2 | 2027-01-01：经委托人批准将临时决策 `TD-187-01`（访问关系图 `series/grant`、`series/access` 双系列与信号样式）升格为正式规范章节 |
+| v1.3 | 2027-01-01：按 `REQ-0400` B1 收窄本章职责：移出访问关系图业务状态与强制双系列（原 v1.2 节已替代，去向见下节迁移记录与 [22-patterns-data-visualization.md](22-patterns-data-visualization.md)），不新增四个专用 token；保留语义色、禁止裸色、危险色有确证依据、非纯色识别及必要图形对比度 ≥ 3:1 |
 
 ## 语义色分层
 
@@ -131,14 +132,22 @@
 - 不在 `:focus-visible` 上写 `outline: none` 而不提供替代 ring/outline。
 - 浮层（`ModalDialog` / `SideDrawer` / `ConfirmDialog`：Radix Dialog 基座）打开后焦点进入浮层；`Esc` 可关闭（提交中除外，通过 `closeDisabled` / `pending` / `confirming` 阻止）；关闭后焦点归还触发入口。操作细则见 `10-components-button.md` §4 与 `15-components-overlay.md` §4。
 
-## 数据可视化双系列与信号样式（`TD-187-01` 升格）
+## 数据可视化颜色通则（`TD-187-01` 升格史与替代去向）
 
-适用于访问关系图（Spec 187 / `REQ-030-008` 及后续流带可视化）中同一流带容器叠加授权骨架与访问内核的场景：
+> **迁移记录（2027-01-01，REQ-0400 B1）**：v1.2 曾按委托人批准将临时决策 `TD-187-01` 的「数据可视化双系列与信号样式」升格为本节。该升格史保留在 [99-governance.md](99-governance.md)「已升格临时决策」与 [README.md](README.md)，不再延期。按 [REQ-0400 Spec](../../../docs/specs/lucy-20270101-access-map-evidence-spec.md)「现行依据与拟替代范围」，自 B1 生效起本章职责收窄：
+>
+> - **业务状态移出**：访问关系图的证据等级、状态样式、降级与展示范围不再由本章规定，以 [REQ-0400 Spec](../../../docs/specs/lucy-20270101-access-map-evidence-spec.md) 为现行判据（`overflow` 仅作内部枚举；`danger` 实线仅在调用时确证下出现，`warning` 虚线中线对应未确认差异）。
+> - **通则迁出**：定量与示意尺度分列、图例与图形一一对应、可访问替代、缺数与零分开，迁至 [22-patterns-data-visualization.md](22-patterns-data-visualization.md)。
+> - **不增专用 token**：不新增四个专用 token；不强制 `series/grant` ／ `series/access` 双系列，颜色用途仍经「Token 对照表」既有语义 token 表达。
+>
+> **历史原判（v1.2 节要点，仅供参考，不再作为现行规范）**：`series/grant`（授权层）与 `series/access`（访问层）各含 `default` ／ `subtle` 两档，禁止裸 hex；闲置授权流带使用 `series/grant` 的 `default`（状态由文字承担，见 [`lucy-20261030-access-map-quiet-reading-spec.md`](../../../docs/specs/lucy-20261030-access-map-quiet-reading-spec.md) §5.3 与 [`lucy-20261105-access-map-idle-grant-copy-spec.md`](../../../docs/specs/lucy-20261105-access-map-idle-grant-copy-spec.md)）；需复核使用 `warning` + 虚线，确凿越权／`overflow` 使用 `danger` + 实线；状态须同时有文字或线型，不只靠颜色，图形对比度 ≥ 3:1。
 
-- **双系列语义角色**：`series/grant`（授权层）与 `series/access`（访问层），各含 `default` / `subtle` 两档；禁止在组件或 SVG 属性中写裸 hex。
-- **闲置授权（原称僵尸授权）**：流带本体使用 `series/grant` 的 `default`（与正常授权同色），状态由卡片上的「闲置授权」文字承担（见 [`lucy-20261030-access-map-quiet-reading-spec.md`](../../../docs/specs/lucy-20261030-access-map-quiet-reading-spec.md) §5.3 与 [`lucy-20261105-access-map-idle-grant-copy-spec.md`](../../../docs/specs/lucy-20261105-access-map-idle-grant-copy-spec.md)）。
-- **异常信号**：需复核使用 `warning` + 虚线；确凿越权 / `overflow` 使用 `danger` + 实线。
-- **非纯色传达与对比度**：状态必须同时有文字或线型，不只靠颜色；图形与状态标记满足上文非文本图形对比度基线（≥ 3:1）。
+本章现只保留适用于数据可视化的颜色基线（通则细则见 [22-patterns-data-visualization.md](22-patterns-data-visualization.md)）：
+
+- **语义色与禁止裸色**：图表、流带、图例与状态标记只引用语义层 token 或语义 class，不在组件或 SVG 属性中写裸 hex／rgb／hsl（见上文「语义色分层」「使用约束」）。
+- **危险色有依据**：`danger` 仅用于有确证依据的危险语义，不得仅凭「与当前状态存在差异」、缺数或推测使用；业务上何时构成危险由对应业务合同判定（访问关系图见 [REQ-0400 Spec](../../../docs/specs/lucy-20270101-access-map-evidence-spec.md)），颜色规范不替代证据判定。
+- **非纯色识别**：状态与风险必须同时以文字、线型（实线／虚线／轮廓）或形状区分，不得只靠颜色（见 [16-patterns-states.md](16-patterns-states.md) §5）。
+- **必要图形对比度 ≥ 3:1**：承载信息或状态的图形（状态线型、轮廓、状态点、焦点环等）对相邻表面 ≥ 3:1；正文与辅助文字仍按上文 ≥ 4.5:1；透明叠色须按 alpha 合成后复算。
 
 ## 使用约束
 

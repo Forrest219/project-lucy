@@ -1,0 +1,752 @@
+{
+  "environment": {
+    "loginMethod": "form-login",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "channel": "chrome",
+    "headless": false,
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "screen": {
+      "width": 1440,
+      "height": 900,
+      "availWidth": 1440,
+      "availHeight": 900
+    }
+  },
+  "mode": "downgrade",
+  "startedAt": "2027-01-01T11:15:41.799Z",
+  "finishedAt": "2027-01-01T11:15:47.988Z",
+  "durationMs": 6189,
+  "timings": {
+    "navigation": [
+      {
+        "label": "login-to-shell",
+        "ms": 253.5,
+        "method": "form-login"
+      },
+      {
+        "label": "downgrade-baseline-map",
+        "ms": 95.2,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "browserNavigation": {
+          "domContentLoadedMs": 17,
+          "loadMs": 17,
+          "responseStartMs": 6
+        }
+      },
+      {
+        "label": "downgrade-grant-access_unreadable",
+        "ms": 115.5,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "mode": "reload"
+      },
+      {
+        "label": "downgrade-grant-access_unreadable-recover",
+        "ms": 79.7,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "mode": "reload"
+      },
+      {
+        "label": "downgrade-grant-access_invalid",
+        "ms": 89.5,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "mode": "reload"
+      },
+      {
+        "label": "downgrade-grant-access_invalid-recover",
+        "ms": 80.4,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "mode": "reload"
+      },
+      {
+        "label": "downgrade-grant-access_config_path_mismatch",
+        "ms": 105.4,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "mode": "reload"
+      },
+      {
+        "label": "downgrade-grant-access_config_path_mismatch-recover",
+        "ms": 82.7,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "mode": "reload"
+      },
+      {
+        "label": "downgrade-access-unavailable",
+        "ms": 86.6,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "mode": "reload"
+      },
+      {
+        "label": "downgrade-access-unavailable-recover",
+        "ms": 75.6,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "browserNavigation": {
+          "domContentLoadedMs": 8,
+          "loadMs": 9,
+          "responseStartMs": 2
+        }
+      },
+      {
+        "label": "downgrade-grant-partial",
+        "ms": 104.9,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "mode": "reload"
+      },
+      {
+        "label": "downgrade-grant-partial-recover",
+        "ms": 84.9,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "mode": "reload"
+      },
+      {
+        "label": "downgrade-final-recover",
+        "ms": 70.7,
+        "url": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=168h&inquiryKind=all&accessGrade=all",
+        "browserNavigation": {
+          "domContentLoadedMs": 9,
+          "loadMs": 10,
+          "responseStartMs": 3
+        }
+      }
+    ],
+    "primaryActions": [
+      {
+        "name": "drawer-open-via-badge",
+        "ms": 11.4,
+        "edgeId": "e|agent:demo_agent|role:demo_readonly",
+        "opened": true
+      },
+      {
+        "name": "drawer-close-via-escape",
+        "ms": 6.6,
+        "edgeId": "e|agent:demo_agent|role:demo_readonly",
+        "closed": true
+      },
+      {
+        "name": "downgrade-trigger-failure",
+        "ms": 70,
+        "apiStatus": 500,
+        "apiPath": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=97"
+      },
+      {
+        "name": "downgrade-retry-still-fail",
+        "ms": 80.7,
+        "apiStatus": 500,
+        "apiPath": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=97"
+      },
+      {
+        "name": "downgrade-retry-recover",
+        "ms": 82.3,
+        "apiStatus": 200,
+        "apiPath": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=97"
+      }
+    ],
+    "api": [
+      {
+        "label": "downgrade-baseline",
+        "ms": 42,
+        "headersMs": 41.6,
+        "status": 200,
+        "simulated": false
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 9.5,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 2.7,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 5.4,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 2.5,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 5,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 2.6,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 5.3,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 1.6,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 1.2,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&view=table&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 4.1,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 1.4,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 6.5,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 500,
+        "ms": 1.3,
+        "path": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 500,
+        "ms": 19.6,
+        "path": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 20,
+        "path": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "downgrade-24h-real",
+        "ms": 11.2,
+        "headersMs": 11,
+        "status": 200,
+        "simulated": false
+      },
+      {
+        "label": "downgrade-720h-real",
+        "ms": 9.7,
+        "headersMs": 9.6,
+        "status": 200,
+        "simulated": false
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 1.5,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 63,
+        "path": "/api/admin/access-map?agent=demo_agent&window=720h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 1804.5,
+        "path": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      },
+      {
+        "label": "page-response",
+        "status": 200,
+        "ms": 6.7,
+        "path": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=97",
+        "fromPage": true
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "downgrade-baseline-api",
+      "area": "UAT-AMEV-04",
+      "description": "降级前真实 API 基线可读",
+      "expected": "200 ok",
+      "observed": {
+        "status": 200,
+        "summary": {
+          "window": {
+            "startIso": "2026-12-25T11:15:42.502Z",
+            "endIso": "2027-01-01T11:15:42.502Z",
+            "asOf": "2027-01-01T11:15:42.502Z"
+          },
+          "grant": {
+            "state": "ok",
+            "problem": null,
+            "accessConfigVersion": "948b000194ed65b5",
+            "policyVersion": "cdb4f8e3f4a0a6882ef3f37694ea8925527a5d73e1f78990c105c25c37c1164b",
+            "failures": 0
+          },
+          "access": {
+            "state": "ok",
+            "trust": "confirmed",
+            "deniedCalls": 0,
+            "rawCalls": 2,
+            "unconfirmedCalls": 0
+          },
+          "echo": {
+            "enteringAllowCallCount": 2,
+            "enteringAllowCallCountBasis": "pre_structure",
+            "projectedAllowCallCount": 2
+          },
+          "counts": {
+            "agents": 1,
+            "roles": 1,
+            "connections": 1,
+            "schemas": 0,
+            "tables": 2,
+            "tokens": 1,
+            "edges": 4,
+            "grantPaths": 1,
+            "grantUsers": 1,
+            "accessPaths": 2,
+            "accessUsers": 1
+          },
+          "signals": {
+            "dormantEdges": 0,
+            "needsReviewEdges": 1,
+            "confirmedUnauthorizedEdges": 3
+          },
+          "snapshotCoverage": {
+            "reviewPaths": 2,
+            "matched": 2,
+            "missingOrInvalid": 0,
+            "ratio": 1
+          },
+          "folded": {
+            "nodes": 0,
+            "edges": 0
+          },
+          "truncation": {
+            "truncated": false,
+            "columns": []
+          },
+          "orphanGrants": 0,
+          "countingNotes": [
+            "grantPaths (1) < table count (2); a table with no grant path is legal, but the two numbers must not be substituted for each other"
+          ],
+          "truncated": false,
+          "nodeCount": 6,
+          "edgeCount": 4,
+          "renderNodeCount": 6,
+          "renderEdgeCount": 4,
+          "detail": null
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-baseline-text-contrast",
+      "area": "SC-05 对比度",
+      "description": "正文/标签文字按颜色规范（普通 4.5:1，大字 3:1）",
+      "expected": "normal >= 4.5, large >= 3",
+      "observed": {
+        "minima": {
+          "ribbonFillMin": 1.7,
+          "midlineStrokeMin": null,
+          "outlineStrokeMin": 6.6,
+          "ghostStrokeMin": null,
+          "textMin": 5.7
+        },
+        "failCount": 0,
+        "samples": []
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-baseline-non-color-distinction",
+      "area": "SC-05 去色识别",
+      "description": "需复核中线为虚线、确凿越权轮廓为实线、闲置轮廓为虚线（去色仍可区分）",
+      "expected": "midline dashed, outline solid, ghost dashed",
+      "observed": {
+        "midDashed": false,
+        "outSolid": true,
+        "ghostDashed": true,
+        "midCount": 0,
+        "outCount": 3,
+        "ghostCount": 0
+      },
+      "status": "FAIL"
+    },
+    {
+      "id": "downgrade-grant-access_unreadable",
+      "area": "UAT-AMEV-04",
+      "description": "授权不可读(access_unreadable)：展示原因与配置审计入口，不显示图例/假闲置/假零，优先于审计不可用",
+      "expected": "notice with reason + /admin/config-audit; no legend/canvas/idle/zero",
+      "observed": {
+        "simulated": true,
+        "problem": "access_unreadable",
+        "notice": {
+          "visible": true,
+          "text": "授权配置不可读：请检查 access.yaml 是否存在且可访问 当前授权不可用，无法判定访问差异、风险或闲置授权。 前往配置审计",
+          "linkHrefs": [
+            "/admin/config-audit"
+          ]
+        },
+        "canvasPresent": false,
+        "legendPresent": false,
+        "accessUnavailableNotice": null,
+        "configAuditLink": true,
+        "falseZeroOrIdleWording": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-grant-access_unreadable-recover",
+      "area": "UAT-AMEV-04",
+      "description": "清除 access_unreadable 覆盖后恢复基线（图例/图恢复，错误提示消失）",
+      "expected": "canvas+legend restored, notice gone",
+      "observed": {
+        "canvasPresent": true,
+        "legendPresent": true,
+        "grantNotice": null
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-grant-access_invalid",
+      "area": "UAT-AMEV-04",
+      "description": "授权不可读(access_invalid)：展示原因与配置审计入口，不显示图例/假闲置/假零，优先于审计不可用",
+      "expected": "notice with reason + /admin/config-audit; no legend/canvas/idle/zero",
+      "observed": {
+        "simulated": true,
+        "problem": "access_invalid",
+        "notice": {
+          "visible": true,
+          "text": "授权配置格式非法：请检查 access.yaml 的结构 当前授权不可用，无法判定访问差异、风险或闲置授权。 前往配置审计",
+          "linkHrefs": [
+            "/admin/config-audit"
+          ]
+        },
+        "canvasPresent": false,
+        "legendPresent": false,
+        "accessUnavailableNotice": null,
+        "configAuditLink": true,
+        "falseZeroOrIdleWording": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-grant-access_invalid-recover",
+      "area": "UAT-AMEV-04",
+      "description": "清除 access_invalid 覆盖后恢复基线（图例/图恢复，错误提示消失）",
+      "expected": "canvas+legend restored, notice gone",
+      "observed": {
+        "canvasPresent": true,
+        "legendPresent": true,
+        "grantNotice": null
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-grant-access_config_path_mismatch",
+      "area": "UAT-AMEV-04",
+      "description": "授权不可读(access_config_path_mismatch)：展示原因与配置审计入口，不显示图例/假闲置/假零，优先于审计不可用",
+      "expected": "notice with reason + /admin/config-audit; no legend/canvas/idle/zero",
+      "observed": {
+        "simulated": true,
+        "problem": "access_config_path_mismatch",
+        "notice": {
+          "visible": true,
+          "text": "授权配置路径不一致：管理台与运行时读取的 access.yaml 不是同一份 当前授权不可用，无法判定访问差异、风险或闲置授权。 前往配置审计",
+          "linkHrefs": [
+            "/admin/config-audit"
+          ]
+        },
+        "canvasPresent": false,
+        "legendPresent": false,
+        "accessUnavailableNotice": null,
+        "configAuditLink": true,
+        "falseZeroOrIdleWording": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-grant-access_config_path_mismatch-recover",
+      "area": "UAT-AMEV-04",
+      "description": "清除 access_config_path_mismatch 覆盖后恢复基线（图例/图恢复，错误提示消失）",
+      "expected": "canvas+legend restored, notice gone",
+      "observed": {
+        "canvasPresent": true,
+        "legendPresent": true,
+        "grantNotice": null
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-access-unavailable",
+      "area": "UAT-AMEV-04",
+      "description": "审计不可用：图例/详情同步变更、说明原因、不出现假闲置和假零调用",
+      "expected": "notice + reason; no usage ribbons; ghost tooltip says 调用情况暂不可用; no 调用 0 次",
+      "observed": {
+        "simulated": true,
+        "notice": {
+          "visible": true,
+          "text": "审计数据不可用，访问层已降级为授权面：授权仅示意，不判定访问差异、风险或余量。模拟：审计库不可用（route override）",
+          "linkHrefs": []
+        },
+        "legend": {
+          "present": true,
+          "text": "授权仅示意（示意宽度，封顶，不与实心带同尺度） 审计数据不可用：访问情况未知，不呈现风险或余量结论",
+          "items": [
+            {
+              "text": "授权仅示意（示意宽度，封顶，不与实心带同尺度）",
+              "classTokens": "flex items-center gap-1"
+            },
+            {
+              "text": "审计数据不可用：访问情况未知，不呈现风险或余量结论",
+              "classTokens": "flex items-center gap-1"
+            }
+          ],
+          "trust": "关联口径：已确认关联",
+          "window": "统计窗口：2026-12-25T11:15:42.502Z ~ 2027-01-01T11:15:42.502Z"
+        },
+        "usageRibbonCount": 0,
+        "ghostLinkCount": 2,
+        "ghostHoverTip": "demo_readonly 1 个 Agent · 授权路径 1 条 · 访问情况暂不可用 类型：角色",
+        "idleAggregateNodes": 0,
+        "falseZeroWording": false,
+        "legendMentionsIdle": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-access-unavailable-legend",
+      "area": "UAT-AMEV-04",
+      "description": "审计不可用时图例不把授权余量称作闲置",
+      "expected": "图例不再写闲置授权",
+      "observed": {
+        "legendText": "授权仅示意（示意宽度，封顶，不与实心带同尺度） 审计数据不可用：访问情况未知，不呈现风险或余量结论",
+        "legendMentionsIdle": false
+      },
+      "status": "INFO"
+    },
+    {
+      "id": "downgrade-access-unavailable-table",
+      "area": "UAT-AMEV-04",
+      "description": "审计不可用时数据表显示不可用提示而非空成功表",
+      "expected": "table-access-unavailable visible, no empty/success table",
+      "observed": {
+        "unavailableNotice": "审计数据不可用，无法展示调用明细。模拟：审计库不可用（route override）",
+        "emptyNotice": "",
+        "tablePresent": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-access-unavailable-recover",
+      "area": "UAT-AMEV-04",
+      "description": "清除审计不可用覆盖后恢复基线",
+      "expected": "canvas+access ribbons restored, notice gone",
+      "observed": {
+        "canvasPresent": true,
+        "notice": null,
+        "ribbons": 4
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-grant-partial",
+      "area": "UAT-AMEV-04",
+      "description": "授权 partial：保留失败数、配置审计入口与有效确证",
+      "expected": "failures count + config audit link + confirmed outline kept",
+      "observed": {
+        "simulated": true,
+        "notice": {
+          "visible": true,
+          "text": "2 个 Agent 授权未能解析，结果不完整。授权余量与闲置清单暂停判定，缺失的当前授权需核查；已取得快照证据的结论保留。前往配置审计",
+          "linkHrefs": [
+            "/admin/config-audit"
+          ]
+        },
+        "configAuditLink": true,
+        "failuresShown": true,
+        "confirmedEdgeId": "e|agent:demo_agent|role:demo_readonly",
+        "confirmedOutlinePresent": true,
+        "confirmedMidlinePresent": false,
+        "idleAggregateNodes": 0,
+        "ghostLinks": 0,
+        "idleWordingVisible": false,
+        "canvasIdleWording": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-grant-partial-idle-suppressed",
+      "area": "UAT-AMEV-04",
+      "description": "授权 partial 时暂停闲置判定：隐藏余量带、闲置聚合清单与闲置结论",
+      "expected": "no ghost remainder bands / no idle aggregate list / no idle conclusion",
+      "observed": {
+        "idleAggregateNodes": 0,
+        "ghostLinks": 0,
+        "canvasIdleWording": false,
+        "legendIdleWording": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-grant-partial-recover",
+      "area": "UAT-AMEV-04",
+      "description": "清除 partial 覆盖后恢复基线",
+      "expected": "partial notice gone, canvas restored",
+      "observed": {
+        "partialNotice": null,
+        "canvasPresent": true
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-request-failure",
+      "area": "UAT-AMEV-04",
+      "description": "请求失败时展示错误与重试入口，不把旧结果当作当前成功",
+      "expected": "error notice with retry; stale detail not presented as current",
+      "observed": {
+        "simulated": true,
+        "failAction": {
+          "ms": 69.96412499999997,
+          "status": 500,
+          "apiPath": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=97"
+        },
+        "errorNotice": {
+          "visible": true,
+          "text": "模拟请求失败（route override） 读取失败，旧结果不会当作当前结果展示；URL 参数非法时不会静默纠正，请修正参数后重试。 重试",
+          "linkHrefs": []
+        },
+        "retryButtonPresent": true,
+        "retryStillFail": {
+          "ms": 80.74466699999994,
+          "status": 500,
+          "apiPath": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=97"
+        },
+        "oldDrawerVisibleDuringError": false,
+        "canvasVisibleDuringError": false
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-retry-recover",
+      "area": "UAT-AMEV-04",
+      "description": "解除失败后重试恢复新窗口数据，旧详情不可复现",
+      "expected": "error cleared, window updated, old drawer not restored",
+      "observed": {
+        "retryRecover": {
+          "ms": 82.28049999999985,
+          "status": 200,
+          "apiPath": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=97"
+        },
+        "errorNoticeAfter": null,
+        "drawerAfterRetry": false,
+        "oldDetailReproduced": false,
+        "windowRangeAfter": "窗口起止：2026-12-31T11:15:44.713Z ~ 2027-01-01T11:15:44.713Z",
+        "urlAfter": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=24h&inquiryKind=all&accessGrade=all"
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-race-newest-wins",
+      "area": "UAT-AMEV-04",
+      "description": "慢旧请求（24h）晚到不得覆盖快新请求（720h），最终仅新窗口可见",
+      "expected": "final UI reflects window=720h after both settle",
+      "observed": {
+        "simulated": true,
+        "raceOrder": [
+          "served:720h",
+          "served:24h"
+        ],
+        "finalUrl": "http://127.0.0.1:55400/admin/access-map?agent=demo_agent&detailLimit=97&window=720h&inquiryKind=all&accessGrade=all",
+        "finalWindowRange": "窗口起止：2026-12-02T11:15:44.984Z ~ 2027-01-01T11:15:44.984Z",
+        "real24Window": {
+          "startIso": "2026-12-31T11:15:44.973Z",
+          "endIso": "2027-01-01T11:15:44.973Z",
+          "asOf": "2027-01-01T11:15:44.973Z"
+        },
+        "real720Window": {
+          "startIso": "2026-12-02T11:15:44.984Z",
+          "endIso": "2027-01-01T11:15:44.984Z",
+          "asOf": "2027-01-01T11:15:44.984Z"
+        },
+        "actionMs": 2502.5,
+        "canvasPresent": true,
+        "errorNotice": null,
+        "finalIs720": true
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "downgrade-final-recovery",
+      "area": "UAT-AMEV-04",
+      "description": "全部覆盖清除后最终恢复真实基线（无残留提示）",
+      "expected": "baseline canvas, no notices, window range matches real API",
+      "observed": {
+        "canvasPresent": true,
+        "legendPresent": true,
+        "notices": {
+          "error": null,
+          "grant": null,
+          "access": null,
+          "partial": null
+        },
+        "windowRange": "窗口起止：2026-12-25T11:15:42.502Z ~ 2027-01-01T11:15:42.502Z",
+        "baselineWindowRange": "2026-12-25T11:15:42.502Z ~ 2027-01-01T11:15:42.502Z"
+      },
+      "status": "PASS"
+    }
+  ],
+  "before": {
+    "edgeId": "e|agent:demo_agent|role:demo_readonly",
+    "opened": true,
+    "closed": true,
+    "detailText": "统计窗口：2026-12-25T11:15:42.502Z ~ 2027-01-01T11:15:42.502Z agent:demo_agent → role:demo_readonly 授权路径 1 条 · 去重 Agent 1 个 访问路径 2 条 · 去重 Agent 1 个 · 调用 2 次 证据结论：确凿越权（调用当时授权亦不覆盖） 当前差异：访问路径多于当前授权 本边快照：快照覆盖率：2/2（100%，按访问路径去重） demo_agent / demo_readonly / dataforai.superstore_orders：1 次调用 · 调用当时授权已覆盖（当时有授权） 调用依据 1965：调用当时授权已覆盖（当时有授权） demo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 确凿越权（调用当时授权亦不覆盖） 调用依据 1966：确凿越权（调用当时授权亦不覆盖）"
+  },
+  "text": {
+    "ribbonFillMin": 1.7,
+    "midlineStrokeMin": null,
+    "outlineStrokeMin": 6.6,
+    "ghostStrokeMin": null,
+    "textMin": 5.7
+  }
+}

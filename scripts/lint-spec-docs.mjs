@@ -16,7 +16,9 @@
  *   close-layer 新功能 Spec 必须有「闭口层级」，且层级只能是功能合同或发布取证
  *   ds-index    设计系统章节（NN-*.md）必须被 webui/docs/design-system/README.md 链接
  *   ds-meta     设计系统章节头部必须有「版本」「撰写日期」
- *   ds-td-expiry 99-governance.md「当前临时决策」每条必须有「升级期限：YYYY-MM-DD」且未过期
+ *   ds-td-expiry 设计系统临时决策（99-governance.md）：结构、处置历史、历史引用迁移、引用、期限与
+ *     差分检查由 scripts/design-decisions.mjs 的 checkDesignDecisions 完成（REQ-0401）。缺治理文件、
+ *     缺表、格式错误与差分违规一律阻塞；治理文件违规不因未跟踪或基线豁免降级为 WARN
  *   ds-ref      Design System Compliance 小节引用的 design-system/*.md 必须存在
  *   stale-status 「未执行且不排期」「不可交付 UAT」不得裸写；作废标记必须紧贴该句，且不走基线豁免
  *   interaction-contract 触发的 Spec 须有可解析的交互合同与元素清单，或一份有效豁免。文法见
@@ -42,6 +44,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkAlignment } from "./governance/check-alignment.mjs";
+import { checkDesignDecisions } from "./design-decisions.mjs";
 import { navFile, iaFile, refinementFile } from "../webui/scripts/ia-inventory.mjs";
 import { architecture, metadata, catalog, sources, legacyFile } from "./governance/standards.mjs";
 
@@ -77,7 +80,11 @@ const STALE_STATUS_SUFFIX = /^(?:[」"'*\s。，、；：|（）()]|和|或|并|
 const DS_DIR = "webui/docs/design-system";
 const DS_CHAPTER = /^\d{2}-.+\.md$/;
 const DS_GOVERNANCE = `${DS_DIR}/99-governance.md`;
-const DS_TD_DEADLINE = /升级期限[：:]\s*(\d{4}-\d{2}-\d{2})/;
+const DESIGN_DECISION_RULE = /^(?:ds-td-|ds-decision)/;
+
+function todayUtc() {
+  return new Date().toISOString().slice(0, 10);
+}
 
 const DS_TEMPLATE_PARTS = [
   { re: /Referenced\s+Specs/i, label: "Referenced Specs" },
@@ -533,9 +540,12 @@ export function classifyViolations(violations, baselineEntries, trackedFiles = n
   const currentKeys = new Set(violations.map((v) => `${v.file}::${v.rule}`));
   const blocking = [];
   const warnings = [];
+  // 设计决策（99-governance.md）违规始终阻塞：不走基线豁免，也不因文件未跟踪降级为 WARN。
+  const alwaysBlocking = (v) =>
+    v.alwaysBlocking === true || DESIGN_DECISION_RULE.test(v.rule) || v.file === DS_GOVERNANCE;
   for (const v of violations) {
-    if (!/^(?:stale-status|alignment|arch-|ia-inventory)/.test(v.rule) && baselineKeys.has(`${v.file}::${v.rule}`)) continue;
-    const tracked = ["arch-source","alignment-history","ia-inventory"].includes(v.rule) || trackedFiles === null ? true : trackedFiles.has(v.file);
+    if (!/^(?:stale-status|alignment|arch-|ia-inventory)/.test(v.rule) && !alwaysBlocking(v) && baselineKeys.has(`${v.file}::${v.rule}`)) continue;
+    const tracked = ["arch-source","alignment-history","ia-inventory"].includes(v.rule) || alwaysBlocking(v) || trackedFiles === null ? true : trackedFiles.has(v.file);
     if (tracked) blocking.push(v);
     else warnings.push(v);
   }
@@ -547,16 +557,52 @@ export function classifyViolations(violations, baselineEntries, trackedFiles = n
 }
 
 /**
- * 设计系统自身的仓库级检查（索引、头部、临时决策期限）。root 与 today 仅供测试注入。
+ * 设计系统临时决策（99-governance.md）的完整检查入口：结构、引用、期限、处置历史与差分。
+ * 实现在 scripts/design-decisions.mjs（固定接口 checkDesignDecisions，REQ-0401）。
+ * 结果始终 fail-closed：缺治理文件、抛错或返回结构不合法都转为阻塞违规，并标记 alwaysBlocking，
+ * 不因文件未跟踪或基线豁免被降级。
  */
-export function collectDesignSystemViolations(root = repoRoot, today = new Date().toISOString().slice(0, 10)) {
+export function evaluateDesignDecisions({ root = repoRoot, today = todayUtc(), env = process.env, staticOnly = false } = {}) {
+  const failClosed = (message) => ({
+    violations: [{ file: DS_GOVERNANCE, rule: "ds-decision", message, alwaysBlocking: true }],
+    notes: []
+  });
+  if (!existsSync(path.join(root, DS_GOVERNANCE))) {
+    return failClosed("设计系统治理文件缺失：webui/docs/design-system/99-governance.md");
+  }
+  let result;
+  try {
+    result = checkDesignDecisions({ root, today, env, staticOnly });
+  } catch (error) {
+    const detail = error && error.message ? error.message : String(error);
+    return failClosed(`设计决策检查无法完成（缺文件、格式错误或基线不可用）：${detail}`);
+  }
+  if (!result || !Array.isArray(result.violations)) {
+    return failClosed("设计决策检查未返回合法的 violations 数组");
+  }
+  return {
+    violations: result.violations.map((item) => ({
+      file: item?.file || DS_GOVERNANCE,
+      rule: item?.rule || "ds-decision",
+      message: item?.message ?? "",
+      alwaysBlocking: true
+    })),
+    notes: Array.isArray(result.notes) ? result.notes.map((note) => String(note)) : []
+  };
+}
+
+/**
+ * 设计系统自身的仓库级检查（索引、头部、临时决策）。root、today、options 仅供测试注入。
+ * 默认包含设计决策静态检查（正式模式才带差分）；全量 scanRepo 另行调用
+ * evaluateDesignDecisions 以带上环境差分，并传 skipDesignDecisions 避免重复。
+ */
+export function collectDesignSystemViolations(root = repoRoot, today = todayUtc(), options = {}) {
   const violations = [];
   const dsAbs = path.join(root, DS_DIR);
-  if (!existsSync(dsAbs)) return violations;
   const readmeRel = `${DS_DIR}/README.md`;
   const readmePath = path.join(root, readmeRel);
   const readme = existsSync(readmePath) ? readFileSync(readmePath, "utf8") : "";
-  const chapters = readdirSync(dsAbs).filter((n) => DS_CHAPTER.test(n)).sort();
+  const chapters = existsSync(dsAbs) ? readdirSync(dsAbs).filter((n) => DS_CHAPTER.test(n)).sort() : [];
   for (const name of chapters) {
     const rel = `${DS_DIR}/${name}`;
     if (!readme.includes(`\`${name}\``) && !readme.includes(`](${name})`)) {
@@ -567,19 +613,10 @@ export function collectDesignSystemViolations(root = repoRoot, today = new Date(
       violations.push({ file: rel, rule: "ds-meta", message: "设计系统章节头部缺少「版本」或「撰写日期」" });
     }
   }
-  const govPath = path.join(root, DS_GOVERNANCE);
-  if (existsSync(govPath)) {
-    const body = sectionBody(readFileSync(govPath, "utf8"), /当前临时决策/) ?? "";
-    for (const line of body.split("\n")) {
-      const id = /^\|\s*(TD-[\w-]+)\s*\|/.exec(line)?.[1];
-      if (!id) continue;
-      const deadline = DS_TD_DEADLINE.exec(line)?.[1];
-      if (!deadline) {
-        violations.push({ file: DS_GOVERNANCE, rule: "ds-td-expiry", message: `${id} 缺少「升级期限：YYYY-MM-DD」` });
-      } else if (deadline < today) {
-        violations.push({ file: DS_GOVERNANCE, rule: "ds-td-expiry", message: `${id} 升级期限 ${deadline} 已过期，须升格为正式章节、移除或经委托人延期` });
-      }
-    }
+  if (!options.skipDesignDecisions) {
+    const env = options.env ?? process.env;
+    const staticOnly = options.staticOnly ?? env.LUCY_TD_MODE !== "formal";
+    violations.push(...evaluateDesignDecisions({ root, today, env, staticOnly }).violations);
   }
   return violations;
 }
@@ -656,7 +693,10 @@ export function scanRepo() {
     violations.push(...collectStatusVocabViolations(relPath, text));
     violations.push(...collectStaleStatusViolations(relPath, text));
   }
-  violations.push(...collectDesignSystemViolations());
+  const today = todayUtc();
+  const designDecisions = evaluateDesignDecisions({ root: repoRoot, today, env: process.env, staticOnly: false });
+  violations.push(...designDecisions.violations);
+  violations.push(...collectDesignSystemViolations(repoRoot, today, { skipDesignDecisions: true }));
   for (const relPath of STALE_STATUS_EXTRA) {
     if (!existsSync(path.join(repoRoot, relPath))) continue;
     violations.push(...collectStaleStatusViolations(relPath, read(relPath)));
@@ -681,6 +721,7 @@ export function scanRepo() {
     warnings,
     advisories,
     stale,
+    notes: designDecisions.notes,
     baseline,
     trackedFiles,
     report: alignment.report,
@@ -697,17 +738,27 @@ export function lintSingleFile(inputPath) {
   const relPath = path.relative(repoRoot, abs).split(path.sep).join("/");
   const baseline = loadBaseline();
   const requiredInput = [navFile, iaFile, refinementFile, legacyFile, ...Object.values(sources)].includes(relPath);
+  if (relPath === DS_GOVERNANCE && !existsSync(abs)) {
+    const missing = {
+      file: relPath,
+      rule: "ds-decision",
+      message: "设计系统治理文件缺失，请恢复 webui/docs/design-system/99-governance.md 后再检查",
+      alwaysBlocking: true
+    };
+    return { violations: [missing], blocking: [missing], warnings: [], advisories: [], stale: [], notes: [], baseline, scanned: 0 };
+  }
   if (requiredInput && !existsSync(abs)) {
     const missing = {file: relPath, rule: "alignment", message: "必需输入缺失，请恢复后再检查"};
-    return {violations:[missing], blocking:[missing], warnings:[], advisories:[], stale:[], baseline, scanned:0};
+    return {violations:[missing], blocking:[missing], warnings:[], advisories:[], stale:[], notes:[], baseline, scanned:0};
   }
   if (!existsSync(abs) || (!relPath.endsWith(".md") && !requiredInput) || relPath.startsWith("..")) {
-    return { violations: [], blocking: [], warnings: [], advisories: [], stale: [], baseline, scanned: 0 };
+    return { violations: [], blocking: [], warnings: [], advisories: [], stale: [], notes: [], baseline, scanned: 0 };
   }
   const text = readFileSync(abs, "utf8");
   const base = path.posix.basename(relPath);
   const violations = [];
   const advisories = [];
+  const notes = [];
   if (relPath.startsWith(`${SPEC_DIR}/`) && base !== "README.md") {
     const specIndex = linkedBasenames(SPEC_INDEX);
     if (!specIndex.has(base)) {
@@ -756,12 +807,22 @@ export function lintSingleFile(inputPath) {
     violations.push(...collectStaleStatusViolations(relPath, text));
   } else if (STALE_STATUS_EXTRA.includes(relPath) || relPath.startsWith("docs/reviews/")) {
     violations.push(...collectStaleStatusViolations(relPath, text));
+  } else if (relPath === DS_GOVERNANCE) {
+    // 单文件 --file 指向治理文件也须检查结构、引用和当日期限；正式模式不得降级到静态。
+    const designDecisions = evaluateDesignDecisions({
+      root: repoRoot,
+      today: todayUtc(),
+      env: process.env,
+      staticOnly: process.env.LUCY_TD_MODE !== "formal"
+    });
+    violations.push(...designDecisions.violations);
+    notes.push(...designDecisions.notes);
   }
   const docs = [SPEC_DIR, PLAN_DIR, ROADMAP_DIR].flatMap(listMarkdown);
   const alignment = checkAlignment(repoRoot, docs, loadTrackedFiles(), relPath);
   violations.push(...alignment.errors);
   const { blocking } = classifyViolations(violations, baseline.entries, null);
-  return { violations, blocking, report: alignment.report, warnings: [], advisories, stale: [], baseline, scanned: 1 };
+  return { violations, blocking, report: alignment.report, warnings: [], advisories, stale: [], notes, baseline, scanned: 1 };
 }
 
 export function formatReport(result) {
@@ -787,6 +848,12 @@ export function formatReport(result) {
     lines.push("");
     lines.push(`ARCH-ALIGN 提示（不阻塞，${advisories.length} 项）—— 触及总纲管辖面但头部缺「架构对齐」字段：`);
     for (const a of advisories) lines.push(`  ${a.file} [${a.rule}] ${a.message}`);
+  }
+  const notes = result.notes ?? [];
+  if (notes.length) {
+    lines.push("");
+    lines.push(`设计决策检查提示（${notes.length}）—— 不替代阻断项：`);
+    for (const note of notes) lines.push(`  ${note}`);
   }
   if (result.stale.length) {
     lines.push("");

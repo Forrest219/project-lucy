@@ -408,15 +408,21 @@ export const ACCESS_MAP_DEFAULT_ACCESS_GRADE: AccessMapAccessGradeFilter = "excl
 
 /** 快照覆盖率的可读表述；低覆盖率不得被读成低越权率（§4.9 / SC-13）。 */
 export function accessMapCoverageText(coverage: AccessMapCoverage): string {
+  if (coverage.reviewPaths <= 0) {
+    return "需复核记录 0 条 · 快照覆盖率不适用（无可评估路径）";
+  }
   const percent = Math.round(coverage.ratio * 100);
   return `需复核记录 ${coverage.reviewPaths} 条 · 可关联快照 ${coverage.matched} 条 · 缺失或无效 ${coverage.missingOrInvalid} 条 · 覆盖率 ${percent}%`;
 }
 
 /**
  * 常驻行覆盖率压缩句（Spec 20261104 §5.3／术语表）。
- * 低覆盖率不得读成低越权率（SC-18）。
+ * 低覆盖率不得读成低越权率（SC-18）；分母为零显示不适用，不冒充 0%。
  */
 export function accessMapCoverageCompressedText(coverage: AccessMapCoverage): string {
+  if (coverage.reviewPaths <= 0) {
+    return "快照：不适用（无可评估路径）";
+  }
   return `快照：可关联 ${coverage.matched}／需复核 ${coverage.reviewPaths} · 缺失 ${coverage.missingOrInvalid}`;
 }
 

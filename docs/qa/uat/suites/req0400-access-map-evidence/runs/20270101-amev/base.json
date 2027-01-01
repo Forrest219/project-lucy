@@ -1,0 +1,2950 @@
+[
+  {
+    "mode": "candidate",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=49",
+    "nav": {
+      "svgMs": 321,
+      "detailMs": null,
+      "totalMs": 1250
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=49",
+        "status": 200,
+        "ms": 20,
+        "window": {
+          "startIso": "2026-12-25T11:01:30.664Z",
+          "endIso": "2027-01-01T11:01:30.664Z",
+          "asOf": "2027-01-01T11:01:30.664Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 2,
+          "tokens": 2,
+          "edges": 4,
+          "grantPaths": 2,
+          "grantUsers": 1,
+          "accessPaths": 0,
+          "accessUsers": 0
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 0,
+          "rawCalls": 0,
+          "unconfirmedCalls": 1
+        },
+        "coverage": {
+          "reviewPaths": 0,
+          "matched": 0,
+          "missingOrInvalid": 0,
+          "ratio": 0
+        },
+        "signals": {
+          "dormantEdges": 4,
+          "needsReviewEdges": 0,
+          "confirmedUnauthorizedEdges": 0
+        },
+        "folded": {
+          "nodes": 0,
+          "edges": 0
+        },
+        "truncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 2,
+            "accessPaths": 0,
+            "accessCalls": 0,
+            "state": "dormant",
+            "confirmedUnauthorized": false,
+            "evaluations": []
+          },
+          {
+            "id": "e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+            "grantPaths": 1,
+            "accessPaths": 0,
+            "accessCalls": 0,
+            "state": "dormant",
+            "confirmedUnauthorized": false,
+            "evaluations": []
+          }
+        ],
+        "hourly": null
+      }
+    ],
+    "screen": "\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n\n尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。\n\n关系图\n数据表\n进入允许调用 0\n当前投影允许调用 0\n\n窗口内另有 1 次调用因问询关联未确认，未计入本图（口径：已确认关联）；授权骨架仍按当前授权显示。 对照访问日志\n\n流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权\n关联口径：已确认关联\n统计窗口：2026-12-25T11:01:30.664Z ~ 2027-01-01T11:01:30.664Z\n点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。\nAgent\n①\n1\n有授权 1 · 有问询 0\n闲置授权 1\n角色\n②\n1\n有授权 1 · 有问询 0\n闲置授权 1\n连接\n③\n1\n有授权 1 · 有问询 0\n闲置授权 1\n表\n④\n2\n有授权 2 · 有问询 0\n闲置授权 2\nDemo Agent\ndemo_readonly\ndemo-mysql\n闲置授权 · 2 张表\nDemo Agent\n1 个 Agent · 2 条路径\ndemo_readonly\n1 个 Agent · 2 条路径\ndemo-mysql\n1 个 Agent · 2 条路径\n闲置授权 · 2 张表\n授权路径 2 条\nagent:demo_agent → role:demo_readonly：闲置授权\nrole:demo_readonly → conn:demo-mysql：闲置授权\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_orders：闲置授权\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：闲置授权\n\n关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部\n\n窗口起止：2026-12-25T11:01:30.664Z ~ 2027-01-01T11:01:30.664Z\n\n快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig 7274879966ac6d91 · policy c33d0bbd8a40438a3d7190e8f77a857c4c186aea4f3e91ba9dd0234b63847eb7",
+    "svg": "访问关系图：7 个节点，4 条边，需复核 0 条，确凿越权 0 条。",
+    "legend": [
+      {
+        "testid": "access-map-legend",
+        "text": "流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-trust",
+        "text": "关联口径：已确认关联",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-window",
+        "text": "统计窗口：2026-12-25T11:01:30.664Z ~ 2027-01-01T11:01:30.664Z",
+        "aria": null
+      }
+    ],
+    "riskMarkers": {
+      "midline": 0,
+      "outline": 0
+    },
+    "contrast": [
+      {
+        "kind": "legend",
+        "foregroundStyle": "color",
+        "strokeWidth": null,
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 91,
+          "g": 100,
+          "b": 114
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 5.981749025422063,
+        "strokeDasharray": null
+      },
+      {
+        "kind": "ghost",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 0.55,
+        "fillOpacity": 0.1,
+        "compositedForeground": {
+          "r": 165,
+          "g": 170,
+          "b": 178
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 2.335246358183001,
+        "strokeDasharray": "4px, 3px"
+      }
+    ],
+    "detail": [
+      {
+        "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+        "openMs": 26,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nagent:demo_agent → role:demo_readonly\n授权路径 2 条 · 去重 Agent 1 个\n访问路径 0 条 · 去重 Agent 0 个 · 调用 0 次\n状态：闲置授权",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+          "text": "agent:demo_agent → role:demo_readonly：闲置授权"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      },
+      {
+        "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+        "openMs": 14,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns\n授权路径 1 条 · 去重 Agent 1 个\n访问路径 0 条 · 去重 Agent 0 个 · 调用 0 次\n状态：闲置授权",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+          "text": "conn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：闲置授权"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      }
+    ],
+    "paging": []
+  },
+  {
+    "mode": "confirmed",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=43",
+    "nav": {
+      "svgMs": 224,
+      "detailMs": null,
+      "totalMs": 1222
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=43",
+        "status": 200,
+        "ms": 32,
+        "window": {
+          "startIso": "2026-12-25T10:58:04.408Z",
+          "endIso": "2027-01-01T10:58:04.408Z",
+          "asOf": "2027-01-01T10:58:04.408Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 2,
+          "tokens": 2,
+          "edges": 4,
+          "grantPaths": 1,
+          "grantUsers": 1,
+          "accessPaths": 2,
+          "accessUsers": 1
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 0,
+          "rawCalls": 2,
+          "unconfirmedCalls": 0
+        },
+        "coverage": {
+          "reviewPaths": 2,
+          "matched": 2,
+          "missingOrInvalid": 0,
+          "ratio": 1
+        },
+        "signals": {
+          "dormantEdges": 0,
+          "needsReviewEdges": 1,
+          "confirmedUnauthorizedEdges": 3
+        },
+        "folded": {
+          "nodes": 0,
+          "edges": 0
+        },
+        "truncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 1,
+            "accessPaths": 2,
+            "accessCalls": 2,
+            "state": "overflow",
+            "confirmedUnauthorized": true,
+            "evaluations": [
+              {
+                "sourceName": "superstore_orders",
+                "calls": 1,
+                "result": "covered_at_call_time",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "331",
+                    "result": "covered_at_call_time",
+                    "reason": null
+                  }
+                ]
+              },
+              {
+                "sourceName": "superstore_returns",
+                "calls": 1,
+                "result": "confirmed_unauthorized",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "332",
+                    "result": "confirmed_unauthorized",
+                    "reason": null
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+            "grantPaths": 0,
+            "accessPaths": 1,
+            "accessCalls": 1,
+            "state": "needs_review",
+            "confirmedUnauthorized": true,
+            "evaluations": [
+              {
+                "sourceName": "superstore_returns",
+                "calls": 1,
+                "result": "confirmed_unauthorized",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "332",
+                    "result": "confirmed_unauthorized",
+                    "reason": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "hourly": null
+      }
+    ],
+    "screen": "\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n\n尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。\n\n关系图\n数据表\n进入允许调用 2\n当前投影允许调用 2\n流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权\n关联口径：已确认关联\n统计窗口：2026-12-25T10:58:04.408Z ~ 2027-01-01T10:58:04.408Z\n点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。\nAgent\n①\n1\n有授权 1 · 有问询 1\n闲置授权 0\n角色\n②\n1\n有授权 1 · 有问询 1\n闲置授权 0\n连接\n③\n1\n有授权 1 · 有问询 1\n闲置授权 0\n表\n④\n2\n有授权 1 · 有问询 2\n闲置授权 0\nDemo Agent\ndemo_readonly\ndemo-mysql\nsuperstore_orders\nsuperstore_returns\nDemo Agent\n1 个 Agent · 访问路径 2 条\ndemo_readonly\n1 个 Agent · 访问路径 2 条\ndemo-mysql\n1 个 Agent · 访问路径 2 条\nsuperstore_orders\n1 个 Agent · 访问路径 1 条\nsuperstore_returns\n0 个 Agent · 访问路径 1 条\nagent:demo_agent → role:demo_readonly：访问超出授权（确凿越权：调用当时授权亦不覆盖）\nrole:demo_readonly → conn:demo-mysql：访问超出授权（确凿越权：调用当时授权亦不覆盖）\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核（确凿越权：调用当时授权亦不覆盖）\n\n关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部\n\n窗口起止：2026-12-25T10:58:04.408Z ~ 2027-01-01T10:58:04.408Z\n\n快照：可关联 2／需复核 2 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig dfbf4cf4fd410ed1 · policy 452471524372d1b3b9def10bfc513bd18774efcf4a1e71f73286e93a6ace151c",
+    "svg": "访问关系图：7 个节点，4 条边，需复核 1 条，确凿越权 3 条。",
+    "legend": [
+      {
+        "testid": "access-map-legend",
+        "text": "流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-trust",
+        "text": "关联口径：已确认关联",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-window",
+        "text": "统计窗口：2026-12-25T10:58:04.408Z ~ 2027-01-01T10:58:04.408Z",
+        "aria": null
+      }
+    ],
+    "riskMarkers": {
+      "midline": 1,
+      "outline": 3
+    },
+    "contrast": [
+      {
+        "kind": "midline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "2px",
+        "originalColor": "rgb(146, 64, 14)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 146,
+          "g": 64,
+          "b": 14
+        },
+        "compositedBackground": {
+          "r": 232,
+          "g": 189,
+          "b": 185
+        },
+        "contrast": 4.190136140998002,
+        "strokeDasharray": "6px, 4px"
+      },
+      {
+        "kind": "outline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "1.5px",
+        "originalColor": "rgb(180, 35, 24)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 180,
+          "g": 35,
+          "b": 24
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 6.57428861557707,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "legend",
+        "foregroundStyle": "color",
+        "strokeWidth": null,
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 91,
+          "g": 100,
+          "b": 114
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 5.981749025422063,
+        "strokeDasharray": null
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(180, 35, 24)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 232,
+          "g": 189,
+          "b": 185
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.6920806536094244,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(29, 95, 209)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 187,
+          "g": 207,
+          "b": 241
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.577966978886631,
+        "strokeDasharray": "none"
+      }
+    ],
+    "detail": [
+      {
+        "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+        "openMs": 12,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nagent:demo_agent → role:demo_readonly\n授权路径 1 条 · 去重 Agent 1 个\n访问路径 2 条 · 去重 Agent 1 个 · 调用 2 次\n状态：访问超出授权（确凿越权：调用当时授权亦不覆盖）\ndemo_agent / demo_readonly / dataforai.superstore_orders：1 次调用 · 调用当时授权已覆盖\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 确凿越权（调用当时授权亦不覆盖）",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+          "text": "agent:demo_agent → role:demo_readonly：访问超出授权（确凿越权：调用当时授权亦不覆盖）"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      },
+      {
+        "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+        "openMs": 6,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns\n授权路径 0 条 · 去重 Agent 0 个\n访问路径 1 条 · 去重 Agent 1 个 · 调用 1 次\n状态：需复核（确凿越权：调用当时授权亦不覆盖）\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 确凿越权（调用当时授权亦不覆盖）",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+          "text": "conn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核（确凿越权：调用当时授权亦不覆盖）"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      }
+    ],
+    "paging": []
+  },
+  {
+    "mode": "covered",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=42",
+    "nav": {
+      "svgMs": 221,
+      "detailMs": null,
+      "totalMs": 1221
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=42",
+        "status": 200,
+        "ms": 28,
+        "window": {
+          "startIso": "2026-12-25T10:57:50.555Z",
+          "endIso": "2027-01-01T10:57:50.555Z",
+          "asOf": "2027-01-01T10:57:50.555Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 2,
+          "tokens": 2,
+          "edges": 4,
+          "grantPaths": 1,
+          "grantUsers": 1,
+          "accessPaths": 2,
+          "accessUsers": 1
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 0,
+          "rawCalls": 2,
+          "unconfirmedCalls": 0
+        },
+        "coverage": {
+          "reviewPaths": 2,
+          "matched": 2,
+          "missingOrInvalid": 0,
+          "ratio": 1
+        },
+        "signals": {
+          "dormantEdges": 0,
+          "needsReviewEdges": 1,
+          "confirmedUnauthorizedEdges": 0
+        },
+        "folded": {
+          "nodes": 0,
+          "edges": 0
+        },
+        "truncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 1,
+            "accessPaths": 2,
+            "accessCalls": 2,
+            "state": "overflow",
+            "confirmedUnauthorized": false,
+            "evaluations": [
+              {
+                "sourceName": "superstore_orders",
+                "calls": 1,
+                "result": "covered_at_call_time",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "323",
+                    "result": "covered_at_call_time",
+                    "reason": null
+                  }
+                ]
+              },
+              {
+                "sourceName": "superstore_returns",
+                "calls": 1,
+                "result": "covered_at_call_time",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "324",
+                    "result": "covered_at_call_time",
+                    "reason": null
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+            "grantPaths": 0,
+            "accessPaths": 1,
+            "accessCalls": 1,
+            "state": "needs_review",
+            "confirmedUnauthorized": false,
+            "evaluations": [
+              {
+                "sourceName": "superstore_returns",
+                "calls": 1,
+                "result": "covered_at_call_time",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "324",
+                    "result": "covered_at_call_time",
+                    "reason": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "hourly": null
+      }
+    ],
+    "screen": "\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n\n尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。\n\n关系图\n数据表\n进入允许调用 2\n当前投影允许调用 2\n流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权\n关联口径：已确认关联\n统计窗口：2026-12-25T10:57:50.555Z ~ 2027-01-01T10:57:50.555Z\n点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。\nAgent\n①\n1\n有授权 1 · 有问询 1\n闲置授权 0\n角色\n②\n1\n有授权 1 · 有问询 1\n闲置授权 0\n连接\n③\n1\n有授权 1 · 有问询 1\n闲置授权 0\n表\n④\n2\n有授权 1 · 有问询 2\n闲置授权 0\nDemo Agent\ndemo_readonly\ndemo-mysql\nsuperstore_orders\nsuperstore_returns\nDemo Agent\n1 个 Agent · 访问路径 2 条\ndemo_readonly\n1 个 Agent · 访问路径 2 条\ndemo-mysql\n1 个 Agent · 访问路径 2 条\nsuperstore_orders\n1 个 Agent · 访问路径 1 条\nsuperstore_returns\n0 个 Agent · 访问路径 1 条\nagent:demo_agent → role:demo_readonly：访问超出授权\nrole:demo_readonly → conn:demo-mysql：访问超出授权\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核\n\n关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部\n\n窗口起止：2026-12-25T10:57:50.555Z ~ 2027-01-01T10:57:50.555Z\n\n快照：可关联 2／需复核 2 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig dfbf4cf4fd410ed1 · policy 452471524372d1b3b9def10bfc513bd18774efcf4a1e71f73286e93a6ace151c",
+    "svg": "访问关系图：7 个节点，4 条边，需复核 1 条，确凿越权 0 条。",
+    "legend": [
+      {
+        "testid": "access-map-legend",
+        "text": "流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-trust",
+        "text": "关联口径：已确认关联",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-window",
+        "text": "统计窗口：2026-12-25T10:57:50.555Z ~ 2027-01-01T10:57:50.555Z",
+        "aria": null
+      }
+    ],
+    "riskMarkers": {
+      "midline": 1,
+      "outline": 2
+    },
+    "contrast": [
+      {
+        "kind": "midline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "2px",
+        "originalColor": "rgb(146, 64, 14)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 146,
+          "g": 64,
+          "b": 14
+        },
+        "compositedBackground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "contrast": 4.508601607272591,
+        "strokeDasharray": "6px, 4px"
+      },
+      {
+        "kind": "outline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "1.5px",
+        "originalColor": "rgb(180, 35, 24)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 180,
+          "g": 35,
+          "b": 24
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 6.57428861557707,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "legend",
+        "foregroundStyle": "color",
+        "strokeWidth": null,
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 91,
+          "g": 100,
+          "b": 114
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 5.981749025422063,
+        "strokeDasharray": null
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(194, 65, 12)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.5725603896196507,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(29, 95, 209)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 187,
+          "g": 207,
+          "b": 241
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.577966978886631,
+        "strokeDasharray": "none"
+      }
+    ],
+    "detail": [
+      {
+        "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+        "openMs": 18,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nagent:demo_agent → role:demo_readonly\n授权路径 1 条 · 去重 Agent 1 个\n访问路径 2 条 · 去重 Agent 1 个 · 调用 2 次\n状态：访问超出授权\ndemo_agent / demo_readonly / dataforai.superstore_orders：1 次调用 · 调用当时授权已覆盖\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 调用当时授权已覆盖",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+          "text": "agent:demo_agent → role:demo_readonly：访问超出授权"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      },
+      {
+        "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+        "openMs": 7,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns\n授权路径 0 条 · 去重 Agent 0 个\n访问路径 1 条 · 去重 Agent 1 个 · 调用 1 次\n状态：需复核\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 调用当时授权已覆盖",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+          "text": "conn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      }
+    ],
+    "paging": []
+  },
+  {
+    "mode": "dense200",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=80",
+    "nav": {
+      "svgMs": 347,
+      "detailMs": null,
+      "totalMs": 1243
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=80",
+        "status": 200,
+        "ms": 105,
+        "window": {
+          "startIso": "2026-12-25T10:58:59.454Z",
+          "endIso": "2027-01-01T10:58:59.454Z",
+          "asOf": "2027-01-01T10:58:59.454Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 200,
+          "tokens": 2,
+          "edges": 202,
+          "grantPaths": 1,
+          "grantUsers": 1,
+          "accessPaths": 200,
+          "accessUsers": 1
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 0,
+          "rawCalls": 200,
+          "unconfirmedCalls": 0
+        },
+        "coverage": {
+          "reviewPaths": 200,
+          "matched": 0,
+          "missingOrInvalid": 200,
+          "ratio": 0
+        },
+        "signals": {
+          "dormantEdges": 0,
+          "needsReviewEdges": 199,
+          "confirmedUnauthorizedEdges": 0
+        },
+        "folded": {
+          "nodes": 176,
+          "edges": 176
+        },
+        "truncation": {
+          "truncated": true,
+          "columns": [
+            {
+              "column": "table",
+              "depth": 3,
+              "totalCount": 145,
+              "displayedCount": 24,
+              "cap": 24
+            }
+          ]
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 1,
+            "accessPaths": 200,
+            "accessCalls": 200,
+            "state": "overflow",
+            "confirmedUnauthorized": false,
+            "evaluations": [
+              {
+                "sourceName": "superstore_orders",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_missing",
+                "evidence": [
+                  {
+                    "callId": "662",
+                    "result": "unknown",
+                    "reason": "snapshot_missing"
+                  }
+                ]
+              },
+              {
+                "sourceName": "amev_stress_002",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_missing",
+                "evidence": [
+                  {
+                    "callId": "663",
+                    "result": "unknown",
+                    "reason": "snapshot_missing"
+                  }
+                ]
+              },
+              {
+                "sourceName": "amev_stress_003",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_missing",
+                "evidence": [
+                  {
+                    "callId": "664",
+                    "result": "unknown",
+                    "reason": "snapshot_missing"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "hourly": null
+      }
+    ],
+    "screen": "\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n\n尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。\n\n图列节点超过上限（每列最多 24 个），已折叠并截断显示：表 实际 145 个，显示 24 个（上限 24 个）\n\n关系图\n数据表\n已折叠 176 个节点\n进入允许调用 200\n当前投影允许调用 200\n流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权\n关联口径：已确认关联\n统计窗口：2026-12-25T10:58:59.454Z ~ 2027-01-01T10:58:59.454Z\n点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。\nAgent\n①\n1\n有授权 1 · 有问询 1\n闲置授权 0\n角色\n②\n1\n有授权 1 · 有问询 1\n闲置授权 0\n连接\n③\n1\n有授权 1 · 有问询 1\n闲置授权 0\n表\n④\n200\n有授权 1 · 有问询 200\n闲置授权 0\nDemo Agent\ndemo_readonly\ndemo-mysql\n其他（176）\namev_stress_178\namev_stress_179\namev_stress_180\namev_stress_181\namev_stress_182\namev_stress_183\namev_stress_184\namev_stress_185\namev_stress_186\namev_stress_187\namev_stress_188\namev_stress_189\namev_stress_190\namev_stress_191\namev_stress_192\namev_stress_193\namev_stress_194\namev_stress_195\namev_stress_196\namev_stress_197\namev_stress_198\namev_stress_199\namev_stress_200\nsuperstore_orders\nDemo Agent\n1 个 Agent · 访问路径 200 条\ndemo_readonly\n1 个 Agent · 访问路径 200 条\ndemo-mysql\n1 个 Agent · 访问路径 200 条\n其他（176）\n0 个 Agent · 访问路径 176 条\namev_stress_178\n0 个 Agent · 访问路径 1 条\namev_stress_179\n0 个 Agent · 访问路径 1 条",
+    "svg": "访问关系图：30 个节点，27 条边，需复核 199 条，确凿越权 0 条。",
+    "legend": [
+      {
+        "testid": "access-map-legend",
+        "text": "流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-trust",
+        "text": "关联口径：已确认关联",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-window",
+        "text": "统计窗口：2026-12-25T10:58:59.454Z ~ 2027-01-01T10:58:59.454Z",
+        "aria": null
+      }
+    ],
+    "riskMarkers": {
+      "midline": 24,
+      "outline": 2
+    },
+    "contrast": [
+      {
+        "kind": "midline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "2px",
+        "originalColor": "rgb(146, 64, 14)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 146,
+          "g": 64,
+          "b": 14
+        },
+        "compositedBackground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "contrast": 4.508601607272591,
+        "strokeDasharray": "6px, 4px"
+      },
+      {
+        "kind": "outline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "1.5px",
+        "originalColor": "rgb(180, 35, 24)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 180,
+          "g": 35,
+          "b": 24
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 6.57428861557707,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "legend",
+        "foregroundStyle": "color",
+        "strokeWidth": null,
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 91,
+          "g": 100,
+          "b": 114
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 5.981749025422063,
+        "strokeDasharray": null
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(194, 65, 12)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.5725603896196507,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(29, 95, 209)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 187,
+          "g": 207,
+          "b": 241
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.577966978886631,
+        "strokeDasharray": "none"
+      }
+    ],
+    "detail": [],
+    "paging": []
+  },
+  {
+    "mode": "dense26",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=62",
+    "nav": {
+      "svgMs": 436,
+      "detailMs": null,
+      "totalMs": 1275
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=62",
+        "status": 200,
+        "ms": 83,
+        "window": {
+          "startIso": "2026-12-25T10:58:54.819Z",
+          "endIso": "2027-01-01T10:58:54.819Z",
+          "asOf": "2027-01-01T10:58:54.819Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 26,
+          "tokens": 2,
+          "edges": 28,
+          "grantPaths": 1,
+          "grantUsers": 1,
+          "accessPaths": 26,
+          "accessUsers": 1
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 0,
+          "rawCalls": 26,
+          "unconfirmedCalls": 0
+        },
+        "coverage": {
+          "reviewPaths": 26,
+          "matched": 0,
+          "missingOrInvalid": 26,
+          "ratio": 0
+        },
+        "signals": {
+          "dormantEdges": 0,
+          "needsReviewEdges": 25,
+          "confirmedUnauthorizedEdges": 0
+        },
+        "folded": {
+          "nodes": 2,
+          "edges": 2
+        },
+        "truncation": {
+          "truncated": true,
+          "columns": [
+            {
+              "column": "table",
+              "depth": 3,
+              "totalCount": 26,
+              "displayedCount": 24,
+              "cap": 24
+            }
+          ]
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 1,
+            "accessPaths": 26,
+            "accessCalls": 26,
+            "state": "overflow",
+            "confirmedUnauthorized": false,
+            "evaluations": [
+              {
+                "sourceName": "superstore_orders",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_missing",
+                "evidence": [
+                  {
+                    "callId": "636",
+                    "result": "unknown",
+                    "reason": "snapshot_missing"
+                  }
+                ]
+              },
+              {
+                "sourceName": "amev_stress_002",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_missing",
+                "evidence": [
+                  {
+                    "callId": "637",
+                    "result": "unknown",
+                    "reason": "snapshot_missing"
+                  }
+                ]
+              },
+              {
+                "sourceName": "amev_stress_003",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_missing",
+                "evidence": [
+                  {
+                    "callId": "638",
+                    "result": "unknown",
+                    "reason": "snapshot_missing"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "hourly": null
+      }
+    ],
+    "screen": "\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n\n尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。\n\n图列节点超过上限（每列最多 24 个），已折叠并截断显示：表 实际 26 个，显示 24 个（上限 24 个）\n\n关系图\n数据表\n已折叠 2 个节点\n进入允许调用 26\n当前投影允许调用 26\n流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权\n关联口径：已确认关联\n统计窗口：2026-12-25T10:58:54.819Z ~ 2027-01-01T10:58:54.819Z\n点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。\nAgent\n①\n1\n有授权 1 · 有问询 1\n闲置授权 0\n角色\n②\n1\n有授权 1 · 有问询 1\n闲置授权 0\n连接\n③\n1\n有授权 1 · 有问询 1\n闲置授权 0\n表\n④\n26\n有授权 1 · 有问询 26\n闲置授权 0\nDemo Agent\ndemo_readonly\ndemo-mysql\n其他（2）\namev_stress_004\namev_stress_005\namev_stress_006\namev_stress_007\namev_stress_008\namev_stress_009\namev_stress_010\namev_stress_011\namev_stress_012\namev_stress_013\namev_stress_014\namev_stress_015\namev_stress_016\namev_stress_017\namev_stress_018\namev_stress_019\namev_stress_020\namev_stress_021\namev_stress_022\namev_stress_023\namev_stress_024\namev_stress_025\namev_stress_026\nsuperstore_orders\nDemo Agent\n1 个 Agent · 访问路径 26 条\ndemo_readonly\n1 个 Agent · 访问路径 26 条\ndemo-mysql\n1 个 Agent · 访问路径 26 条\n其他（2）\n0 个 Agent · 访问路径 2 条\namev_stress_004\n0 个 Agent · 访问路径 1 条\namev_stress_005\n0 个 Agent · 访问路径 1 条\namev_stress_006",
+    "svg": "访问关系图：30 个节点，27 条边，需复核 25 条，确凿越权 0 条。",
+    "legend": [
+      {
+        "testid": "access-map-legend",
+        "text": "流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-trust",
+        "text": "关联口径：已确认关联",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-window",
+        "text": "统计窗口：2026-12-25T10:58:54.819Z ~ 2027-01-01T10:58:54.819Z",
+        "aria": null
+      }
+    ],
+    "riskMarkers": {
+      "midline": 24,
+      "outline": 2
+    },
+    "contrast": [
+      {
+        "kind": "midline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "2px",
+        "originalColor": "rgb(146, 64, 14)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 146,
+          "g": 64,
+          "b": 14
+        },
+        "compositedBackground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "contrast": 4.508601607272591,
+        "strokeDasharray": "6px, 4px"
+      },
+      {
+        "kind": "outline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "1.5px",
+        "originalColor": "rgb(180, 35, 24)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 180,
+          "g": 35,
+          "b": 24
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 6.57428861557707,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "legend",
+        "foregroundStyle": "color",
+        "strokeWidth": null,
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 91,
+          "g": 100,
+          "b": 114
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 5.981749025422063,
+        "strokeDasharray": null
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(194, 65, 12)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.5725603896196507,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(29, 95, 209)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 187,
+          "g": 207,
+          "b": 241
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.577966978886631,
+        "strokeDasharray": "none"
+      }
+    ],
+    "detail": [],
+    "paging": []
+  },
+  {
+    "mode": "idle",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=41",
+    "nav": {
+      "svgMs": 216,
+      "detailMs": null,
+      "totalMs": 1222
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=41",
+        "status": 200,
+        "ms": 7,
+        "window": {
+          "startIso": "2026-12-25T10:57:15.948Z",
+          "endIso": "2027-01-01T10:57:15.948Z",
+          "asOf": "2027-01-01T10:57:15.948Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 2,
+          "tokens": 2,
+          "edges": 4,
+          "grantPaths": 2,
+          "grantUsers": 1,
+          "accessPaths": 1,
+          "accessUsers": 1
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 0,
+          "rawCalls": 2,
+          "unconfirmedCalls": 1
+        },
+        "coverage": {
+          "reviewPaths": 0,
+          "matched": 0,
+          "missingOrInvalid": 0,
+          "ratio": 0
+        },
+        "signals": {
+          "dormantEdges": 1,
+          "needsReviewEdges": 0,
+          "confirmedUnauthorizedEdges": 0
+        },
+        "folded": {
+          "nodes": 0,
+          "edges": 0
+        },
+        "truncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 2,
+            "accessPaths": 1,
+            "accessCalls": 2,
+            "state": "normal",
+            "confirmedUnauthorized": false,
+            "evaluations": []
+          },
+          {
+            "id": "e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+            "grantPaths": 1,
+            "accessPaths": 0,
+            "accessCalls": 0,
+            "state": "dormant",
+            "confirmedUnauthorized": false,
+            "evaluations": []
+          }
+        ],
+        "hourly": null
+      },
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=24h&inquiryKind=all&accessGrade=all&detailLimit=41",
+        "status": 200,
+        "ms": 37,
+        "window": {
+          "startIso": "2026-12-31T10:57:22.826Z",
+          "endIso": "2027-01-01T10:57:22.826Z",
+          "asOf": "2027-01-01T10:57:22.826Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 2,
+          "tokens": 2,
+          "edges": 4,
+          "grantPaths": 2,
+          "grantUsers": 1,
+          "accessPaths": 0,
+          "accessUsers": 0
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 0,
+          "rawCalls": 0,
+          "unconfirmedCalls": 1
+        },
+        "coverage": {
+          "reviewPaths": 0,
+          "matched": 0,
+          "missingOrInvalid": 0,
+          "ratio": 0
+        },
+        "signals": {
+          "dormantEdges": 4,
+          "needsReviewEdges": 0,
+          "confirmedUnauthorizedEdges": 0
+        },
+        "folded": {
+          "nodes": 0,
+          "edges": 0
+        },
+        "truncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 2,
+            "accessPaths": 0,
+            "accessCalls": 0,
+            "state": "dormant",
+            "confirmedUnauthorized": false,
+            "evaluations": []
+          },
+          {
+            "id": "e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+            "grantPaths": 1,
+            "accessPaths": 0,
+            "accessCalls": 0,
+            "state": "dormant",
+            "confirmedUnauthorized": false,
+            "evaluations": []
+          }
+        ],
+        "hourly": null
+      }
+    ],
+    "screen": "\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n\n尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。\n\n关系图\n数据表\n进入允许调用 2\n当前投影允许调用 2\n流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权\n关联口径：已确认关联\n统计窗口：2026-12-25T10:57:15.948Z ~ 2027-01-01T10:57:15.948Z\n点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。\nAgent\n①\n1\n有授权 1 · 有问询 1\n闲置授权 0\n角色\n②\n1\n有授权 1 · 有问询 1\n闲置授权 0\n连接\n③\n1\n有授权 1 · 有问询 1\n闲置授权 0\n表\n④\n2\n有授权 2 · 有问询 1\n闲置授权 1\nDemo Agent\ndemo_readonly\ndemo-mysql\nsuperstore_orders\n闲置授权 · 1 张表\nDemo Agent\n1 个 Agent · 访问路径 1 条\ndemo_readonly\n1 个 Agent · 访问路径 1 条\ndemo-mysql\n1 个 Agent · 访问路径 1 条\nsuperstore_orders\n1 个 Agent · 访问路径 1 条\n闲置授权 · 1 张表\n授权路径 1 条\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：闲置授权\n\n关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部\n\n窗口起止：2026-12-25T10:57:15.948Z ~ 2027-01-01T10:57:15.948Z\n\n快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig 7274879966ac6d91 · policy c33d0bbd8a40438a3d7190e8f77a857c4c186aea4f3e91ba9dd0234b63847eb7",
+    "svg": "访问关系图：7 个节点，4 条边，需复核 0 条，确凿越权 0 条。",
+    "legend": [
+      {
+        "testid": "access-map-legend",
+        "text": "流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-trust",
+        "text": "关联口径：已确认关联",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-window",
+        "text": "统计窗口：2026-12-25T10:57:15.948Z ~ 2027-01-01T10:57:15.948Z",
+        "aria": null
+      }
+    ],
+    "riskMarkers": {
+      "midline": 0,
+      "outline": 0
+    },
+    "contrast": [
+      {
+        "kind": "legend",
+        "foregroundStyle": "color",
+        "strokeWidth": null,
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 91,
+          "g": 100,
+          "b": 114
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 5.981749025422063,
+        "strokeDasharray": null
+      },
+      {
+        "kind": "ghost",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 0.55,
+        "fillOpacity": 0.1,
+        "compositedForeground": {
+          "r": 165,
+          "g": 170,
+          "b": 178
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 2.335246358183001,
+        "strokeDasharray": "4px, 3px"
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(29, 95, 209)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 187,
+          "g": 207,
+          "b": 241
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.577966978886631,
+        "strokeDasharray": "none"
+      }
+    ],
+    "detail": [],
+    "paging": []
+  },
+  {
+    "mode": "invalid",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=45",
+    "nav": {
+      "svgMs": 224,
+      "detailMs": null,
+      "totalMs": 1220
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=45",
+        "status": 200,
+        "ms": 30,
+        "window": {
+          "startIso": "2026-12-25T10:57:57.574Z",
+          "endIso": "2027-01-01T10:57:57.574Z",
+          "asOf": "2027-01-01T10:57:57.574Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 2,
+          "tokens": 2,
+          "edges": 4,
+          "grantPaths": 1,
+          "grantUsers": 1,
+          "accessPaths": 2,
+          "accessUsers": 1
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 0,
+          "rawCalls": 2,
+          "unconfirmedCalls": 0
+        },
+        "coverage": {
+          "reviewPaths": 2,
+          "matched": 1,
+          "missingOrInvalid": 1,
+          "ratio": 0.5
+        },
+        "signals": {
+          "dormantEdges": 0,
+          "needsReviewEdges": 1,
+          "confirmedUnauthorizedEdges": 0
+        },
+        "folded": {
+          "nodes": 0,
+          "edges": 0
+        },
+        "truncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 1,
+            "accessPaths": 2,
+            "accessCalls": 2,
+            "state": "overflow",
+            "confirmedUnauthorized": false,
+            "evaluations": [
+              {
+                "sourceName": "superstore_orders",
+                "calls": 1,
+                "result": "covered_at_call_time",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "327",
+                    "result": "covered_at_call_time",
+                    "reason": null
+                  }
+                ]
+              },
+              {
+                "sourceName": "superstore_returns",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_invalid",
+                "evidence": [
+                  {
+                    "callId": "328",
+                    "result": "unknown",
+                    "reason": "snapshot_invalid"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+            "grantPaths": 0,
+            "accessPaths": 1,
+            "accessCalls": 1,
+            "state": "needs_review",
+            "confirmedUnauthorized": false,
+            "evaluations": [
+              {
+                "sourceName": "superstore_returns",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_invalid",
+                "evidence": [
+                  {
+                    "callId": "328",
+                    "result": "unknown",
+                    "reason": "snapshot_invalid"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "hourly": null
+      }
+    ],
+    "screen": "\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n\n尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。\n\n关系图\n数据表\n进入允许调用 2\n当前投影允许调用 2\n流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权\n关联口径：已确认关联\n统计窗口：2026-12-25T10:57:57.574Z ~ 2027-01-01T10:57:57.574Z\n点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。\nAgent\n①\n1\n有授权 1 · 有问询 1\n闲置授权 0\n角色\n②\n1\n有授权 1 · 有问询 1\n闲置授权 0\n连接\n③\n1\n有授权 1 · 有问询 1\n闲置授权 0\n表\n④\n2\n有授权 1 · 有问询 2\n闲置授权 0\nDemo Agent\ndemo_readonly\ndemo-mysql\nsuperstore_orders\nsuperstore_returns\nDemo Agent\n1 个 Agent · 访问路径 2 条\ndemo_readonly\n1 个 Agent · 访问路径 2 条\ndemo-mysql\n1 个 Agent · 访问路径 2 条\nsuperstore_orders\n1 个 Agent · 访问路径 1 条\nsuperstore_returns\n0 个 Agent · 访问路径 1 条\nagent:demo_agent → role:demo_readonly：访问超出授权\nrole:demo_readonly → conn:demo-mysql：访问超出授权\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核\n\n关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部\n\n窗口起止：2026-12-25T10:57:57.574Z ~ 2027-01-01T10:57:57.574Z\n\n快照：可关联 1／需复核 2 · 缺失 1低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig dfbf4cf4fd410ed1 · policy 452471524372d1b3b9def10bfc513bd18774efcf4a1e71f73286e93a6ace151c",
+    "svg": "访问关系图：7 个节点，4 条边，需复核 1 条，确凿越权 0 条。",
+    "legend": [
+      {
+        "testid": "access-map-legend",
+        "text": "流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-trust",
+        "text": "关联口径：已确认关联",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-window",
+        "text": "统计窗口：2026-12-25T10:57:57.574Z ~ 2027-01-01T10:57:57.574Z",
+        "aria": null
+      }
+    ],
+    "riskMarkers": {
+      "midline": 1,
+      "outline": 2
+    },
+    "contrast": [
+      {
+        "kind": "midline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "2px",
+        "originalColor": "rgb(146, 64, 14)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 146,
+          "g": 64,
+          "b": 14
+        },
+        "compositedBackground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "contrast": 4.508601607272591,
+        "strokeDasharray": "6px, 4px"
+      },
+      {
+        "kind": "outline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "1.5px",
+        "originalColor": "rgb(180, 35, 24)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 180,
+          "g": 35,
+          "b": 24
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 6.57428861557707,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "legend",
+        "foregroundStyle": "color",
+        "strokeWidth": null,
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 91,
+          "g": 100,
+          "b": 114
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 5.981749025422063,
+        "strokeDasharray": null
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(194, 65, 12)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.5725603896196507,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(29, 95, 209)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 187,
+          "g": 207,
+          "b": 241
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.577966978886631,
+        "strokeDasharray": "none"
+      }
+    ],
+    "detail": [
+      {
+        "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+        "openMs": 13,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nagent:demo_agent → role:demo_readonly\n授权路径 1 条 · 去重 Agent 1 个\n访问路径 2 条 · 去重 Agent 1 个 · 调用 2 次\n状态：访问超出授权\ndemo_agent / demo_readonly / dataforai.superstore_orders：1 次调用 · 调用当时授权已覆盖\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 需复核（snapshot_invalid）",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+          "text": "agent:demo_agent → role:demo_readonly：访问超出授权"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      },
+      {
+        "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+        "openMs": 8,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns\n授权路径 0 条 · 去重 Agent 0 个\n访问路径 1 条 · 去重 Agent 1 个 · 调用 1 次\n状态：需复核\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 需复核（snapshot_invalid）",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+          "text": "conn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      }
+    ],
+    "paging": []
+  },
+  {
+    "mode": "mismatch",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=46",
+    "nav": {
+      "svgMs": 226,
+      "detailMs": null,
+      "totalMs": 1224
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=46",
+        "status": 200,
+        "ms": 28,
+        "window": {
+          "startIso": "2026-12-25T10:58:00.969Z",
+          "endIso": "2027-01-01T10:58:00.969Z",
+          "asOf": "2027-01-01T10:58:00.969Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 2,
+          "tokens": 2,
+          "edges": 4,
+          "grantPaths": 1,
+          "grantUsers": 1,
+          "accessPaths": 2,
+          "accessUsers": 1
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 0,
+          "rawCalls": 2,
+          "unconfirmedCalls": 0
+        },
+        "coverage": {
+          "reviewPaths": 2,
+          "matched": 1,
+          "missingOrInvalid": 1,
+          "ratio": 0.5
+        },
+        "signals": {
+          "dormantEdges": 0,
+          "needsReviewEdges": 1,
+          "confirmedUnauthorizedEdges": 0
+        },
+        "folded": {
+          "nodes": 0,
+          "edges": 0
+        },
+        "truncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 1,
+            "accessPaths": 2,
+            "accessCalls": 2,
+            "state": "overflow",
+            "confirmedUnauthorized": false,
+            "evaluations": [
+              {
+                "sourceName": "superstore_orders",
+                "calls": 1,
+                "result": "covered_at_call_time",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "329",
+                    "result": "covered_at_call_time",
+                    "reason": null
+                  }
+                ]
+              },
+              {
+                "sourceName": "superstore_returns",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_identity_mismatch",
+                "evidence": [
+                  {
+                    "callId": "330",
+                    "result": "unknown",
+                    "reason": "snapshot_identity_mismatch"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+            "grantPaths": 0,
+            "accessPaths": 1,
+            "accessCalls": 1,
+            "state": "needs_review",
+            "confirmedUnauthorized": false,
+            "evaluations": [
+              {
+                "sourceName": "superstore_returns",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_identity_mismatch",
+                "evidence": [
+                  {
+                    "callId": "330",
+                    "result": "unknown",
+                    "reason": "snapshot_identity_mismatch"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "hourly": null
+      }
+    ],
+    "screen": "\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n\n尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。\n\n关系图\n数据表\n进入允许调用 2\n当前投影允许调用 2\n流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权\n关联口径：已确认关联\n统计窗口：2026-12-25T10:58:00.969Z ~ 2027-01-01T10:58:00.969Z\n点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。\nAgent\n①\n1\n有授权 1 · 有问询 1\n闲置授权 0\n角色\n②\n1\n有授权 1 · 有问询 1\n闲置授权 0\n连接\n③\n1\n有授权 1 · 有问询 1\n闲置授权 0\n表\n④\n2\n有授权 1 · 有问询 2\n闲置授权 0\nDemo Agent\ndemo_readonly\ndemo-mysql\nsuperstore_orders\nsuperstore_returns\nDemo Agent\n1 个 Agent · 访问路径 2 条\ndemo_readonly\n1 个 Agent · 访问路径 2 条\ndemo-mysql\n1 个 Agent · 访问路径 2 条\nsuperstore_orders\n1 个 Agent · 访问路径 1 条\nsuperstore_returns\n0 个 Agent · 访问路径 1 条\nagent:demo_agent → role:demo_readonly：访问超出授权\nrole:demo_readonly → conn:demo-mysql：访问超出授权\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核\n\n关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部\n\n窗口起止：2026-12-25T10:58:00.969Z ~ 2027-01-01T10:58:00.969Z\n\n快照：可关联 1／需复核 2 · 缺失 1低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig dfbf4cf4fd410ed1 · policy 452471524372d1b3b9def10bfc513bd18774efcf4a1e71f73286e93a6ace151c",
+    "svg": "访问关系图：7 个节点，4 条边，需复核 1 条，确凿越权 0 条。",
+    "legend": [
+      {
+        "testid": "access-map-legend",
+        "text": "流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-trust",
+        "text": "关联口径：已确认关联",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-window",
+        "text": "统计窗口：2026-12-25T10:58:00.969Z ~ 2027-01-01T10:58:00.969Z",
+        "aria": null
+      }
+    ],
+    "riskMarkers": {
+      "midline": 1,
+      "outline": 2
+    },
+    "contrast": [
+      {
+        "kind": "midline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "2px",
+        "originalColor": "rgb(146, 64, 14)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 146,
+          "g": 64,
+          "b": 14
+        },
+        "compositedBackground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "contrast": 4.508601607272591,
+        "strokeDasharray": "6px, 4px"
+      },
+      {
+        "kind": "outline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "1.5px",
+        "originalColor": "rgb(180, 35, 24)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 180,
+          "g": 35,
+          "b": 24
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 6.57428861557707,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "legend",
+        "foregroundStyle": "color",
+        "strokeWidth": null,
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 91,
+          "g": 100,
+          "b": 114
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 5.981749025422063,
+        "strokeDasharray": null
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(194, 65, 12)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.5725603896196507,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(29, 95, 209)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 187,
+          "g": 207,
+          "b": 241
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.577966978886631,
+        "strokeDasharray": "none"
+      }
+    ],
+    "detail": [
+      {
+        "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+        "openMs": 11,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nagent:demo_agent → role:demo_readonly\n授权路径 1 条 · 去重 Agent 1 个\n访问路径 2 条 · 去重 Agent 1 个 · 调用 2 次\n状态：访问超出授权\ndemo_agent / demo_readonly / dataforai.superstore_orders：1 次调用 · 调用当时授权已覆盖\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 需复核（snapshot_identity_mismatch）",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+          "text": "agent:demo_agent → role:demo_readonly：访问超出授权"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      },
+      {
+        "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+        "openMs": 6,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns\n授权路径 0 条 · 去重 Agent 0 个\n访问路径 1 条 · 去重 Agent 1 个 · 调用 1 次\n状态：需复核\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 需复核（snapshot_identity_mismatch）",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+          "text": "conn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      }
+    ],
+    "paging": []
+  },
+  {
+    "mode": "missing",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=44",
+    "nav": {
+      "svgMs": 239,
+      "detailMs": null,
+      "totalMs": 1231
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=44",
+        "status": 200,
+        "ms": 25,
+        "window": {
+          "startIso": "2026-12-25T10:57:54.084Z",
+          "endIso": "2027-01-01T10:57:54.084Z",
+          "asOf": "2027-01-01T10:57:54.084Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 2,
+          "tokens": 2,
+          "edges": 4,
+          "grantPaths": 1,
+          "grantUsers": 1,
+          "accessPaths": 2,
+          "accessUsers": 1
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 0,
+          "rawCalls": 2,
+          "unconfirmedCalls": 0
+        },
+        "coverage": {
+          "reviewPaths": 2,
+          "matched": 1,
+          "missingOrInvalid": 1,
+          "ratio": 0.5
+        },
+        "signals": {
+          "dormantEdges": 0,
+          "needsReviewEdges": 1,
+          "confirmedUnauthorizedEdges": 0
+        },
+        "folded": {
+          "nodes": 0,
+          "edges": 0
+        },
+        "truncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 1,
+            "accessPaths": 2,
+            "accessCalls": 2,
+            "state": "overflow",
+            "confirmedUnauthorized": false,
+            "evaluations": [
+              {
+                "sourceName": "superstore_orders",
+                "calls": 1,
+                "result": "covered_at_call_time",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "325",
+                    "result": "covered_at_call_time",
+                    "reason": null
+                  }
+                ]
+              },
+              {
+                "sourceName": "superstore_returns",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_missing",
+                "evidence": [
+                  {
+                    "callId": "326",
+                    "result": "unknown",
+                    "reason": "snapshot_missing"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+            "grantPaths": 0,
+            "accessPaths": 1,
+            "accessCalls": 1,
+            "state": "needs_review",
+            "confirmedUnauthorized": false,
+            "evaluations": [
+              {
+                "sourceName": "superstore_returns",
+                "calls": 1,
+                "result": "unknown",
+                "reason": "snapshot_missing",
+                "evidence": [
+                  {
+                    "callId": "326",
+                    "result": "unknown",
+                    "reason": "snapshot_missing"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "hourly": null
+      }
+    ],
+    "screen": "\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n\n尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。\n\n关系图\n数据表\n进入允许调用 2\n当前投影允许调用 2\n流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权\n关联口径：已确认关联\n统计窗口：2026-12-25T10:57:54.084Z ~ 2027-01-01T10:57:54.084Z\n点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。\nAgent\n①\n1\n有授权 1 · 有问询 1\n闲置授权 0\n角色\n②\n1\n有授权 1 · 有问询 1\n闲置授权 0\n连接\n③\n1\n有授权 1 · 有问询 1\n闲置授权 0\n表\n④\n2\n有授权 1 · 有问询 2\n闲置授权 0\nDemo Agent\ndemo_readonly\ndemo-mysql\nsuperstore_orders\nsuperstore_returns\nDemo Agent\n1 个 Agent · 访问路径 2 条\ndemo_readonly\n1 个 Agent · 访问路径 2 条\ndemo-mysql\n1 个 Agent · 访问路径 2 条\nsuperstore_orders\n1 个 Agent · 访问路径 1 条\nsuperstore_returns\n0 个 Agent · 访问路径 1 条\nagent:demo_agent → role:demo_readonly：访问超出授权\nrole:demo_readonly → conn:demo-mysql：访问超出授权\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核\n\n关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部\n\n窗口起止：2026-12-25T10:57:54.084Z ~ 2027-01-01T10:57:54.084Z\n\n快照：可关联 1／需复核 2 · 缺失 1低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig dfbf4cf4fd410ed1 · policy 452471524372d1b3b9def10bfc513bd18774efcf4a1e71f73286e93a6ace151c",
+    "svg": "访问关系图：7 个节点，4 条边，需复核 1 条，确凿越权 0 条。",
+    "legend": [
+      {
+        "testid": "access-map-legend",
+        "text": "流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-trust",
+        "text": "关联口径：已确认关联",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-window",
+        "text": "统计窗口：2026-12-25T10:57:54.084Z ~ 2027-01-01T10:57:54.084Z",
+        "aria": null
+      }
+    ],
+    "riskMarkers": {
+      "midline": 1,
+      "outline": 2
+    },
+    "contrast": [
+      {
+        "kind": "midline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "2px",
+        "originalColor": "rgb(146, 64, 14)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 146,
+          "g": 64,
+          "b": 14
+        },
+        "compositedBackground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "contrast": 4.508601607272591,
+        "strokeDasharray": "6px, 4px"
+      },
+      {
+        "kind": "outline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "1.5px",
+        "originalColor": "rgb(180, 35, 24)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 180,
+          "g": 35,
+          "b": 24
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 6.57428861557707,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "legend",
+        "foregroundStyle": "color",
+        "strokeWidth": null,
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 91,
+          "g": 100,
+          "b": 114
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 5.981749025422063,
+        "strokeDasharray": null
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(194, 65, 12)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 237,
+          "g": 198,
+          "b": 182
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.5725603896196507,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(29, 95, 209)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 187,
+          "g": 207,
+          "b": 241
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.577966978886631,
+        "strokeDasharray": "none"
+      }
+    ],
+    "detail": [
+      {
+        "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+        "openMs": 11,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nagent:demo_agent → role:demo_readonly\n授权路径 1 条 · 去重 Agent 1 个\n访问路径 2 条 · 去重 Agent 1 个 · 调用 2 次\n状态：访问超出授权\ndemo_agent / demo_readonly / dataforai.superstore_orders：1 次调用 · 调用当时授权已覆盖\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 需复核（snapshot_missing）",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+          "text": "agent:demo_agent → role:demo_readonly：访问超出授权"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      },
+      {
+        "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+        "openMs": 10,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns\n授权路径 0 条 · 去重 Agent 0 个\n访问路径 1 条 · 去重 Agent 1 个 · 调用 1 次\n状态：需复核\ndemo_agent / demo_readonly / dataforai.superstore_returns：1 次调用 · 需复核（snapshot_missing）",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+          "text": "conn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      }
+    ],
+    "paging": []
+  },
+  {
+    "mode": "mixed",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=47",
+    "nav": {
+      "svgMs": 220,
+      "detailMs": null,
+      "totalMs": 1222
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&detailLimit=47",
+        "status": 200,
+        "ms": 32,
+        "window": {
+          "startIso": "2026-12-25T10:58:07.730Z",
+          "endIso": "2027-01-01T10:58:07.730Z",
+          "asOf": "2027-01-01T10:58:07.730Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 2,
+          "tokens": 2,
+          "edges": 4,
+          "grantPaths": 1,
+          "grantUsers": 1,
+          "accessPaths": 2,
+          "accessUsers": 1
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 0,
+          "rawCalls": 3,
+          "unconfirmedCalls": 0
+        },
+        "coverage": {
+          "reviewPaths": 2,
+          "matched": 2,
+          "missingOrInvalid": 0,
+          "ratio": 1
+        },
+        "signals": {
+          "dormantEdges": 0,
+          "needsReviewEdges": 1,
+          "confirmedUnauthorizedEdges": 3
+        },
+        "folded": {
+          "nodes": 0,
+          "edges": 0
+        },
+        "truncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 1,
+            "accessPaths": 2,
+            "accessCalls": 3,
+            "state": "overflow",
+            "confirmedUnauthorized": true,
+            "evaluations": [
+              {
+                "sourceName": "superstore_orders",
+                "calls": 1,
+                "result": "covered_at_call_time",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "333",
+                    "result": "covered_at_call_time",
+                    "reason": null
+                  }
+                ]
+              },
+              {
+                "sourceName": "superstore_returns",
+                "calls": 2,
+                "result": "confirmed_unauthorized",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "334",
+                    "result": "confirmed_unauthorized",
+                    "reason": null
+                  },
+                  {
+                    "callId": "335",
+                    "result": "unknown",
+                    "reason": "snapshot_missing"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+            "grantPaths": 0,
+            "accessPaths": 1,
+            "accessCalls": 2,
+            "state": "needs_review",
+            "confirmedUnauthorized": true,
+            "evaluations": [
+              {
+                "sourceName": "superstore_returns",
+                "calls": 2,
+                "result": "confirmed_unauthorized",
+                "reason": null,
+                "evidence": [
+                  {
+                    "callId": "334",
+                    "result": "confirmed_unauthorized",
+                    "reason": null
+                  },
+                  {
+                    "callId": "335",
+                    "result": "unknown",
+                    "reason": "snapshot_missing"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "hourly": null
+      }
+    ],
+    "screen": "\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n\n尚未选择对象；请点击图中的节点查看明细，也可在「定位」中输入名称选择对象。\n\n关系图\n数据表\n进入允许调用 3\n当前投影允许调用 3\n流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权\n关联口径：已确认关联\n统计窗口：2026-12-25T10:58:07.730Z ~ 2027-01-01T10:58:07.730Z\n点一个名字，整条链路会亮起来，上面的数字跟着变成这条链路。\nAgent\n①\n1\n有授权 1 · 有问询 1\n闲置授权 0\n角色\n②\n1\n有授权 1 · 有问询 1\n闲置授权 0\n连接\n③\n1\n有授权 1 · 有问询 1\n闲置授权 0\n表\n④\n2\n有授权 1 · 有问询 2\n闲置授权 0\nDemo Agent\ndemo_readonly\ndemo-mysql\nsuperstore_orders\nsuperstore_returns\nDemo Agent\n1 个 Agent · 访问路径 2 条\ndemo_readonly\n1 个 Agent · 访问路径 2 条\ndemo-mysql\n1 个 Agent · 访问路径 2 条\nsuperstore_orders\n1 个 Agent · 访问路径 1 条\nsuperstore_returns\n0 个 Agent · 访问路径 1 条\nagent:demo_agent → role:demo_readonly：访问超出授权（确凿越权：调用当时授权亦不覆盖）\nrole:demo_readonly → conn:demo-mysql：访问超出授权（确凿越权：调用当时授权亦不覆盖）\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核（确凿越权：调用当时授权亦不覆盖）\n\n关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部\n\n窗口起止：2026-12-25T10:58:07.730Z ~ 2027-01-01T10:58:07.730Z\n\n快照：可关联 2／需复核 2 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig dfbf4cf4fd410ed1 · policy 452471524372d1b3b9def10bfc513bd18774efcf4a1e71f73286e93a6ace151c",
+    "svg": "访问关系图：7 个节点，4 条边，需复核 1 条，确凿越权 3 条。",
+    "legend": [
+      {
+        "testid": "access-map-legend",
+        "text": "流带宽度 = 访问路径数\n虚线轮廓 = 闲置授权（示意宽度，封顶，不与实心带同尺度）\n虚线 = 需复核\n实线 = 确凿越权",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-trust",
+        "text": "关联口径：已确认关联",
+        "aria": null
+      },
+      {
+        "testid": "access-map-legend-window",
+        "text": "统计窗口：2026-12-25T10:58:07.730Z ~ 2027-01-01T10:58:07.730Z",
+        "aria": null
+      }
+    ],
+    "riskMarkers": {
+      "midline": 1,
+      "outline": 3
+    },
+    "contrast": [
+      {
+        "kind": "midline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "2px",
+        "originalColor": "rgb(146, 64, 14)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 146,
+          "g": 64,
+          "b": 14
+        },
+        "compositedBackground": {
+          "r": 232,
+          "g": 189,
+          "b": 185
+        },
+        "contrast": 4.190136140998002,
+        "strokeDasharray": "6px, 4px"
+      },
+      {
+        "kind": "outline",
+        "foregroundStyle": "stroke",
+        "strokeWidth": "1.5px",
+        "originalColor": "rgb(180, 35, 24)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 180,
+          "g": 35,
+          "b": 24
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 6.57428861557707,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "legend",
+        "foregroundStyle": "color",
+        "strokeWidth": null,
+        "originalColor": "rgb(91, 100, 114)",
+        "opacity": 1,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 91,
+          "g": 100,
+          "b": 114
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 5.981749025422063,
+        "strokeDasharray": null
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(180, 35, 24)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 232,
+          "g": 189,
+          "b": 185
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.6920806536094244,
+        "strokeDasharray": "none"
+      },
+      {
+        "kind": "ribbon",
+        "foregroundStyle": "fill",
+        "strokeWidth": "1px",
+        "originalColor": "rgb(29, 95, 209)",
+        "opacity": 0.3,
+        "strokeOpacity": 1,
+        "fillOpacity": 1,
+        "compositedForeground": {
+          "r": 187,
+          "g": 207,
+          "b": 241
+        },
+        "compositedBackground": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "contrast": 1.577966978886631,
+        "strokeDasharray": "none"
+      }
+    ],
+    "detail": [
+      {
+        "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+        "openMs": 13,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nagent:demo_agent → role:demo_readonly\n授权路径 1 条 · 去重 Agent 1 个\n访问路径 2 条 · 去重 Agent 1 个 · 调用 3 次\n状态：访问超出授权（确凿越权：调用当时授权亦不覆盖）\ndemo_agent / demo_readonly / dataforai.superstore_orders：1 次调用 · 调用当时授权已覆盖\ndemo_agent / demo_readonly / dataforai.superstore_returns：2 次调用 · 确凿越权（调用当时授权亦不覆盖）",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|agent:demo_agent|role:demo_readonly",
+          "text": "agent:demo_agent → role:demo_readonly：访问超出授权（确凿越权：调用当时授权亦不覆盖）"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      },
+      {
+        "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+        "openMs": 13,
+        "drawerText": "关系明细\n\n一条授权路径在每一跳上各贡献 1；下面按边拆开写。\n\n关闭\nconn:demo-mysql → table:demo-mysql::dataforai::superstore_returns\n授权路径 0 条 · 去重 Agent 0 个\n访问路径 1 条 · 去重 Agent 1 个 · 调用 2 次\n状态：需复核（确凿越权：调用当时授权亦不覆盖）\ndemo_agent / demo_readonly / dataforai.superstore_returns：2 次调用 · 确凿越权（调用当时授权亦不覆盖）",
+        "focusBefore": {
+          "tag": "BUTTON",
+          "testid": "access-map-edge-badge-button-e|conn:demo-mysql|table:demo-mysql::dataforai::superstore_returns",
+          "text": "conn:demo-mysql → table:demo-mysql::dataforai::superstore_returns：需复核（确凿越权：调用当时授权亦不覆盖）"
+        },
+        "focusAfterEscape": {
+          "tag": "BODY",
+          "testid": null,
+          "text": "L\nLucy WebUI\n可信 Agent 数据层\n搜索页面和导航入口\n⌘ K\n运行状态\n系统概览\n调用监控\n使用概况\n运维步骤\n数据接入\n连接概览\n启用表范围\n业务上下文\n语义资产\n业务 Wiki\n业务 Skill\n指标清单\n语义发布\n发布工作台\n发布记录\n质量评测\n评测用例\n运行历史\n趋势监控\n现场提问\n安全评测候"
+        }
+      }
+    ],
+    "paging": []
+  },
+  {
+    "mode": "paging",
+    "url": "http://127.0.0.1:55400/admin/access-map?window=168h&agent=demo_agent&inquiryKind=all&accessGrade=all&detailLimit=5&view=table",
+    "nav": {
+      "svgMs": null,
+      "detailMs": 227,
+      "totalMs": 1221
+    },
+    "api": [
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&view=table&detailLimit=5",
+        "status": 200,
+        "ms": 45,
+        "window": {
+          "startIso": "2026-12-25T10:58:11.138Z",
+          "endIso": "2027-01-01T10:58:11.138Z",
+          "asOf": "2027-01-01T10:58:11.138Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 1,
+          "tokens": 2,
+          "edges": 3,
+          "grantPaths": 1,
+          "grantUsers": 1,
+          "accessPaths": 1,
+          "accessUsers": 1
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 50,
+          "rawCalls": 250,
+          "unconfirmedCalls": 0
+        },
+        "coverage": {
+          "reviewPaths": 0,
+          "matched": 0,
+          "missingOrInvalid": 0,
+          "ratio": 0
+        },
+        "signals": {
+          "dormantEdges": 0,
+          "needsReviewEdges": 0,
+          "confirmedUnauthorizedEdges": 0
+        },
+        "folded": {
+          "nodes": 0,
+          "edges": 0
+        },
+        "truncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 1,
+            "accessPaths": 1,
+            "accessCalls": 250,
+            "state": "normal",
+            "confirmedUnauthorized": false,
+            "evaluations": []
+          }
+        ],
+        "hourly": {
+          "rows": [
+            {
+              "hour": "2027-01-01T13:00:00+08:00",
+              "agentId": "demo_agent",
+              "roleId": "demo_readonly",
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "table": "superstore_orders",
+              "inquiryKind": "real",
+              "accessGrade": "browse",
+              "allowCalls": 8,
+              "denyCalls": 2
+            },
+            {
+              "hour": "2027-01-01T13:00:00+08:00",
+              "agentId": "demo_agent",
+              "roleId": "demo_readonly",
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "table": "superstore_orders",
+              "inquiryKind": "real",
+              "accessGrade": "prepare",
+              "allowCalls": 8,
+              "denyCalls": 2
+            },
+            {
+              "hour": "2027-01-01T13:00:00+08:00",
+              "agentId": "demo_agent",
+              "roleId": "demo_readonly",
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "table": "superstore_orders",
+              "inquiryKind": "real",
+              "accessGrade": "query",
+              "allowCalls": 9,
+              "denyCalls": 1
+            },
+            {
+              "hour": "2027-01-01T13:00:00+08:00",
+              "agentId": "demo_agent",
+              "roleId": "demo_readonly",
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "table": "superstore_orders",
+              "inquiryKind": "unreported_query",
+              "accessGrade": "browse",
+              "allowCalls": 8,
+              "denyCalls": 2
+            },
+            {
+              "hour": "2027-01-01T13:00:00+08:00",
+              "agentId": "demo_agent",
+              "roleId": "demo_readonly",
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "table": "superstore_orders",
+              "inquiryKind": "unreported_query",
+              "accessGrade": "prepare",
+              "allowCalls": 9,
+              "denyCalls": 1
+            }
+          ],
+          "hasMore": true,
+          "totalRowCount": 30,
+          "limit": 5,
+          "offset": 0,
+          "truncated": false,
+          "totalCount": 30,
+          "cap": 2000,
+          "displayedCount": 5
+        }
+      },
+      {
+        "url": "/api/admin/access-map?agent=demo_agent&window=168h&inquiryKind=all&accessGrade=all&view=table&detailLimit=5&detailOffset=5",
+        "status": 200,
+        "ms": 33,
+        "window": {
+          "startIso": "2026-12-25T10:58:13.894Z",
+          "endIso": "2027-01-01T10:58:13.894Z",
+          "asOf": "2027-01-01T10:58:13.894Z"
+        },
+        "counts": {
+          "agents": 1,
+          "roles": 1,
+          "connections": 1,
+          "schemas": 0,
+          "tables": 1,
+          "tokens": 2,
+          "edges": 3,
+          "grantPaths": 1,
+          "grantUsers": 1,
+          "accessPaths": 1,
+          "accessUsers": 1
+        },
+        "access": {
+          "state": "ok",
+          "trust": "confirmed",
+          "deniedCalls": 50,
+          "rawCalls": 250,
+          "unconfirmedCalls": 0
+        },
+        "coverage": {
+          "reviewPaths": 0,
+          "matched": 0,
+          "missingOrInvalid": 0,
+          "ratio": 0
+        },
+        "signals": {
+          "dormantEdges": 0,
+          "needsReviewEdges": 0,
+          "confirmedUnauthorizedEdges": 0
+        },
+        "folded": {
+          "nodes": 0,
+          "edges": 0
+        },
+        "truncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "review": [
+          {
+            "id": "e|agent:demo_agent|role:demo_readonly",
+            "grantPaths": 1,
+            "accessPaths": 1,
+            "accessCalls": 250,
+            "state": "normal",
+            "confirmedUnauthorized": false,
+            "evaluations": []
+          }
+        ],
+        "hourly": {
+          "rows": [
+            {
+              "hour": "2027-01-01T13:00:00+08:00",
+              "agentId": "demo_agent",
+              "roleId": "demo_readonly",
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "table": "superstore_orders",
+              "inquiryKind": "unreported_query",
+              "accessGrade": "query",
+              "allowCalls": 8,
+              "denyCalls": 2
+            },
+            {
+              "hour": "2027-01-01T14:00:00+08:00",
+              "agentId": "demo_agent",
+              "roleId": "demo_readonly",
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "table": "superstore_orders",
+              "inquiryKind": "real",
+              "accessGrade": "browse",
+              "allowCalls": 8,
+              "denyCalls": 2
+            },
+            {
+              "hour": "2027-01-01T14:00:00+08:00",
+              "agentId": "demo_agent",
+              "roleId": "demo_readonly",
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "table": "superstore_orders",
+              "inquiryKind": "real",
+              "accessGrade": "prepare",
+              "allowCalls": 8,
+              "denyCalls": 2
+            },
+            {
+              "hour": "2027-01-01T14:00:00+08:00",
+              "agentId": "demo_agent",
+              "roleId": "demo_readonly",
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "table": "superstore_orders",
+              "inquiryKind": "real",
+              "accessGrade": "query",
+              "allowCalls": 9,
+              "denyCalls": 1
+            },
+            {
+              "hour": "2027-01-01T14:00:00+08:00",
+              "agentId": "demo_agent",
+              "roleId": "demo_readonly",
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "table": "superstore_orders",
+              "inquiryKind": "unreported_query",
+              "accessGrade": "browse",
+              "allowCalls": 8,
+              "denyCalls": 2
+            }
+          ],
+          "hasMore": true,
+          "totalRowCount": 30,
+          "limit": 5,
+          "offset": 5,
+          "truncated": false,
+          "totalCount": 30,
+          "cap": 2000,
+          "displayedCount": 5
+        }
+      }
+    ],
+    "screen": "\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n清除筛选（回全图）\n对照访问日志\n关系图\n数据表\n进入允许调用 250\n当前投影允许调用 250\n\n关联口径：已确认关联 · 问询种类：全部种类 · 访问等级：全部\n\n窗口起止：2026-12-25T10:58:11.138Z ~ 2027-01-01T10:58:11.138Z\n\n快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig dfbf4cf4fd410ed1 · policy 452471524372d1b3b9def10bfc513bd18774efcf4a1e71f73286e93a6ace151c\n访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t准备\t9\t1\n第 1–5 行 · 共 30 行 · 还有更多\n上一页\n下一页\n当前为分页结果，不是完整明细。",
+    "svg": null,
+    "legend": [],
+    "riskMarkers": {
+      "midline": 0,
+      "outline": 0
+    },
+    "contrast": [],
+    "detail": [],
+    "paging": [
+      {
+        "step": "next",
+        "tableChanged": true,
+        "clickMs": 26,
+        "settleMs": 802,
+        "beforeText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t准备\t9\t1",
+        "afterText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t查数\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2"
+      },
+      {
+        "step": "prev",
+        "tableChanged": true,
+        "clickMs": 24,
+        "settleMs": 802,
+        "beforeText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t查数\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T14:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2",
+        "afterText": "访问关系图小时调用明细\n小时\tAgent\t角色\t连接\tSchema\t表\t问询种类\t访问等级\t允许调用\t拒绝调用\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t浏览\t8\t2\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t准备\t8\t2\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t真实问询\t查数\t9\t1\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t浏览\t8\t2\n2027-01-01T13:00:00+08:00\tDemo Agent（demo_agent）\tdemo_readonly\tdemo-mysql\tdataforai\tsuperstore_orders\t未上报问询\t准备\t9\t1"
+      }
+    ]
+  }
+]
