@@ -37,8 +37,10 @@ import {
 } from "../../lib/accessWriteOutcome";
 import { RolePermissionReviewDrawer } from "../../components/RolePermissionReviewDrawer";
 import {
+  ABSOLUTE_DENY_TOOL_NAMES,
   buildTableAllow,
   derivePermissionImpact,
+  isControlPlaneCandidate,
   partitionGrantableTools,
   permissionTableKey,
   BUSINESS_QA_PRESET,
@@ -128,6 +130,57 @@ type RoleWritePayload = {
   allow: RoleAllowPayload;
 };
 
+const DATA_QUERY_COMPILE_TOOL = "data_query_compile" as const;
+const COMPILE_DECISION_NOTE = "可看到物理表和公式，不执行查询。其他工具仍按各自授权生效";
+const COMPILE_COPY_NOTICE =
+  "复制已移除 SQL 编译授权与披露绑定；如需编译能力，请在新角色中重新选择具体范围并完成披露确认。";
+
+type CompileIntentPayload = {
+  action: "grant" | "refresh" | "revoke";
+  sources: Array<{ connectionId: string; sourceName: string }>;
+};
+
+type CompilePreviewItem = {
+  connectionId: string;
+  sourceName: string;
+  physicalMapping: {
+    engine: string;
+    instanceId: string;
+    catalog: string | null;
+    database: string;
+    table: string;
+    tableType: string;
+    evidenceKind: string;
+    routingMarker: string;
+    physicalTable: string;
+  } | null;
+  formulas: Array<{ name: string; column: string; aggregation: string }>;
+  visibleColumns: Array<{ name: string; type: string }>;
+  disclosableRowPredicate:
+    | { kind: "full_row" }
+    | { kind: "column_eq"; column: string; valueType: string; value: string | number | boolean }
+    | null;
+  definitionDigest: string | null;
+  status: "valid" | "stale" | "unavailable";
+  recoverableReason?: string;
+};
+
+type CompileConfirmationPayload = {
+  accepted: true;
+  sources: Array<{ connectionId: string; sourceName: string; definitionDigest?: string }>;
+};
+
+type CompilePreviewState = {
+  key: string;
+  preview: CompilePreviewItem[];
+  previewToken: string;
+  baseObjectVersion: string;
+  compileInputsDigest: string;
+  expiresAt: string;
+  loading: boolean;
+  error?: string;
+};
+
 type ReviewSnapshot = {
   kind: "create" | "copy" | "patch" | "delete";
   draftHash: string;
@@ -135,6 +188,8 @@ type ReviewSnapshot = {
   roleId?: string;
   version?: string;
   racs?: RacsPreviewBinding;
+  compileIntent?: CompileIntentPayload;
+  compileConfirmation?: CompileConfirmationPayload;
   diff: string;
   proposedYaml: string;
   impact: PermissionImpactSummary;
@@ -147,7 +202,67 @@ type DryRunPreview = {
   baseObjectVersion?: string;
   previewToken?: string;
   compileInputsDigest?: string;
+  expiresAt?: string;
+  compilePreview?: CompilePreviewItem[];
 };
+
+function compileSourceKeyOf(source: { connectionId: string; sourceName: string }): string {
+  return `${source.connectionId.trim()}::${source.sourceName.trim()}`;
+}
+
+function concreteCompileSourcesFromDraft(draft: RolePermissionDraft): Array<{ connectionId: string; sourceName: string }> {
+  if (draft.scope.mode !== "names") return [];
+  const seen = new Set<string>();
+  const sources: Array<{ connectionId: string; sourceName: string }> = [];
+  for (const table of draft.scope.tables) {
+    const connectionId = table.connection.trim();
+    const sourceName = table.name.trim();
+    if (!connectionId || !sourceName) continue;
+    const key = compileSourceKeyOf({ connectionId, sourceName });
+    if (seen.has(key)) continue;
+    seen.add(key);
+    sources.push({ connectionId, sourceName });
+  }
+  return sources.sort((a, b) => compileSourceKeyOf(a).localeCompare(compileSourceKeyOf(b)));
+}
+
+function tableGrantSignature(table: TableGrant): string {
+  return JSON.stringify({
+    connection: table.connection,
+    schema: table.schema,
+    name: table.name,
+    predicates: table.predicates ?? null,
+    rowPolicyV2: table.rowPolicyV2 ?? null,
+    sqlCondition: table.sqlCondition ?? null,
+    rowPolicyTemplate: table.rowPolicyTemplate ?? null
+  });
+}
+
+function compileConfirmationFromPreview(preview: CompilePreviewItem[]): CompileConfirmationPayload {
+  return {
+    accepted: true,
+    sources: preview.map((item) => ({
+      connectionId: item.connectionId,
+      sourceName: item.sourceName,
+      ...(item.definitionDigest ? { definitionDigest: item.definitionDigest } : {})
+    }))
+  };
+}
+
+function compileStatusLabel(status: "valid" | "stale" | "unavailable"): string {
+  if (status === "valid") return "有效";
+  if (status === "stale") return "待重新确认";
+  return "暂不可用";
+}
+
+function compilePreviewDigestsMatch(left: CompilePreviewItem[], right: CompilePreviewItem[]): boolean {
+  if (left.length !== right.length) return false;
+  const rightByKey = new Map(right.map((item) => [compileSourceKeyOf(item), item]));
+  return left.every((item) => {
+    const other = rightByKey.get(compileSourceKeyOf(item));
+    return Boolean(other) && (other!.definitionDigest ?? null) === (item.definitionDigest ?? null);
+  });
+}
 
 type DraftInit = {
   baseline: RolePermissionDraft;
@@ -385,7 +500,9 @@ export function initializeDraft(detail: RoleDetailType | null, mode: PageMode): 
       roleId: mode === "copy" ? "" : detail.id,
       description: detail.role.description ?? "",
       scope,
-      tools: partitioned.grantable,
+      tools: mode === "copy"
+        ? partitioned.grantable.filter((tool) => tool !== DATA_QUERY_COMPILE_TOOL)
+        : partitioned.grantable,
       // REQ-0161 §5.3 — 配置运维复制：授权连接初始待选（空），由所有者显式选择。
       // 按同 ID 识别（源授权面畸形时同样进入合同路径，由专用恢复显示拦下）。
       ...(mode === "copy" && isLucyConfigRoleId(detail.id) ? { opsConnections: [] as string[] } : {}),
@@ -763,6 +880,14 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const deleteButtonRef = useRef<HTMLButtonElement | null>(null);
   const handledDeleteIntentRef = useRef<string | null>(null);
   const [activeSection, setActiveSectionState] = useState<PermissionSection>(() => canonicalSection(searchParams.get("tab")));
+  const [compilePreviewState, setCompilePreviewState] = useState<CompilePreviewState | null>(null);
+  const [compileConfirmed, setCompileConfirmed] = useState(false);
+  const [reconfirmRequested, setReconfirmRequested] = useState(false);
+  const [compileRetryToken, setCompileRetryToken] = useState(0);
+  const [compileDismissedKey, setCompileDismissedKey] = useState("");
+  const compileDismissedKeyRef = useRef(compileDismissedKey);
+  compileDismissedKeyRef.current = compileDismissedKey;
+  const compilePreviewGenerationRef = useRef(0);
 
   const connectionsQuery = useQuery({ queryKey: ["connections"], queryFn: () => apiGet<ConnectionsResponse>("/api/connections") });
   // REQ-0151 v1.5 — mcp-tools 不属于概览主路径：仅在「允许的 MCP 工具」tab 启用拉取。
@@ -776,6 +901,12 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const grantableToolCandidateCount = useMemo(() => {
+    const deny = new Set<string>(ABSOLUTE_DENY_TOOL_NAMES);
+    return (toolsQuery.data?.tools ?? []).filter(
+      (tool) => !tool.globalDenied && !deny.has(tool.name) && !isControlPlaneCandidate(tool)
+    ).length;
+  }, [toolsQuery.data]);
   const connectionCandidates = connectionsQuery.data?.connections ?? [];
   const connectionIds = useMemo(() => connectionCandidates.map((connection) => connection.id), [connectionCandidates]);
   // REQ-0151 — 候选表 /tables 仅在「可访问的表」需要编辑候选时启用；概览挂载与
@@ -856,6 +987,12 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   function updateDraft(next: RolePermissionDraft) {
     setDraft(next);
     setReview(null);
+    // E8 — any draft edit immediately invalidates a stale disclosure preview
+    // and its confirmation; the effect re-requests only for the new draft.
+    setCompilePreviewState(null);
+    setCompileConfirmed(false);
+    setCompileDismissedKey("");
+    compilePreviewGenerationRef.current += 1;
     // Spec 194 §4.2 — 工具恢复为非空后，空工具提示随之消除。
     if (toolGrantError && partitionGrantableTools(next.tools).grantable.length > 0) {
       setToolGrantError(null);
@@ -925,6 +1062,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const dirty = mode === "copy"
     || migratedPrefix
     || rejectedTools.length > 0
+    || reconfirmRequested
     || rolePermissionDraftHash(draft) !== rolePermissionDraftHash(baseline);
   /**
    * Confirmation-only: the server still validates every affected table, but
@@ -955,6 +1093,171 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     );
   }, [rowPolicyPreviewRole]);
   const isReadOnlyTemplate = mode === "edit" && detail?.source === "template";
+  const hasConcreteSources = draft.scope.mode === "names" && draft.scope.tables.length > 0;
+  const concreteSources = useMemo(() => concreteCompileSourcesFromDraft(draft), [draft.scope]);
+  const baselineConcreteSources = useMemo(() => concreteCompileSourcesFromDraft(baseline), [baseline.scope]);
+  const draftHasCompileTool = draft.tools.includes(DATA_QUERY_COMPILE_TOOL);
+  const baselineHasCompileTool = baseline.tools.includes(DATA_QUERY_COMPILE_TOOL);
+  const compileDraftChanged = useMemo(() => {
+    if ([...draft.tools].sort().join(",") !== [...baseline.tools].sort().join(",")) return true;
+    const baselineTables = baseline.scope.mode === "names" ? baseline.scope.tables : [];
+    const draftTables = draft.scope.mode === "names" ? draft.scope.tables : [];
+    const baseMap = new Map(
+      baselineTables.map((table) => [`${table.connection}\0${table.schema}\0${table.name}`, tableGrantSignature(table)])
+    );
+    if (draftTables.length !== baselineTables.length) return true;
+    for (const table of draftTables) {
+      const key = `${table.connection}\0${table.schema}\0${table.name}`;
+      if (baseMap.get(key) !== tableGrantSignature(table)) return true;
+    }
+    return false;
+  }, [draft.tools, draft.scope, baseline.tools, baseline.scope]);
+  const compileIntent = useMemo<CompileIntentPayload | null>(() => {
+    if (isReadOnlyTemplate || mode === "copy") return null;
+    if (draftHasCompileTool) {
+      if (!hasConcreteSources) return null;
+      if (!baselineHasCompileTool) return { action: "grant", sources: concreteSources };
+      if (!compileDraftChanged && !reconfirmRequested) return null;
+      const stale = (detail?.compileStatus ?? [])
+        .filter((item) => item.status !== "valid")
+        .map((item) => ({ connectionId: item.connectionId, sourceName: item.sourceName }));
+      const staleInScope = stale.filter((source) =>
+        concreteSources.some((candidate) => compileSourceKeyOf(candidate) === compileSourceKeyOf(source))
+      );
+      const baselineTables = baseline.scope.mode === "names" ? baseline.scope.tables : [];
+      const baseTableMap = new Map(
+        baselineTables.map((table) => [`${table.connection}\0${table.schema}\0${table.name}`, tableGrantSignature(table)])
+      );
+      const changed = new Map<string, { connectionId: string; sourceName: string }>();
+      for (const table of draft.scope.mode === "names" ? draft.scope.tables : []) {
+        const key = `${table.connection}\0${table.schema}\0${table.name}`;
+        if (baseTableMap.get(key) !== tableGrantSignature(table)) {
+          const source = { connectionId: table.connection, sourceName: table.name };
+          changed.set(compileSourceKeyOf(source), source);
+        }
+      }
+      if (compileDraftChanged && changed.size === 0) {
+        for (const source of concreteSources) changed.set(compileSourceKeyOf(source), source);
+      }
+      const combined = new Map<string, { connectionId: string; sourceName: string }>();
+      for (const source of [...staleInScope, ...changed.values()]) combined.set(compileSourceKeyOf(source), source);
+      if (combined.size === 0) return null;
+      return { action: "refresh", sources: [...combined.values()] };
+    }
+    if (baselineHasCompileTool) {
+      const sourceMap = new Map<string, { connectionId: string; sourceName: string }>();
+      for (const source of [
+        ...baselineConcreteSources,
+        ...(detail?.compileStatus ?? []).map((item) => ({ connectionId: item.connectionId, sourceName: item.sourceName }))
+      ]) {
+        if (source.connectionId && source.sourceName) sourceMap.set(compileSourceKeyOf(source), source);
+      }
+      const sources = [...sourceMap.values()];
+      return sources.length > 0 ? { action: "revoke", sources } : null;
+    }
+    return null;
+  }, [
+    isReadOnlyTemplate,
+    mode,
+    draftHasCompileTool,
+    baselineHasCompileTool,
+    hasConcreteSources,
+    concreteSources,
+    baselineConcreteSources,
+    compileDraftChanged,
+    reconfirmRequested,
+    detail?.compileStatus,
+    draft.scope,
+    baseline.scope
+  ]);
+  const compileIntentKey = compileIntent
+    ? `${compileIntent.action}:${compileIntent.sources.map(compileSourceKeyOf).sort().join("|")}`
+    : "";
+  const compileRequestKey = useMemo(
+    () => JSON.stringify({ mode, roleId, draft: serializeDraft(draft), compileIntent }),
+    [mode, roleId, draft, compileIntent]
+  );
+  useEffect(() => {
+    compilePreviewGenerationRef.current += 1;
+    const generation = compilePreviewGenerationRef.current;
+    setCompilePreviewState(null);
+    setCompileConfirmed(false);
+    if (isReadOnlyTemplate || mode === "copy" || !compileIntent) return;
+    if (compileDismissedKeyRef.current === compileRequestKey) return;
+    if (draftHasCompileTool && !hasConcreteSources) return;
+    if (mode !== "create" && !roleId) return;
+    const payload = serializeDraft(draft);
+    const baseBody: Record<string, unknown> = { dryRun: true, compileIntent };
+    let request: Promise<DryRunPreview | AccessWriteAck>;
+    if (mode === "create") {
+      request = apiPost<DryRunPreview | AccessWriteAck>("/api/admin/roles", {
+        ...baseBody,
+        roleId: draft.roleId,
+        role: payload
+      });
+    } else {
+      const basis = draftBaselineRef.current?.roleId === roleId ? draftBaselineRef.current : detail;
+      request = apiPatch<DryRunPreview | AccessWriteAck>(`/api/admin/roles/${encodeURIComponent(roleId)}`, {
+        ...baseBody,
+        patch: { description: payload.description, allow: payload.allow },
+        ...(basis?.baseObjectVersion
+          ? { baseObjectVersion: basis.baseObjectVersion }
+          : basis?.version
+            ? { version: basis.version }
+            : {})
+      });
+    }
+    setCompilePreviewState({
+      key: compileRequestKey,
+      preview: [],
+      previewToken: "",
+      baseObjectVersion: "",
+      compileInputsDigest: "",
+      expiresAt: "",
+      loading: true
+    });
+    request
+      .then((data) => {
+        if (generation !== compilePreviewGenerationRef.current) return;
+        const previewData = data as DryRunPreview;
+        const preview = Array.isArray(previewData.compilePreview) ? previewData.compilePreview : [];
+        if (preview.length === 0 || !previewData.previewToken) {
+          setCompilePreviewState({
+            key: compileRequestKey,
+            preview: [],
+            previewToken: "",
+            baseObjectVersion: "",
+            compileInputsDigest: "",
+            expiresAt: "",
+            loading: false,
+            error: "服务端未返回 SQL 编译披露预览。"
+          });
+          return;
+        }
+        setCompilePreviewState({
+          key: compileRequestKey,
+          preview,
+          previewToken: previewData.previewToken,
+          baseObjectVersion: previewData.baseObjectVersion ?? "",
+          compileInputsDigest: previewData.compileInputsDigest ?? "",
+          expiresAt: previewData.expiresAt ?? "",
+          loading: false
+        });
+      })
+      .catch((error: unknown) => {
+        if (generation !== compilePreviewGenerationRef.current) return;
+        setCompilePreviewState({
+          key: compileRequestKey,
+          preview: [],
+          previewToken: "",
+          baseObjectVersion: "",
+          compileInputsDigest: "",
+          expiresAt: "",
+          loading: false,
+          error: error instanceof Error ? error.message : "SQL 编译披露预览失败"
+        });
+      });
+  }, [compileRequestKey, compileRetryToken, isReadOnlyTemplate, mode, roleId, draftHasCompileTool, hasConcreteSources, compileIntent]);
   useRolesAgentDraftGuard(!isReadOnlyTemplate && (dirty || Boolean(pendingOperation)), Boolean(pendingOperation));
 
   function clearWriteRecovery() {
@@ -1039,12 +1342,16 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     payload: RoleWritePayload;
     version?: string;
     rowPolicyConfirmation?: RowPolicyPreviewConfirmation | null;
+    compileIntent?: CompileIntentPayload;
+    compileConfirmation?: CompileConfirmationPayload;
   }): Record<string, unknown> {
     const { description, allow } = vars.payload;
     const body: Record<string, unknown> = {
       dryRun: vars.dryRun,
       patch: { description, allow },
-      rowPolicyConfirmation: vars.rowPolicyConfirmation ?? undefined
+      rowPolicyConfirmation: vars.rowPolicyConfirmation ?? undefined,
+      ...(vars.compileIntent ? { compileIntent: vars.compileIntent } : {}),
+      ...(vars.compileConfirmation ? { compileConfirmation: vars.compileConfirmation } : {})
     };
     const basis = draftBaselineRef.current?.roleId === roleId ? draftBaselineRef.current : detail;
     if (mode === "edit" && basis?.baseObjectVersion) {
@@ -1053,6 +1360,37 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       body.version = basis?.version ?? vars.version;
     }
     return body;
+  }
+
+  function acceptCompileDryRunPreview(preview: DryRunPreview): {
+    ok: boolean;
+    compileIntent?: CompileIntentPayload;
+    compileConfirmation?: CompileConfirmationPayload;
+  } {
+    if (!compileIntent) return { ok: true };
+    const returned = Array.isArray(preview.compilePreview) ? preview.compilePreview : [];
+    const current = compilePreviewState?.preview ?? [];
+    if (!compileConfirmed || returned.length === 0 || !compilePreviewDigestsMatch(current, returned)) {
+      if (returned.length > 0 && preview.previewToken) {
+        setCompilePreviewState({
+          key: compileRequestKey,
+          preview: returned,
+          previewToken: preview.previewToken,
+          baseObjectVersion: preview.baseObjectVersion ?? "",
+          compileInputsDigest: preview.compileInputsDigest ?? "",
+          expiresAt: preview.expiresAt ?? "",
+          loading: false
+        });
+      }
+      setCompileConfirmed(false);
+      toast.error("SQL 编译披露内容已变化，请重新核对并确认。");
+      return { ok: false };
+    }
+    return {
+      ok: true,
+      compileIntent,
+      compileConfirmation: compileConfirmationFromPreview(returned)
+    };
   }
 
   function finishSave(result: AccessWriteAck, message: string, targetRoleId: string): boolean {
@@ -1064,6 +1402,9 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     setBaseline(draft);
     setRejectedTools([]);
     setMigratedPrefix(false);
+    setReconfirmRequested(false);
+    setCompilePreviewState(null);
+    setCompileConfirmed(false);
     setReview(null);
     clearWriteRecovery();
     navigate(`/admin/roles/${encodeURIComponent(targetRoleId)}?tab=overview`);
@@ -1090,12 +1431,32 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   }
 
   const createMutation = useMutation({
-    mutationFn: (vars: { dryRun: boolean; roleId: string; payload: RoleWritePayload; draftHash: string; impact: PermissionImpactSummary; rowPolicyConfirmation?: RowPolicyPreviewConfirmation | null }) =>
-      apiPost<DryRunPreview | AccessWriteAck>("/api/admin/roles", creationWriteBody(vars.dryRun, { dryRun: vars.dryRun, roleId: vars.roleId, role: vars.payload, rowPolicyConfirmation: vars.rowPolicyConfirmation ?? undefined })),
+    mutationFn: (vars: { dryRun: boolean; roleId: string; payload: RoleWritePayload; draftHash: string; impact: PermissionImpactSummary; rowPolicyConfirmation?: RowPolicyPreviewConfirmation | null; compileIntent?: CompileIntentPayload; compileConfirmation?: CompileConfirmationPayload }) =>
+      apiPost<DryRunPreview | AccessWriteAck>("/api/admin/roles", creationWriteBody(vars.dryRun, {
+        dryRun: vars.dryRun,
+        roleId: vars.roleId,
+        role: vars.payload,
+        rowPolicyConfirmation: vars.rowPolicyConfirmation ?? undefined,
+        ...(vars.compileIntent ? { compileIntent: vars.compileIntent } : {}),
+        ...(vars.compileConfirmation ? { compileConfirmation: vars.compileConfirmation } : {})
+      })),
     onSuccess: async (data, vars) => {
       if (vars.dryRun) {
         const preview = data as DryRunPreview;
-        setReview({ kind: "create", racs: extractRacsPreviewBinding(preview), draftHash: vars.draftHash, payload: vars.payload, roleId: vars.roleId, diff: preview.diff, proposedYaml: preview.proposedYaml, impact: vars.impact });
+        const compileAccept = acceptCompileDryRunPreview(preview);
+        if (!compileAccept.ok) return;
+        setReview({
+          kind: "create",
+          racs: extractRacsPreviewBinding(preview),
+          ...(compileAccept.compileIntent ? { compileIntent: compileAccept.compileIntent } : {}),
+          ...(compileAccept.compileConfirmation ? { compileConfirmation: compileAccept.compileConfirmation } : {}),
+          draftHash: vars.draftHash,
+          payload: vars.payload,
+          roleId: vars.roleId,
+          diff: preview.diff,
+          proposedYaml: preview.proposedYaml,
+          impact: vars.impact
+        });
       } else {
         const confirmed = await confirmSavedActivation(data as AccessWriteAck);
         if (confirmed) finishSave(confirmed, "Role 已创建", vars.roleId);
@@ -1129,6 +1490,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       draftHash: string;
       impact: PermissionImpactSummary;
       rowPolicyConfirmation?: RowPolicyPreviewConfirmation | null;
+      compileIntent?: CompileIntentPayload;
+      compileConfirmation?: CompileConfirmationPayload;
     }) => {
       let body = patchDryRunBody(vars);
       if (!vars.dryRun && vars.racs && vars.operationId) {
@@ -1140,12 +1503,16 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     onSuccess: async (data, vars) => {
       if (vars.dryRun) {
         const preview = data as DryRunPreview;
+        const compileAccept = acceptCompileDryRunPreview(preview);
+        if (!compileAccept.ok) return;
         setReview({
           kind: "patch",
           draftHash: vars.draftHash,
           payload: vars.payload,
           version: preview.version ?? vars.version,
           racs: extractRacsPreviewBinding(preview),
+          ...(compileAccept.compileIntent ? { compileIntent: compileAccept.compileIntent } : {}),
+          ...(compileAccept.compileConfirmation ? { compileConfirmation: compileAccept.compileConfirmation } : {}),
           diff: preview.diff,
           proposedYaml: preview.proposedYaml,
           impact: vars.impact
@@ -1279,6 +1646,25 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       }
       return;
     }
+    if (draft.tools.includes(DATA_QUERY_COMPILE_TOOL) && !hasConcreteSources) {
+      toast.error("请选择具体适用数据范围后再授予 SQL 编译。");
+      setActiveSection("tools");
+      return;
+    }
+    if (compileIntent) {
+      if (!compilePreviewState || compilePreviewState.loading) {
+        toast.error("SQL 编译披露预览尚未完成，请稍候重试或重新预览。");
+        return;
+      }
+      if (compilePreviewState.error) {
+        toast.error("SQL 编译披露预览失败，无法保存。请先重试预览。");
+        return;
+      }
+      if (!compileConfirmed) {
+        toast.error("请先核对并确认 SQL 编译披露内容后再保存。");
+        return;
+      }
+    }
     const payload = serializeDraft(draft);
     if (draft.wikiPresetEdits) {
       if (!canManageConfigCopy || mode !== "edit" || detail?.source !== "yaml") {
@@ -1314,9 +1700,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       payload.allow.ops = withPublicationScope(payload.allow.ops ?? detailOpsGrants, draft.publishConnections);
     }
     const draftHash = rolePermissionDraftHash(draft);
-    if (mode === "create") createMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
+    const compileVars = compileIntent ? { compileIntent } : {};
+    if (mode === "create") createMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact, ...compileVars });
     else if (mode === "copy") copyMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
-    else patchMutation.mutate({ dryRun: true, payload, version: detail?.version, draftHash, impact });
+    else patchMutation.mutate({ dryRun: true, payload, version: detail?.version, draftHash, impact, ...compileVars });
   }
 
   async function confirmReview() {
@@ -1386,7 +1773,9 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       payload: review.payload!,
       draftHash: review.draftHash,
       impact: review.impact,
-      rowPolicyConfirmation: draftCarriesRowPolicy ? rowPolicyConfirmation : null
+      rowPolicyConfirmation: draftCarriesRowPolicy ? rowPolicyConfirmation : null,
+      ...(review.compileIntent ? { compileIntent: review.compileIntent } : {}),
+      ...(review.compileConfirmation ? { compileConfirmation: review.compileConfirmation } : {})
     };
     if (review.kind === "create") createMutation.mutate({ ...common, roleId: review.roleId! });
     else if (review.kind === "copy") copyMutation.mutate({ ...common, roleId: review.roleId! });
@@ -1410,16 +1799,29 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     setRejectedTools(initialized.rejectedTools);
     setMigrationBlocked(initialized.migrationBlocked);
     setMigratedPrefix(initialized.migratedPrefix);
+    setReconfirmRequested(false);
+    setCompilePreviewState(null);
+    setCompileConfirmed(false);
     setReview(null);
     setToolGrantError(null);
     clearWriteRecovery();
   }
 
-  if (needsDetail && detailQuery.isLoading) {
+  if (needsDetail && !detail && detailQuery.isLoading) {
     return <AsyncRegion status="pending" label="角色详情" minHeight={320} />;
   }
-  if (needsDetail && (detailQuery.error || !detail)) {
-    return <div className="pl-notice">加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "Role 不存在"}<div className="mt-3"><Link to="/admin/roles" className="pl-btn pl-btn--ghost text-sm">‹ 返回角色权限</Link></div></div>;
+  if (needsDetail && !detail) {
+    return (
+      <div className="pl-notice" data-testid="role-detail-load-error">
+        加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "Role 不存在"}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className="pl-btn pl-btn--ghost text-sm" onClick={() => void detailQuery.refetch()} data-testid="role-detail-retry">
+            重试
+          </button>
+          <Link to="/admin/roles" className="pl-btn pl-btn--ghost text-sm">‹ 返回角色权限</Link>
+        </div>
+      </div>
+    );
   }
 
   const mutationPending = createMutation.isPending || copyMutation.isPending || patchMutation.isPending || deleteMutation.isPending;
@@ -1474,6 +1876,21 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       {migratedPrefix ? (
         <div className={`rounded-md border p-3 text-sm ${migrationBlocked ? "border-danger-strong bg-danger-soft text-danger" : "border-warning-strong bg-warning-soft text-warning-strong"}`} data-testid="legacy-prefix-migration">
           {migrationBlocked ?? "已将旧版前缀规则展开为当前明确表清单；保存后完成 v2 迁移，不再保留 prefix。"}
+        </div>
+      ) : null}
+
+      {mode === "copy" && (detail?.role.allow.tools ?? []).includes(DATA_QUERY_COMPILE_TOOL) ? (
+        <div className="rounded-md border border-border-default bg-bg-muted/40 p-3 text-sm text-fg-default" data-testid="role-compile-notice">
+          {COMPILE_COPY_NOTICE}
+        </div>
+      ) : null}
+
+      {needsDetail && detail && detailQuery.isError ? (
+        <div className="rounded-md border border-warning-strong bg-warning-soft p-3 text-sm text-warning-strong" data-testid="role-detail-refresh-error">
+          配置刷新失败，已保留当前授权草稿。
+          <button type="button" className="pl-btn pl-btn--ghost ml-2 text-xs" onClick={() => void detailQuery.refetch()} data-testid="role-detail-retry">
+            重试
+          </button>
         </div>
       ) : null}
 
@@ -1818,7 +2235,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
 
           {activeSection === "tools" ? (
             <div className="grid max-w-2xl gap-4 pb-28" data-testid="role-tools-field">
-              <div><h2 className="notranslate text-base font-semibold" translate="no">允许的 MCP 工具</h2>{isConfigCopy ? null : <p className="mt-1 text-sm text-fg-muted">可用职责预设，或在下方勾选具体 <span className="notranslate" translate="no">MCP</span> 工具。全选会授予当前全部可授予工具。</p>}</div>
+              <div><h2 className="notranslate text-base font-semibold" translate="no">允许的 MCP 工具</h2>{isConfigCopy ? null : <p className="mt-1 text-sm text-fg-muted">可用职责预设，或在下方勾选具体 <span className="notranslate" translate="no">MCP</span> 工具。全选会勾选当前全部可授予工具（不含 SQL 编译）。</p>}</div>
               {isConfigCopy ? (
                 /* REQ-0161 §5.3 — 既有 Tab 原样保留；配置运维复制下数据面页只读展示浓缩范围。 */
                 <p className="rounded-md border border-border-default p-3 text-sm text-fg-muted" data-testid="config-copy-tools-scope">
@@ -1839,8 +2256,239 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                 </p>
               ) : null}
               {rejectedTools.length > 0 ? <div className="rounded-md border border-warning-strong bg-warning-soft p-3 text-sm text-warning-strong">旧配置包含 {rejectedTools.length} 个系统禁止工具，保存时将移除。</div> : null}
-              <RoleToolGrants candidates={toolsQuery.data?.tools ?? []} candidatesLoading={toolsNeeded && toolsQuery.isLoading} value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} disabled={isReadOnlyTemplate} />
+              {toolsQuery.isSuccess && grantableToolCandidateCount === 0 ? (
+                <p className="rounded-md border border-warning-strong bg-warning-soft p-3 text-sm text-warning-strong" data-testid="role-compile-empty-candidates">
+                  当前没有可选的 <span className="notranslate" translate="no">MCP</span> 工具候选；已保存的授权保持不变，不会因保存被清空。
+                </p>
+              ) : null}
+              <RoleToolGrants
+                candidates={toolsQuery.data?.tools ?? []}
+                candidatesLoading={toolsNeeded && toolsQuery.isLoading}
+                value={draft.tools}
+                onChange={(tools) => updateDraft({ ...draft, tools })}
+                disabled={isReadOnlyTemplate}
+                compileDisabled={!hasConcreteSources}
+                compileDisabledReason="请选择具体适用数据范围"
+              />
               {toolsQuery.isError ? <><p className="text-xs text-warning-strong">工具候选暂不可用，可手工填写工具 ID。</p><TagInput value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} placeholder="输入工具 ID 后回车" /></> : null}
+
+              {mode === "edit" && (detail?.compileStatus?.length ?? 0) > 0 ? (
+                <section className="grid gap-2 rounded-md border border-border-default p-3 text-sm" aria-label="SQL 编译状态" data-testid="role-compile-status">
+                  <h3 className="text-sm font-semibold">SQL 编译状态</h3>
+                  <p className="text-xs text-fg-muted">{COMPILE_DECISION_NOTE}</p>
+                  <ul className="grid gap-2">
+                    {(detail?.compileStatus ?? []).map((item) => (
+                      <li
+                        key={`${item.connectionId}::${item.sourceName}`}
+                        className="flex flex-wrap items-center gap-2 rounded-md border border-border-default px-2 py-1.5 text-xs"
+                        data-testid="role-compile-status-item"
+                        data-status={item.status}
+                      >
+                        <span className="notranslate font-mono" translate="no">{item.connectionId}</span>
+                        <span aria-hidden="true">/</span>
+                        <span className="notranslate font-mono" translate="no">{item.sourceName}</span>
+                        <span
+                          className={`pl-status-badge ${
+                            item.status === "valid"
+                              ? "pl-status-done"
+                              : item.status === "stale"
+                                ? "pl-status-blocked"
+                                : "pl-status-not_started"
+                          }`}
+                        >
+                          {compileStatusLabel(item.status)}
+                        </span>
+                        {item.recoverableReason ? (
+                          <span className="notranslate font-mono text-[11px] text-fg-muted" translate="no">{item.recoverableReason}</span>
+                        ) : null}
+                        {item.confirmedAt ? (
+                          <span className="notranslate text-[11px] text-fg-muted" translate="no">{item.confirmedAt}</span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                  {!isReadOnlyTemplate ? (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="pl-btn pl-btn--secondary text-xs"
+                        data-testid="role-compile-reconfirm"
+                        disabled={(detail?.compileStatus ?? []).every((item) => item.status === "valid")}
+                        onClick={() => setReconfirmRequested(true)}
+                      >
+                        重新确认失效来源
+                      </button>
+                      <button
+                        type="button"
+                        className="pl-btn pl-btn--ghost text-xs"
+                        data-testid="role-compile-revoke"
+                        disabled={!draft.tools.includes(DATA_QUERY_COMPILE_TOOL)}
+                        onClick={() =>
+                          updateDraft({
+                            ...draft,
+                            tools: draft.tools.filter((tool) => tool !== DATA_QUERY_COMPILE_TOOL)
+                          })
+                        }
+                      >
+                        撤销 SQL 编译
+                      </button>
+                    </div>
+                  ) : null}
+                </section>
+              ) : null}
+
+              {compileIntent && compilePreviewState && !isReadOnlyTemplate && (hasConcreteSources || compileIntent.action === "revoke") ? (
+                <section className="grid gap-3 rounded-md border border-border-default p-3 text-sm" aria-label="SQL 编译披露确认" data-testid="role-compile-disclosure">
+                  <div>
+                    <h3 className="text-sm font-semibold">SQL 编译披露确认</h3>
+                    <p className="mt-1 text-xs text-fg-muted">{COMPILE_DECISION_NOTE}</p>
+                  </div>
+                  {compilePreviewState?.loading ? (
+                    <p className="text-xs text-fg-muted" aria-live="polite">SQL 编译披露：正在加载…</p>
+                  ) : null}
+                  {compilePreviewState?.error ? (
+                    <div className="rounded-md border border-warning-strong bg-warning-soft p-3 text-xs text-warning-strong" role="alert">
+                      <p>SQL 编译披露预览失败：{compilePreviewState.error}</p>
+                      <button
+                        type="button"
+                        className="pl-btn pl-btn--ghost mt-2 text-xs"
+                        data-testid="role-compile-retry"
+                        onClick={() => {
+                          setCompileDismissedKey("");
+                          setCompileRetryToken((value) => value + 1);
+                        }}
+                      >
+                        重试预览
+                      </button>
+                    </div>
+                  ) : null}
+                  {compilePreviewState && !compilePreviewState.loading && !compilePreviewState.error ? (
+                    <>
+                      <ul className="grid gap-3">
+                        {compilePreviewState.preview.map((item) => (
+                          <li
+                            key={`${item.connectionId}::${item.sourceName}`}
+                            className="grid gap-1.5 rounded-md border border-border-default p-3 text-xs"
+                            data-testid="role-compile-preview-item"
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="notranslate font-mono font-medium" translate="no">{item.connectionId}</span>
+                              <span aria-hidden="true">/</span>
+                              <span className="notranslate font-mono font-medium" translate="no">{item.sourceName}</span>
+                              <span
+                                className={`pl-status-badge ${
+                                  item.status === "valid"
+                                    ? "pl-status-done"
+                                    : item.status === "stale"
+                                      ? "pl-status-blocked"
+                                      : "pl-status-not_started"
+                                }`}
+                              >
+                                {compileStatusLabel(item.status)}
+                              </span>
+                            </div>
+                            {item.physicalMapping ? (
+                              <div className="grid gap-1">
+                                <span className="font-medium">物理映射</span>
+                                <div className="grid gap-0.5 text-fg-muted">
+                                  <span>引擎：<span className="notranslate" translate="no">{item.physicalMapping.engine}</span></span>
+                                  <span>物理表：<span className="notranslate font-mono" translate="no">{item.physicalMapping.physicalTable}</span></span>
+                                  <span>目标实例：<span className="notranslate font-mono" translate="no">{item.physicalMapping.instanceId}</span></span>
+                                  <span>目录：<span className="notranslate font-mono" translate="no">{item.physicalMapping.catalog ?? "—"}</span></span>
+                                  <span>库表：<span className="notranslate font-mono" translate="no">{item.physicalMapping.database}.{item.physicalMapping.table}</span></span>
+                                  <span>表类型：<span className="notranslate" translate="no">{item.physicalMapping.tableType}</span> · 证据类别：<span className="notranslate" translate="no">{item.physicalMapping.evidenceKind}</span></span>
+                                </div>
+                              </div>
+                            ) : (
+                              <p className="text-fg-muted">仅撤销目标键，不依赖当前元数据。</p>
+                            )}
+                            <div className="grid gap-1">
+                              <span className="font-medium">公式（直接 SUM）</span>
+                              {item.formulas.length > 0 ? (
+                                <ul className="grid gap-0.5 text-fg-muted">
+                                  {item.formulas.map((formula) => (
+                                    <li key={formula.name}>
+                                      <span className="notranslate font-mono" translate="no">{formula.name}</span>
+                                      {" = "}
+                                      <span className="notranslate font-mono" translate="no">{formula.aggregation}({formula.column})</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span className="text-fg-muted">无直接 SUM 公式</span>
+                              )}
+                            </div>
+                            <div className="grid gap-1">
+                              <span className="font-medium">可见列</span>
+                              {item.visibleColumns.length > 0 ? (
+                                <ul className="flex flex-wrap gap-1.5 text-fg-muted">
+                                  {item.visibleColumns.map((column) => (
+                                    <li key={column.name} className="rounded bg-bg-subtle px-1.5 py-0.5">
+                                      <span className="notranslate font-mono" translate="no">{column.name}</span>
+                                      {column.type ? (
+                                        <>
+                                          {" · "}
+                                          <span className="notranslate font-mono" translate="no">{column.type}</span>
+                                        </>
+                                      ) : null}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span className="text-fg-muted">无可见列</span>
+                              )}
+                            </div>
+                            <div className="grid gap-1">
+                              <span className="font-medium">可披露行条件</span>
+                              {item.disclosableRowPredicate === null ? (
+                                <span className="text-fg-muted">仅撤销目标键</span>
+                              ) : item.disclosableRowPredicate.kind === "full_row" ? (
+                                <span className="text-fg-muted">全行</span>
+                              ) : (
+                                <span className="text-fg-muted">
+                                  <span className="notranslate font-mono" translate="no">{item.disclosableRowPredicate.column}</span>
+                                  {" = "}
+                                  <span className="notranslate font-mono" translate="no">{String(item.disclosableRowPredicate.value)}</span>
+                                </span>
+                              )}
+                            </div>
+                            {item.definitionDigest ? (
+                              <div className="grid gap-1">
+                                <span className="font-medium">定义摘要</span>
+                                <code className="notranslate break-all font-mono text-[11px] text-fg-muted" translate="no">{item.definitionDigest}</code>
+                              </div>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                      <label className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          data-testid="role-compile-confirm-checkbox"
+                          checked={compileConfirmed}
+                          onChange={(event) => setCompileConfirmed(event.target.checked)}
+                        />
+                        我已核对以上 SQL 编译披露内容并确认
+                      </label>
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          className="pl-btn pl-btn--ghost text-xs"
+                          data-testid="role-compile-cancel"
+                          onClick={() => {
+                            setCompileDismissedKey(compileRequestKey);
+                            setCompilePreviewState(null);
+                            setCompileConfirmed(false);
+                            setReconfirmRequested(false);
+                          }}
+                        >
+                          取消披露确认
+                        </button>
+                      </div>
+                    </>
+                  ) : null}
+                </section>
+              ) : null}
                 </>
               )}
             </div>

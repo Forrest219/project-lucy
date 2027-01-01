@@ -57,7 +57,7 @@ describe("RoleToolGrants", () => {
 
   it("全选 grants every visible tool and leaves denied tools out", () => {
     render(<Controlled initial={["sl_query"]} />);
-    fireEvent.click(screen.getByRole("button", { name: "全选" }));
+    fireEvent.click(screen.getByRole("button", { name: "全选（不含 SQL 编译）" }));
     const selected = JSON.parse(screen.getByTestId("selected-value").textContent ?? "[]") as string[];
     expect(selected).toEqual(expect.arrayContaining([
       "lucy_query",
@@ -67,7 +67,7 @@ describe("RoleToolGrants", () => {
       "lucy_skill_read",
     ]));
     expect(selected).not.toContain("sl_query");
-    expect(screen.getByRole("button", { name: "全选" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "全选（不含 SQL 编译）" })).toBeDisabled();
   });
 
   it("clicking 只读问答: sl_validate not selected, count matches READONLY_QA_PRESET", () => {
@@ -140,7 +140,7 @@ describe("RoleToolGrants", () => {
     const readonlySelected = JSON.parse(screen.getByTestId("selected-value").textContent ?? "[]") as string[];
     expect(readonlySelected).not.toContain("self_identity_get");
 
-    fireEvent.click(screen.getByRole("button", { name: "全选" }));
+    fireEvent.click(screen.getByRole("button", { name: "全选（不含 SQL 编译）" }));
     const allSelected = JSON.parse(screen.getByTestId("selected-value").textContent ?? "[]") as string[];
     expect(allSelected).toContain("self_identity_get");
 

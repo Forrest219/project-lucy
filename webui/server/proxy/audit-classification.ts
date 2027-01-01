@@ -483,7 +483,10 @@ export const VALIDATION_REASONS = new Set([
   "invalid_dimension_field",
   "measures_expr_subquery_forbidden",
   // REQ-0372 — deterministic string-filter compile error classified via strict allowlist.
-  "upstream_filter_compile_error"
+  "upstream_filter_compile_error",
+  // REQ-0377 — stable public compile failure reasons (shape/definition mismatch).
+  "compile_unsupported",
+  "compile_stale"
 ]);
 
 export const SCHEMA_FAILURE_REASONS = new Set([
@@ -598,6 +601,10 @@ export function classifyErrorCategory(input: ClassifyErrorInput): ClassifiedErro
   // upstream_failed：按 162 既有规则归并到四维之一。
   if (input.failureDimension === "引擎超时与并发") {
     return { category: "upstream_failed", failureDimension: "引擎超时与并发", nullReason: "not_applicable" };
+  }
+  // REQ-0377 — compile dependency/compiler/audit/capacity unavailable.
+  if (reason === "compile_unavailable") {
+    return { category: "upstream_failed", failureDimension: "用法与语义", nullReason: "not_applicable" };
   }
   if (outcome === "error") {
     return { category: "upstream_failed", failureDimension: "用法与语义", nullReason: "not_applicable" };

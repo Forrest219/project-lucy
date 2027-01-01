@@ -155,7 +155,10 @@ export function classifyAccessClass(input: {
 }
 
 /** The exclusive usage class of one record (Spec 189 §4). */
-export type UsageClass = "protocol" | "eval_probe" | "default_usage";
+export type UsageClass = "protocol" | "eval_probe" | "compile" | "default_usage";
+
+/** REQ-0377 — canonical compile tool; usage is tracked in dedicated compile counters only. */
+export const COMPILE_USAGE_TOOL_NAME = "data_query_compile";
 
 /**
  * REQ-0218 D15 — the small probe-shaped feature set derived from canonical
@@ -209,6 +212,7 @@ export function classifyUsage(row: {
 }): UsageClass {
   if (isMcpGet404Probe(row)) return "protocol";
   if (isMcpProtocolMethod(row.tool)) return "protocol";
+  if (row.tool === COMPILE_USAGE_TOOL_NAME) return "compile";
   if (isEvalProbeCall(row)) return "eval_probe";
   return "default_usage";
 }
@@ -246,7 +250,14 @@ export function isRawBusinessCall(row: {
   errorDetail?: string | null;
   statusCode?: number | null;
 }): boolean {
-  return classifyUsage(row) !== "protocol";
+  const usage = classifyUsage(row);
+  return usage !== "protocol" && usage !== "compile";
+}
+
+/** SQL predicate excluding `data_query_compile` from ordinary usage surfaces. */
+export function compileToolExclusionSql(alias?: string): SqlCondition {
+  const q = qualifier(alias);
+  return { sql: `COALESCE(${q}tool, '') <> '${COMPILE_USAGE_TOOL_NAME}'` };
 }
 
 // ---------------------------------------------------------------------------
@@ -332,13 +343,13 @@ export function evalProbeConditionSql(alias?: string): SqlCondition {
  */
 export function defaultUsageConditionSql(alias?: string): SqlCondition {
   return {
-    sql: `NOT ${protocolConditionSql(alias).sql} AND NOT ${evalProbeConditionSql(alias).sql}`
+    sql: `NOT ${protocolConditionSql(alias).sql} AND NOT ${evalProbeConditionSql(alias).sql} AND ${compileToolExclusionSql(alias).sql}`
   };
 }
 
-/** The single Raw Business SQL condition: not a protocol event. */
+/** The single Raw Business SQL condition: not a protocol event and not compile. */
 export function rawBusinessConditionSql(alias?: string): SqlCondition {
-  return { sql: `NOT ${protocolConditionSql(alias).sql}` };
+  return { sql: `NOT ${protocolConditionSql(alias).sql} AND ${compileToolExclusionSql(alias).sql}` };
 }
 
 // ---------------------------------------------------------------------------

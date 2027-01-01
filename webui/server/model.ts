@@ -111,6 +111,8 @@ export type ConnectionInfo = {
   host?: string;
   port?: string;
   database?: string;
+  /** REQ-0377 — explicit Doris FE catalog mapping from controlled config. */
+  catalog?: string;
   schemas: string[];
   enabledTables: string[];
   transport?: "tcp" | "http";

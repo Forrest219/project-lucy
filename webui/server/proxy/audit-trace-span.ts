@@ -166,6 +166,9 @@ const GATE_REASONS = new Set([
   "caliber_binding_unresolved",
   "caliber_binding_violation",
   "semantic_execution_stale",
+  // REQ-0377 — stable public compile failure reasons.
+  "compile_unsupported",
+  "compile_stale",
   // REQ-0212: publish-sync detail subcodes
   "index_not_synced",
   "recovery_pending",
@@ -175,7 +178,9 @@ const GATE_REASONS = new Set([
 const AUDIT_UNAVAILABLE_REASONS = new Set(["audit_unavailable", "security_store_unavailable"]);
 const EXECUTION_UNAVAILABLE_REASONS = new Set([
   "execution_runtime_unavailable", "execution_config_stale", "execution_canary_blocked",
-  "config_missing", "policy_missing_connection", "execution_interrupted"
+  "config_missing", "policy_missing_connection", "execution_interrupted",
+  // REQ-0377 — compile dependency/compiler/audit/capacity unavailable.
+  "compile_unavailable"
 ]);
 const UPSTREAM_ERROR_REASONS = new Set(["upstream_error", "hive_query_failed", "upstream_query_error"]);
 const INTERNAL_ERROR_REASONS = new Set([

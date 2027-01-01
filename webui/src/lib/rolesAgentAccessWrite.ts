@@ -172,7 +172,15 @@ export function classifyRolesAgentWriteError(error: unknown): ClassifiedRolesAge
         requestId: error.requestId
       };
     }
-    if (error.code === "PREVIEW_INPUT_CHANGED") {
+    if (
+      error.code === "PREVIEW_INPUT_CHANGED" ||
+      error.code === "COMPILE_PREVIEW_CONFLICT" ||
+      error.code === "COMPILE_DIGEST_MISMATCH" ||
+      error.code === "COMPILE_PREVIEW_CONSUMED" ||
+      error.code === "COMPILE_REFRESH_REQUIRED" ||
+      error.code === "COMPILE_PREVIEW_EXPIRED" ||
+      error.code === "COMPILE_PREVIEW_TOKEN_INVALID"
+    ) {
       return {
         kind: "preview_input_changed",
         userMessage: MSG_OBJECT_CHANGED,

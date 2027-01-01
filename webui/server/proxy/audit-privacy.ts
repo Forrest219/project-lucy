@@ -375,6 +375,8 @@ export const LUCY_FIXED_CODE_PREFIXES: ReadonlySet<string> = new Set([
   "meta_concurrency_limit_exceeded", "question_concurrency_exceeded",
   "idempotency_replay_send", "idempotency_replay_match",
   "workload_gate_reject",
+  // REQ-0377 — 稳定公开 SQL 编译失败码
+  "tool_forbidden", "invalid_arguments", "compile_unsupported", "compile_stale", "compile_unavailable",
   // 其他运行时
   "client_disconnected", "execution_interrupted",
   "AUTHORIZATION_REVOKED",

@@ -237,6 +237,12 @@ export interface YamlRole {
      */
     ops?: YamlOpsGrant[];
   };
+  /**
+   * REQ-0377 — server-managed compile disclosure bindings persisted alongside
+   * `allow.tools` in the same controlled write transaction. Clients never
+   * submit binding content directly (see compile confirmation API in T3).
+   */
+  compileDisclosure?: import("../compile/disclosure.js").CompileDisclosure;
 }
 
 /** L25-16 — `allow.ops[]` 的单条 grant（Spec §3.2.1）。 */

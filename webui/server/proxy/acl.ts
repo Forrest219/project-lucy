@@ -15,6 +15,8 @@ import {
   DATA_HANDOFF_PREPARE_TOOL,
   isDataModelingEnabled
 } from "../modules/data-modeling/config.js";
+import { DATA_QUERY_COMPILE_TOOL } from "../compile/constants.js";
+import { parseCompileAclTargetArgs } from "../compile/arguments.js";
 import {
   hasCertifiedMetricsForMcp,
   isMetricsMcpEnabled,
@@ -1377,6 +1379,20 @@ export interface EffectiveCapability {
   rowGrant: RowGrant;
 }
 
+/**
+ * REQ-0377 — one explicit `(role, data_query_compile, concrete source)` binding.
+ * Only populated from a formal Role that lists the canonical tool and concrete
+ * explicit selectors (never from legacy allow blocks or wildcard expansion).
+ */
+export interface CompileGrantBinding {
+  roleId: string;
+  connectionId: string;
+  schema: string;
+  sourceName: string;
+  physicalTable: string;
+  rowGrant: RowGrant;
+}
+
 export interface EffectivePermissions {
   roleIds: string[];
   tools: string[];
@@ -1385,6 +1401,11 @@ export interface EffectivePermissions {
   sources: EffectiveSource[];
   /** Spec 98 §5 EffectiveDataCapabilities — union of per-Role tuples, never a cartesian of unions. */
   capabilities: EffectiveCapability[];
+  /**
+   * REQ-0377 — explicit compile bindings per (role, concrete source). Discovery
+   * and direct calls both check this tuple list; wildcard/legacy never fills it.
+   */
+  compileBindings?: CompileGrantBinding[];
   /** Spec 98 §5.1 EffectiveMetaTools */
   metaTools: string[];
   /**
@@ -1702,6 +1723,7 @@ function makePermissions(input: Omit<EffectivePermissions, "snapshotHash">): Eff
     roleMetaTools: input.roleMetaTools ?? null,
     agentConstraintsBySource: input.agentConstraintsBySource ?? null,
     finalRowsBySource: input.finalRowsBySource ?? null,
+    compileBindings: input.compileBindings ?? [],
     // L25-16 — 控制面授予参与快照摘要：授予变化必须让快照失效。
     opsTools: input.opsTools ?? [],
     opsGrants: input.opsGrants ?? []
@@ -2095,6 +2117,8 @@ interface CompiledRole {
   opsTools: string[];
   /** L25-16 — 该角色的控制面 grant 全集（逐对象授权判定需要完整三元组）。 */
   opsGrants: OpsGrant[];
+  /** REQ-0377 — explicit compile bindings for this Role (empty unless granted). */
+  compileBindings: CompileGrantBinding[];
   sources: EffectiveSource[];
   /** Per (connectionId, physicalTable) row grant for this Role. */
   sourceGrants: Map<string, RowGrant>;
@@ -2798,7 +2822,10 @@ const NON_SEMANTIC_ROLE_KEYS = new Set([
   "label",
   "note",
   "updatedAt",
-  "createdAt"
+  "createdAt",
+  // REQ-0377 — server-managed disclosure confirmations bind definitions but do
+  // not change the compiled grants themselves.
+  "compileDisclosure"
 ]);
 
 export function roleCompileDefinitionKey(role: Record<string, unknown>): string {
@@ -3152,6 +3179,34 @@ async function compileRole(
     return failed;
   }
 
+  // REQ-0377 — `data_query_compile` requires concrete, explicitly enumerated
+  // sources. Reject catalog_bound / prefix / whole-schema / wildcard / mixed
+  // selectors. Ordinary roles without compile keep their existing rules.
+  const grantsCompile = roleTools.includes(DATA_QUERY_COMPILE_TOOL);
+  if (grantsCompile) {
+    const compileFail = (detail: string): CompiledRoleResult => {
+      recordStep({ status: "failed", code: `role_resolution_failed:${detail}`, stage: "source_scope" });
+      return { ok: false, reason: `role_resolution_failed:${roleId}:${detail}` };
+    };
+    if (catalogBound) return compileFail("compile_requires_explicit_sources");
+    if (declaredConnections.length === 0 || declaredConnections.includes("*")) {
+      return compileFail("compile_requires_explicit_connections");
+    }
+    if (selectors.length === 0) return compileFail("compile_requires_explicit_sources");
+    for (const selector of selectors) {
+      if (typeof selector.connection !== "string" || !selector.connection.trim() || selector.connection === "*") {
+        return compileFail("compile_selector_requires_connection");
+      }
+      if (selector.prefix !== undefined) return compileFail("compile_selector_forbids_prefix");
+      if (!Array.isArray(selector.names) || selector.names.length === 0) {
+        return compileFail("compile_selector_requires_names");
+      }
+      if (selector.names.some((name) => !name.trim() || name.includes("*"))) {
+        return compileFail("compile_selector_forbids_wildcard");
+      }
+    }
+  }
+
   const sourceMatches: EffectiveSource[] = [];
   const sourceGrants = new Map<string, RowGrant>();
   let effectiveConnections = declaredConnections;
@@ -3350,6 +3405,17 @@ async function compileRole(
       opsConfiguredConnectionIds = [];
     }
   }
+  const roleSources = [...new Map(sourceMatches.map((source) => [`${source.connectionId}:${source.sourceName}`, source])).values()];
+  const compileBindings: CompileGrantBinding[] = grantsCompile
+    ? roleSources.map((source) => ({
+        roleId,
+        connectionId: source.connectionId,
+        schema: source.schema,
+        sourceName: source.sourceName,
+        physicalTable: source.table,
+        rowGrant: sourceGrants.get(sourceIndexKey(source.connectionId, source.table)) ?? { kind: "all" }
+      }))
+    : [];
   return {
     ok: true,
     role: {
@@ -3359,7 +3425,8 @@ async function compileRole(
       deniedTools: denied,
       opsTools: roleOpsToolNames(role, opsConfiguredConnectionIds),
       opsGrants,
-      sources: [...new Map(sourceMatches.map((source) => [`${source.connectionId}:${source.sourceName}`, source])).values()],
+      compileBindings,
+      sources: roleSources,
       sourceGrants,
       declaredConnections: catalogBound ? effectiveConnections : declaredConnections,
       hasSelectors: catalogBound || selectors.length > 0
@@ -3478,14 +3545,18 @@ async function resolveEffectivePermissions(
       // Spec 100: constraints require DataPlane capability sources from Role Set.
       return { ok: false, reason: "constraints_source_not_in_capability", diagnostic: baseDiagnostic };
     }
-    const tools = configList(selected.allow?.tools, []).filter(
+    const rawTools = configList(selected.allow?.tools, []).filter(
       (tool) => tool === "*" || !absoluteDenyOrUnclassifiedReason(tool)
     );
+    // REQ-0377 — a legacy role-less allow block never yields data_query_compile:
+    // neither an explicit same-name text nor tool wildcard expansion.
+    const tools = rawTools.filter((tool) => tool !== DATA_QUERY_COMPILE_TOOL);
     const tables = configList(selected.allow?.tables, [], { normalize: true });
     const connections = allowedConnections(user);
     const grantedSources = isWildcardList(tables) ? [] : sourcesForTables(tables, state);
     // Legacy single allow block: capabilities are the same cartesian the table allowlist already implied.
-    const expandedTools = tools.includes("*") ? [...policy.knownTools] : tools;
+    const expandedTools = (tools.includes("*") ? [...policy.knownTools] : tools)
+      .filter((tool) => tool !== DATA_QUERY_COMPILE_TOOL);
     const { dataPlane, meta } = classifyGrantedTools(expandedTools, policy);
     const capabilities = dedupeCapabilities(buildCapabilities(dataPlane, grantedSources));
     const sources = sourcesFromCapabilities(capabilities);
@@ -3668,6 +3739,7 @@ async function resolveEffectivePermissions(
     }
   }
   const deniedTools = uniqueSorted(compiledRoles.flatMap((role) => role.deniedTools));
+  const compileBindings = compiledRoles.flatMap((role) => role.compileBindings ?? []);
   const rolesJson = Object.fromEntries(roleSet.roleIds.map((roleId) => [roleId, config.roles?.[roleId]]));
   const resolvedJson = {
     tools,
@@ -3680,6 +3752,7 @@ async function resolveEffectivePermissions(
     // L25-16 — 控制面授予在解析结果里可见（管理面可核对「授了什么」）。
     opsTools,
     opsGrants,
+    compileBindings,
     sourceMapVersion,
     agentConstraintsBySource: agentConstraintsBySource ?? null,
     finalRowsBySource
@@ -3697,6 +3770,7 @@ async function resolveEffectivePermissions(
       connections,
       sources,
       capabilities,
+      compileBindings,
       metaTools,
       roleMetaTools,
       catalogAccess: {sources: discovery, connections: [...connectionGrants]},
@@ -5053,8 +5127,11 @@ const METRIC_QA_META_TOOLS = new Set([
 /** Metric discovery requires a QA surface; Ops grants never imply that grant. */
 export function hasMetricQaSurface(permissions: EffectivePermissions): boolean {
   return permissions.tools.includes("*") || permissions.tools.some((tool) =>
-    DATA_PLANE_TOOL_SET.has(tool) || METRIC_QA_META_TOOLS.has(tool) || METRIC_SIDECAR_TOOL_SET.has(tool)
-  ) || permissions.capabilities.some((capability) => DATA_PLANE_TOOL_SET.has(capability.tool));
+    (DATA_PLANE_TOOL_SET.has(tool) && tool !== DATA_QUERY_COMPILE_TOOL) ||
+    METRIC_QA_META_TOOLS.has(tool) || METRIC_SIDECAR_TOOL_SET.has(tool)
+  ) || permissions.capabilities.some((capability) =>
+    DATA_PLANE_TOOL_SET.has(capability.tool) && capability.tool !== DATA_QUERY_COMPILE_TOOL
+  );
 }
 
 /**
@@ -5144,9 +5221,14 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     return expanded;
   };
 
-  const tools = resolved.permissions.tools.includes("*")
+  const tools = (resolved.permissions.tools.includes("*")
     ? [...policy.knownTools]
-    : expandCanonicalGrants(resolved.permissions.tools);
+    : expandCanonicalGrants(resolved.permissions.tools))
+    .filter((tool) => tool !== DATA_QUERY_COMPILE_TOOL || (
+      (resolved.permissions.compileBindings?.length ?? 0) > 0 &&
+      !resolved.permissions.legacyAllow &&
+      resolved.permissions.roleIds.length > 0
+    ));
 
   // L25-16 — 控制面授予独立于数据面：可见性只看 `allow.ops`，不要求任何数据面能力。
   const opsTools = expandCanonicalGrants(resolved.permissions.opsTools ?? []);
@@ -5173,6 +5255,14 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     if (tool === DATA_HANDOFF_PREPARE_TOOL) {
       if (!isDataModelingEnabled()) return false;
       return resolved.permissions.tools.includes(DATA_HANDOFF_PREPARE_TOOL);
+    }
+    // REQ-0377 — discovery shows data_query_compile only with at least one
+    // valid explicit (role, compile, concrete source) binding. Legacy allow
+    // and wildcard expansion never create one.
+    if (tool === DATA_QUERY_COMPILE_TOOL) {
+      return (resolved.permissions.compileBindings?.length ?? 0) > 0 &&
+        !resolved.permissions.legacyAllow &&
+        resolved.permissions.roleIds.length > 0;
     }
     // REQ-0376 — self identity requires a pre-wildcard explicit grant and is hidden
     // during access recovery (degradedGlobal already filtered above).
@@ -6917,6 +7007,45 @@ function exposureArgsForProtectedRequest(
   return out;
 }
 
+/**
+ * REQ-0377 — direct-call authorization for `data_query_compile`.
+ *
+ * Requires a formal Role with an explicit concrete `(role, tool, source)`
+ * binding; legacy role-less allow blocks and wildcard expansion never qualify.
+ * Re-verifies the exact requested `(connection, source)` tuple and rejects
+ * unknown/invisible targets uniformly as `tool_forbidden`, malformed input as
+ * `invalid_arguments`, and multiple-source shapes as `compile_unsupported`.
+ */
+function authorizeCompileToolCall(
+  resolved: RoleResolutionResult,
+  policy: AclPolicy,
+  args: unknown
+): AclDecision {
+  if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+  if (policy.denyTools.has(DATA_QUERY_COMPILE_TOOL)) {
+    return { allowed: false, reason: "tool_forbidden_global" };
+  }
+  const permissions = resolved.permissions;
+  if (permissions.legacyAllow || permissions.roleIds.length === 0) {
+    return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+  }
+  const bindings = permissions.compileBindings ?? [];
+  if (bindings.length === 0) {
+    return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+  }
+  const parsed = parseCompileAclTargetArgs(args);
+  if (!parsed.ok) {
+    return { allowed: false, reason: parsed.reason };
+  }
+  const matched = bindings.some(
+    (binding) => binding.connectionId === parsed.connectionId && binding.sourceName === parsed.sourceName
+  );
+  if (!matched) {
+    return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+  }
+  return { allowed: true };
+}
+
 export type AuthorizeSnapshotOptions = {
   readonly sourceMap?: SourceMapState;
   readonly resolution?: Extract<RoleResolutionResult, { ok: true }>;
@@ -7025,6 +7154,12 @@ export async function authorizeAndRewrite(
   // REQ-0171 T02c.2 — 数据面兜底与 `effectivePermissions` 同源：钉住参数集 +
   // 角色索引种子 memo（代次内记忆），不发起新的来源查询。
   resolved ??= await resolvePinnedAgent(runtime, identity);
+
+  // REQ-0377 — canonical-only compile tool has its own explicit tuple gate and
+  // never enters the generic query/table/capability path.
+  if (toolName === DATA_QUERY_COMPILE_TOOL) {
+    return authorizeCompileToolCall(resolved, policy, args);
+  }
 
   // ─── L25-16 控制面门禁（Spec §6.1 步骤 5 / 7） ─────────────────────────
   // 控制面工具**不进入**数据面的能力 / 表级判定：它们的授权维度是 `role.allow.ops`。
@@ -7622,6 +7757,23 @@ export async function checkToolChannelOnly(
     resolved = runtime.byUserId.get(identity.userId);
   }
   resolved ??= await resolvePinnedAgent(runtime, identity);
+
+  // REQ-0377 — tool-level channel check for the canonical-only compile tool.
+  if (toolName === DATA_QUERY_COMPILE_TOOL) {
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (policy.denyTools.has(DATA_QUERY_COMPILE_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden_global" };
+    }
+    const permissions = resolved.permissions;
+    if (
+      permissions.legacyAllow ||
+      permissions.roleIds.length === 0 ||
+      (permissions.compileBindings?.length ?? 0) === 0
+    ) {
+      return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+    }
+    return { allowed: true };
+  }
 
   // REQ-0200 D2: aggregated read-only probe with empty filter args (fail-closed on unreadable or empty granted set)
   if (options?.aggregatedProbeSubChannels && options.aggregatedProbeSubChannels.length > 0) {

@@ -289,13 +289,37 @@ export interface DigestInput {
 // ─── Preset functions ─────────────────────────────────────────────────────────
 
 /**
- * Stamp：返回预设的完整副本，忽略 current。不是并集。
+ * REQ-0377 — tools that are NEVER auto-granted by presets, wildcard expansion,
+ * legacy migration or the role editor "全选" action. Explicit selection of
+ * these tools is preserved by select-all AND by presets (a preset replaces
+ * ordinary tools but never adds or removes an explicit SQL 编译 selection).
+ */
+export const NON_AUTO_GRANT_TOOL_NAMES = ["data_query_compile"] as const;
+
+const NON_AUTO_GRANT_SET: ReadonlySet<string> = new Set<string>(NON_AUTO_GRANT_TOOL_NAMES);
+
+/**
+ * Stamp：返回预设的完整副本；显式勾选的非自动授予工具（SQL 编译）保留。
  */
 export function stampPreset(
-  _current: readonly string[] | string[],
+  current: readonly string[] | string[],
   preset: readonly string[] | string[]
 ): string[] {
-  return [...preset];
+  const preserved = (Array.isArray(current) ? current : []).filter((name) => NON_AUTO_GRANT_SET.has(name));
+  return [...new Set([...preset, ...preserved])];
+}
+
+/**
+ * Tool names the "全选" action selects. Uses the same set as its
+ * "all selected" predicate and write payload, leaving non-auto-grant tools
+ * (such as SQL 编译) untouched.
+ */
+export function selectAllCandidateToolNames(
+  candidates: readonly { name: string }[]
+): string[] {
+  return candidates
+    .filter((candidate) => !NON_AUTO_GRANT_SET.has(candidate.name))
+    .map((candidate) => candidate.name);
 }
 
 /**

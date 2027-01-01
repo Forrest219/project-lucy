@@ -56,6 +56,7 @@ import {
 } from "./admin-list-pagination.js";
 import { filterAgentsListBySearch } from "./admin-list-search.js";
 import { readConnections, resolveProjectRoot } from "../project.js";
+import { notifyCompileDependencyChanging } from "../compile/invalidation.js";
 import { previewDiff } from "../diff.js";
 import { getAuditDb, type ConfigAuditActorType } from "./audit.js";
 import {
@@ -494,6 +495,15 @@ async function writeAccessYamlInBarrier(
   let capturedAfter: AgentAccessWriteResult["after"];
   // Lucy v0.25 — Agent writes share the one access.yaml durable-audit closure with the
   // Role / row-policy writer (durable intent → atomic write → commit → durable terminal).
+  // REQ-0377 T4 — agent / credential / personal-constraint writes affect
+  // compile authority: synchronously close admission and cancel in-flight
+  // compiles BEFORE the write becomes visible.
+  notifyCompileDependencyChanging({
+    kind: "role_write",
+    reason: "agent_or_constraint_write",
+    allSources: true,
+    projectRoot
+  });
   const result = await writeAccessConfigFileWithAuditClosure(projectRoot, ACCESS_YAML_REL, content, audit, {
     source: audit?.source ?? "admin_agents_api",
     kind: "agent_save",

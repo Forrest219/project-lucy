@@ -4,10 +4,16 @@ import {
   ABSOLUTE_DENY_TOOL_NAMES,
   BUSINESS_QA_PRESET,
   isControlPlaneCandidate,
+  NON_AUTO_GRANT_TOOL_NAMES,
   READONLY_QA_PRESET,
   matchingPresetName,
+  selectAllCandidateToolNames,
   stampPreset,
 } from "../lib/rolePermissionDraft";
+
+const DATA_QUERY_COMPILE_TOOL = NON_AUTO_GRANT_TOOL_NAMES[0];
+const COMPILE_DECISION_NOTE = "可看到物理表和公式，不执行查询。其他工具仍按各自授权生效";
+const COMPILE_SCOPE_REQUIRED = "请选择具体适用数据范围";
 
 // ─── Group definitions (spec WO-202609-23 §5 T4) ──────────────────────────
 
@@ -54,6 +60,9 @@ export interface RoleToolGrantsProps {
   value: string[];
   onChange: (next: string[]) => void;
   disabled?: boolean;
+  /** E2 — SQL 编译 cannot be granted/previewed without concrete sources. */
+  compileDisabled?: boolean;
+  compileDisabledReason?: string;
 }
 
 // ─── Component ──────────────────────────────────────────────────────────────
@@ -64,6 +73,8 @@ export function RoleToolGrants({
   value,
   onChange,
   disabled = false,
+  compileDisabled = false,
+  compileDisabledReason = COMPILE_SCOPE_REQUIRED,
 }: RoleToolGrantsProps) {
   // Exclude globalDenied + AbsoluteDeny from renderable candidates
   const grantableCandidates = useMemo(
@@ -93,18 +104,43 @@ export function RoleToolGrants({
     [grantableCandidates, grantableNameSet]
   );
 
-  const otherGroup = useMemo(
-    () => grantableCandidates.filter((tool) => !DATA_PLANE_SET.has(tool.name) && !META_SET.has(tool.name)),
+  const compileCandidate = useMemo(
+    () =>
+      grantableCandidates.find(
+        (tool) => tool.name === DATA_QUERY_COMPILE_TOOL || tool.canonicalName === DATA_QUERY_COMPILE_TOOL
+      ),
     [grantableCandidates]
   );
 
-  const allGrantableSelected = grantableCandidates.length > 0
-    && grantableCandidates.every((tool) => value.includes(tool.name));
+  const otherGroup = useMemo(
+    () =>
+      grantableCandidates.filter(
+        (tool) =>
+          !DATA_PLANE_SET.has(tool.name) &&
+          !META_SET.has(tool.name) &&
+          tool.name !== DATA_QUERY_COMPILE_TOOL &&
+          tool.canonicalName !== DATA_QUERY_COMPILE_TOOL
+      ),
+    [grantableCandidates]
+  );
 
-  // Count selected grantable tools only (no denominator)
+  // REQ-0377 — "全选" uses the same candidate set for selection, disabled
+  // state and write payload; explicit selection of non-auto-grant tools
+  // (e.g. data_query_compile) is preserved and never added automatically.
+  const selectAllNames = useMemo(
+    () => selectAllCandidateToolNames(grantableCandidates),
+    [grantableCandidates]
+  );
+  const selectAllNameSet = useMemo(() => new Set(selectAllNames), [selectAllNames]);
+
+  const allGrantableSelected = selectAllNames.length > 0
+    && selectAllNames.every((name) => value.includes(name));
+
+  // Count selected grantable tools (no denominator); keep counting explicit
+  // selections even when the candidate list is empty/loading (E3/E5).
   const selectedGrantableCount = useMemo(
-    () => value.filter((n) => grantableNameSet.has(n)).length,
-    [value, grantableNameSet]
+    () => value.filter((n) => !DENY_SET.has(n)).length,
+    [value]
   );
 
   const presetMatch = useMemo(() => matchingPresetName(value), [value]);
@@ -116,9 +152,9 @@ export function RoleToolGrants({
 
   function selectAll() {
     if (disabled || allGrantableSelected) return;
-    const names = grantableCandidates.map((tool) => tool.name);
-    const extras = value.filter((name) => !grantableNameSet.has(name) && !DENY_SET.has(name));
-    onChange([...names, ...extras]);
+    const names = selectAllNames;
+    const extras = value.filter((name) => !selectAllNameSet.has(name) && !DENY_SET.has(name));
+    onChange([...new Set([...names, ...extras])]);
   }
 
   function toggleTool(name: string, checked: boolean) {
@@ -154,9 +190,10 @@ export function RoleToolGrants({
           type="button"
           className="pl-btn pl-btn--secondary text-sm"
           onClick={selectAll}
-          disabled={disabled || allGrantableSelected || grantableCandidates.length === 0}
+          disabled={disabled || allGrantableSelected || selectAllNames.length === 0}
+          data-testid="role-tools-select-all"
         >
-          全选
+          全选（不含 SQL 编译）
         </button>
         {presetMatch ? (
           <span className="text-xs text-fg-muted">当前与{presetMatch}一致</span>
@@ -186,6 +223,35 @@ export function RoleToolGrants({
             <p className="text-xs text-fg-muted" data-testid="role-tools-no-grantable">
               当前无可授予的 <span className="notranslate" translate="no">MCP</span> 工具（已被系统或全局策略限制）。
             </p>
+          ) : null}
+          {compileCandidate ? (
+            <div className="grid gap-2" data-testid="role-compile-tool">
+              <div className="text-sm font-medium">SQL 编译</div>
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={value.includes(compileCandidate.name)}
+                  onChange={(e) => toggleTool(compileCandidate.name, e.target.checked)}
+                  disabled={disabled || (compileDisabled && !value.includes(compileCandidate.name))}
+                  aria-describedby="role-compile-decision-note"
+                />
+                <span>
+                  <span className="font-medium">SQL 编译</span>
+                  <span className="notranslate ml-1.5 font-mono text-xs text-fg-muted" translate="no">
+                    {compileCandidate.name}
+                  </span>
+                  <span id="role-compile-decision-note" className="mt-0.5 block text-xs text-fg-muted">
+                    {COMPILE_DECISION_NOTE}
+                  </span>
+                  {compileDisabled ? (
+                    <span className="mt-0.5 block text-xs text-warning-strong" data-testid="role-compile-scope-required">
+                      {compileDisabledReason}
+                    </span>
+                  ) : null}
+                </span>
+              </label>
+            </div>
           ) : null}
           {dataPlaneGroup.length > 0 ? (
             <div className="grid gap-2">

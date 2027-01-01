@@ -1,6 +1,7 @@
 import type { YamlRole } from "./agents.js";
 import { DATA_PLANE_TOOLS, META_TOOLS } from "../proxy/acl.js";
 import { DATA_HANDOFF_PREPARE_TOOL } from "../modules/data-modeling/config.js";
+import { DATA_QUERY_COMPILE_TOOL } from "../compile/constants.js";
 import { SELF_IDENTITY_GET_TOOL } from "../mcp/tool-registry.js";
 import {
   OPS_EVIDENCE_CONNECTION_ID,
@@ -74,7 +75,7 @@ const KX_NAMES = [
  * ensure-system-formal-roles); admins grant it explicitly.
  */
 export const LUCY_ADMIN_TOOLS = [
-  ...DATA_PLANE_TOOLS,
+  ...DATA_PLANE_TOOLS.filter((tool) => tool !== DATA_QUERY_COMPILE_TOOL),
   // REQ-0376 — self_identity_get is explicit-grant only: never auto-grant it to
   // new roles, presets, system templates (incl. lucy_admin) or old-volume补写.
   ...META_TOOLS.filter((tool) => tool !== DATA_HANDOFF_PREPARE_TOOL && tool !== SELF_IDENTITY_GET_TOOL)

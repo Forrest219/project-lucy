@@ -1015,6 +1015,20 @@ L25-15 整批恢复抽屉。三个分区各自独立，不合并成一句「同�
 | `role-create-default-tools-hint` | 新建角色的默认只读问答引导（Spec 194） | `pages/admin/RoleDetail.tsx` |
 | `role-tools-fallback-hint` | role-tools-fallback-hint | `pages/admin/RoleDetail.tsx` |
 | `role-detail-invalid-warnings` | role-detail-invalid-warnings | `pages/admin/RoleDetail.tsx` |
+| `role-detail-load-error` | 角色详情加载失败可重试态 | `pages/admin/RoleDetail.tsx` |
+| `role-detail-retry` | 角色详情加载失败重试按钮 | `pages/admin/RoleDetail.tsx` |
+| `role-detail-refresh-error` | 角色详情刷新失败保留草稿提示 | `pages/admin/RoleDetail.tsx` |
+| `role-compile-notice` | 复制角色移除 SQL 编译提示 | `pages/admin/RoleDetail.tsx` |
+| `role-compile-empty-candidates` | 工具候选为空提示（不清空已存授权） | `pages/admin/RoleDetail.tsx` |
+| `role-compile-status` | SQL 编译回读状态区 | `pages/admin/RoleDetail.tsx` |
+| `role-compile-status-item` | SQL 编译回读单来源状态 | `pages/admin/RoleDetail.tsx` |
+| `role-compile-reconfirm` | 仅重新确认失效 SQL 编译来源按钮 | `pages/admin/RoleDetail.tsx` |
+| `role-compile-revoke` | 撤销 SQL 编译按钮 | `pages/admin/RoleDetail.tsx` |
+| `role-compile-disclosure` | SQL 编译逐来源披露确认面板 | `pages/admin/RoleDetail.tsx` |
+| `role-compile-preview-item` | SQL 编译单来源披露项 | `pages/admin/RoleDetail.tsx` |
+| `role-compile-confirm-checkbox` | 披露内容已核对确认勾选 | `pages/admin/RoleDetail.tsx` |
+| `role-compile-retry` | SQL 编译披露预览重试按钮 | `pages/admin/RoleDetail.tsx` |
+| `role-compile-cancel` | 取消披露确认（不提交）按钮 | `pages/admin/RoleDetail.tsx` |
 | `role-allowed-tools-label` | role-allowed-tools-label | `pages/admin/RoleDetail.tsx` |
 | `role-allowed-tools-list` | role-allowed-tools-list | `pages/admin/RoleDetail.tsx` |
 | `role-boundary-summary` | 共享生效边界摘要 | `pages/admin/RoleDetail.tsx` |
@@ -1028,6 +1042,9 @@ L25-15 整批恢复抽屉。三个分区各自独立，不合并成一句「同�
 | `table-grants-scope-confirm` | 进入／退出跟随确认 | `components/RoleTableGrants.tsx` |
 | `table-grants-advanced` | **已移除**（原高级设置目录绑定入口；见 Spec `lucy-20261104-role-catalog-bound-connection-card-ux`） | — |
 | `role-custom-tools` | 自定义 MCP 工具折叠区 | `components/RoleToolGrants.tsx` |
+| `role-tools-select-all` | 工具全选（不含 SQL 编译）按钮 | `components/RoleToolGrants.tsx` |
+| `role-compile-tool` | SQL 编译工具授权项 | `components/RoleToolGrants.tsx` |
+| `role-compile-scope-required` | SQL 编译需先选择具体数据范围提示 | `components/RoleToolGrants.tsx` |
 | `role-row-policy-panel` | 行级策略表清单 | `components/RoleRowPolicyPanel.tsx` |
 | `row-policy-catalog-bound-disabled` | 目录绑定下行级策略禁用提示 | `components/RoleRowPolicyPanel.tsx` |
 | `row-policy-drawer` | 单表行级策略编辑 Drawer | `components/RoleRowPolicyPanel.tsx` |
