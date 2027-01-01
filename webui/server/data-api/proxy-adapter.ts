@@ -384,6 +384,7 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
     const port = process.env.LUCY_PROXY_UPSTREAM_PORT || "7878";
     return `http://${host}:${port}/mcp`;
   };
+  const resolveUpstreamToken = () => options.upstreamToken ?? (process.env.KTX_INTERNAL_TOKEN || undefined);
 
   async function resolveAuthorityContext(identity: Identity): Promise<
     | { readonly ok: true; readonly authority: DataApiAuthorityContext; readonly perms: EffectivePermissions; readonly projectRoot: string }
@@ -711,16 +712,17 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
 
       try {
         const upstreamUrl = resolveUpstreamUrl();
+        const upstreamToken = resolveUpstreamToken();
         let ktxSessionId = upstreamSessions.get(identity.userId, tokenHash);
         if (!ktxSessionId) {
           const initRes = await callKtxJsonRpc({
             upstreamUrl,
-            upstreamToken: options.upstreamToken,
+            upstreamToken,
             method: "initialize",
             params: {
               protocolVersion: "2024-11-05",
               capabilities: {},
-              clientInfo: { name: "lucy-data-api", version: "1.7.0" }
+              clientInfo: { name: "lucy-data-api", version: "1.8.0" }
             },
             signal
           });
@@ -734,6 +736,19 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
               retryAfterMs: 1000
             };
           }
+          // Send MCP notifications/initialized handshake completion
+          const notifyHeaders: Record<string, string> = {
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+            "mcp-session-id": initRes.sessionId
+          };
+          if (upstreamToken) notifyHeaders.authorization = `Bearer ${upstreamToken}`;
+          await fetch(upstreamUrl, {
+            method: "POST",
+            headers: notifyHeaders,
+            body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+            signal
+          }).catch(() => undefined);
           ktxSessionId = initRes.sessionId;
           upstreamSessions.set(identity.userId, tokenHash, ktxSessionId);
         }
@@ -758,7 +773,7 @@ export function createLiveDataApiRouter(options: CreateLiveDataApiRouterOptions 
 
         const callRes = await callKtxJsonRpc({
           upstreamUrl,
-          upstreamToken: options.upstreamToken,
+          upstreamToken,
           sessionId: ktxSessionId,
           method: "tools/call",
           params: { name: "sl_query", arguments: ktxArgs },
