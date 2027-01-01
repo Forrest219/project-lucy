@@ -21,6 +21,15 @@
         "reason": "A1 个人报告固定快照复访不查询源库。SC-18 记录同身份、同夹具、负载前中后局部对照。显式创作用途按实际差异复核，触及共享缓存、权限热路径、调度或执行引擎等高风险改动时升级受影响专项 MIP 并同步登记。"
       }
     },
+    "UAT-SUITE-REQ0391-TRACE-CALLS-AUTH-FAILURE-FILTER": {
+      "dir": "req0391-trace-calls-auth-failure-filter",
+      "faces": ["webui", "api"],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0391 仅修复管理端只读访问日志调用流水查询的 auth_failure_log 过滤判定与 tokenHashPrefix 精确筛选，不改变 MCP 问询执行、权限裁决、缓存或并发调度热路径。"
+      }
+    },
     "UAT-SUITE-REQ0372-STRING-FILTER-PREFIX-AND-BETWEEN": {
       "dir": "req0372-string-filter-prefix-and-between",
       "faces": ["mcp"],
