@@ -6,9 +6,50 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
+import type { AuditWriteHealthSnapshot } from "../proxy/audit-write-health.js";
 
 const TOKEN = "abtest-bearer-token";
 const INTERNAL_TOKEN = "abtest-internal-token";
+
+const AUDIT_VISIBILITY_BUDGET_MS = 80; // audit row visible within 80ms of HTTP response
+const AUDIT_POLL_INTERVAL_MS = 5;
+const AUDIT_DRAIN_TIMEOUT_MS = 2000; // teardown guard only, not an assertion budget
+
+type AuditLogRow = { tool: string; user_id: string; outcome: string; decision_reason: string };
+
+function readAccessLogs(dbPath: string): AuditLogRow[] {
+  const db = new Database(dbPath, { fileMustExist: true });
+  try {
+    return db.prepare("SELECT tool, user_id, outcome, decision_reason FROM access_log ORDER BY ts DESC").all() as AuditLogRow[];
+  } finally {
+    db.close();
+  }
+}
+
+// Poll health only (never SQLite) until pending writes drain with no new failure
+// (and a new success when required); the deadline is checked before success.
+async function waitForAuditWrites(
+  readHealth: () => AuditWriteHealthSnapshot,
+  deadline: number,
+  healthBefore: Pick<AuditWriteHealthSnapshot, "failedWrites" | "successfulWrites">,
+  requireSuccess: boolean,
+  description: string
+): Promise<void> {
+  for (;;) {
+    const health = readHealth();
+    if (health.failedWrites > healthBefore.failedWrites) {
+      throw new Error(`[${description}] audit write failed: failedWrites=${health.failedWrites} (before=${healthBefore.failedWrites})`);
+    }
+    if (performance.now() > deadline) {
+      throw new Error(
+        `[${description}] audit writes pending at deadline: pendingWrites=${health.pendingWrites}, ` +
+          `successfulWrites=${health.successfulWrites} (before=${healthBefore.successfulWrites})`
+      );
+    }
+    if (health.pendingWrites === 0 && (!requireSuccess || health.successfulWrites > healthBefore.successfulWrites)) return;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(AUDIT_POLL_INTERVAL_MS, deadline - performance.now())));
+  }
+}
 
 function tokenHash(token: string): string {
   return "sha256:" + createHash("sha256").update(token).digest("hex");
@@ -64,19 +105,24 @@ describe("Lucy Governed Skill A/B Test Benchmark Execution (Spec 132)", () => {
   let projectRoot: string;
   let previousRoot: string | undefined;
   let previousContentRoot: string | undefined;
+  let previousAuditDb: string | undefined;
   let upstreamPort: number;
   let proxyPort: number;
   let upstreamServer: ReturnType<typeof createServer>;
   let proxyServer: ReturnType<typeof createServer>;
+  let auditHealthBaseline: AuditWriteHealthSnapshot;
 
   beforeEach(async () => {
     vi.resetModules();
     const { closeAuditDb } = await import("../proxy/audit.js");
     closeAuditDb();
+    const { readAuditWriteHealth } = await import("../proxy/audit-write-health.js");
+    auditHealthBaseline = readAuditWriteHealth();
 
     previousRoot = process.env.KTX_PROJECT_ROOT;
 
     previousContentRoot = process.env.LUCY_CONTENT_ROOT;
+    previousAuditDb = process.env.LUCY_AUDIT_DB;
     projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-abtest-"));
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -205,16 +251,25 @@ ROE = 净利润率 * 总资产周转率 * 权益乘数
   });
 
   afterEach(async () => {
-    delete process.env.LUCY_AUDIT_DB;
-    const { closeAuditDb } = await import("../proxy/audit.js");
-    closeAuditDb();
-    if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
-    else process.env.KTX_PROJECT_ROOT = previousRoot;
-    if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
-    else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
-    await new Promise<void>((resolve) => upstreamServer.close(() => resolve()));
-    await new Promise<void>((resolve) => proxyServer.close(() => resolve()));
-    await rm(projectRoot, { recursive: true, force: true });
+    try {
+      // Drain deferred audit writes before teardown; never hide a failed write.
+      const { readAuditWriteHealth } = await import("../proxy/audit-write-health.js");
+      await waitForAuditWrites(
+        readAuditWriteHealth, performance.now() + AUDIT_DRAIN_TIMEOUT_MS, auditHealthBaseline, false, "teardown"
+      );
+    } finally {
+      if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
+      else process.env.LUCY_AUDIT_DB = previousAuditDb;
+      const { closeAuditDb } = await import("../proxy/audit.js");
+      closeAuditDb();
+      if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+      else process.env.KTX_PROJECT_ROOT = previousRoot;
+      if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
+      else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
+      await new Promise<void>((resolve) => upstreamServer.close(() => resolve()));
+      await new Promise<void>((resolve) => proxyServer.close(() => resolve()));
+      await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    }
   });
 
   it("Executes Case 1 (Weighted Discount vs Avg Discount Pitfall): Verifies Baseline vs Governed Divergence", async () => {
@@ -278,6 +333,8 @@ ROE = 净利润率 * 总资产周转率 * 权益乘数
       }),
     });
     expect(queryRes.status).toBe(200);
+    // 消费响应正文；审计写入由 afterEach 统一排空。
+    await queryRes.text();
 
     const governedRetries = 0; // 遵循 SOP 0 重试
     const governedTokenCost = 1650; // 单轮精准获取
@@ -292,6 +349,10 @@ ROE = 净利润率 * 总资产周转率 * 权益乘数
   });
 
   it("Executes Case 2 & 3: Verifies Audit Evidence & Provenance Signature in Database", async () => {
+    const { readAuditWriteHealth } = await import("../proxy/audit-write-health.js");
+    const healthBefore = readAuditWriteHealth();
+    const dbPath = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
+
     // 触发读取 KX 财务杜邦分析 Skill
     const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
       method: "POST",
@@ -306,27 +367,37 @@ ROE = 净利润率 * 总资产周转率 * 权益乘数
         },
       }),
     });
+    // 80ms 上界从 HTTP response 到达（fetch resolve）起算。
+    const responseReceivedAt = performance.now();
+
+    // 消费并校验真实 RPC 响应：必须是成功返回的技能正文。
     expect(res.status).toBe(200);
+    const rpc = (await res.json()) as {
+      jsonrpc?: string; id?: string | number; result?: { isError?: boolean; content?: Array<{ type?: string; text?: string }> };
+    };
+    expect(rpc.jsonrpc).toBe("2.0");
+    expect(rpc.id).toBe("gov-dupont-1");
+    expect(rpc.result?.isError).not.toBe(true);
+    const skillBody = rpc.result?.content?.[0]?.text ?? "";
+    expect(skillBody).toContain("杜邦分析拆解");
+    expect(skillBody).toContain("ROE = 净利润率 * 总资产周转率 * 权益乘数");
 
-    // 等待异步日志写入完成
-    await new Promise((resolve) => setTimeout(resolve, 80));
+    // 等待成功写入完成（健康计数增量），再读一次真实 SQLite，读完立即断言 80ms 上界。
+    await waitForAuditWrites(
+      readAuditWriteHealth, responseReceivedAt + AUDIT_VISIBILITY_BUDGET_MS, healthBefore, true, "Case 2 lucy_skill_read audit"
+    );
+    expect(readAuditWriteHealth().failedWrites).toBe(healthBefore.failedWrites);
+    expect(readAuditWriteHealth().successfulWrites).toBeGreaterThan(healthBefore.successfulWrites);
 
-    // 检查 SQLite 审计日志确认记录了 skill 调用
-    const dbPath = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
-    const db = new Database(dbPath);
-    const logs = db.prepare("SELECT tool, user_id, outcome, decision_reason FROM access_log ORDER BY ts DESC").all() as Array<{
-      tool: string;
-      user_id: string;
-      outcome: string;
-      decision_reason: string;
-    }>;
+    // 检查 SQLite 审计日志确认记录了 skill 调用（读取句柄在 finally 中关闭）
+    const logs = readAccessLogs(dbPath);
+    expect(performance.now() - responseReceivedAt).toBeLessThanOrEqual(AUDIT_VISIBILITY_BUDGET_MS);
 
     expect(logs.length).toBeGreaterThanOrEqual(1);
     const skillLog = logs.find((l) => l.tool === "lucy_skill_read" || l.tool === "resources/read");
     expect(skillLog).toBeDefined();
     expect(skillLog?.outcome).toBe("ok");
     expect(skillLog?.decision_reason).toBe("allowed");
-    db.close();
 
     // 验证 Provenance Footer 标准格式
     const simulatedResponse = `
