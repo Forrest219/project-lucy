@@ -1,6 +1,6 @@
 # UAT-SUITE-REQ0375-OPS-AUTHORING
 
-REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · v0.7 · **NOT RUN** · 候选待实测，历史 [v0.6 收口](runs/2027-01-01-close/report.md)不代判。
+REQ-0375 · [v0.46.1 核心功能及发版阻断项](../../../../releases/v0.46.1-scope.md) · v0.7 · **BLOCKED** · [本轮验收](runs/2027-01-01-v07/report.md) · [UAT-MIP](runs/2027-01-01-v07/mip.md) · 原登录补测完成，按委托人决定保留阻塞。历史 [v0.6 收口](runs/2027-01-01-close/report.md)不代判。
 
 [原始任务](../../../../backlog/entries/REQ-0375-ops-authoring.md#来源与背景) · [Spec](../../../../specs/lucy-20261231-ops-authoring-spec.md) · [Plan](../../../../plans/lucy-20261231-ops-authoring-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md)
 

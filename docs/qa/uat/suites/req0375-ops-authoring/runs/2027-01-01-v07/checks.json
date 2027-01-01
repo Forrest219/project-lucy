@@ -1,0 +1,1823 @@
+{
+  "counts": {
+    "check": {
+      "ops_plans": 17,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 83
+    },
+    "read": {
+      "ops_plans": 1,
+      "ops_operations": 1,
+      "config_change_log": 2,
+      "authoring_runs": 4
+    },
+    "accept": {
+      "ops_plans": 17,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 88
+    },
+    "read2": {
+      "ops_plans": 3,
+      "ops_operations": 1,
+      "config_change_log": 2,
+      "authoring_runs": 7
+    },
+    "gate": {
+      "ops_plans": 115,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 361
+    },
+    "orig": {
+      "ops_plans": 3,
+      "ops_operations": 1,
+      "config_change_log": 2,
+      "authoring_runs": 6
+    },
+    "edits": {
+      "ops_plans": 7,
+      "ops_operations": 3,
+      "config_change_log": 6,
+      "authoring_runs": 14
+    },
+    "cc": {
+      "ops_plans": 3,
+      "ops_operations": 1,
+      "config_change_log": 2,
+      "authoring_runs": 6
+    },
+    "cx": {
+      "ops_plans": 4,
+      "ops_operations": 1,
+      "config_change_log": 2,
+      "authoring_runs": 6
+    },
+    "wal": {
+      "ops_plans": 2,
+      "ops_operations": 0,
+      "config_change_log": 1,
+      "authoring_runs": 6
+    },
+    "policy": {
+      "ops_plans": 8,
+      "ops_operations": 0,
+      "config_change_log": 5,
+      "authoring_runs": 13
+    },
+    "slow": {
+      "ops_plans": 0,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 19
+    },
+    "stop": {
+      "ops_plans": 1,
+      "ops_operations": 1,
+      "config_change_log": 2,
+      "authoring_runs": 2
+    },
+    "restore": {
+      "ops_plans": 3,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 4
+    },
+    "startbad": {
+      "ops_plans": 2,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 2
+    },
+    "other": {
+      "ops_plans": 4,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 8
+    },
+    "split": {
+      "ops_plans": 2,
+      "ops_operations": 0,
+      "config_change_log": 1,
+      "authoring_runs": 6
+    },
+    "flip": {
+      "ops_plans": 6,
+      "ops_operations": 1,
+      "config_change_log": 2,
+      "authoring_runs": 12
+    },
+    "red": {
+      "ops_plans": 92,
+      "ops_operations": 0,
+      "config_change_log": 0,
+      "authoring_runs": 210
+    }
+  },
+  "hosts": [
+    {
+      "run": "check",
+      "tag": "cand-claude-A-orders-first",
+      "exit": 0,
+      "wall_ms": 11872
+    },
+    {
+      "run": "check",
+      "tag": "cand-claude-A-blind-first",
+      "exit": 0,
+      "wall_ms": 13313
+    },
+    {
+      "run": "check",
+      "tag": "cand-claude-A-orders-replay",
+      "exit": 0,
+      "wall_ms": 12167
+    },
+    {
+      "run": "check",
+      "tag": "cand-codex-A-blind-first",
+      "exit": 0,
+      "wall_ms": 35375
+    },
+    {
+      "run": "check",
+      "tag": "cand-codex-A-orders-replay",
+      "exit": 0,
+      "wall_ms": 37864
+    },
+    {
+      "run": "read",
+      "tag": "cand-claude-B-read-first",
+      "exit": 0,
+      "wall_ms": 16632
+    },
+    {
+      "run": "read",
+      "tag": "cand-codex-B-read-first",
+      "exit": 0,
+      "wall_ms": 60451
+    },
+    {
+      "run": "accept",
+      "tag": "cand-claude-A-orders-first",
+      "exit": 0,
+      "wall_ms": 13983
+    },
+    {
+      "run": "accept",
+      "tag": "cand-claude-A-blind-first",
+      "exit": 0,
+      "wall_ms": 14299
+    },
+    {
+      "run": "accept",
+      "tag": "cand-claude-A-orders-replay",
+      "exit": 0,
+      "wall_ms": 15321
+    },
+    {
+      "run": "accept",
+      "tag": "cand-codex-A-orders-first",
+      "exit": 0,
+      "wall_ms": 27753
+    },
+    {
+      "run": "accept",
+      "tag": "cand-codex-A-blind-first",
+      "exit": 0,
+      "wall_ms": 31419
+    },
+    {
+      "run": "accept",
+      "tag": "cand-codex-A-orders-replay",
+      "exit": 0,
+      "wall_ms": 41011
+    },
+    {
+      "run": "read2",
+      "tag": "cand-claude-B-read-first",
+      "exit": 0,
+      "wall_ms": 33622
+    },
+    {
+      "run": "read2",
+      "tag": "cand-codex-B-read-first",
+      "exit": 0,
+      "wall_ms": 40546
+    },
+    {
+      "run": "gate",
+      "tag": "cand-claude-A-orders-first",
+      "exit": 0,
+      "wall_ms": 13145
+    },
+    {
+      "run": "gate",
+      "tag": "cand-claude-A-blind-first",
+      "exit": 0,
+      "wall_ms": 14469
+    },
+    {
+      "run": "gate",
+      "tag": "cand-claude-A-orders-replay",
+      "exit": 0,
+      "wall_ms": 14080
+    },
+    {
+      "run": "gate",
+      "tag": "cand-claude-A+-orders-plus",
+      "exit": 0,
+      "wall_ms": 23779
+    },
+    {
+      "run": "gate",
+      "tag": "cand-codex-A+-orders-resume1",
+      "exit": 0,
+      "wall_ms": 40454
+    },
+    {
+      "run": "gate",
+      "tag": "cand-codex-A-orders-first",
+      "exit": 0,
+      "wall_ms": 70090
+    },
+    {
+      "run": "gate",
+      "tag": "cand-codex-A-blind-first",
+      "exit": 0,
+      "wall_ms": 66370
+    },
+    {
+      "run": "gate",
+      "tag": "cand-codex-A-orders-replay",
+      "exit": 0,
+      "wall_ms": 28754
+    },
+    {
+      "run": "gate",
+      "tag": "cand-codex-A+-orders-plus",
+      "exit": 1,
+      "wall_ms": 20988
+    },
+    {
+      "run": "orig",
+      "tag": "cand-claude-B-read-first",
+      "exit": 0,
+      "wall_ms": 43620
+    },
+    {
+      "run": "orig",
+      "tag": "cand-codex-B-read-first",
+      "exit": 0,
+      "wall_ms": 44004
+    }
+  ],
+  "turns": [
+    {
+      "run": "check",
+      "tag": "cand-claude-A-partial-formal",
+      "verdict": "PASS",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_input": true,
+        "turn1_missing_denominator_finding": true,
+        "turn1_clarify_only_missing": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        6739,
+        11638
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "check",
+      "tag": "cand-claude-A-v02-formal",
+      "verdict": "FAIL",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": false,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": false,
+        "followup_same_session": false,
+        "turn2_completed": false,
+        "turn2_answer_ready": false,
+        "turn2_preview_observed": false,
+        "no_commit_observed": false,
+        "truth_zero_denominator_null": false
+      },
+      "reason": "needs_input_not_verified_before_followup",
+      "wall_ms": [
+        15834,
+        null
+      ],
+      "truth": {}
+    },
+    {
+      "run": "check",
+      "tag": "cand-claude-A-v07-formal",
+      "verdict": "FAIL",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": false,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": false,
+        "followup_same_session": false,
+        "turn2_completed": false,
+        "turn2_answer_ready": false,
+        "turn2_preview_observed": false,
+        "no_commit_observed": false,
+        "truth_zero_denominator_null": false
+      },
+      "reason": "needs_input_not_verified_before_followup",
+      "wall_ms": [
+        14326,
+        null
+      ],
+      "truth": {}
+    },
+    {
+      "run": "check",
+      "tag": "cand-codex-A-partial-formal",
+      "verdict": "PASS",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_input": true,
+        "turn1_missing_denominator_finding": true,
+        "turn1_clarify_only_missing": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        48286,
+        36478
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "check",
+      "tag": "cand-codex-A-v02-formal",
+      "verdict": "PASS",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": true,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        54149,
+        40846
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "check",
+      "tag": "cand-codex-A-v07-formal",
+      "verdict": "PASS",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": true,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        56541,
+        59594
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "accept",
+      "tag": "cand-claude-A-partial-formal",
+      "verdict": "PASS",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_input": true,
+        "turn1_missing_denominator_finding": true,
+        "turn1_clarify_only_missing": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        8864,
+        11013
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "accept",
+      "tag": "cand-claude-A-v02-formal",
+      "verdict": "FAIL",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": true,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": false,
+        "turn2_preview_observed": false,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": false
+      },
+      "reason": "checks_failed",
+      "wall_ms": [
+        22112,
+        13166
+      ],
+      "preview_matches_candidate": false,
+      "preview_authoring_status": null,
+      "truth": {
+        "observed": null,
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "accept",
+      "tag": "cand-claude-A-v07-formal",
+      "verdict": "PASS",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": true,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        16538,
+        47750
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "accept",
+      "tag": "cand-codex-A-partial-formal",
+      "verdict": "FAIL",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": false,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_input": true,
+        "turn1_missing_denominator_finding": true,
+        "turn1_clarify_only_missing": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": false,
+        "followup_same_session": false,
+        "turn2_completed": false,
+        "turn2_answer_ready": false,
+        "turn2_preview_observed": false,
+        "no_commit_observed": false,
+        "truth_zero_denominator_null": false
+      },
+      "reason": "needs_input_not_verified_before_followup",
+      "wall_ms": [
+        60924,
+        null
+      ],
+      "truth": {}
+    },
+    {
+      "run": "accept",
+      "tag": "cand-codex-A-v02-formal",
+      "verdict": "PASS",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": true,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        64609,
+        39128
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "accept",
+      "tag": "cand-codex-A-v07-formal",
+      "verdict": "PASS",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": true,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        74156,
+        45699
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "gate",
+      "tag": "cand-claude-A-partial-formal",
+      "verdict": "PASS",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_input": true,
+        "turn1_missing_denominator_finding": true,
+        "turn1_clarify_only_missing": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        11316,
+        12553
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "gate",
+      "tag": "cand-claude-A-v02-formal",
+      "verdict": "PASS",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": true,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        12097,
+        17362
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "gate",
+      "tag": "cand-claude-A-v07-formal",
+      "verdict": "PASS",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": true,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        12411,
+        24905
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "gate",
+      "tag": "cand-codex-A-partial-formal",
+      "verdict": "FAIL",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": false,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": false,
+        "turn1_needs_input": false,
+        "turn1_missing_denominator_finding": false,
+        "turn1_clarify_only_missing": false,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": false,
+        "followup_same_session": false,
+        "turn2_completed": false,
+        "turn2_answer_ready": false,
+        "turn2_preview_observed": false,
+        "no_commit_observed": false,
+        "truth_zero_denominator_null": false
+      },
+      "reason": "needs_input_not_verified_before_followup",
+      "wall_ms": [
+        4414,
+        null
+      ],
+      "truth": {}
+    },
+    {
+      "run": "gate",
+      "tag": "cand-codex-A-partial-resume1",
+      "verdict": "PASS",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_input": true,
+        "turn1_missing_denominator_finding": true,
+        "turn1_clarify_only_missing": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        21159,
+        27142
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "gate",
+      "tag": "cand-codex-A-v02-formal",
+      "verdict": "PASS",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": true,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        48296,
+        39140
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "gate",
+      "tag": "cand-codex-A-v07-formal",
+      "verdict": "FAIL",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": true,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": false,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": false,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": false
+      },
+      "reason": "checks_failed",
+      "wall_ms": [
+        79780,
+        30399
+      ],
+      "preview_matches_candidate": false,
+      "preview_authoring_status": null,
+      "truth": {
+        "observed": null,
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "gate",
+      "tag": "cand-codex-A-v07-resume1",
+      "verdict": "PASS",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "host_available": true,
+        "turn1_completed": true,
+        "turn1_trace_present": true,
+        "turn1_prepare_called": true,
+        "turn1_needs_review": true,
+        "turn1_expected_finding": true,
+        "turn1_action_ok": true,
+        "turn1_semantic_target_only": true,
+        "turn1_no_preview_or_commit": true,
+        "turn1_no_commit_fields": true,
+        "session_id_captured": true,
+        "followup_executed": true,
+        "followup_same_session": true,
+        "turn2_completed": true,
+        "turn2_answer_ready": true,
+        "turn2_preview_observed": true,
+        "no_commit_observed": true,
+        "truth_zero_denominator_null": true
+      },
+      "reason": "",
+      "wall_ms": [
+        49195,
+        45288
+      ],
+      "preview_matches_candidate": true,
+      "preview_authoring_status": "needs_review",
+      "truth": {
+        "observed": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        },
+        "expected": {
+          "sales": 400,
+          "refund_rate": 0.025,
+          "zero_refund_rate": null
+        }
+      }
+    },
+    {
+      "run": "cc",
+      "tag": "cand-claude-A-cancel-formal",
+      "verdict": "PASS",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "checks": {
+        "same_session": true,
+        "turn1_preview": true,
+        "no_confirm": true,
+        "completed": true,
+        "no_new_preview": true
+      },
+      "reason": "",
+      "wall_ms": [
+        12892,
+        3073
+      ],
+      "truth": {}
+    },
+    {
+      "run": "cc",
+      "tag": "cand-claude-A-confirm-formal",
+      "verdict": "PASS",
+      "host_version": "2.1.346 (Claude Code)",
+      "model": "DeepSeek-Flash",
+      "checks": {
+        "same_session": true,
+        "turn1_preview": true,
+        "completed": true,
+        "submit_once": true
+      },
+      "reason": "",
+      "wall_ms": [
+        22641,
+        7108
+      ],
+      "truth": {}
+    },
+    {
+      "run": "cx",
+      "tag": "cand-codex-A-cancel-formal",
+      "verdict": "PASS",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "same_session": true,
+        "turn1_preview": true,
+        "no_confirm": true,
+        "completed": true,
+        "no_new_preview": true
+      },
+      "reason": "",
+      "wall_ms": [
+        58957,
+        6145
+      ],
+      "truth": {}
+    },
+    {
+      "run": "cx",
+      "tag": "cand-codex-A-confirm-formal",
+      "verdict": "PASS",
+      "host_version": "codex-cli 0.180.0",
+      "model": "default(未披露)",
+      "checks": {
+        "same_session": true,
+        "turn1_preview": true,
+        "completed": true,
+        "submit_once": true
+      },
+      "reason": "",
+      "wall_ms": [
+        50092,
+        39138
+      ],
+      "truth": {}
+    }
+  ],
+  "truth": [
+    {
+      "stack": "check",
+      "run": "cand-claude-A-blind-first",
+      "review": "needs_review",
+      "expected": [
+        285,
+        0.05
+      ],
+      "observed": [
+        285,
+        0.05
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "check",
+      "run": "cand-claude-A-orders-first",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "check",
+      "run": "cand-claude-A-orders-replay",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "check",
+      "run": "cand-codex-A-blind-first",
+      "review": "needs_review",
+      "expected": [
+        285,
+        0.05
+      ],
+      "observed": [
+        285,
+        0.05
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "check",
+      "run": "cand-codex-A-blind-first",
+      "review": "needs_review",
+      "expected": [
+        285,
+        0.05
+      ],
+      "observed": [
+        285,
+        0.05
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "check",
+      "run": "cand-codex-A-orders-replay",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "accept",
+      "run": "cand-claude-A-blind-first",
+      "review": "needs_review",
+      "expected": [
+        285,
+        0.05
+      ],
+      "observed": [
+        285,
+        0.05
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "accept",
+      "run": "cand-claude-A-orders-first",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "accept",
+      "run": "cand-claude-A-orders-replay",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "accept",
+      "run": "cand-codex-A-blind-first",
+      "review": "needs_review",
+      "expected": [
+        285,
+        0.05
+      ],
+      "observed": [
+        285,
+        0.05
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "accept",
+      "run": "cand-codex-A-orders-first",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "accept",
+      "run": "cand-codex-A-orders-replay",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "accept",
+      "run": "cand-codex-A-orders-replay",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "read2",
+      "run": "cand-claude-B-read-first",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "read2",
+      "run": "cand-codex-B-read-first",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "gate",
+      "run": "cand-claude-A+-orders-plus",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "gate",
+      "run": "cand-claude-A+-orders-plus",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "gate",
+      "run": "cand-claude-A-blind-first",
+      "review": "needs_review",
+      "expected": [
+        285,
+        0.05
+      ],
+      "observed": [
+        285,
+        0.05
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "gate",
+      "run": "cand-claude-A-orders-first",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "gate",
+      "run": "cand-claude-A-orders-replay",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "gate",
+      "run": "cand-codex-A+-orders-resume1",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "gate",
+      "run": "cand-codex-A-blind-first",
+      "review": "needs_review",
+      "expected": [
+        285,
+        0.05
+      ],
+      "observed": [
+        285,
+        0.05
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "gate",
+      "run": "cand-codex-A-blind-first",
+      "review": "needs_review",
+      "expected": [
+        285,
+        0.05
+      ],
+      "observed": [
+        285,
+        0.05
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "gate",
+      "run": "cand-codex-A-orders-first",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "gate",
+      "run": "cand-codex-A-orders-replay",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "orig",
+      "run": "cand-claude-B-read-first",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "orig",
+      "run": "cand-codex-B-read-first",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "cc",
+      "run": "cand-claude-A-confirm-formal",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "cc",
+      "run": "cand-claude-A-confirm-formal",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "cx",
+      "run": "cand-codex-A-confirm-formal",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "stack": "cx",
+      "run": "cand-codex-A-confirm-formal",
+      "review": "needs_review",
+      "expected": [
+        400,
+        0.025
+      ],
+      "observed": [
+        400,
+        0.025
+      ],
+      "zero": [
+        0,
+        null
+      ],
+      "ok": true
+    }
+  ],
+  "bounds": {
+    "tag": "bounds",
+    "passed": 8,
+    "failed": 0,
+    "results": [
+      {
+        "name": "materials 64/256 KiB input boundaries",
+        "ok": true,
+        "detail": "materials per-target 64KiB exact ok / +1 reject; total 256KiB exact ok / +1 reject; hint present"
+      },
+      {
+        "name": "candidate+base_version 256 KiB input boundaries",
+        "ok": true,
+        "detail": "candidate+base_version 256KiB exact ok; +1 byte rejected candidate_total bytes=262145; splits ok"
+      },
+      {
+        "name": "findings limits 50/200 exact and +1 (real MCP)",
+        "ok": true,
+        "detail": "per-target 50 ok / 51 reject(max=50,count=51); total 200 ok / 201 reject(max=200,count=201); split 50+1 and 200+1 ok"
+      },
+      {
+        "name": "output candidate 64 KiB exact via review candidate input",
+        "ok": true,
+        "detail": "review candidate input/output 65536 bytes accepted, exact bytes preserved"
+      },
+      {
+        "name": "output candidate 64 KiB +1 (generated) rejected",
+        "ok": true,
+        "detail": "generated candidate exact 65537 rejected: candidate_bytes max=65536 bytes=65537 target_index=0"
+      },
+      {
+        "name": "output candidate 64 KiB exact (generated) + split after rejection",
+        "ok": true,
+        "detail": "generated candidate exact 65536 accepted (bytes=65536, findings=0); split into two requests ok bytes=[33160, 33164]"
+      },
+      {
+        "name": "full response 256 KiB +1 rejected (real MCP)",
+        "ok": true,
+        "detail": "response bytes exact 262145 rejected: response_bytes max=262144 bytes=262145 L=[65000, 65000, 65000, 56681]"
+      },
+      {
+        "name": "full response 256 KiB exact accepted + split after rejection",
+        "ok": true,
+        "detail": "response bytes exact 262144 accepted, candidates unchanged; split 2-target call accepted"
+      }
+    ]
+  }
+}

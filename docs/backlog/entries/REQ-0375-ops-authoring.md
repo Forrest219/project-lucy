@@ -9,13 +9,16 @@
 | 阶段 | S4.1 |
 | 目标版本 | v0.46.1 |
 | 版本范围 | [v0.46.1 范围单](../../releases/v0.46.1-scope.md) · [版本决定](../README.md#ops-authoring-0461) |
-| 授权边界 | 2027-01-01 委托人先授权 B0 文档与独立交叉审阅，随后追加开发、UAT、推进至 S5、提交及推送原分支授权，可用 Claude Code 协助。B0 通过后才开工，按实际证据收口。禁止合入 main，不开线、不发布、不交付。 |
+| 授权边界 | 2027-01-01 委托人先授权 B0 文档与独立交叉审阅，随后追加开发、UAT、推进至 S5、提交及推送原分支授权，可用 Claude Code 协助。B0 通过后才开工。委托人随后决定不切换计费、保留阻塞并推送现有成果，本次不转 S5。禁止合入 main，不开线、不发布、不交付。 |
+| v0.7 实现与验收 | [实现评审及异议裁决](../../reviews/2027-01-01-req0375-ops-authoring-v07-cr.md) · [候选验收 BLOCKED](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-v07/report.md) · 原登录补测结果已单列，保留 S4.1 |
 | 复核依据 | [v0.6 交叉评审](../../reviews/2027-01-01-req0375-ops-authoring-v06-cross-review.md) · [原收口记录](../../qa/uat/suites/req0375-ops-authoring/runs/2027-01-01-close/report.md)仅作历史证据 |
 | v0.5 修订 | [对抗性评审](../../reviews/2026-12-31-req0375-adversarial-review.md) · [整改复核](../../reviews/2026-12-31-req0375-v05-cr.md) |
 | 合同复审 | [Codex 自审与 Kimi CLI 三轮复审](../../reviews/2026-12-31-req0375-contract-review.md) · v0.4 |
 | 代码审查 | [独立审查与回归记录](../../reviews/2026-12-31-req0375-cr.md) |
 
 ## 来源与背景
+
+- 2027-01-01 · v0.7 候选 c37425c90 已开发和验收。Codex CLI 额度中断的三项用原登录完成独立补测，按委托人最新指示保留阻塞，推送原分支，不合入。
 
 - 2027-01-01 · v0.7 B1～B3 已接入，转 S4.1，候选验收和独立代码复审进行中。
 - 2027-01-01 · [v0.7 独立终审](../../reviews/2027-01-01-req0375-ops-authoring-v07-b0-review.md)三项阻断关闭，S2 后按追加授权转 S3。
