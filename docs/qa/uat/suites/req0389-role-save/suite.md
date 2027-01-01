@@ -7,7 +7,7 @@
 | 配对文档 | [Spec v0.3](../../../../specs/lucy-20270101-role-save-lossless-authorization-intent-spec.md) · [Plan v0.3](../../../../plans/lucy-20270101-role-save-lossless-authorization-intent-plan.md) · [用例](cases.md) · [夹具](fixtures.md) · [测试台](../../INDEX.md) |
 | 验收面 | 隔离 Docker Compose `lean`，Lucy `2C/4Gi`，真实前台 Chrome 1440×900，Admin API，纯 MCP |
 | 性能基线 | `mip local`，同一角色及原凭据在保存前后分别发起工具发现、合法业务调用和拒绝请求 |
-| 当前判定 | [FAIL（首轮）](runs/2027-01-01-first.md)，E7、E9 修复后复验 NOT RUN |
+| 当前判定 | [PASS（复验）](runs/2027-01-01-candidate.md) · [首轮 FAIL](runs/2027-01-01-first.md) |
 
 ## 前置与退出条件
 

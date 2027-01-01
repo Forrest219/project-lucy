@@ -52,7 +52,7 @@ SC-01～02 见配对 Spec。最低配置 2C/4Gi，lean，小批量自建隔离�
 - 路由：/ops/calls、/admin/audit
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18
-- 证据：[实栈跑次](../qa/uat/suites/req0397-ranking-snapshot/runs/2027-01-01-candidate.md) · [独立 CR 与收口记录](../reviews/2027-01-01-req0397-s5-closure-record.md)
+- 证据：docs/reviews/2027-01-01-req0397-s5-closure-record.md
 
 ## 风险与回退
 

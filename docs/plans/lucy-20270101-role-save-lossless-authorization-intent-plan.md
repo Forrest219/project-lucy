@@ -12,7 +12,7 @@
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) §2–5 · [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) §6 · [权限总纲](../design/design-2026-12-12-permission-authorization-architecture-spec.md) §4、§6 · [治理面](../roadmap/lucy-20261209-governance-plane-unified-architecture.md) §2 · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AUTH-03 · AUTH-06 · ADJ-004 · ADJ-005 · AR-02 |
 | 设计章节 | [11 数据网格](../../webui/docs/design-system/11-components-data-grid.md) · [16 状态](../../webui/docs/design-system/16-patterns-states.md) |
-| 状态 | S4.1｜开发授权已获得，候选验收中（v0.3） |
+| 状态 | S5｜功能合同已收口，版本待排（v0.3） |
 | 授权边界 | 2027-01-01 委托人明示推进至 S2。同日委托人授权 Claude Code 开发、独立 CR、本地验收及提交至 S5，不合并 main，不发布。 |
 | 终稿确权 | [终审记录](../reviews/2027-01-01-req0389-0397-s2.md#req-0389) |
 | 验收 | [SC-01～04](../qa/uat/suites/req0389-role-save/suite.md) · [测试台](../qa/uat/INDEX.md) |
@@ -62,7 +62,7 @@ SC-01、E9 的无授权差异对照采用当前版本角色。历史 v1 沿用 U
 - 路由：/admin/roles/:roleId
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
-- 证据：未执行
+- 证据：docs/reviews/2027-01-01-req0389-s5-closure-record.md
 
 ## 风险与回退
 
@@ -73,7 +73,7 @@ SC-01、E9 的无授权差异对照采用当前版本角色。历史 v1 沿用 U
 
 ## 完成定义
 
-本次获授权推进至 S5。先记录失败回归，再实现并核验全部 SC。真实前台浏览器逐步即时计时，API 耗时分列，执行设计系统 lint，交互六问逐条留证。设计六问已评，运行表现待验，UAT NOT RUN。
+本次获授权推进至 S5。先记录失败回归，再实现并核验全部 SC。真实前台浏览器逐步即时计时，API 耗时分列，执行设计系统 lint，交互六问逐条留证。设计六问和运行表现已核验，详见[独立 CR 与收口记录](../reviews/2027-01-01-req0389-s5-closure-record.md)。
 
 ## 修订记录
 
