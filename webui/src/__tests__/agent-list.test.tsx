@@ -1215,7 +1215,7 @@ describe("AgentList", () => {
     expect(screen.getByRole("combobox", { name: "角色" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "近 30 天活跃" })).toBeInTheDocument();
     expect(screen.queryByLabelText("按配置Token数筛选")).not.toBeInTheDocument();
-    expect(screen.getByTestId("agent-list-result-count")).toHaveTextContent("本页 1 条 / 筛选后共 1 条");
+    expect(screen.getByTestId("agent-list-result-count")).toHaveTextContent("名册共 1 条，本页匹配 1 条");
     expect(screen.getByRole("columnheader", { name: "显示名/用户 ID" })).toBeInTheDocument();
   });
 
@@ -1267,6 +1267,7 @@ describe("AgentList", () => {
     expect(await screen.findByText(/未找到符合条件的/)).toBeInTheDocument();
     expect(screen.getByTestId("clear-filters-btn-empty")).toBeInTheDocument();
 
+    expect(screen.getAllByRole("button", { name: "清除筛选" })).toHaveLength(1);
     // clicking it restores the list
     fireEvent.click(screen.getByTestId("clear-filters-btn-empty"));
     await waitFor(() => expect(screen.getByTestId("agent-row-a1")).toBeInTheDocument());

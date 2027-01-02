@@ -619,11 +619,11 @@ export function RoleList() {
                           {index + 1}
                         </td>
                         <td>
-                          <div className="grid gap-0.5">
-                            <div className="flex items-center gap-2">
+                          <div className="grid gap-0.5 min-w-0">
+                            <div className="flex items-center gap-2 min-w-0">
                               <Link
                                 to={buildObjectDetailSearch({ kind: "role", roleId: role.id })}
-                                className="font-medium text-accent hover:underline notranslate"
+                                className="font-medium text-accent hover:underline notranslate break-all min-w-0"
                                 translate="no"
                                 data-testid={`role-id-link-${role.id}`}
                               >
@@ -631,7 +631,7 @@ export function RoleList() {
                               </Link>
                             </div>
                             {role.description ? (
-                              <span className="text-xs text-fg-muted line-clamp-1">{role.description}</span>
+                              <span className="text-xs text-fg-muted line-clamp-1 break-all">{role.description}</span>
                             ) : null}
                           </div>
                         </td>
@@ -640,7 +640,7 @@ export function RoleList() {
                             {badges.map((badge) => (
                               <span
                                 key={badge.key}
-                                className={`pl-status-badge ${badgeClass(badge.tone)}`}
+                                className={`pl-status-badge whitespace-nowrap shrink-0 ${badgeClass(badge.tone)}`}
                                 data-testid={badge.testId}
                               >
                                 {badge.label}

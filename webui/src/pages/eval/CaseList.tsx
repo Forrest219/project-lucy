@@ -227,7 +227,9 @@ export function CaseList() {
           <EmptyState
             kind="no-data"
             title="未找到评测域"
-            description="请确认 evals/ 目录下有对应的 cases yaml 文件。"
+            description="请维护人员在 evals/ 目录下配置对应的用例文件，再重新检查。"
+            action={<button type="button" className="pl-btn pl-btn--secondary" disabled={domainsQuery.isFetching}
+              onClick={() => void domainsQuery.refetch()}>重新检查评测域</button>}
             data-testid="eval-cases-no-domain"
           />
         </AsyncRegion>
@@ -455,6 +457,7 @@ export function CaseList() {
         <input
           className="pl-input w-72"
           placeholder="搜索 case id 或问题…"
+          aria-label="筛选评测用例（Case ID 或问题）"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />

@@ -1,7 +1,7 @@
 import { useRolesAgentDraftGuard } from "../../lib/useRolesAgentDraftGuard";
 import { AccessWriteRecoveryPanel } from "../../components/admin/AccessWriteRecoveryPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -41,7 +41,25 @@ import { DisplayRefreshNotice } from "../../components/DisplayRefreshNotice";
 import { CapacityBusyNotice } from "../../components/CapacityBusyNotice";
 import { MetricCard } from "../../components/MetricCard";
 import { PolicyDegradeMetric } from "../../components/PolicyDegradeMetric";
-import { mergeObjectDetailSearch } from "../../lib/objectDetail";
+import { clearObjectDetailSearch, mergeObjectDetailSearch } from "../../lib/objectDetail";
+import { useAuthOptional } from "../../lib/auth";
+import {
+  agentListIdentity,
+  AGENT_LIST_SOURCE_STATE_KEY,
+  captureAgentListSourceFromActive,
+  consumeAgentListSourceSnapshot,
+  isUnmodifiedPrimaryClick,
+  readAgentListReturnReason,
+  readAgentListReturnSnapshot,
+  registerAgentListSourceProvider,
+  type AgentListActivityFilter,
+  type AgentListEnabledFilter,
+  type AgentListReturnReason,
+  type AgentListSourceFilters,
+  type AgentListSourceSnapshot,
+  type AgentListSourceSort,
+  type AgentListSourceTrigger
+} from "../../lib/agentListSourceSnapshot";
 import { RowMoreMenu } from "../../components/RowMoreMenu";
 import { isLucyAdminDataPlaneRole } from "../../lib/lucyAdminRole";
 import { LucyAdminRoleWarning } from "../../lib/LucyAdminRoleWarning";
@@ -653,17 +671,83 @@ function NewAgentModal({
   );
 }
 
+type LiveAgentListSourceState = {
+  range: AgentStatsRange;
+  page: number;
+  search: string;
+  sourceSearch: string;
+  filters: AgentListSourceFilters;
+  sort: AgentListSourceSort;
+  agents: Array<{ id: string; name: string }>;
+};
+
+function findAgentListRow(root: ParentNode | null, agentId: string): HTMLElement | null {
+  if (!root) return null;
+  const rows = Array.from(root.querySelectorAll<HTMLElement>("tr[data-testid]"));
+  return rows.find((row) => row.getAttribute("data-testid") === `agent-row-${agentId}`) ?? null;
+}
+
+function findAgentListTrigger(
+  root: ParentNode | null,
+  agentId: string,
+  trigger: AgentListSourceTrigger
+): HTMLElement | null {
+  const row = findAgentListRow(root, agentId);
+  if (!row) return null;
+  const configured = row.querySelector<HTMLElement>(`a[data-agent-list-trigger="${trigger}"]`);
+  if (configured) return configured;
+  return row.querySelector<HTMLElement>("a[data-agent-list-trigger]");
+}
+
+function describeAgentListReturnMismatch(
+  snapshot: Pick<AgentListSourceSnapshot, "agentId" | "agentName" | "search" | "filters" | "page" | "range">,
+  options: { targetInPage: boolean; reason: AgentListReturnReason | null }
+): string {
+  const label = snapshot.agentName && snapshot.agentName !== snapshot.agentId
+    ? `${snapshot.agentName}（${snapshot.agentId}）`
+    : snapshot.agentId;
+  const hasPreservedConditions =
+    snapshot.search !== ""
+    || snapshot.filters.enabled !== "all"
+    || snapshot.filters.role !== "all"
+    || snapshot.filters.activity !== "all"
+    || snapshot.page > 1
+    || snapshot.range !== "30d";
+  if (options.targetInPage) {
+    return `Agent ${label} 不再符合当前本页筛选条件，已保留原搜索、筛选、页码与时间窗条件。`;
+  }
+  if (options.reason === "deleted") {
+    return `Agent ${label} 已删除，无法在当前结果中定位；已保留原搜索、筛选、页码与时间窗条件。`;
+  }
+  if (options.reason === "not_found") {
+    return `未在当前名册中找到 Agent ${label}：该对象不存在或已被删除，已保留原搜索、筛选、页码与时间窗条件。`;
+  }
+  if (hasPreservedConditions) {
+    return `未在当前结果中找到 Agent ${label}：它可能已被删除、已更名，或不再符合当前搜索与筛选条件。已保留原搜索、筛选、页码与时间窗条件。`;
+  }
+  return `未在当前名册中找到 Agent ${label}：它可能已被删除或已更名。`;
+}
+
 /** Roster and statistics are the independently degradable Agent list regions. */
 const AGENT_DEGRADED_PATHS = [DISPLAY_REGION_PATHS.agents, DISPLAY_REGION_PATHS.agentStatistics] as const;
 
 export function AgentList() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const auth = useAuthOptional();
+  const identity = agentListIdentity(auth?.status);
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const range = parseAgentStatsRange(searchParams.get("range"));
   const rangeLabel = agentStatsRangeLabel(range);
   const page = parseAdminListPageParam(searchParams.get("page"));
   const search = searchParams.get("search") ?? "";
+  const [returnSnapshot] = useState<AgentListSourceSnapshot | null>(() =>
+    readAgentListReturnSnapshot(location.state, identity)
+  );
+  const [returnReason] = useState<AgentListReturnReason | null>(() =>
+    readAgentListReturnReason(location.state)
+  );
   const debouncedSearch = useDebouncedSearchValue(search);
   const searchPending = search !== debouncedSearch;
   const queryPage = useStablePage(page, searchPending);
@@ -679,12 +763,28 @@ export function AgentList() {
     },
     history: "push"
   });
-  const [filterEnabled, setFilterEnabled] = useState<"all" | "enabled" | "disabled">("all");
-  const [filterRole, setFilterRole] = useState<"all" | "unbound" | string>("all");
-  const [filterActivity, setFilterActivity] = useState<
-    "all" | "business" | "connect_only" | "idle"
-  >("all");
+  const [filterEnabled, setFilterEnabled] = useState<AgentListEnabledFilter>(
+    () => returnSnapshot?.filters.enabled ?? "all"
+  );
+  const [filterRole, setFilterRole] = useState<string>(
+    () => returnSnapshot?.filters.role ?? "all"
+  );
+  const [filterActivity, setFilterActivity] = useState<AgentListActivityFilter>(
+    () => returnSnapshot?.filters.activity ?? "all"
+  );
+  const [returnNotice, setReturnNotice] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const restoredReturnTokenRef = useRef<string | null>(null);
+  const liveSourceRef = useRef<LiveAgentListSourceState>({
+    range,
+    page,
+    search,
+    sourceSearch: "",
+    filters: { enabled: "all", role: "all", activity: "all" },
+    sort: null,
+    agents: []
+  });
   useSlashFocusSearch(searchInputRef);
 
   // REQ-0123 Batch D: CommandPalette "新建 Agent" lands on ?new=1.
@@ -704,6 +804,7 @@ export function AgentList() {
   const listPage = listData?.page;
 
   function setRange(next: AgentStatsRange) {
+    setReturnNotice(null);
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set("range", next);
     nextParams.delete("page");
@@ -711,6 +812,7 @@ export function AgentList() {
   }
 
   function setPage(nextPage: number) {
+    setReturnNotice(null);
     const nextParams = new URLSearchParams(searchParams);
     if (nextPage <= 1) nextParams.delete("page");
     else nextParams.set("page", String(nextPage));
@@ -734,33 +836,42 @@ export function AgentList() {
   }, [listData]);
 
   const rosterError = listQuery.error;
-  const summary = listData?.summary ?? rosterConfigurationSummary(agents);
+  // 全名册前三项摘要只读响应 summary；缺 summary 时不得用本页行推算。
+  const rosterSummary = listData?.summary ?? null;
+  const summary = rosterSummary ?? rosterConfigurationSummary(agents);
   const statisticsAsOf = listData?.meta?.statisticsAsOf ?? summary.windowEnd;
   const statisticsState =
-    listQuery.isPending && !listData ? "loading" : summary.metricsState === "unavailable" ? "unavailable" : "ok";
+    listQuery.isPending && !listData
+      ? "loading"
+      : !rosterSummary || rosterSummary.metricsState === "unavailable"
+        ? "unavailable"
+        : "ok";
   // 名册窗口只读本响应的 summary。缺 summary 或缺任一端时按缺窗口处理，
   // 不在页面自造 7 天（Agent 名册 Spec D12）。
   const activityWindow: AgentActivityWindow = {
     windowStart: summary.windowStart,
     windowEnd: summary.windowEnd
   };
-  const statsFiltersUsable = statisticsState === "ok" && summary.metricsState !== "unavailable"
-    && summary.usageCallsLast7d != null && summary.usageActiveAgentCountLast7d != null;
+  const statsFiltersUsable = statisticsState === "ok" && rosterSummary !== null
+    && rosterSummary.metricsState !== "unavailable"
+    && rosterSummary.usageCallsLast7d != null && rosterSummary.usageActiveAgentCountLast7d != null;
   // Spec 189 §5.2 — the business-active count and the business call volume
   // read the **usage** layer. `usage*` is null when the response carries no
   // usage layer (legacy backend) — the UI then shows "—", never a 0 or a
   // number borrowed from a different record layer.
-  const activeAgentCountLast7d = summary.usageActiveAgentCountLast7d ?? null;
-  const businessCallsLast7dTotal = summary.usageCallsLast7d ?? null;
+  const activeAgentCountLast7d = rosterSummary?.usageActiveAgentCountLast7d ?? null;
+  const businessCallsLast7dTotal = rosterSummary?.usageCallsLast7d ?? null;
   // Spec 189 §5.2 / §8 — a missing usage layer is "unavailable", not 0. The
   // card must render "—" instead of a fabricated zero.
   const usageMetricsState: "ok" | "unavailable" =
-    summary.usageCallsLast7d === null || summary.usageActiveAgentCountLast7d === null
+    businessCallsLast7dTotal === null || activeAgentCountLast7d === null
       ? "unavailable"
       : "ok";
   const isFilterActive =
     search !== "" || filterEnabled !== "all" || filterRole !== "all" || filterActivity !== "all";
+  const rosterUnconfigured = listPage?.total === 0 && !isFilterActive && !listQuery.isPlaceholderData;
   function clearFilters() {
+    setReturnNotice(null);
     searchMirror.reset("");
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("search");
@@ -793,7 +904,11 @@ export function AgentList() {
     return matchEnabled && matchRole && matchActivity;
   });
 
-  const [sortState, setSortState] = useDataGridSortState();
+  const [sortState, setSortState] = useDataGridSortState(
+    undefined,
+    undefined,
+    returnSnapshot?.sort ?? null
+  );
   const sortedFiltered = useMemo(
     () =>
       sortByDataGridState(filtered, sortState, (agent, columnId) => {
@@ -804,6 +919,103 @@ export function AgentList() {
       }),
     [filtered, sortState]
   );
+
+  liveSourceRef.current = {
+    range,
+    page,
+    search,
+    sourceSearch: clearObjectDetailSearch(location.search),
+    filters: {
+      enabled: filterEnabled,
+      role: filterRole,
+      activity: filterActivity
+    },
+    sort: sortState,
+    agents: agents.map((agent) => ({ id: agent.id, name: agent.name }))
+  };
+
+  useEffect(() => {
+    return registerAgentListSourceProvider(identity, (agentId) => {
+      const live = liveSourceRef.current;
+      const scrollEl = rootRef.current?.querySelector<HTMLElement>(
+        '[data-testid="agent-list-grid-scroll"]'
+      );
+      const agent = live.agents.find((item) => item.id === agentId);
+      return {
+        agentName: agent?.name ?? agentId,
+        context: {
+          sourceSearch: live.sourceSearch,
+          range: live.range,
+          page: live.page,
+          search: live.search,
+          filters: live.filters,
+          sort: live.sort,
+          documentTop: document.scrollingElement?.scrollTop,
+          scrollTop: scrollEl?.scrollTop ?? 0,
+          scrollLeft: scrollEl?.scrollLeft ?? 0
+        }
+      };
+    });
+  }, [identity]);
+
+  useEffect(() => {
+    const snapshot = returnSnapshot;
+    if (!snapshot) return;
+    if (restoredReturnTokenRef.current === snapshot.token) return;
+    if (snapshot.identity !== identity) {
+      restoredReturnTokenRef.current = snapshot.token;
+      consumeAgentListSourceSnapshot(snapshot.token);
+      return;
+    }
+    // Wait for the restored roster response to settle before positioning/focusing.
+    // A stale cached page must not drive restoration before this mount refreshes it.
+    if (!listData || listQuery.isFetching) return;
+    const restoredDataReady =
+      !listQuery.isStale || listQuery.isFetchedAfterMount || listQuery.isError;
+    if (!restoredDataReady) return;
+    restoredReturnTokenRef.current = snapshot.token;
+
+    const root = rootRef.current;
+    const targetVisible = sortedFiltered.some((agent) => agent.id === snapshot.agentId);
+    const targetInPage = agents.some((agent) => agent.id === snapshot.agentId);
+    if (targetVisible) {
+      const scrollEl = root?.querySelector<HTMLElement>('[data-testid="agent-list-grid-scroll"]');
+      if (scrollEl) {
+        scrollEl.scrollTop = snapshot.scrollTop;
+        scrollEl.scrollLeft = snapshot.scrollLeft;
+      }
+      if (document.scrollingElement && snapshot.documentTop != null) {
+        document.scrollingElement.scrollTop = snapshot.documentTop;
+      }
+      const trigger = findAgentListTrigger(root, snapshot.agentId, snapshot.trigger);
+      const focusTarget = trigger ?? findAgentListRow(root, snapshot.agentId);
+      if (focusTarget) {
+        const box = focusTarget.getBoundingClientRect();
+        focusTarget.focus({ preventScroll: box.top >= 0 && box.bottom <= window.innerHeight });
+      }
+      else searchInputRef.current?.focus();
+    } else {
+      setReturnNotice(
+        describeAgentListReturnMismatch(snapshot, {
+          targetInPage,
+          reason: returnReason
+        })
+      );
+      searchInputRef.current?.focus();
+    }
+    consumeAgentListSourceSnapshot(snapshot.token);
+  }, [
+    returnSnapshot,
+    returnReason,
+    identity,
+    listData,
+    listQuery.isFetching,
+    listQuery.isStale,
+    listQuery.isFetchedAfterMount,
+    listQuery.isError,
+    sortedFiltered,
+    agents
+  ]);
 
   if (!listData && listQuery.isPending) {
     return (
@@ -858,118 +1070,120 @@ export function AgentList() {
   }
 
   return (
-    <div className="pl-page-stack">
+    <div className="pl-page-stack pl-agent-roster" ref={rootRef}>
       <PageHeader
         title={<span className="notranslate" translate="no">Agent</span>}
-        description={
-          <>
-            管理 <span className="notranslate" translate="no">Agent</span> 身份、角色、<span className="notranslate" translate="no">Token</span> 及数据访问边界。
-          </>
-        }
         actions={
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              className="pl-btn pl-btn--secondary"
-              onClick={refreshAgents}
-              disabled={listQuery.isFetching}
-              data-testid="agent-refresh"
-            >
-              刷新
-            </button>
-            <button type="button" className="pl-btn pl-btn--primary notranslate" translate="no" onClick={() => setShowNew(true)}>新建 Agent</button>
+          <div className="flex flex-wrap items-center gap-2 pl-agent-roster__head-actions">
+            <div className="pl-agent-roster__range" role="group" aria-label="统计范围">
+              <div
+                className="pl-segmented-control pl-segmented-control--cols-3"
+                role="tablist"
+                aria-label="统计时间窗"
+              >
+                {AGENT_STATS_RANGES.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    role="tab"
+                    className={
+                      range === option
+                        ? "pl-segmented-control-item pl-segmented-control-item--active"
+                        : "pl-segmented-control-item"
+                    }
+                    aria-selected={range === option}
+                    data-testid={`agent-stats-range-${option}`}
+                    onClick={() => setRange(option)}
+                  >
+                    {agentStatsRangeLabel(option)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {statisticsState === "loading" ? (
+              <div className="pl-agent-roster__statistics-loading" data-testid="agent-statistics-loading">
+                <AsyncRegion status="pending" label="统计" minHeight={24} />
+              </div>
+            ) : null}
+            {statisticsState === "unavailable" ? (
+              <div className="pl-notice pl-agent-roster__statistics-error" role="alert" data-testid="agent-statistics-error">
+                统计暂时不可用。
+                <button
+                  type="button"
+                  className="pl-btn pl-btn--ghost ml-2"
+                  onClick={refreshAgents}
+                  data-testid="agent-statistics-retry"
+                >
+                  重试
+                </button>
+              </div>
+            ) : null}
+            {statisticsAsOf ? (
+              <span className="text-xs text-fg-muted pl-agent-roster__as-of" data-testid="agent-statistics-as-of">
+                统计时间：{new Date(statisticsAsOf).toLocaleString("zh-CN")}
+              </span>
+            ) : null}
+            {listData?.meta?.runtimeConsistency === "unconfirmed" ? (
+              <span className="pl-notice pl-agent-roster__runtime-unconfirmed" role="status" data-testid="agent-runtime-unconfirmed">
+                权限生效状态待确认
+              </span>
+            ) : null}
+            <div className="flex items-center gap-2 pl-agent-roster__head-buttons">
+              <button
+                type="button"
+                className="pl-btn pl-btn--secondary"
+                onClick={refreshAgents}
+                disabled={listQuery.isFetching}
+                data-testid="agent-refresh"
+              >
+                刷新
+              </button>
+              {!rosterUnconfigured ? (
+                <button type="button" className="pl-btn pl-btn--primary notranslate" translate="no" onClick={() => setShowNew(true)}>新建 Agent</button>
+              ) : null}
+            </div>
           </div>
         }
       />
 
-      <div className="flex flex-wrap items-center gap-3" role="group" aria-label="统计范围">
-        <div
-          className="pl-segmented-control pl-segmented-control--cols-3"
-          role="tablist"
-          aria-label="统计时间窗"
-        >
-          {AGENT_STATS_RANGES.map((option) => (
-            <button
-              key={option}
-              type="button"
-              role="tab"
-              className={
-                range === option
-                  ? "pl-segmented-control-item pl-segmented-control-item--active"
-                  : "pl-segmented-control-item"
-              }
-              aria-selected={range === option}
-              data-testid={`agent-stats-range-${option}`}
-              onClick={() => setRange(option)}
-            >
-              {agentStatsRangeLabel(option)}
-            </button>
-          ))}
+      {returnNotice ? (
+        <div className="pl-notice pl-agent-roster__notice notranslate" translate="no" role="status" data-agent-list-return-notice="mismatch">
+          {returnNotice}
         </div>
-      </div>
+      ) : null}
 
       <DisplayDegradedNotice
         paths={AGENT_DEGRADED_PATHS}
         queryKeys={[queryKeys.adminAgents]}
         onRefresh={refreshAgents}
         refreshing={displayRefreshing(listQuery)}
-        className="mt-4"
+        className="pl-agent-roster__notice"
         testId="agent-display-degraded-notice"
       />
 
       {listData && listQuery.isFetching ? (
-        <p className="pl-notice" role="status" data-testid="agent-list-refreshing">
+        <p className="pl-notice pl-agent-roster__notice" role="status" data-testid="agent-list-refreshing">
           正在更新 <span className="notranslate" translate="no">Agent</span> 列表，已显示的内容保持不变。
         </p>
       ) : null}
 
-      <CapacityBusyNotice query={listQuery} className="mt-4" />
-      <DisplayRefreshNotice query={listQuery} className="mt-4" />
-
-      {statisticsState === "loading" ? (
-        <div data-testid="agent-statistics-loading">
-          <AsyncRegion status="pending" label="统计" minHeight={32} />
-        </div>
-      ) : null}
-      {statisticsState === "unavailable" ? (
-        <div className="pl-notice" role="alert" data-testid="agent-statistics-error">
-          统计暂时不可用。
-          <button
-            type="button"
-            className="pl-btn pl-btn--ghost ml-2"
-            onClick={refreshAgents}
-            data-testid="agent-statistics-retry"
-          >
-            重试
-          </button>
-        </div>
-      ) : null}
-      {statisticsAsOf ? (
-        <p className="text-sm text-fg-muted" data-testid="agent-statistics-as-of">
-          统计时间：{new Date(statisticsAsOf).toLocaleString("zh-CN")}
-        </p>
-      ) : null}
-
-      {listData?.meta?.runtimeConsistency === "unconfirmed" ? (
-        <div className="pl-notice" role="status" data-testid="agent-runtime-unconfirmed">
-          权限生效状态待确认
-        </div>
-      ) : null}
+      <CapacityBusyNotice query={listQuery} className="pl-agent-roster__notice" />
+      <DisplayRefreshNotice query={listQuery} className="pl-agent-roster__notice" />
 
       {summary.auditCompleteness?.state === "partial" ? (
-        <div className="pl-notice" data-testid="agent-audit-partial-notice">
+        <div className="pl-notice pl-agent-roster__notice" data-testid="agent-audit-partial-notice">
           当前进程观测到 {summary.auditCompleteness.pendingWrites} 条审计写入尚未完成、{summary.auditCompleteness.failedWrites} 条失败；近窗统计可能不完整。
         </div>
       ) : null}
 
-      <div className="pl-metric-grid" data-testid="agent-metric-grid">
-        {/* D1: config-class — always ok, reads directly from config response */}
+      <div className="pl-metric-grid pl-agent-roster__metrics" data-testid="agent-metric-grid">
+        {/* D1: config-class — reads the response summary; missing summary is unavailable, not page-derived */}
         <MetricCard
           label={<span><span className="notranslate" translate="no">Agent</span> 总数</span>}
           labelText="Agent 总数"
-          value={summary.agentCount}
-          help="统计 access 配置中已声明的全部 Agent 实例，含未启用。"
-          subValue="已配置实例（含未启用）"
+          value={rosterSummary?.agentCount ?? "—"}
+          state={rosterSummary?.agentCount == null ? "unavailable" : "ok"}
+          help="全名册已配置的 Agent 数量，含未启用的实例。"
           helpId="agent-count"
           testId="metric-agent-count"
         />
@@ -977,8 +1191,7 @@ export function AgentList() {
           label={<span>{rangeLabel}活跃 <span className="notranslate" translate="no">Agent</span></span>}
           labelText={`${rangeLabel}活跃 Agent`}
           value={activeAgentCountLast7d}
-          help={`${rangeLabel}至少出现过一次默认用量业务调用的去重 Agent 数（排除协议事件与默认视图排除的评测探针）。`}
-          subValue={usageMetricsState === "ok" ? "仅按业务调用判定" : undefined}
+          help={`${rangeLabel}全名册中至少有一次业务调用的 Agent 数，排除协议事件与评测探针。`}
           state={usageMetricsState}
           helpId="active-agent-count"
           testId="metric-active-agent-count"
@@ -986,8 +1199,7 @@ export function AgentList() {
         <MetricCard
           label={`${rangeLabel}业务调用量`}
           value={businessCallsLast7dTotal}
-          help={`${rangeLabel}默认用量业务调用次数；用于判定真实业务使用（排除协议事件与默认视图排除的评测探针）。`}
-          subValue={usageMetricsState === "ok" ? "排除协议事件与评测探针" : undefined}
+          help={`${rangeLabel}全名册的业务调用次数，排除协议事件与评测探针。`}
           state={usageMetricsState}
           helpId="business-calls"
           testId="metric-business-calls"
@@ -998,10 +1210,10 @@ export function AgentList() {
         />
       </div>
 
-      <section className="pl-panel">
-        <div className="pl-whitelist-toolbar" role="toolbar" aria-label="列表筛选">
+      <section className="pl-panel pl-agent-roster__filter-panel">
+        <div className="pl-whitelist-toolbar pl-agent-roster__toolbar" role="toolbar" aria-label="列表筛选">
           <div className="pl-whitelist-filter-area">
-            <label className="grid gap-1.5 text-sm pl-whitelist-search">
+            <label className="grid pl-whitelist-search">
               <span>搜索</span>
               <span className="pl-search-with-slash-hint">
                 <input
@@ -1010,18 +1222,24 @@ export function AgentList() {
                   data-testid="agents-search-input"
                   placeholder="搜索显示名或用户 ID"
                   value={searchMirror.value}
-                  onChange={(e) => searchMirror.onChange(e.target.value)}
+                  onChange={(e) => {
+                    setReturnNotice(null);
+                    searchMirror.onChange(e.target.value);
+                  }}
                   aria-label="搜索显示名或用户 ID"
                 />
                 <SearchSlashHint />
               </span>
             </label>
-            <label className="grid gap-1.5 text-sm">
-              <span>当前状态</span>
+            <label className="grid pl-agent-roster__filter-field">
+              <span>本页状态</span>
               <select
                 className="pl-input pl-catalog-filter-select"
                 value={filterEnabled}
-                onChange={(e) => setFilterEnabled(e.target.value as "all" | "enabled" | "disabled")}
+                onChange={(e) => {
+                  setReturnNotice(null);
+                  setFilterEnabled(e.target.value as "all" | "enabled" | "disabled");
+                }}
                 aria-label="当前状态"
               >
                 <option value="all">全部状态</option>
@@ -1029,12 +1247,15 @@ export function AgentList() {
                 <option value="disabled">已禁用</option>
               </select>
             </label>
-            <label className="grid gap-1.5 text-sm">
-              <span>角色</span>
+            <label className="grid pl-agent-roster__filter-field">
+              <span>本页角色</span>
               <select
                 className="pl-input pl-catalog-filter-select"
                 value={filterRole}
-                onChange={(e) => setFilterRole(e.target.value)}
+                onChange={(e) => {
+                  setReturnNotice(null);
+                  setFilterRole(e.target.value);
+                }}
                 aria-label="角色"
               >
                 <option value="all">全部角色</option>
@@ -1046,14 +1267,15 @@ export function AgentList() {
                 ))}
               </select>
             </label>
-            <label className="grid gap-1.5 text-sm">
-              <span>{rangeLabel}活跃</span>
+            <label className="grid pl-agent-roster__filter-field">
+              <span>本页{rangeLabel}活跃</span>
               <select
                 className="pl-input pl-catalog-filter-select"
                 value={filterActivity}
-                onChange={(e) =>
-                  setFilterActivity(e.target.value as "all" | "business" | "connect_only" | "idle")
-                }
+                onChange={(e) => {
+                  setReturnNotice(null);
+                  setFilterActivity(e.target.value as "all" | "business" | "connect_only" | "idle");
+                }}
                 aria-label={`${rangeLabel}活跃`}
                 disabled={!statsFiltersUsable}
                 title={!statsFiltersUsable ? "统计不可用或尚未就绪时，活跃筛选仅保留「全部」" : undefined}
@@ -1067,7 +1289,7 @@ export function AgentList() {
             </label>
           </div>
           <div className="pl-whitelist-toolbar-actions">
-            {isFilterActive && (
+            {isFilterActive && filtered.length > 0 && (
               <button
                 type="button"
                 className="pl-btn pl-btn--ghost"
@@ -1078,21 +1300,23 @@ export function AgentList() {
               </button>
             )}
             <span className="pl-catalog-result-count" data-testid="agent-list-result-count">
-              本页 {filtered.length} 条 / 筛选后共 {listPage?.total ?? filtered.length} 条
-              {filterEnabled !== "all" || filterRole !== "all" || filterActivity !== "all"
-                ? "（状态/角色/活跃度筛选项仅作用于本页）"
-                : ""}
+              {listQuery.isPlaceholderData || searchPending ? "正在更新结果…" : (
+                <>
+                  {listPage?.total != null ? `${search ? "搜索共" : "名册共"} ${listPage.total} 条，` : ""}
+                  本页匹配 {filtered.length} 条
+                </>
+              )}
             </span>
           </div>
         </div>
       </section>
 
       {filtered.length === 0 ? (
-        <div className="pl-notice" data-testid="agent-list-empty">
-          {agents.length === 0 && !isFilterActive ? (
+        <div className="pl-notice pl-agent-roster__empty" data-testid="agent-list-empty">
+          {rosterUnconfigured ? (
             <div className="text-center py-8">
               <p className="text-fg-muted mb-4">还没有任何 <span className="notranslate" translate="no">Agent</span>。创建第一个 <span className="notranslate" translate="no">Agent</span> 以开始管理访问权限。</p>
-              <button type="button" className="pl-btn pl-btn--primary notranslate" translate="no" onClick={() => setShowNew(true)}>新建第一个 <span className="notranslate" translate="no">Agent</span></button>
+              <button type="button" className="pl-btn pl-btn--primary notranslate" translate="no" onClick={() => setShowNew(true)}>新建 <span className="notranslate" translate="no">Agent</span></button>
             </div>
           ) : (
             <div className="text-center py-8">
@@ -1114,7 +1338,14 @@ export function AgentList() {
             >
               <thead>
                 <tr>
-                  <SortableTh columnId="name" sortState={sortState} onSortChange={setSortState}>
+                  <SortableTh
+                    columnId="name"
+                    sortState={sortState}
+                    onSortChange={(next) => {
+                      setReturnNotice(null);
+                      setSortState(next);
+                    }}
+                  >
                     显示名/用户 ID
                   </SortableTh>
                   <th scope="col">角色</th>
@@ -1122,7 +1353,10 @@ export function AgentList() {
                   <SortableTh
                     columnId="usageCallsLast7d"
                     sortState={sortState}
-                    onSortChange={setSortState}
+                    onSortChange={(next) => {
+                      setReturnNotice(null);
+                      setSortState(next);
+                    }}
                     numeric
                   >
                     {`${rangeLabel}业务调用量`}
@@ -1130,7 +1364,10 @@ export function AgentList() {
                   <SortableTh
                     columnId="lastBusinessSeen"
                     sortState={sortState}
-                    onSortChange={setSortState}
+                    onSortChange={(next) => {
+                      setReturnNotice(null);
+                      setSortState(next);
+                    }}
                     numeric
                   >
                     最近业务使用
@@ -1162,6 +1399,7 @@ export function AgentList() {
                               translate="no"
                               aria-label={`查看 ${agent.name} 的对象详情`}
                               data-testid={`agent-name-link-${agent.id}`}
+                              data-agent-list-trigger="name"
                             >
                               {agent.name}
                             </Link>
@@ -1248,6 +1486,16 @@ export function AgentList() {
                           <Link
                             to={`/admin/agents/${agent.id}`}
                             className="pl-row-action-link"
+                            data-agent-list-trigger="edit"
+                            onClick={(event) => {
+                              if (!isUnmodifiedPrimaryClick(event)) return;
+                              const source = captureAgentListSourceFromActive(identity, agent.id, "edit");
+                              if (!source) return;
+                              event.preventDefault();
+                              navigate(`/admin/agents/${encodeURIComponent(agent.id)}`, {
+                                state: { [AGENT_LIST_SOURCE_STATE_KEY]: source.token }
+                              });
+                            }}
                           >
                             编辑
                           </Link>

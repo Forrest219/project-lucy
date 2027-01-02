@@ -1,11 +1,11 @@
 import { Fragment, useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
-import { apiGet } from "../../lib/apiClient";
+import { ApiError, apiGet } from "../../lib/apiClient";
 import type { EvalRun, EvalRunCompare, EvalRunWithResults } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
 import { ApiDownloadLink } from "../../components/ApiDownloadLink";
-import { AsyncRegion, asyncStatus, EmptyState } from "../../components/ui";
+import { AsyncRegion } from "../../components/ui";
 
 const STATUS_CLASS: Record<string, string> = {
   queued: "pl-status-partial",
@@ -64,6 +64,28 @@ function formatJson(value: unknown): string {
   return JSON.stringify(value, null, 2);
 }
 
+function runReadFailureReason(error: unknown, runId: string | undefined): string {
+  const label = runId ? `评测运行 #${runId}` : "评测运行";
+  if (error instanceof ApiError) {
+    if (
+      error.httpStatus === 404 ||
+      error.code === "RUN_NOT_FOUND" ||
+      error.code === "NOT_FOUND"
+    ) {
+      return `未找到${label}，可能已被删除或 ID 无效。`;
+    }
+    if (error.httpStatus === 401 || error.httpStatus === 403) {
+      return `没有权限读取${label}，请确认登录状态后重试。`;
+    }
+    const detail = error.message?.trim();
+    if (detail && /[一-鿿]/.test(detail)) {
+      return `读取${label} 失败：${detail}`;
+    }
+    return `读取${label} 失败，请稍后重试。`;
+  }
+  return `读取${label} 失败：网络请求未完成，请检查网络连接后重试。`;
+}
+
 export function RunDetail() {
   const { runId } = useParams<{ runId: string }>();
   const navigate = useNavigate();
@@ -79,7 +101,7 @@ export function RunDetail() {
     queryFn: () => apiGet<EvalRunWithResults>(`/api/eval/runs/${runId}`),
     refetchInterval: sseFinished ? false : undefined
   });
-  const { data: runData, refetch } = runQuery;
+  const { data: runData, refetch, isFetching } = runQuery;
 
   const run = runData;
 
@@ -130,17 +152,25 @@ export function RunDetail() {
     };
   }, [runId, run?.status]);
 
-  if (!run) {
+  if (runQuery.isPending) {
+    return <AsyncRegion status="pending" label="评测运行详情" minHeight={320} />;
+  }
+  if (runQuery.isError || !run) {
     return (
-      <AsyncRegion
-        status={asyncStatus(runQuery)}
-        label="评测运行详情"
-        error={runQuery.error}
-        onRetry={() => void refetch()}
-        minHeight={320}
-      >
-        <EmptyState kind="no-data" title="Run 不存在" description="找不到该评测运行，可能已被删除或 ID 无效。" />
-      </AsyncRegion>
+      <div className="pl-page-stack">
+        <PageHeader title="评测运行详情" />
+        <section className="pl-notice" role="alert">
+          <p>{runQuery.isError ? runReadFailureReason(runQuery.error, runId) : "找不到该评测运行，请重试或返回运行历史。"}</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" className="pl-btn pl-btn--secondary text-sm" onClick={() => navigate("/eval/runs")}>
+              返回运行历史
+            </button>
+            <button type="button" className="pl-btn pl-btn--secondary text-sm" disabled={isFetching} onClick={() => void refetch()}>
+              重试
+            </button>
+          </div>
+        </section>
+      </div>
     );
   }
 

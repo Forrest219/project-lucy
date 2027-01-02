@@ -17,6 +17,15 @@ import {
   StatusPill
 } from "../../components/ui";
 import { apiGet, apiPatch, apiDelete, ApiError, userFacingApiErrorMessage } from "../../lib/apiClient";
+import { useAuthOptional } from "../../lib/auth";
+import {
+  agentListIdentity,
+  buildAgentListReturnHref,
+  buildAgentListReturnState,
+  readAgentListSourceSnapshot,
+  readAgentListSourceTokenFromLocationState,
+  type AgentListReturnReason
+} from "../../lib/agentListSourceSnapshot";
 import { cancelAndInvalidateQueries } from "../../lib/queryInvalidation";
 import { adminAssignableRolesQueryOptions } from "../../lib/adminGovernanceListQueries";
 import { formatListLoadError } from "../../lib/displayQueryOptions";
@@ -423,7 +432,26 @@ export function AgentDetail() {
   const { userId } = useParams<{ userId: string }>();
   const location = useLocation();
   const navigate = useNavigate();
+  const auth = useAuthOptional();
+  const identity = agentListIdentity(auth?.status);
   const queryClient = useQueryClient();
+  const routeSourceToken = readAgentListSourceTokenFromLocationState(location.state);
+  const sourceTokenRef = useRef<string | null>(routeSourceToken);
+  if (routeSourceToken) sourceTokenRef.current = routeSourceToken;
+  // Keep the one-shot source across the detail page's own ?tab= URL replaces.
+  const sourceToken = routeSourceToken ?? sourceTokenRef.current;
+  const returnSnapshot = sourceToken && userId
+    ? readAgentListSourceSnapshot(sourceToken, identity, userId)
+    : null;
+  const returnHref = returnSnapshot ? buildAgentListReturnHref(returnSnapshot) : "/admin/agents";
+  const returnState = returnSnapshot
+    ? buildAgentListReturnState(returnSnapshot.token)
+    : undefined;
+  const returnNavRef = useRef<{ href: string; state?: unknown }>({
+    href: returnHref,
+    state: returnState
+  });
+  returnNavRef.current = { href: returnHref, state: returnState };
 
   /**
    * A hover prefetch of a list page may still be in flight; cancel it first so
@@ -433,10 +461,20 @@ export function AgentDetail() {
     void cancelAndInvalidateQueries(queryClient, queryKey);
   }
 
+  function navigateBackToList(reason?: AgentListReturnReason) {
+    if (returnSnapshot) {
+      navigate(buildAgentListReturnHref(returnSnapshot), {
+        state: buildAgentListReturnState(returnSnapshot.token, reason)
+      });
+      return;
+    }
+    navigate("/admin/agents");
+  }
+
   const [, setSearchParams] = useSearchParams();
   const activeTab: Tab = tabFromSearch(location.search);
   const [leaveConfirmVisible, setLeaveConfirmVisible] = useState(false);
-  const [pendingNavTarget, setPendingNavTarget] = useState<string | null>(null);
+  const [pendingNavTarget, setPendingNavTarget] = useState<{ href: string; state?: unknown } | null>(null);
 
   function goToTab(tab: Tab) {
     setSearchParams(
@@ -446,7 +484,7 @@ export function AgentDetail() {
         else next.set("tab", tab);
         return next;
       },
-      { replace: false }
+      { replace: false, state: location.state }
     );
   }
 
@@ -618,7 +656,7 @@ export function AgentDetail() {
       void pollAccessWriteStatusBounded(inflight).then((status) => {
         setPendingOperation({ operationId: inflight, checking: false, status });
         if (isConfirmedAccessWriteStatus(status)) {
-          if (writeKindRef.current === "delete") { toast.success("Agent 已删除"); cancelAndInvalidate(queryKeys.adminAgents); cancelAndInvalidate(["admin", "tokens"]); cancelAndInvalidate(["admin", "roles", "list-page"]); navigate("/admin/agents"); return; }
+          if (writeKindRef.current === "delete") { toast.success("Agent 已删除"); cancelAndInvalidate(queryKeys.adminAgents); cancelAndInvalidate(["admin", "tokens"]); cancelAndInvalidate(["admin", "roles", "list-page"]); navigateBackToList("deleted"); return; }
           const ack = accessWriteAckFromCommittedStatus(status);
           if (ack && userId && toastAccessWriteAck(ack)) {
             cancelAndInvalidate(["admin", "agent", userId]);
@@ -680,7 +718,7 @@ export function AgentDetail() {
         cancelAndInvalidate(queryKeys.adminAgents);
         cancelAndInvalidate(["admin", "tokens"]);
         cancelAndInvalidate(["admin", "roles", "list-page"]);
-        navigate("/admin/agents");
+        navigateBackToList("deleted");
         return;
       }
       const ack = accessWriteAckFromCommittedStatus(status);
@@ -812,7 +850,7 @@ export function AgentDetail() {
       cancelAndInvalidate(queryKeys.adminAgents);
       cancelAndInvalidate(["admin", "tokens"]);
       cancelAndInvalidate(["admin", "roles", "list-page"]);
-      navigate("/admin/agents");
+      navigateBackToList("deleted");
     },
     onError: (err: Error) => handleClassifiedWriteError(err)
   });
@@ -949,9 +987,9 @@ export function AgentDetail() {
         const next = new URLSearchParams(prev);
         next.delete("tab");
         return next;
-      }, { replace: true });
+      }, { replace: true, state: location.state });
     }
-  }, [location.search, setSearchParams]);
+  }, [location.search, location.state, setSearchParams]);
 
   // beforeunload guard when there are unsaved edits.
   useEffect(() => {
@@ -981,7 +1019,8 @@ export function AgentDetail() {
       }
       e.preventDefault();
       e.stopPropagation();
-      setPendingNavTarget(href);
+      const isReturnLink = anchor.hasAttribute("data-agent-detail-return");
+      setPendingNavTarget(isReturnLink ? returnNavRef.current : { href });
       setLeaveConfirmVisible(true);
     }
     document.addEventListener("click", onCapture, true);
@@ -1063,7 +1102,18 @@ export function AgentDetail() {
     return <section className="pl-notice" role="alert" data-testid={notFound ? "agent-detail-not-found" : "agent-detail-read-error"}>
       <p className="notranslate" translate="no">{notFound ? "未找到该 Agent" : error ? userFacingApiErrorMessage(error) : "Agent 详情数据不完整，请重试。"}</p>
       <div className="mt-3 flex gap-2">
-        <Link className="pl-btn pl-btn--secondary" to="/admin/agents">返回 <span className="notranslate" translate="no">Agent</span></Link>
+        <Link
+          className="pl-btn pl-btn--secondary"
+          to={returnHref}
+          state={
+            returnSnapshot
+              ? buildAgentListReturnState(returnSnapshot.token, notFound ? "not_found" : undefined)
+              : undefined
+          }
+          data-agent-detail-return="true"
+        >
+          返回 <span className="notranslate" translate="no">Agent</span>
+        </Link>
         {!notFound && <button type="button" className="pl-btn pl-btn--secondary" disabled={isFetching} onClick={() => void refetch()}>重试</button>}
       </div>
     </section>;
@@ -1112,7 +1162,12 @@ export function AgentDetail() {
       <PageHeader
         title={<span className="pl-page-header-title-text notranslate" translate="no" title={agent.name}>{agent.name}</span>}
         backAction={
-          <Link to="/admin/agents" className="pl-page-header-back">
+          <Link
+            to={returnHref}
+            state={returnState}
+            className="pl-page-header-back"
+            data-agent-detail-return="true"
+          >
             ‹ 返回 <span className="notranslate" translate="no">Agent</span>
           </Link>
         }
@@ -2117,7 +2172,9 @@ export function AgentDetail() {
           const target = pendingNavTarget;
           setLeaveConfirmVisible(false);
           setPendingNavTarget(null);
-          if (target) navigate(target);
+          if (!target) return;
+          if (target.state !== undefined) navigate(target.href, { state: target.state });
+          else navigate(target.href);
         }}
         onOpenChange={(open) => {
           if (!open) {

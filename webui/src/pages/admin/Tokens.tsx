@@ -374,23 +374,23 @@ export function Tokens() {
                     >
                       {/* Name & Remark */}
                       <td className="py-3 px-3">
-                        <div className="grid gap-0.5">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-medium text-fg-default notranslate" translate="no">
+                        <div className="grid gap-0.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            <span className="font-medium text-fg-default notranslate break-all min-w-0" translate="no">
                               {token.label}
                             </span>
                             {token.status === "available" && (
-                              <span className="pl-status-badge pl-status-done text-xs py-0 px-1.5">
+                              <span className="pl-status-badge pl-status-done text-xs py-0 px-1.5 whitespace-nowrap shrink-0">
                                 可用
                               </span>
                             )}
                             {token.status === "expired" && (
-                              <span className="pl-status-badge pl-status-validation_failed text-xs py-0 px-1.5">
+                              <span className="pl-status-badge pl-status-validation_failed text-xs py-0 px-1.5 whitespace-nowrap shrink-0">
                                 已过期
                               </span>
                             )}
                             {token.status === "agent_disabled" && (
-                              <span className="pl-status-badge pl-status-not_started text-xs py-0 px-1.5">
+                              <span className="pl-status-badge pl-status-not_started text-xs py-0 px-1.5 whitespace-nowrap shrink-0">
                                 <span className="notranslate" translate="no">Agent</span> 停用
                               </span>
                             )}
@@ -407,15 +407,15 @@ export function Tokens() {
 
                       {/* Agent */}
                       <td className="py-3 px-3">
-                        <div className="grid gap-0.5">
+                        <div className="grid gap-0.5 min-w-0">
                           <Link
                             to={`/admin/agents/${encodeURIComponent(token.agent.id)}`}
-                            className="pl-inline-link font-medium text-accent hover:underline notranslate"
+                            className="pl-inline-link font-medium text-accent hover:underline notranslate break-all min-w-0"
                             translate="no"
                           >
                             {token.agent.name}
                           </Link>
-                          <span className="text-xs text-fg-muted font-mono notranslate" translate="no">
+                          <span className="text-xs text-fg-muted font-mono notranslate break-all min-w-0" translate="no">
                             {token.agent.id}
                           </span>
                         </div>
@@ -425,14 +425,14 @@ export function Tokens() {
                       <td className="py-3 px-3" data-testid="token-protocols">
                         <div className="flex flex-wrap gap-1">
                           {token.protocols_corrupted ? (
-                            <span className="pl-status-badge pl-status-validation_failed text-xs py-0 px-1.5">
+                            <span className="pl-status-badge pl-status-validation_failed text-xs py-0 px-1.5 whitespace-nowrap shrink-0">
                               协议异常（已隔离）
                             </span>
                           ) : (
                             (token.protocols && token.protocols.length > 0 ? token.protocols : (["mcp"] as const)).map((proto) => (
                               <span
                                 key={proto}
-                                className="pl-badge text-xs"
+                                className="pl-badge text-xs whitespace-nowrap shrink-0"
                                 data-testid={`token-protocol-badge-${proto}`}
                               >
                                 {proto === "mcp" ? (
@@ -542,7 +542,7 @@ export function Tokens() {
                           </button>
                           <button
                             type="button"
-                            className="pl-icon-btn pl-btn pl-btn--ghost text-xs text-danger-strong p-1 notranslate"
+                            className="pl-icon-btn pl-btn pl-btn--ghost text-xs text-danger-strong p-1 notranslate ml-1 border-l border-border-default pl-2 shrink-0"
                             translate="no"
                             onClick={() => setRevokingToken({
                               userId: token.agent.id,

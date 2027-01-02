@@ -3,6 +3,38 @@
 
 /* Admin agents, roles, tokens, ops dashboard, login */
 @layer components {
+
+  /* Keep the roster's four help triggers and the recovery action in the first viewport. */
+  .pl-agent-roster.pl-page-stack { @apply min-w-0 gap-2; }
+  .pl-agent-roster .pl-metric-grid { @apply grid-cols-4 gap-2; }
+  .pl-agent-roster .pl-metric-card {
+    @apply flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0 px-3 py-2 shadow-none;
+  }
+  .pl-agent-roster .pl-metric-card-title { @apply gap-1; }
+  .pl-agent-roster .pl-metric-card strong { @apply text-lg leading-6; }
+  .pl-agent-roster .pl-metric-card small { @apply w-full; }
+  .pl-agent-roster .pl-policy-degrade-metric {
+    @apply flex flex-wrap items-center gap-x-2 gap-y-0 rounded-lg border border-border-default bg-bg-subtle px-3 py-2;
+  }
+  .pl-agent-roster .pl-policy-degrade-metric .pl-metric-card {
+    @apply grow border-0 bg-transparent p-0;
+  }
+  .pl-agent-roster .pl-agent-roster__runtime-unconfirmed { @apply m-0 px-2 py-1 text-xs; }
+  .pl-agent-roster > .pl-page-header { @apply mb-0 pb-2; }
+  .pl-agent-roster .pl-page-header-grid { @apply items-center; }
+  .pl-agent-roster .pl-agent-roster__filter-panel { @apply mb-0 p-2; }
+  .pl-agent-roster > .pl-data-grid-frame { @apply p-2; }
+  .pl-agent-roster .pl-whitelist-toolbar { @apply gap-2 border-0 p-0; }
+  .pl-agent-roster .pl-whitelist-filter-area { @apply min-w-0 flex-1 gap-2; }
+  .pl-agent-roster .pl-whitelist-toolbar label { @apply min-w-0 gap-1 text-xs; }
+  .pl-agent-roster .pl-whitelist-search { @apply flex-1; }
+  .pl-agent-roster .pl-whitelist-search-input { @apply w-full min-w-40; }
+  .pl-agent-roster .pl-catalog-filter-select { @apply max-w-40; }
+  .pl-agent-roster .pl-whitelist-toolbar-actions { @apply gap-2 self-end; }
+  .pl-agent-roster .pl-agent-list-table-name { @apply min-w-0 break-all; }
+  .pl-agent-roster .pl-status-badge { @apply shrink-0 whitespace-nowrap; }
+
+
   .pl-usage-metric-groups { @apply grid gap-3; }
 
   .pl-config-audit-table {

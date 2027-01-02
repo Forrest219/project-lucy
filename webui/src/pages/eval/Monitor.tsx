@@ -7,7 +7,7 @@ import type { EvalDomainInfo, EvalDriftDistribution, EvalTrendPoint, MonitorConf
 import { PageHeader } from "../../components/PageHeader";
 import { MetricCard, type MetricCardTone } from "../../components/MetricCard";
 import { EVAL_MONITOR_EMPTY_ACTIONS } from "../../lib/opsDashboard";
-import { AsyncRegion, asyncStatus } from "../../components/ui";
+import { AsyncRegion, asyncStatus, EmptyState } from "../../components/ui";
 
 type DomainsResponse = { domains: EvalDomainInfo[] };
 type TrendResponse = { points: EvalTrendPoint[]; thresholds: { yellow: number; red: number } };
@@ -227,13 +227,13 @@ export function Monitor() {
     enabled: Boolean(activeDomain)
   });
 
-  const { data: topFailData } = useQuery({
+  const topFailQuery = useQuery({
     queryKey: ["eval", "monitor", "top-failures", activeDomain, days],
     queryFn: () => apiGet<TopFailuresResponse>(`/api/eval/monitor/top-failures?domain=${activeDomain}&days=${days}`),
     enabled: Boolean(activeDomain)
   });
 
-  const { data: driftData } = useQuery({
+  const driftQuery = useQuery({
     queryKey: ["eval", "monitor", "drift-distribution", activeDomain, days],
     queryFn: () => apiGet<EvalDriftDistribution>(`/api/eval/monitor/drift-distribution?domain=${activeDomain}&days=${days}`),
     enabled: Boolean(activeDomain)
@@ -265,6 +265,8 @@ export function Monitor() {
     onError: (err) => toast.error(`保存失败：${(err as Error).message}`)
   });
 
+  const driftData = driftQuery.data;
+  const topFailData = topFailQuery.data;
   const trendData = trendQuery.data;
   const points = useMemo(() => [...(trendData?.points ?? [])].sort((a, b) => a.date.localeCompare(b.date)), [trendData?.points]);
   const activeDomainConfig = activeDomain ? currentConfig.domains[activeDomain] : undefined;
@@ -342,9 +344,16 @@ export function Monitor() {
         {controls}
         <AsyncRegion status={domainsQuery.status} label="评测域" error={domainsQuery.error}
           onRetry={() => void domainsQuery.refetch()} minHeight={160}>
-          <div className="pl-empty-state" data-testid="monitor-no-domain">
-            暂无评测域。请先配置评测域并运行评测，再查看趋势。
-          </div>
+          <EmptyState
+            kind="no-data"
+            data-testid="monitor-no-domain"
+            title="暂无评测域"
+            description="原因：当前还没有可统计的评测域，无法读取通过率趋势与告警阈值。下一步：请维护人员配置评测用例文件后重新检查。"
+            action={
+              <button type="button" className="pl-btn pl-btn--secondary text-sm" disabled={domainsQuery.isFetching}
+                onClick={() => void domainsQuery.refetch()}>重新检查评测域</button>
+            }
+          />
         </AsyncRegion>
       </div>
     );
@@ -425,7 +434,7 @@ export function Monitor() {
                 <div className="grid gap-1">
                   <strong>暂无趋势数据</strong>
                   <p className="text-xs text-fg-muted">
-                    你可以选择下面任一动作建立质量基线。
+                    原因：评测域 <span className="notranslate" translate="no">{activeDomain}</span> 在近 {days} 天内还没有符合趋势统计条件的运行，因此无法计算通过率趋势。下一步：你可以选择下面任一动作建立质量基线。
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2" data-testid="monitor-trend-empty-actions">
@@ -472,54 +481,68 @@ export function Monitor() {
 
         <section className="pl-panel">
           <p className="pl-panel-title">Drift 分布</p>
-          {driftItems.length === 0 ? (
-            <div className="pl-empty-state">暂无 drift 数据</div>
-          ) : (
-            <div className="grid gap-2">
-              {driftItems.map((item) => {
-                const percent = driftTotal > 0 ? (item.count / driftTotal) * 100 : 0;
-                return (
-                  <div key={item.drift} className="pl-distribution-row">
-                    <span>{item.drift}</span>
-                    <div><i style={{ width: `${percent}%` }} /></div>
-                    <strong>{item.count}</strong>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <AsyncRegion status={asyncStatus(driftQuery)} label="Drift 分布" error={driftQuery.error}
+            onRetry={() => void driftQuery.refetch()} minHeight={100}>
+            {driftItems.length === 0 ? (
+              <EmptyState
+                kind="no-data"
+                title="暂无 drift 数据"
+                description={`原因：评测域 ${activeDomain} 在近 ${days} 天内没有符合条件的 Drift 统计。下一步：完成一次评测运行后回到本页查看分布，或切换上方时间窗口确认范围。`}
+              />
+            ) : (
+              <div className="grid gap-2">
+                {driftItems.map((item) => {
+                  const percent = driftTotal > 0 ? (item.count / driftTotal) * 100 : 0;
+                  return (
+                    <div key={item.drift} className="pl-distribution-row">
+                      <span>{item.drift}</span>
+                      <div><i style={{ width: `${percent}%` }} /></div>
+                      <strong>{item.count}</strong>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </AsyncRegion>
         </section>
 
         <section className="pl-panel">
           <p className="pl-panel-title">Top 失败用例数</p>
-          {topFails.length === 0 ? (
-            <div className="pl-empty-state">暂无失败用例集中项</div>
-          ) : (
-          <section className="pl-data-grid-frame" data-testid="monitor-top-failures-grid-frame">
-            <div className="pl-data-grid-scroll" data-testid="monitor-top-failures-grid-scroll">
-            <table className="pl-data-grid pl-data-table w-full" data-testid="monitor-top-failures-table">
-            <thead>
-              <tr>
-                <th>Case ID</th>
-                <th>失败次数</th>
-                <th>最近失败</th>
-              </tr>
-            </thead>
-            <tbody>
-              {topFails.map((item) => (
-                <tr key={item.caseId}>
-                  <td className="font-mono text-xs">{item.caseId}</td>
-                  <td className="font-medium text-danger">{item.failCount}</td>
-                  <td className="text-xs text-fg-muted">
-                    {new Date(item.lastFailAt).toLocaleString("zh-CN")}
-                  </td>
+          <AsyncRegion status={asyncStatus(topFailQuery)} label="失败用例" error={topFailQuery.error}
+            onRetry={() => void topFailQuery.refetch()} minHeight={100}>
+            {topFails.length === 0 ? (
+              <EmptyState
+                kind="no-data"
+                title="暂无失败用例集中项"
+                description={`原因：评测域 ${activeDomain} 在近 ${days} 天内还没有已完成的失败用例记录。下一步：可切换上方时间窗口，或前往运行历史查看单次运行明细。`}
+              />
+            ) : (
+            <section className="pl-data-grid-frame" data-testid="monitor-top-failures-grid-frame">
+              <div className="pl-data-grid-scroll" data-testid="monitor-top-failures-grid-scroll">
+              <table className="pl-data-grid pl-data-table w-full" data-testid="monitor-top-failures-table">
+              <thead>
+                <tr>
+                  <th>Case ID</th>
+                  <th>失败次数</th>
+                  <th>最近失败</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-            </div>
-          </section>
-          )}
+              </thead>
+              <tbody>
+                {topFails.map((item) => (
+                  <tr key={item.caseId}>
+                    <td className="font-mono text-xs">{item.caseId}</td>
+                    <td className="font-medium text-danger">{item.failCount}</td>
+                    <td className="text-xs text-fg-muted">
+                      {new Date(item.lastFailAt).toLocaleString("zh-CN")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+              </div>
+            </section>
+            )}
+          </AsyncRegion>
         </section>
       </div>
 

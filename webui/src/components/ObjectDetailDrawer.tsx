@@ -5,6 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import { agentRoleIds } from "./AgentRoleField";
 import { PolicyDegradeRepairText } from "./PolicyDegradeBanner";
 import { apiGet } from "../lib/apiClient";
+import { useAuthOptional } from "../lib/auth";
+import {
+  agentListIdentity,
+  AGENT_LIST_SOURCE_STATE_KEY,
+  captureAgentListSourceFromActive,
+  isUnmodifiedPrimaryClick
+} from "../lib/agentListSourceSnapshot";
 import { DecisionReasonCell } from "./DecisionReasonCell";
 import {
   buildObjectDetailSearch,
@@ -101,6 +108,8 @@ export function ObjectDetailDrawer() {
   const navigate = useNavigate();
   const target = parseObjectDetailSearch(location.search);
   const locationState = readLocationState(location);
+  const auth = useAuthOptional();
+  const identity = agentListIdentity(auth?.status);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   function close() {
@@ -173,6 +182,17 @@ export function ObjectDetailDrawer() {
                   <Link
                     className="pl-btn pl-btn--ghost text-sm"
                     to={deepLinkHref(target)}
+                    onClick={
+                      target.kind === "agent"
+                        ? (event) => {
+                            if (!isUnmodifiedPrimaryClick(event)) return;
+                            const source = captureAgentListSourceFromActive(identity, target.agentId, "name");
+                            if (!source) return;
+                            event.preventDefault();
+                            navigate(deepLinkHref(target), { state: { [AGENT_LIST_SOURCE_STATE_KEY]: source.token } });
+                          }
+                        : undefined
+                    }
                     data-testid="object-detail-deep-link"
                   >
                     打开完整页面 →

@@ -1428,6 +1428,7 @@ export type EffectivePermissionsPreview = {
 };
 
 export type PolicyRuntimeStatus = {
+  mcpProxyCircuitOpen?: boolean;
   policyVersion: string;
   degradedGlobal: boolean;
   degradedAgents: string[];

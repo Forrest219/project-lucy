@@ -55,9 +55,9 @@ export const NAV_ROUTES = [
   { id: "metrics", route: "/metrics", label: "指标清单", mark: "还没有登记业务指标" },
   { id: "publish-workbench", route: "/publish/workbench", label: "发布工作台", mark: "待发布变更" },
   { id: "publish-history", route: "/publish/history", label: "发布记录", mark: "暂无发布记录" },
-  { id: "eval-cases", route: "/eval/cases", label: "评测用例", mark: "未找到评测域" },
-  { id: "eval-runs", route: "/eval/runs", label: "运行历史", mark: "暂无评测域" },
-  { id: "eval-monitor", route: "/eval/monitor", label: "趋势监控", mark: "暂无评测域" },
+  { id: "eval-cases", route: "/eval/cases", label: "评测用例", mark: "未找到评测域|Case 总数" },
+  { id: "eval-runs", route: "/eval/runs", label: "运行历史", mark: "暂无评测域|暂无 run 记录|Run ID" },
+  { id: "eval-monitor", route: "/eval/monitor", label: "趋势监控", mark: "暂无评测域|最新通过率" },
   { id: "eval-field-questions", route: "/eval/field-questions", label: "现场提问", mark: "暂无现场提问" },
   { id: "eval-security-candidates", route: "/eval/security-candidates", label: "安全评测候选", mark: "暂无安全评测候选" },
   { id: "admin-agents", route: "/admin/agents", label: "Agent", mark: "demo_agent" },
@@ -258,7 +258,10 @@ async function login(context, creds) {
 
 async function waitForMark(page, mark, timeout = 8_000) {
   await page.waitForFunction(
-    (text) => Boolean(document.body) && document.body.innerText.includes(text),
+    (text) => {
+      const body = document.querySelector(".pl-workspace")?.innerText ?? "";
+      return text.split("|").some((marker) => body.includes(marker));
+    },
     mark,
     { timeout, polling: "raf" }
   );

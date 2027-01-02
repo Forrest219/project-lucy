@@ -1,14 +1,37 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { stringify as yamlStringify } from "yaml";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { apiGet, apiPut, apiPost } from "../../lib/apiClient";
+import { ApiError, apiGet, apiPut, apiPost } from "../../lib/apiClient";
 import type { EvalCase, EvalDomainInfo, ToolAssertion } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion } from "../../components/ui";
 
 type DomainsResponse = { domains: EvalDomainInfo[] };
+type EditorMode = "edit" | "copy" | "new" | "invalid-copy";
+
+function caseReadFailureReason(error: unknown, mode: "edit" | "copy", id: string): string {
+  const label = mode === "copy" ? "复制源用例" : "评测用例";
+  if (error instanceof ApiError) {
+    if (
+      error.httpStatus === 404 ||
+      error.code === "CASE_NOT_FOUND" ||
+      error.code === "NOT_FOUND"
+    ) {
+      return `未找到${label} ${id}，可能已被删除或 ID 无效。`;
+    }
+    if (error.httpStatus === 401 || error.httpStatus === 403) {
+      return `没有权限读取${label} ${id}，请确认登录状态后重试。`;
+    }
+    const detail = error.message?.trim();
+    if (detail && /[一-鿿]/.test(detail)) {
+      return `读取${label} ${id} 失败：${detail}`;
+    }
+    return `读取${label} ${id} 失败，请稍后重试。`;
+  }
+  return `读取${label} ${id} 失败：网络请求未完成，请检查网络连接后重试。`;
+}
 
 function emptyCase(domain: string): EvalCase {
   return {
@@ -93,12 +116,98 @@ function parseMeasureList(raw: string): string[] {
 export function CaseEditor() {
   const { domain = "", caseId } = useParams<{ domain: string; caseId?: string }>();
   const [searchParams] = useSearchParams();
-  const copyFrom = searchParams.get("copyFrom") ?? "";
+  const copyParamPresent = searchParams.has("copyFrom");
+  const copyFromRaw = searchParams.get("copyFrom") ?? "";
+  const copyFrom = copyFromRaw.trim();
   const isNew = !caseId || caseId === "new";
+  const mode: EditorMode = !isNew
+    ? "edit"
+    : copyParamPresent
+      ? copyFrom
+        ? "copy"
+        : "invalid-copy"
+      : "new";
+  const sourceId = mode === "copy" ? copyFrom : mode === "edit" ? (caseId ?? "") : "";
+  const targetKey = JSON.stringify([mode, domain, sourceId]);
+  const navigate = useNavigate();
+  const sourceQuery = useQuery({
+    queryKey: ["eval", "case", domain, sourceId],
+    queryFn: () => apiGet<EvalCase>(`/api/eval/cases/${encodeURIComponent(domain)}/${encodeURIComponent(sourceId)}`),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    enabled: (mode === "edit" || mode === "copy") && Boolean(domain) && Boolean(sourceId)
+  });
+  const sourceData = sourceQuery.data;
+
+  const backToCases = () => navigate(`/eval/cases/${domain}`);
+
+  if (mode === "invalid-copy") {
+    return (
+      <div className="pl-page-stack">
+        <PageHeader title="新建评测用例" />
+        <section className="pl-notice" role="alert">
+          <p>复制源参数为空，无法确定要复制的用例。请返回评测用例列表重新选择。</p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              className="pl-btn pl-btn--secondary text-sm"
+              onClick={backToCases}
+            >
+              返回评测用例
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if ((mode === "edit" || mode === "copy") && (sourceQuery.isError || (sourceQuery.isSuccess && sourceData?.id !== sourceId))) {
+    return (
+      <div className="pl-page-stack">
+        <PageHeader title={mode === "copy" ? "新建评测用例" : caseId ?? "评测用例"} />
+        <section className="pl-notice" role="alert">
+          <p>{sourceQuery.isError ? caseReadFailureReason(sourceQuery.error, mode, sourceId) : "读取结果与所选用例不一致，请重试。"}</p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              className="pl-btn pl-btn--secondary text-sm"
+              onClick={backToCases}
+            >
+              返回评测用例
+            </button>
+            <button
+              type="button"
+              className="pl-btn pl-btn--secondary text-sm"
+              disabled={sourceQuery.isFetching}
+              onClick={() => void sourceQuery.refetch()}
+            >
+              重试
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // A cached response must not enable writes before this visit has read the source.
+  if (mode !== "new" && (!sourceQuery.isFetchedAfterMount || !sourceData)) {
+    return <AsyncRegion status="pending" label="评测用例" minHeight={320} />;
+  }
+  return <CaseForm key={targetKey} domain={domain} caseId={caseId} isNew={isNew}
+    initial={mode === "new" ? emptyCase(domain) : mode === "copy"
+      ? { ...sourceData!, id: `${sourceId}-copy` } : sourceData!} />;
+}
+
+function CaseForm({ domain, caseId, isNew, initial }: {
+  domain: string;
+  caseId?: string;
+  isNew: boolean;
+  initial: EvalCase;
+}) {
   const navigate = useNavigate();
   const qc = useQueryClient();
-
-  const [form, setForm] = useState<EvalCase>(emptyCase(domain));
+  const [form, setForm] = useState(initial);
   const [diffPreview, setDiffPreview] = useState<{ diff: string; proposedYaml: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"meta" | "question" | "sql" | "tool" | "result" | "advanced" | "yaml" | "raw">("meta");
   const [rawText, setRawText] = useState("");
@@ -114,36 +223,6 @@ export function CaseEditor() {
   const [expectedMeasuresDraft, setExpectedMeasuresDraft] = useState<string | null>(null);
   const expectedMeasuresText =
     expectedMeasuresDraft ?? (form.expected_measures ?? []).join(", ");
-
-  const { data: caseData, isLoading } = useQuery({
-    queryKey: ["eval", "case", domain, caseId],
-    queryFn: () => apiGet<EvalCase>(`/api/eval/cases/${domain}/${caseId}`),
-    enabled: !isNew && Boolean(domain) && Boolean(caseId)
-  });
-
-  const { data: copySource, isLoading: loadingCopySource } = useQuery({
-    queryKey: ["eval", "case", domain, copyFrom],
-    queryFn: () => apiGet<EvalCase>(`/api/eval/cases/${domain}/${copyFrom}`),
-    enabled: isNew && Boolean(domain) && Boolean(copyFrom)
-  });
-
-  useEffect(() => {
-    if (caseData) {
-      setForm(caseData);
-      setExpectedMeasuresDraft(null);
-    }
-  }, [caseData]);
-
-  useEffect(() => {
-    if (copySource) {
-      setForm({
-        ...copySource,
-        id: `${copySource.id}-copy`,
-        notes: copySource.notes ? `${copySource.notes}\nUAT copy test` : "UAT copy test"
-      });
-      setExpectedMeasuresDraft(null);
-    }
-  }, [copySource]);
 
   const saveMutation = useMutation({
     mutationFn: async (dryRun: boolean) => {
@@ -199,10 +278,6 @@ export function CaseEditor() {
   const field = (key: keyof EvalCase) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
   };
-
-  if ((!isNew && isLoading) || loadingCopySource) {
-    return <AsyncRegion status="pending" label="评测用例" minHeight={320} />;
-  }
 
   const tabs = [
     { key: "meta", label: "元数据" },
