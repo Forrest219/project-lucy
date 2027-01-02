@@ -3,17 +3,17 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | Spec（功能合同）／**v0.4** |
-| 日期 / 目标版本 | 2027-01-02（初稿 2026-12-07；v0.2 确权 2026-12-25）／`v0.46.5` |
+| 日期 / 目标版本 | 2027-01-03（初稿 2026-12-07；v0.2 确权 2026-12-25）／`v0.46.5` |
 | 功能编号 / 优先级 | `REQ-0214`（伞形子项 4/4）／`P1` |
-| 前置基座 | [REQ-0214 1/4 设计基座 v0.2 S5](lucy-20261207-ux-foundation-and-tokens-spec.md) · [REQ-0214 2/4 壳层与原语 v0.3 S5](lucy-20261207-global-shell-and-primitives-spec.md) · [REQ-0214 3/4 旅程体验 v0.4 S1](lucy-20261207-journey-ux-unification-spec.md) |
+| 前置基座 | [REQ-0214 1/4 设计基座 v0.2 S5](lucy-20261207-ux-foundation-and-tokens-spec.md) · [REQ-0214 2/4 壳层与原语 v0.3 S5](lucy-20261207-global-shell-and-primitives-spec.md) · [REQ-0214 3/4 旅程体验 v0.4 S3](lucy-20261207-journey-ux-unification-spec.md) |
 | 台账号 | 无 |
-| 阶段 | **S1** |
-| 状态 | S1｜v0.4 按 2027-01-02 批准修订，目标候选 `v0.46.5`。待再确权，未获 S3 开发授权。UAT NOT RUN，≠ 功能合同收口，≠ 可上线 |
+| 阶段 | **S3** |
+| 状态 | S3｜v0.4 独立终审通过，按批准计划分批开发，目标 `v0.46.5`。UAT NOT RUN，≠ 功能合同收口，≠ 可上线 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AR-05 |
 | 设计章节 | [按钮](../../webui/docs/design-system/10-components-button.md) · [统计](../../webui/docs/design-system/12-components-metric-card.md) · [状态](../../webui/docs/design-system/16-patterns-states.md) · [布局](../../webui/docs/design-system/20-patterns-page-layout.md) |
-| 授权边界 | 仅批准 B0／B1 设计系统文档、样板方向和合同修订。历史 S2 不覆盖 v0.4。未获本版 S2 与独立 S3 授权前不得改运行代码或页面实现。导航 IA 冻结，调整须另批。 |
+| 授权边界 | 2027-01-03 委托人确认范围单、独立终审和 Day-0 通过后分批实施。仅前端与验证，冻结 IA、接口及权限，不合并或发布。 |
 | 夹具与验证边界 | 最低充分档 **lean**（复用已有 Docker 卷与真实浏览器 1440×900／1280×800，水位引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)） |
 | 需求来源 | [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) · [0.45 UX/UI Roadmap](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) |
 | 配对 Plan | [lucy-20261207-webui-visual-refinement-plan.md](../plans/lucy-20261207-webui-visual-refinement-plan.md) |
@@ -62,7 +62,7 @@ New terms:
 - [ ] 保持现有 Lucy 视觉方向，不采用 Readdy 蓝灰视觉语言。
 - [ ] 同类页面复用同一页面骨架、指标卡、表格、按钮层级与状态表达。
 - [ ] 视觉值只从 token 取值；不硬编码第二套颜色、间距或字号。
-- [ ] 每个页面改动由独立 Plan 写交互合同与浏览器验证。
+- [ ] 本批交互合同与配对 Plan 覆盖实际改动路由，新增改动先补合同。
 
 ### Exceptions (If Any)
 
@@ -70,10 +70,12 @@ New terms:
 
 ### Follow-up Needed
 
-- 逐页 Plan 补齐交互合同、元素清单与浏览器验证。
+- 清单外页面改动前补齐交互合同、元素清单与浏览器验证。
 - 视觉精修中发现的新模式先补设计系统章节，再落代码。
 - `REQ-030-045` 的 UXR-01～15 须先完成批次裁决；该 Spec 仍为 S1，本条不得自行扩裁。
 - `v0.46.5` 范围单开线前，本条不进入 S3。
+
+[范围与批次](../releases/v0.46.5-scope.md) · [终审记录](../reviews/2027-01-03-req0214-final.md)
 
 ## 本版验收补充
 
@@ -81,10 +83,85 @@ New terms:
 
 范围只含前端展示和交互，不新增接口、改变权限或统计口径。资源 2C/4Gi，lean 小夹具。B0 不替代 Day-0、完整旅程或改后验收。
 
-## 交互合同豁免
+代理熔断独立告警，策略零人不表示代理健康。现行名册读写同属 Owner，无页权时含直达新建均不得显示可执行创建入口。
 
-- 原因：本 Spec 仅定义 28 入口视觉精修规则，不改变用户可见 WebUI 表面；具体页面改动由子 Plan 承载交互合同。
-- 不改变：现有路由、导航项、页面元素与交互结构。
+## 交互合同
+
+- 路由：/admin/agents、/admin/tokens、/admin/roles、/eval/cases、/eval/cases/:domain、/eval/monitor
+- 基准页：/admin/agents
+- 一件事：在首屏判断对象状态并找到下一步
+- 状态：首访：确认对象与任务；空：解释未配置并指明返回或有权创建路径；加载：待读取，不闪现空结果；错误：中文原因，提供重试或返回；0 条：说明结果范围与恢复路径；成功：显示当前对象和下一步；部分：分开标明缺失信息，保留可信内容
+- 主动作：每组最多一个 primary，页头至多三项，不做危险操作突出或重复清除
+- 决定信息：对象、筛选范围、可用状态及原因，长值可完整读取
+- 术语：沿用已登记的 Agent、角色权限、Token 凭据、评测用例与运行历史
+- 台账：无新台账
+- 状态维度：同一状态维度不得互相否定，名册、策略与代理独立判断
+
+## 元素清单
+
+- E1｜/admin/agents｜首访｜名册｜确认对象与任务
+- E2｜/admin/agents｜空｜名册｜解释未配置并指明返回或有权创建路径
+- E3｜/admin/agents｜加载｜名册｜待读取，不闪现空结果
+- E4｜/admin/agents｜错误｜名册｜中文原因，提供重试或返回
+- E5｜/admin/agents｜0 条｜名册｜说明结果范围与恢复路径
+- E6｜/admin/agents｜成功｜名册｜显示当前对象和下一步
+- E7｜/admin/agents｜部分｜名册｜分开标明缺失信息，保留可信内容
+- E8｜/admin/agents｜主动作｜名册｜筛选、查看修复后还焦，零匹配时仅面板清除
+- E9｜/admin/agents｜决定信息｜名册｜全名册三项、本页策略人数、权限确认及代理状态
+- E10｜/admin/tokens｜首访｜凭据列表｜确认对象与任务
+- E11｜/admin/tokens｜空｜凭据列表｜解释未配置并指明返回或有权创建路径
+- E12｜/admin/tokens｜加载｜凭据列表｜待读取，不闪现空结果
+- E13｜/admin/tokens｜错误｜凭据列表｜中文原因，提供重试或返回
+- E14｜/admin/tokens｜0 条｜凭据列表｜说明结果范围与恢复路径
+- E15｜/admin/tokens｜成功｜凭据列表｜显示当前对象和下一步
+- E16｜/admin/tokens｜部分｜凭据列表｜分开标明缺失信息，保留可信内容
+- E17｜/admin/tokens｜主动作｜凭据列表｜定位凭据并区分危险操作
+- E18｜/admin/tokens｜决定信息｜凭据列表｜所属 Agent、有效期与状态
+- E19｜/admin/roles｜首访｜角色列表｜确认对象与任务
+- E20｜/admin/roles｜空｜角色列表｜解释未配置并指明返回或有权创建路径
+- E21｜/admin/roles｜加载｜角色列表｜待读取，不闪现空结果
+- E22｜/admin/roles｜错误｜角色列表｜中文原因，提供重试或返回
+- E23｜/admin/roles｜0 条｜角色列表｜说明结果范围与恢复路径
+- E24｜/admin/roles｜成功｜角色列表｜显示当前对象和下一步
+- E25｜/admin/roles｜部分｜角色列表｜分开标明缺失信息，保留可信内容
+- E26｜/admin/roles｜主动作｜角色列表｜定位角色并区分危险操作
+- E27｜/admin/roles｜决定信息｜角色列表｜角色、授权范围与待修复状态
+- E28｜/eval/cases｜首访｜用例列表｜确认对象与任务
+- E29｜/eval/cases｜空｜用例列表｜解释未配置并指明返回或有权创建路径
+- E30｜/eval/cases｜加载｜用例列表｜待读取，不闪现空结果
+- E31｜/eval/cases｜错误｜用例列表｜中文原因，提供重试或返回
+- E32｜/eval/cases｜0 条｜用例列表｜说明结果范围与恢复路径
+- E33｜/eval/cases｜成功｜用例列表｜显示当前对象和下一步
+- E34｜/eval/cases｜部分｜用例列表｜分开标明缺失信息，保留可信内容
+- E35｜/eval/cases｜主动作｜用例列表｜通过有标签的控件筛选用例
+- E36｜/eval/cases｜决定信息｜用例列表｜域与结果数
+- E37｜/eval/cases/:domain｜首访｜域内用例｜确认对象与任务
+- E38｜/eval/cases/:domain｜空｜域内用例｜解释未配置并指明返回或有权创建路径
+- E39｜/eval/cases/:domain｜加载｜域内用例｜待读取，不闪现空结果
+- E40｜/eval/cases/:domain｜错误｜域内用例｜中文原因，提供重试或返回
+- E41｜/eval/cases/:domain｜0 条｜域内用例｜说明结果范围与恢复路径
+- E42｜/eval/cases/:domain｜成功｜域内用例｜显示当前对象和下一步
+- E43｜/eval/cases/:domain｜部分｜域内用例｜分开标明缺失信息，保留可信内容
+- E44｜/eval/cases/:domain｜主动作｜域内用例｜核对域后筛选用例
+- E45｜/eval/cases/:domain｜决定信息｜域内用例｜当前域和筛选范围
+- E46｜/eval/monitor｜首访｜趋势面板｜确认对象与任务
+- E47｜/eval/monitor｜空｜趋势面板｜解释未配置并指明返回或有权创建路径
+- E48｜/eval/monitor｜加载｜趋势面板｜待读取，不闪现空结果
+- E49｜/eval/monitor｜错误｜趋势面板｜中文原因，提供重试或返回
+- E50｜/eval/monitor｜0 条｜趋势面板｜说明结果范围与恢复路径
+- E51｜/eval/monitor｜成功｜趋势面板｜显示当前对象和下一步
+- E52｜/eval/monitor｜部分｜趋势面板｜分开标明缺失信息，保留可信内容
+- E53｜/eval/monitor｜主动作｜趋势面板｜选择范围并核对空态原因
+- E54｜/eval/monitor｜决定信息｜趋势面板｜时间范围与样本量
+
+## 交互评审
+
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## 受影响画像
 
@@ -161,7 +238,7 @@ New terms:
 |---|---|
 | SC-01 | 28 个入口均有精修清单：页面骨架、动作层级、表格、指标卡、状态 |
 | SC-02 | 同类页面使用同一骨架与同一动作层级；页头动作 ≤ 3、primary ≤ 1 |
-| SC-03 | 列表页统一 `pl-data-grid`、`MetricCard` 与共享筛选输入 |
+| SC-03 | 列表页统一 `pl-data-grid` 与共享筛选输入，独立指标卡使用 `MetricCard`，紧凑摘要按 §4 |
 | SC-04 | 空／加载／错误／0 条态在面板内写明原因，并有可执行下一步 |
 | SC-05 | 长 ID／哈希值、关键列、关键字段在 1280×800 下不被裁切 |
 | SC-06 | 28 个入口在 1440×900 与 1280×800 无阻断性溢出 |
@@ -181,7 +258,7 @@ New terms:
 
 | 版本 | 变更 |
 |---|---|
-| v0.4 | 2027-01-02：按委托人批准承接 B0 审计、B1 样板与 v0.46.5 候选计划。保留 S1、NOT RUN。 |
+| v0.4 | 2027-01-03：独立终审通过。2027-01-02 按委托人批准承接 B0 审计、B1 样板与 v0.46.5 候选计划。当时保留 S1、NOT RUN。 |
 | v0.3 | 2026-12-27：委托人批准刷新合同，并将本条余量推迟至 `v0.45.x`。校准 28 入口、S5 前置、3/4 v0.3 S1、UXR 开工门、九页边界与 SC-08 分母；登记 `UAT-SUITE-WEBUI-VISUAL-REFINEMENT` 为 NOT RUN。阶段回到 S1，待再确权；未获 S3。 |
 | v0.2 登记校准 | 2026-12-27：前置基座改为 1/4 S5、2/4 v0.3 S5、3/4 S2。该行只校准登记，随后被 v0.3 刷新取代为现值。 |
 | v0.2 | 2026-12-25：Batch 3 终稿确权（S2）；按当时 `navigation.ts` 将 27 入口校准为 28 入口；独立对抗评审 `PASS WITH MINOR`（零 Major）。该确权只覆盖 v0.2。 |

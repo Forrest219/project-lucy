@@ -3,17 +3,17 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | Spec（功能合同）／**v0.4** |
-| 日期 / 目标版本 | 2027-01-02（初稿 2026-12-07；v0.2 确权 2026-12-25）／`v0.46.5` |
+| 日期 / 目标版本 | 2027-01-03（初稿 2026-12-07；v0.2 确权 2026-12-25）／`v0.46.5` |
 | 功能编号 / 优先级 | `REQ-0214`（伞形子项 3/4）／`P1` |
 | 前置基座 | [REQ-0214 1/4 设计基座 v0.2 S5](lucy-20261207-ux-foundation-and-tokens-spec.md) · [REQ-0214 2/4 壳层与原语 v0.3 S5](lucy-20261207-global-shell-and-primitives-spec.md) |
 | 台账号 | 无 |
-| 阶段 | **S1** |
-| 状态 | S1｜v0.4 按 2027-01-02 批准修订，目标候选 `v0.46.5`。待再确权，未获 S3 开发授权。UAT NOT RUN，≠ 功能合同收口，≠ 可上线 |
+| 阶段 | **S3** |
+| 状态 | S3｜v0.4 独立终审通过，按批准计划分批开发，目标 `v0.46.5`。UAT NOT RUN，≠ 功能合同收口，≠ 可上线 |
 | 适用域 | 产品取舍、架构、WebUI |
 | 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [设计系统](../../webui/docs/design-system/README.md) |
 | 架构对齐 | AR-05 |
 | 设计章节 | [按钮](../../webui/docs/design-system/10-components-button.md) · [统计](../../webui/docs/design-system/12-components-metric-card.md) · [状态](../../webui/docs/design-system/16-patterns-states.md) · [布局](../../webui/docs/design-system/20-patterns-page-layout.md) |
-| 授权边界 | 仅批准 B0／B1 设计系统文档、样板方向和合同修订。历史 S2 不覆盖 v0.4。未获本版 S2 与独立 S3 授权前不得改运行代码或页面实现。导航 IA 冻结，调整须另批。 |
+| 授权边界 | 2027-01-03 委托人确认范围单、独立终审和 Day-0 通过后分批实施。仅前端与验证，冻结 IA、接口及权限，不合并或发布。 |
 | 夹具与验证边界 | 最低充分档 **lean**（复用已有 Docker 卷与真实浏览器 1440×900／1280×800，水位引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)） |
 | 需求来源 | [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) · [0.45 UX/UI Roadmap](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) |
 | 配对 Plan | [lucy-20261207-journey-ux-unification-plan.md](../plans/lucy-20261207-journey-ux-unification-plan.md) |
@@ -57,7 +57,7 @@ New terms:
 - [ ] 每条旅程的页面沿用统一页面骨架与状态表达。
 - [ ] 空态在面板内写明原因，并给出可执行下一步。
 - [ ] 跨页同名对象、状态与动作使用同一术语。
-- [ ] 每个页面改动仍由独立 Plan 写交互合同与浏览器验证。
+- [ ] 本批交互合同与配对 Plan 覆盖实际改动路由，新增改动先补合同。
 
 ### Exceptions (If Any)
 
@@ -66,8 +66,10 @@ New terms:
 ### Follow-up Needed
 
 - 每条旅程按已登记套件补齐跑次；本刷新只把套件登记为 NOT RUN。
-- 逐页 Plan 补齐交互合同与元素清单。
+- 本次清单外页面如需修改，先补齐逐页交互合同与元素清单。
 - `v0.46.5` 范围单开线前，本条不进入 S3。
+
+[范围与批次](../releases/v0.46.5-scope.md) · [终审记录](../reviews/2027-01-03-req0214-final.md)
 
 ## 本版验收补充
 
@@ -75,10 +77,71 @@ New terms:
 
 范围只含前端展示和交互，不新增接口、改变权限或统计口径。资源 2C/4Gi，lean 小夹具。B0 不替代 Day-0、完整旅程或改后验收。
 
-## 交互合同豁免
+复制参数存在但为空须说明错误。切换 A 至不可读 B 不得沿用 A 的可提交表单。更名失配用唯一旧名称片段，仅命中名称，ID 与新名均不含该词。
 
-- 原因：本 Spec 仅定义端到端旅程与验收口径，不改变用户可见 WebUI 表面；具体页面改动由子 Plan 承载交互合同。
-- 不改变：现有路由、导航项、页面元素与交互结构。
+## 交互合同
+
+- 路由：/admin/agents、/admin/agents/:userId、/eval/cases/:domain/new、/eval/cases/:domain/:caseId、/eval/runs/:runId
+- 基准页：/admin/agents
+- 一件事：完成编辑或查看后回到来源，读取失败可安全退出
+- 状态：首访：确认对象与任务；空：解释未配置并指明返回或有权创建路径；加载：待读取，不闪现空结果；错误：中文原因，提供重试或返回；0 条：不适用：名册筛选零匹配归视觉合同，详情无对象按错误处理；成功：显示当前对象和下一步；部分：分开标明缺失信息，保留可信内容
+- 主动作：每组最多一个 primary，页头至多三项，不做危险操作突出或重复清除
+- 决定信息：对象、筛选范围、可用状态及原因，长值可完整读取
+- 术语：沿用已登记的 Agent、角色权限、Token 凭据、评测用例与运行历史
+- 台账：无新台账
+- 状态维度：同一状态维度不得互相否定，名册、策略与代理独立判断
+
+## 元素清单
+
+- E1｜/admin/agents｜首访｜来源行｜确认对象与任务
+- E2｜/admin/agents｜空｜来源行｜解释未配置并指明返回或有权创建路径
+- E3｜/admin/agents｜加载｜来源行｜待读取，不闪现空结果
+- E4｜/admin/agents｜错误｜来源行｜中文原因，提供重试或返回
+- E5｜/admin/agents｜成功｜来源行｜显示当前对象和下一步
+- E6｜/admin/agents｜部分｜来源行｜分开标明缺失信息，保留可信内容
+- E7｜/admin/agents｜主动作｜来源行｜预览或编辑后回到同一结果和触发器
+- E8｜/admin/agents｜决定信息｜来源行｜搜索、页码、排序、时间窗与本页条件
+- E9｜/admin/agents/:userId｜首访｜详情页｜确认对象与任务
+- E10｜/admin/agents/:userId｜空｜详情页｜无内容时说明原因，返回列表，正常新建除外
+- E11｜/admin/agents/:userId｜加载｜详情页｜核实本次读取目标，禁止提交旧对象
+- E12｜/admin/agents/:userId｜错误｜详情页｜说明原因并允许重试和返回
+- E13｜/admin/agents/:userId｜成功｜详情页｜显示当前对象和下一步
+- E14｜/admin/agents/:userId｜部分｜详情页｜缺失关键字段时不提交，保留退出路径
+- E15｜/admin/agents/:userId｜主动作｜详情页｜确认草稿去留再返回名册
+- E16｜/admin/agents/:userId｜决定信息｜详情页｜当前对象及权限生效状态
+- E17｜/eval/cases/:domain/new｜首访｜新建区｜确认对象与任务
+- E18｜/eval/cases/:domain/new｜空｜新建区｜无内容时说明原因，返回列表，正常新建除外
+- E19｜/eval/cases/:domain/new｜加载｜新建区｜核实本次读取目标，禁止提交旧对象
+- E20｜/eval/cases/:domain/new｜错误｜新建区｜说明原因并允许重试和返回
+- E21｜/eval/cases/:domain/new｜成功｜新建区｜显示当前对象和下一步
+- E22｜/eval/cases/:domain/new｜部分｜新建区｜缺失关键字段时不提交，保留退出路径
+- E23｜/eval/cases/:domain/new｜主动作｜新建区｜无源参数正常新建，有源仅在读取成功后允许预览或保存
+- E24｜/eval/cases/:domain/new｜决定信息｜新建区｜域及复制来源
+- E25｜/eval/cases/:domain/:caseId｜首访｜编辑区｜确认对象与任务
+- E26｜/eval/cases/:domain/:caseId｜空｜编辑区｜无内容时说明原因，返回列表，正常新建除外
+- E27｜/eval/cases/:domain/:caseId｜加载｜编辑区｜核实本次读取目标，禁止提交旧对象
+- E28｜/eval/cases/:domain/:caseId｜错误｜编辑区｜说明原因并允许重试和返回
+- E29｜/eval/cases/:domain/:caseId｜成功｜编辑区｜显示当前对象和下一步
+- E30｜/eval/cases/:domain/:caseId｜部分｜编辑区｜缺失关键字段时不提交，保留退出路径
+- E31｜/eval/cases/:domain/:caseId｜主动作｜编辑区｜仅原对象就绪后允许预览或保存
+- E32｜/eval/cases/:domain/:caseId｜决定信息｜编辑区｜域、用例标识与内容
+- E33｜/eval/runs/:runId｜首访｜运行详情｜确认对象与任务
+- E34｜/eval/runs/:runId｜空｜运行详情｜无内容时说明原因，返回列表，正常新建除外
+- E35｜/eval/runs/:runId｜加载｜运行详情｜核实本次读取目标，禁止提交旧对象
+- E36｜/eval/runs/:runId｜错误｜运行详情｜说明原因并允许重试和返回
+- E37｜/eval/runs/:runId｜成功｜运行详情｜显示当前对象和下一步
+- E38｜/eval/runs/:runId｜部分｜运行详情｜缺失关键字段时不提交，保留退出路径
+- E39｜/eval/runs/:runId｜主动作｜运行详情｜核对结果或返回运行历史
+- E40｜/eval/runs/:runId｜决定信息｜运行详情｜运行标识、结果和失败原因
+
+## 交互评审
+
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## 受影响画像
 
@@ -151,7 +214,7 @@ New terms:
 
 | 版本 | 变更 |
 |---|---|
-| v0.4 | 2027-01-02：按委托人批准承接 B0 审计、B1 样板与 v0.46.5 候选计划。保留 S1、NOT RUN。 |
+| v0.4 | 2027-01-03：独立终审通过。2027-01-02 按委托人批准承接 B0 审计、B1 样板与 v0.46.5 候选计划。当时保留 S1、NOT RUN。 |
 | v0.3 | 2026-12-27：委托人批准刷新合同，并将本条余量推迟至 `v0.45.x`。校准 28 入口、S5 前置、九页定点修复边界、1/4／2/4 复基线与 D1 视觉基线；登记 `UAT-SUITE-JOURNEY-UX` 为 NOT RUN。阶段回到 S1，待再确权；未获 S3。 |
 | v0.2 登记校准 | 2026-12-27：前置基座改为 1/4 S5 与 2/4 v0.3 S5。该行只校准登记，不改变 v0.2 合同范围。 |
 | v0.2 | 2026-12-25：Batch 3 终稿确权（S2）；补齐 `(子项 3/4)`、`前置基座`（当时为 1/4 & 2/4 v0.2 S2）与 `夹具与验证边界`（lean）；在 J2 补齐 `指标清单 /metrics` 并明示 `配置审计` 跨组映射至 J5，28/28 入口全覆盖；独立对抗评审 `PASS WITH MINOR`（零 Major）。该确权只覆盖 v0.2。 |
