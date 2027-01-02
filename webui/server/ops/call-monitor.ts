@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { parseCallMonitorRange } from "../../src/lib/callMonitorWindow.js";
 import { readCallMonitorSnapshot } from "../proxy/audit.js";
 import type { AdmitTicket } from "../runtime/process-drain.js";
+import { trustedActorFromRequest } from "../security/request-actor.js";
 
 export function registerCallMonitorRoutes(app: FastifyInstance) {
   app.get<{
@@ -26,7 +27,8 @@ export function registerCallMonitorRoutes(app: FastifyInstance) {
     };
     reply.raw.once("close", close);
     if (reply.raw.destroyed) close();
-    const data = await readCallMonitorSnapshot({ range, slowMs, signal: controller.signal, ticket });
+    const observer = trustedActorFromRequest(request as never);
+    const data = await readCallMonitorSnapshot({ range, slowMs, signal: controller.signal, ticket, observer });
     return { ok: true, data };
   });
 }

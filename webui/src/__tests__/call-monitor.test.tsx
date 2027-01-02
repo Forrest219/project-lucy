@@ -55,7 +55,9 @@ function monitorPayload(businessCalls: number) {
       status: businessCalls > 0 ? "warn" : "no_data",
       violations: businessCalls > 0 ? ["error_rate", "denied_rate", "latency_p95"] : []
     },
-    topTools: businessCalls > 0 ? [{ tool: "lucy_query", calls: 8, errors: 2, denied: 1 }] : [],
+    topTools: businessCalls > 0
+      ? [{ tool: "lucy_query", calls: 8, errors: 2, denied: 1, snapshotRef: "snap-lucy-1" }]
+      : [],
     recentFailures: businessCalls > 0
       ? [{
           id: 9,

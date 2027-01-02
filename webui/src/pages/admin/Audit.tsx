@@ -41,6 +41,16 @@ import {
 } from "../../lib/auditToolFilterContract";
 import { ToolNameEvidence } from "../../components/ToolNameEvidence";
 import { callMonitorWindow } from "../../lib/callMonitorWindow";
+import {
+  classifyMonitorSnapshotError,
+  classifyMonitorSnapshotResponseFailure,
+  inspectMonitorSnapshotEntry,
+  monitorSnapshotBlockedMessage,
+  selectFreshRankingSnapshotRef,
+  MONITOR_SNAPSHOT_PARAM,
+  type MonitorSnapshotFailureReason,
+  type MonitorRankingResponseLike
+} from "../../lib/monitorSnapshotContract";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../../components/ui";
 import { DecisionReasonCell } from "../../components/DecisionReasonCell";
@@ -68,7 +78,7 @@ import {
   type CallStoryInput
 } from "../../lib/audit-call-storyline";
 import { ApiDownloadLink } from "../../components/ApiDownloadLink";
-import type { DownloadApiFileHeaders } from "../../lib/downloadApiFile";
+import type { DownloadApiFileHeaders, DownloadApiFileResult } from "../../lib/downloadApiFile";
 import {
   TRACE_ACCESS_CLASS_LABELS,
   TRACE_DELIVERY_STATE_LABELS,
@@ -146,10 +156,7 @@ const TRACE_QUERY_ERROR_CODES = new Set([
 
 function isNonRetryableTraceError(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
-  if (
-    error.code === "AUDIT_READ_VIEW_EXPIRED"
-    || error.code === "AUDIT_READ_VIEW_INVALIDATED"
-  ) {
+  if (classifyMonitorSnapshotError(error) !== null) {
     return true;
   }
   return error.status === 400 || error.httpStatus === 400 || error.retryable === false;
@@ -2203,6 +2210,21 @@ export function Audit() {
    */
   const [refreshPaused, setRefreshPaused] = useState(false);
   const [timePreset, setTimePreset] = useState<TimePreset>(() => parseRangePreset(searchParams));
+  // REQ-0397 — ranking snapshot (CallMonitor drilldown) state.
+  const [monitorSnapshotUpdatedRef, setMonitorSnapshotUpdatedRef] = useState<string | null>(null);
+  const [monitorSnapshotRequeryError, setMonitorSnapshotRequeryError] = useState<string | null>(null);
+  const [monitorSnapshotRequeryPending, setMonitorSnapshotRequeryPending] = useState(false);
+  const [monitorSnapshotUnboundNotice, setMonitorSnapshotUnboundNotice] = useState(false);
+  const [monitorSnapshotExportFailure, setMonitorSnapshotExportFailure] = useState<MonitorSnapshotFailureReason | null>(null);
+  const [monitorSnapshotQueryFailure, setMonitorSnapshotQueryFailure] = useState<MonitorSnapshotFailureReason | null>(null);
+  const monitorSnapshotRequerySeqRef = useRef(0);
+  const monitorSnapshotRequeryInFlightRef = useRef(false);
+  const monitorSnapshotMountedRef = useRef(true);
+  const monitorSnapshotGuardRef = useRef({
+    present: false,
+    ref: "",
+    search: ""
+  });
 
   const user = searchParams.get("user") ?? "";
   const tool = searchParams.get("tool") ?? "";
@@ -2283,6 +2305,52 @@ export function Audit() {
   const tab = directEventId ? "calls" : parseAuditView(searchParams);
   const range = parseRangePreset(searchParams);
   const hours = rangeToHours(range);
+  // REQ-0397 — a link that carries `monitorSnapshot` is a ranking snapshot
+  // entry: its reference is required and it never degrades to a normal query.
+  const monitorSnapshotEntry = inspectMonitorSnapshotEntry(searchParams);
+  const monitorSnapshotPresent = monitorSnapshotEntry.present;
+  const monitorSnapshotRef = monitorSnapshotEntry.ref;
+  const monitorSnapshotMissingRef = monitorSnapshotEntry.missingRef;
+  const monitorSnapshotTabMismatch = monitorSnapshotPresent && tab !== "calls";
+  const monitorSnapshotQueryValue = monitorSnapshotPresent
+    && !monitorSnapshotMissingRef
+    && !monitorSnapshotTabMismatch
+    ? monitorSnapshotRef
+    : undefined;
+  const monitorSnapshotSearchKey = searchParams.toString();
+  monitorSnapshotGuardRef.current = {
+    present: monitorSnapshotPresent,
+    ref: monitorSnapshotRef,
+    search: monitorSnapshotSearchKey
+  };
+
+  useEffect(() => {
+    monitorSnapshotMountedRef.current = true;
+    return () => {
+      monitorSnapshotMountedRef.current = false;
+      monitorSnapshotRequerySeqRef.current += 1;
+    };
+  }, []);
+
+  const monitorSnapshotIdentity = monitorSnapshotPresent
+    ? `${monitorSnapshotRef}|${monitorSnapshotSearchKey}`
+    : "";
+  const lastMonitorSnapshotIdentityRef = useRef(monitorSnapshotIdentity);
+  useEffect(() => {
+    if (lastMonitorSnapshotIdentityRef.current === monitorSnapshotIdentity) return;
+    lastMonitorSnapshotIdentityRef.current = monitorSnapshotIdentity;
+    // Any navigation away from / change of the snapshot entry invalidates an
+    // in-flight re-query and any prior export-failure teardown.
+    monitorSnapshotRequerySeqRef.current += 1;
+    monitorSnapshotRequeryInFlightRef.current = false;
+    setMonitorSnapshotRequeryPending(false);
+    setMonitorSnapshotExportFailure(null);
+    setMonitorSnapshotQueryFailure(null);
+    setMonitorSnapshotRequeryError(null);
+    if (!monitorSnapshotPresent) {
+      setMonitorSnapshotUpdatedRef(null);
+    }
+  }, [monitorSnapshotIdentity, monitorSnapshotPresent]);
   const defaultAccessClass: TraceAccessClassFilter = tab === "turns" ? "interactive" : "all";
   const accessClass: TraceAccessClassFilter = (
     TRACE_ACCESS_CLASS_FILTER_VALUES as readonly string[]
@@ -2413,6 +2481,12 @@ export function Audit() {
 
   useEffect(() => {
     if (hasHydratedFromStorage) return;
+    // REQ-0397 — a ranking snapshot entry is self-contained: never merge old
+    // local-storage filters into its frozen scope.
+    if (monitorSnapshotPresent) {
+      setHasHydratedFromStorage(true);
+      return;
+    }
     if (searchParams.toString().length > 0) {
       setHasHydratedFromStorage(true);
       return;
@@ -2517,6 +2591,8 @@ export function Audit() {
   }, []);
 
   function updateParam(key: string, value: string) {
+    // REQ-0397 — every list filter is frozen into the ranking snapshot scope.
+    if (monitorSnapshotPresent) return;
     // 函数式更新：从 prev 拷贝后再改本字段，禁止闭包快照（Spec §5.2 写入契约）。
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -2542,6 +2618,7 @@ export function Audit() {
     raw: string,
     snapshotKey?: string
   ) {
+    if (monitorSnapshotPresent) return;
     mirror.onChange(raw);
     if (snapshotKey) persistFilterSnapshot(snapshotKey, raw);
   }
@@ -2551,6 +2628,8 @@ export function Audit() {
    * and removes both `tool` and `toolMode` when cleared.
    */
   function applyToolText(raw: string) {
+    // REQ-0397 — the tool grouping/mode is bound into the ranking snapshot.
+    if (monitorSnapshotPresent) return;
     toolMirror.onChange(raw);
     const snapshot = readFilterSnapshot();
     if (raw) {
@@ -2565,11 +2644,25 @@ export function Audit() {
     writeFilterSnapshot(snapshot);
   }
 
+  /**
+   * REQ-0397 — changing a snapshot-bound filter (tool / mode) explicitly
+   * unbinds the ranking snapshot instead of silently mixing two snapshots.
+   */
+  function markMonitorSnapshotUnbound() {
+    if (!monitorSnapshotPresent) return;
+    setMonitorSnapshotUnboundNotice(true);
+    setMonitorSnapshotUpdatedRef(null);
+    setMonitorSnapshotRequeryError(null);
+    setMonitorSnapshotExportFailure(null);
+  }
+
   function setToolMode(nextMode: ToolSearchMode) {
     if (!tool.trim()) return;
+    markMonitorSnapshotUnbound();
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set("toolMode", nextMode);
+      next.delete(MONITOR_SNAPSHOT_PARAM);
       return next;
     });
     setPage(0);
@@ -2579,6 +2672,7 @@ export function Audit() {
   }
 
   function updateToolFilter(value: string) {
+    markMonitorSnapshotUnbound();
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       if (value) {
@@ -2588,6 +2682,7 @@ export function Audit() {
         next.delete("tool");
         next.delete("toolMode");
       }
+      next.delete(MONITOR_SNAPSHOT_PARAM);
       return next;
     });
     setPage(0);
@@ -2599,6 +2694,7 @@ export function Audit() {
   /** R2-04 — explicit legacy exact-record re-query after a capability mismatch. */
   function requeryLegacyToolRecord() {
     if (!tool.trim()) return;
+    markMonitorSnapshotUnbound();
     setReadTokenAnchor(null);
     setListMode("enhanced");
     setPage(0);
@@ -2606,6 +2702,7 @@ export function Audit() {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.delete("toolMode");
+      next.delete(MONITOR_SNAPSHOT_PARAM);
       return next;
     });
     persistFilterSnapshot("toolMode", "");
@@ -2630,11 +2727,13 @@ export function Audit() {
 
   /** Spec 135: single search box — ID-like → key; else turnSearch (turns) / tableSearch (calls). */
   function applyUnifiedSearch(raw: string) {
+    if (monitorSnapshotPresent) return;
     unifiedSearchMirror.onChange(raw);
     persistUnifiedSearchSnapshot(raw);
   }
 
   function setCallSource(nextSource: string) {
+    if (monitorSnapshotPresent) return;
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       if (nextSource) next.set("callSource", nextSource);
@@ -2662,6 +2761,8 @@ export function Audit() {
   }
 
   function applyTimePreset(preset: TimePreset) {
+    // REQ-0397 — the window is frozen into the ranking snapshot.
+    if (monitorSnapshotPresent) return;
     if (preset === "1h" || preset === "24h" || preset === "7d" || preset === "30d") {
       // React Router commits URL navigation inside a transition. Schedule the
       // local `since`/range updates in the same transition lane so URL range
@@ -2710,6 +2811,7 @@ export function Audit() {
   // Spec 129: on calls view, seed key from turnId once when key is absent.
   useEffect(() => {
     if (tab !== "calls") return;
+    if (monitorSnapshotPresent) return;
     if (!drawerTurnId || keySearch) return;
     const next = new URLSearchParams(searchParams);
     next.set("key", drawerTurnId);
@@ -2727,7 +2829,7 @@ export function Audit() {
     setTurnDrawerOpen(true);
     const next = new URLSearchParams(searchParams);
     next.set("turnId", turnId);
-    if (tab === "calls" && !(searchParams.get("key") ?? searchParams.get("turnIdFilter"))) {
+    if (tab === "calls" && !monitorSnapshotPresent && !(searchParams.get("key") ?? searchParams.get("turnIdFilter"))) {
       next.set("key", turnId);
       next.delete("turnIdFilter");
       const snapshot = readFilterSnapshot();
@@ -2763,6 +2865,7 @@ export function Audit() {
       || tool
       || rawToolMode
       || rawChannelParam
+      || monitorSnapshotPresent
       || hasUrlAbsoluteBounds
       || outcome
       || tokenHashPrefix
@@ -2788,6 +2891,7 @@ export function Audit() {
     if (searchParams.has("since") || searchParams.has("until")) {
       skipUrlBoundsSyncRef.current = true;
     }
+    markMonitorSnapshotUnbound();
     setUntil("");
     setSince(sinceForRange(range));
     setPage(0);
@@ -2903,7 +3007,9 @@ export function Audit() {
     truncated: truncatedParam || undefined,
     sqlSent: sqlSentParam || undefined,
     sqlExec: sqlExecParam || undefined,
-    deliveryState: deliveryStateParam || undefined
+    deliveryState: deliveryStateParam || undefined,
+    // REQ-0397 — verified ranking snapshot reference (snapshot entries only).
+    monitorSnapshot: monitorSnapshotQueryValue
   };
   const turnsFilterSignature = buildQuery({ ...turnsBaseParams, traceSchema: "1" });
   const callsFilterSignature = buildQuery({ ...callsFilterParams, traceSchema: "1" });
@@ -2926,7 +3032,8 @@ export function Audit() {
   // DTO-4: disable the list observer as well as its timer. Focus, reconnect
   // and background invalidation must not replace the last usable result.
   const conflictPaused = !filterJustCommitted && listMode === "stale";
-  const useLegacyList = !filterJustCommitted && listMode === "legacy";
+  // REQ-0397 — a snapshot entry never silently falls back to the legacy list.
+  const useLegacyList = !filterJustCommitted && listMode === "legacy" && !monitorSnapshotPresent;
   const turnsAnchor = readTokenAnchor
     && readTokenAnchor.view === "turns"
     && readTokenAnchor.filterSignature === `turns|${turnsFilterSignature}`
@@ -2984,7 +3091,12 @@ export function Audit() {
         );
       return annotateToolEcho(data, turnsEchoRequest);
     },
-    enabled: hasHydratedFromStorage && !auditTextPending && !conflictPaused && !toolRequestIssue && tab === "turns",
+    enabled: hasHydratedFromStorage
+      && !auditTextPending
+      && !conflictPaused
+      && !toolRequestIssue
+      && tab === "turns"
+      && !monitorSnapshotPresent,
     retry: false,
     refetchInterval: (query) => {
       if (refreshPaused || conflictPaused) return false;
@@ -3001,6 +3113,9 @@ export function Audit() {
   const callsQueryStr = callsAnchor && callsRequestPage > 0
     ? buildRawQuery({
         ...callsAnchor.canonicalFilters,
+        // REQ-0397 — every continued page stays bound to the same snapshot,
+        // even when the server's canonical filters omit the reference.
+        ...(monitorSnapshotQueryValue ? { monitorSnapshot: monitorSnapshotQueryValue } : {}),
         readToken: callsAnchor.readToken,
         traceSchema: "1",
         limit: PAGE_SIZE,
@@ -3016,16 +3131,27 @@ export function Audit() {
   const callsQuery = useQuery({
     queryKey: ["admin", "audit", "calls", callsQueryStr, slowOnly, reloadNonce, useLegacyList],
     queryFn: async ({ signal }) => {
-      const data = useLegacyList
-        ? await apiGet<TraceCallsData>(`/api/admin/audit${callsLegacyQueryStr}`, { signal })
-        : await fetchTraceWithLegacyFallback<TraceCallsData>(
-          `/api/admin/audit${callsQueryStr}`,
-          `/api/admin/audit${callsLegacyQueryStr}`,
-          signal
-        );
+      // REQ-0397 — snapshot entries must never fall back to the legacy path.
+      const data = monitorSnapshotPresent
+        ? await apiGet<TraceCallsData>(`/api/admin/audit${callsQueryStr}`, { signal })
+        : useLegacyList
+          ? await apiGet<TraceCallsData>(`/api/admin/audit${callsLegacyQueryStr}`, { signal })
+          : await fetchTraceWithLegacyFallback<TraceCallsData>(
+            `/api/admin/audit${callsQueryStr}`,
+            `/api/admin/audit${callsLegacyQueryStr}`,
+            signal
+          );
       return annotateToolEcho(data, callsEchoRequest);
     },
-    enabled: hasHydratedFromStorage && !auditTextPending && !conflictPaused && !toolRequestIssue && tab === "calls",
+    enabled: hasHydratedFromStorage
+      && !auditTextPending
+      && !conflictPaused
+      && !toolRequestIssue
+      && tab === "calls"
+      && !monitorSnapshotMissingRef
+      && !monitorSnapshotTabMismatch
+      && monitorSnapshotQueryFailure === null
+      && monitorSnapshotExportFailure === null,
     retry: false,
     refetchInterval: (query) => {
       if (refreshPaused || conflictPaused) return false;
@@ -3053,10 +3179,76 @@ export function Audit() {
     setReadTokenAnchor(null);
   }, [toolFilterMismatch]);
 
+  // REQ-0397 — snapshot entry blocked states: missing reference, wrong view,
+  // permission/membership rejection (401/403/409 invalidated), expired/cleaned
+  // snapshot, or a rejected export. Precision display and export stop.
+  const monitorSnapshotListFailure = monitorSnapshotPresent
+    ? classifyMonitorSnapshotError(callsQuery.error)
+    : null;
+  const monitorSnapshotFailure = monitorSnapshotPresent
+    ? (monitorSnapshotQueryFailure ?? monitorSnapshotListFailure ?? monitorSnapshotExportFailure)
+    : null;
+  const monitorSnapshotBlocked = monitorSnapshotPresent
+    && (monitorSnapshotMissingRef || monitorSnapshotTabMismatch || monitorSnapshotFailure !== null);
+  const monitorSnapshotBlockedReason = monitorSnapshotMissingRef
+    ? "missing_ref"
+    : monitorSnapshotTabMismatch
+      ? "tab_mismatch"
+      : monitorSnapshotFailure;
+  const monitorSnapshotBlockedText = monitorSnapshotBlockedReason
+    ? monitorSnapshotBlockedMessage(monitorSnapshotBlockedReason)
+    : null;
+  const monitorSnapshotActive = monitorSnapshotPresent && !monitorSnapshotBlocked;
+
+  // Latch a snapshot-bound list/facet error for this snapshot entry so clearing
+  // the read token or a cached query round can never re-show old rows.
+  useEffect(() => {
+    if (!monitorSnapshotPresent) return;
+    const failure = classifyMonitorSnapshotError(callsQuery.error);
+    if (!failure) return;
+    setMonitorSnapshotQueryFailure((prev) => prev ?? failure);
+  }, [monitorSnapshotPresent, callsQuery.error]);
+  const monitorSnapshotSinceText = effectiveSinceIso && !Number.isNaN(Date.parse(effectiveSinceIso))
+    ? formatConfigAuditTs(effectiveSinceIso)
+    : "未固定";
+  const monitorSnapshotUntilText = effectiveUntilIso && !Number.isNaN(Date.parse(effectiveUntilIso))
+    ? formatConfigAuditTs(effectiveUntilIso)
+    : "未固定";
+  const monitorSnapshotToolModeLabel = tool
+    ? (isToolSearchMode(rawToolMode)
+        ? TOOL_SEARCH_MODE_LABELS[rawToolMode as ToolSearchMode]
+        : rawToolMode
+          ? "未识别的匹配方式"
+          : TOOL_SEARCH_MODE_LABELS.record)
+    : "未指定匹配方式";
+  const monitorSnapshotChannelLabel = rawChannelParam === "mcp"
+    ? "仅 MCP 调用"
+    : rawChannelParam === "all"
+      ? "全部调用通道"
+      : rawChannelParam
+        ? `调用通道 ${rawChannelParam}`
+        : "未限定调用通道";
+  const monitorSnapshotStateText = !monitorSnapshotBlocked
+    ? (monitorSnapshotUpdatedRef && monitorSnapshotUpdatedRef === monitorSnapshotRef
+        ? "已更新为新数据"
+        : "已固定，与排行同一批数据")
+    : monitorSnapshotBlockedReason === "permission"
+      ? "无法查看（权限或可见范围已变化）"
+      : monitorSnapshotBlockedReason === "expired"
+        ? "已失效（已停止展示）"
+        : monitorSnapshotBlockedReason === "missing_ref"
+          ? "缺少范围信息（未展示）"
+          : "当前视图不适用（未展示）";
+
+  useEffect(() => {
+    if (!monitorSnapshotBlocked) return;
+    setReadTokenAnchor(null);
+  }, [monitorSnapshotBlocked]);
+
   // Cache the page-0 readToken anchor for the current view + filter round.
   useEffect(() => {
     if (page !== 0) return;
-    if (toolFilterMismatch) return;
+    if (toolFilterMismatch || monitorSnapshotBlocked) return;
     const data = tab === "turns" ? turnsQuery.data : callsQuery.data;
     if (!data || data.__traceFallback) return;
     const traceRead = data.traceRead;
@@ -3080,7 +3272,7 @@ export function Audit() {
         mappingVersion
       };
     });
-  }, [page, tab, activeFilterSignature, turnsQuery.data, callsQuery.data, toolFilterMismatch]);
+  }, [page, tab, activeFilterSignature, turnsQuery.data, callsQuery.data, toolFilterMismatch, monitorSnapshotBlocked]);
 
   // Summary query uses the same window as the list; direct event deep-links skip it.
   // directEventId 为纯数字字符串时是直链模式，不触发汇总查询
@@ -3095,19 +3287,32 @@ export function Audit() {
     queryKey: ["admin", "audit", "calls-summary", callsSummaryQueryStr],
     queryFn: ({ signal }) => apiGet<TraceCallsData>(`/api/admin/audit${callsSummaryQueryStr}`, { signal }),
     // 仅在列表查询成功后才触发（列表先行）且非直链模式
-    enabled: tab === "calls" && !conflictPaused && !isDirectEventMode && callsQuery.isSuccess && !toolFilterMismatch,
+    // REQ-0397 — a bound ranking snapshot's Trace response already carries its
+    // own summary; the legacy includeSummary=1 path has no traceSchema and the
+    // backend rejects it with 409, so never call it while a snapshot is bound.
+    enabled: tab === "calls"
+      && !conflictPaused
+      && !isDirectEventMode
+      && callsQuery.isSuccess
+      && !toolFilterMismatch
+      && !monitorSnapshotBlocked
+      && !monitorSnapshotPresent,
     staleTime: 30_000,
     retry: false,
   });
-  const activeTraceRead: TraceReadBlock | undefined = toolFilterMismatch
+  const activeTraceRead: TraceReadBlock | undefined = toolFilterMismatch || monitorSnapshotBlocked
     ? undefined
     : tab === "turns"
       ? turnsQuery.data?.traceRead
       : callsQuery.data?.traceRead;
-  const activeTraceFallback = useLegacyList || Boolean(tab === "turns" ? turnsQuery.data?.__traceFallback : callsQuery.data?.__traceFallback);
+  const activeTraceFallback = (useLegacyList || Boolean(tab === "turns" ? turnsQuery.data?.__traceFallback : callsQuery.data?.__traceFallback))
+    && !monitorSnapshotPresent;
+  // REQ-0397 — a ranking snapshot fixes its filters, and the backend rejects
+  // `monitorSnapshot` on facets. Do not request meaningless facet counts while
+  // bound (ordinary links keep the original facet behaviour).
   const facets = useTraceFacets({
-    view: tab,
-    traceRead: activeTraceRead,
+    view: monitorSnapshotPresent ? null : tab,
+    traceRead: monitorSnapshotPresent ? null : activeTraceRead,
     filterSignature: `${activeFilterSignature}|${reloadNonce}`,
     // Commit the pause before focus/reconnect can see the stale notice with
     // the previous React Query observers and polling timers still enabled.
@@ -3134,6 +3339,7 @@ export function Audit() {
     deliveryState: deliveryStateParam
   };
   function handleFacetSelect(facet: TraceFacetName, value: string) {
+    if (monitorSnapshotPresent) return;
     if (facet === "accessClass") {
       updateParam("accessClass", accessClass === value ? "" : value);
     } else if (facet === "outcome") {
@@ -3190,18 +3396,17 @@ export function Audit() {
     return rows;
   }, [turnEntries, user, resolvedUserFilterCurrent, agentNameById]);
 
-  const callEntries = (toolFilterMismatch ? [] : (callsQuery.data?.entries ?? [])).filter((entry) => {
+  const callsOutputBlocked = toolFilterMismatch || monitorSnapshotBlocked;
+  const callEntries = (callsOutputBlocked ? [] : (callsQuery.data?.entries ?? [])).filter((entry) => {
     if (!slowOnly || p95Ms <= 0) return true;
     return (entry.durationMs ?? 0) > p95Ms;
   });
-  const callTotal = toolFilterMismatch ? 0 : (callsQuery.data?.total ?? 0);
+  const callTotal = callsOutputBlocked ? 0 : (callsQuery.data?.total ?? 0);
   const isCallsSlowFiltered = tab === "calls" && slowOnly;
   const totalPages = Math.ceil((tab === "turns" ? turnTotal : (isCallsSlowFiltered ? callEntries.length : callTotal)) / PAGE_SIZE) || 1;
-  const activeListData = toolFilterMismatch
-    ? undefined
-    : tab === "turns"
-      ? turnsQuery.data
-      : callsQuery.data;
+  const activeListData = tab === "turns"
+    ? (monitorSnapshotPresent ? undefined : turnsQuery.data)
+    : (callsOutputBlocked ? undefined : callsQuery.data);
   const activeQueryError = tab === "turns" ? turnsQuery.error : callsQuery.error;
   const activeListTotalExact = activeListData?.totalExact !== false;
   const activeListHasMore = activeListData?.hasMore;
@@ -3228,23 +3433,111 @@ export function Audit() {
     setReloadNonce((value) => value + 1);
   }
 
+  /**
+   * REQ-0397 — explicit re-query: drop the old reference and cursor, fetch a
+   * fresh ranking snapshot from CallMonitor for the same preset/tool, and
+   * update the URL only when a new verifiable reference is returned.
+   */
+  async function requeryMonitorSnapshot() {
+    if (monitorSnapshotRequeryPending || monitorSnapshotRequeryInFlightRef.current) return;
+    const start = {
+      present: monitorSnapshotPresent,
+      ref: monitorSnapshotRef,
+      search: monitorSnapshotSearchKey
+    };
+    if (!start.present) return;
+    const seq = ++monitorSnapshotRequerySeqRef.current;
+    monitorSnapshotRequeryInFlightRef.current = true;
+    // A re-query may only commit while the page is still on the exact same
+    // snapshot entry: switching filters, tabs/routes or clearing the snapshot
+    // while awaiting must not let a late response overwrite the current page.
+    const stillCurrent = () => monitorSnapshotRequerySeqRef.current === seq
+      && monitorSnapshotMountedRef.current
+      && monitorSnapshotGuardRef.current.present
+      && monitorSnapshotGuardRef.current.ref === start.ref
+      && monitorSnapshotGuardRef.current.search === start.search;
+    setMonitorSnapshotRequeryPending(true);
+    setMonitorSnapshotRequeryError(null);
+    setMonitorSnapshotUnboundNotice(false);
+    try {
+      const response = await apiGet<MonitorRankingResponseLike>(
+        `/api/ops/call-monitor?range=${encodeURIComponent(range)}`
+      );
+      if (!stillCurrent()) return;
+      const toolModeValue = explicitToolMode ?? (rawToolMode || null);
+      const nextRef = selectFreshRankingSnapshotRef(response, {
+        tool,
+        toolMode: toolModeValue
+      });
+      const nextSince = response?.window?.since;
+      const nextUntil = response?.window?.until;
+      if (!tool.trim()) {
+        setMonitorSnapshotRequeryError("重新查询失败：当前链接缺少工具筛选，无法定位排行统计范围。");
+        return;
+      }
+      if (!nextRef) {
+        setMonitorSnapshotRequeryError("重新查询失败：当前时间范围内未找到该工具的最新排行，未切换。");
+        return;
+      }
+      if (!nextSince || !nextUntil) {
+        setMonitorSnapshotRequeryError("重新查询失败：排行响应缺少时间范围，未切换。");
+        return;
+      }
+      setListMode("enhanced");
+      setReadTokenAnchor(null);
+      setPage(0);
+      setExportRejected(null);
+      setExportPrompt(null);
+      setMonitorSnapshotExportFailure(null);
+      setMonitorSnapshotUpdatedRef(nextRef);
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("view", "calls");
+        next.delete("tab");
+        next.set("range", range);
+        next.delete("hours");
+        next.set("since", nextSince);
+        next.set("until", nextUntil);
+        next.set(MONITOR_SNAPSHOT_PARAM, nextRef);
+        return next;
+      }, { replace: true });
+    } catch (error) {
+      if (!stillCurrent()) return;
+      const message = error instanceof Error && error.message ? error.message : "未知错误";
+      setMonitorSnapshotRequeryError(`重新查询失败：${message}`);
+    } finally {
+      if (monitorSnapshotRequerySeqRef.current === seq) {
+        monitorSnapshotRequeryInFlightRef.current = false;
+        setMonitorSnapshotRequeryPending(false);
+      }
+    }
+  }
+
   // 投影未追平时保留告警；暂停仍冻结筛选与序列上界（audit-trust §5 行为）。
   // 窗口/时区/统计时间/同步延迟/刷新状态不再常驻展示（2026-11-01 批准）。
-  const projection = toolFilterMismatch
+  const projection = toolFilterMismatch || monitorSnapshotBlocked
     ? undefined
     : tab === "turns"
       ? turnsQuery.data?.projection
       : callsQuery.data?.projection;
   const projectionComplete = projection?.complete ?? false;
 
-  const primaryStatusCounts = toolFilterMismatch
+  const primaryStatusCounts = callsOutputBlocked
     ? undefined
-    : (callsSummaryQuery.data?.summary?.primaryStatus ??
-      callsQuery.data?.summary?.primaryStatus);
-  const summaryDegraded = callsSummaryQuery.data?.summaryDegraded ?? false;
+    : monitorSnapshotPresent
+      ? callsQuery.data?.summary?.primaryStatus
+      : (callsSummaryQuery.data?.summary?.primaryStatus ??
+        callsQuery.data?.summary?.primaryStatus);
+  // REQ-0397 — never consume the legacy summary query's cache/degraded state
+  // while a snapshot is bound; use only the snapshot Trace response itself.
+  const summaryDegraded = callsOutputBlocked
+    ? false
+    : monitorSnapshotPresent
+      ? (callsQuery.data?.summaryDegraded ?? false)
+      : (callsSummaryQuery.data?.summaryDegraded ?? false);
   // Effective window echoed by both trace and non-trace paths after F1 fix.
-  const effectiveWindow = callsQuery.data?.effectiveWindow;
-  const activeToolQueryMeta = toolFilterMismatch
+  const effectiveWindow = monitorSnapshotBlocked ? undefined : callsQuery.data?.effectiveWindow;
+  const activeToolQueryMeta = callsOutputBlocked
     ? null
     : tab === "turns"
       ? turnsQuery.data?.toolQueryMeta ?? null
@@ -3289,6 +3582,8 @@ export function Audit() {
       if (frozen.until === undefined || frozen.until === null || frozen.until === "") {
         frozen.until = bounds.until;
       }
+      // REQ-0397 — exports stay bound to the verified ranking snapshot.
+      if (monitorSnapshotQueryValue) frozen[MONITOR_SNAPSHOT_PARAM] = monitorSnapshotQueryValue;
       frozen.readToken = anchor.readToken;
       if (extra) {
         for (const [key, value] of Object.entries(extra)) {
@@ -3334,7 +3629,8 @@ export function Audit() {
           platform: platform || undefined,
           callSource: callSource || undefined,
           accessGrade: accessGrade && accessGrade !== "exclude_connect" ? accessGrade : undefined,
-          includeProtocol
+          includeProtocol,
+          monitorSnapshot: monitorSnapshotQueryValue
         };
     if (extra) {
       for (const [key, value] of Object.entries(extra)) {
@@ -3417,13 +3713,15 @@ export function Audit() {
   }
 
   const currentExportExpectation = rawToolMode ? currentExpectedExportContract() : null;
-  const exportBlockedReason = toolFilterMismatch
-    ? toolFilterMismatchMessage
-    : auditTextPending
-      ? "筛选条件尚未提交，请稍候再导出"
-      : rawToolMode && (!exportAnchor || !currentExportExpectation)
-        ? "等待列表快照读取令牌就绪"
-        : null;
+  const exportBlockedReason = monitorSnapshotBlocked
+    ? monitorSnapshotBlockedText
+    : toolFilterMismatch
+      ? toolFilterMismatchMessage
+      : auditTextPending
+        ? "筛选条件尚未提交，请稍候再导出"
+        : rawToolMode && (!exportAnchor || !currentExportExpectation)
+          ? "等待列表快照读取令牌就绪"
+          : null;
 
   // ── D11 export follow-up page state ───────────────────────────────────────
   const [exportPrompt, setExportPrompt] = useState<{
@@ -3436,6 +3734,9 @@ export function Audit() {
   const exportGenerationRef = useRef(0);
   const exportSnapshotRef = useRef<{ baseQs: string; generation: number } | null>(null);
   const exportExpectationRef = useRef<ExpectedToolExportContract | null>(null);
+  // REQ-0397 — snapshot ref captured when a snapshot-bound export starts, so a
+  // late rejection cannot tear down a different page or snapshot.
+  const exportSnapshotGuardRef = useRef<string | null>(null);
 
   // Filter changes clear the follow-up prompt and invalidate in-flight responses.
   useEffect(() => {
@@ -3450,6 +3751,7 @@ export function Audit() {
 
   function resolveCurrentExportHref(): string {
     exportExpectationRef.current = currentExpectedExportContract();
+    exportSnapshotGuardRef.current = monitorSnapshotActive ? monitorSnapshotRef : null;
     const full = buildFilterExportParams();
     const baseQs = full.startsWith("?") ? full.slice(1) : full;
     if (tab === "calls") {
@@ -3464,6 +3766,7 @@ export function Audit() {
     const current = exportPrompt;
     if (!current?.nextHref) return null;
     exportExpectationRef.current = currentExpectedExportContract();
+    exportSnapshotGuardRef.current = monitorSnapshotActive ? monitorSnapshotRef : null;
     const generation = ++exportGenerationRef.current;
     exportSnapshotRef.current = { baseQs: current.baseQs, generation };
     return current.nextHref;
@@ -3477,9 +3780,42 @@ export function Audit() {
     return validateToolExportHeaders(headers, expected);
   }
 
+  function stillSameSnapshotExport(): boolean {
+    const captured = exportSnapshotGuardRef.current;
+    return captured !== null
+      && monitorSnapshotMountedRef.current
+      && monitorSnapshotGuardRef.current.present
+      && monitorSnapshotGuardRef.current.ref === captured;
+  }
+
+  function isLateSnapshotDownload(): boolean {
+    return exportSnapshotGuardRef.current !== null && !stillSameSnapshotExport();
+  }
+
   function handleExportRejected(message: string) {
+    if (isLateSnapshotDownload()) return;
     setReadTokenAnchor(null);
     setExportRejected(message);
+    if (exportSnapshotGuardRef.current !== null) setMonitorSnapshotExportFailure("expired");
+  }
+
+  /**
+   * REQ-0397 — snapshot-bound downloads use the same ApiDownloadLink stack, so
+   * an HTTP 403/409 (permission/membership change or expired snapshot) still
+   * tears down the precise view and disables further export. A late failure
+   * after the snapshot binding changed is ignored.
+   */
+  function handleExportDownloadFailed(
+    result: Extract<DownloadApiFileResult, { ok: false }>,
+    _usedHref: string
+  ) {
+    if (result.headerRejected || exportSnapshotGuardRef.current === null) return;
+    if (!stillSameSnapshotExport()) return;
+    if (result.status !== 403 && result.status !== 409) return;
+    const failure = classifyMonitorSnapshotResponseFailure(result.status);
+    if (!failure) return;
+    setReadTokenAnchor(null);
+    setMonitorSnapshotExportFailure(failure);
   }
 
   function handleCallsExportDownloaded(
@@ -3511,8 +3847,13 @@ export function Audit() {
   const tabLink = (nextTab: AuditTab) => {
     const next = new URLSearchParams(searchParams);
     next.delete("tab");
-    if (nextTab === "turns") next.delete("view");
-    else next.set("view", nextTab);
+    if (nextTab === "turns") {
+      next.delete("view");
+      // REQ-0397 — leaving for 问询记录 explicitly unbinds the calls snapshot.
+      next.delete(MONITOR_SNAPSHOT_PARAM);
+    } else {
+      next.set("view", nextTab);
+    }
     if (!next.get("range") && !next.get("hours")) next.set("range", range);
     const qs = next.toString();
     return qs ? `/admin/audit?${qs}` : "/admin/audit";
@@ -3573,6 +3914,7 @@ export function Audit() {
                 resolveHref={resolveCurrentExportHref}
                 validateDownloadHeaders={validateFilterExportHeaders}
                 onDownloadRejected={handleExportRejected}
+                onDownloadFailed={handleExportDownloadFailed}
                 onDownloaded={tab === "calls" ? handleCallsExportDownloaded : undefined}
               >
                 导出
@@ -3581,6 +3923,77 @@ export function Audit() {
           </div>
         }
       />
+
+      {monitorSnapshotPresent ? (
+        <div
+          className="pl-notice text-xs flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0 max-w-full"
+          role="status"
+          data-testid="audit-monitor-snapshot-notice"
+          data-snapshot-state={
+            monitorSnapshotBlocked
+              ? "blocked"
+              : monitorSnapshotUpdatedRef === monitorSnapshotRef
+                ? "updated"
+                : "active"
+          }
+        >
+          <span className="pl-status-badge pl-status-neutral shrink-0">固定统计范围</span>
+          <span className="min-w-0 break-words" data-testid="audit-monitor-snapshot-time">
+            固定时间：{monitorSnapshotSinceText} 至 {monitorSnapshotUntilText}
+          </span>
+          <span className="min-w-0 break-words" data-testid="audit-monitor-snapshot-scope">
+            业务范围：工具 <span className="notranslate font-mono" translate="no">{tool || "未指定"}</span>
+            （{monitorSnapshotToolModeLabel}）· {monitorSnapshotChannelLabel}
+          </span>
+          <span className="min-w-0 break-words" data-testid="audit-monitor-snapshot-state">
+            数据状态：{monitorSnapshotStateText}
+          </span>
+          {monitorSnapshotUpdatedRef && monitorSnapshotUpdatedRef === monitorSnapshotRef && !monitorSnapshotBlocked ? (
+            <span className="pl-status-badge pl-status-partial" data-testid="audit-monitor-snapshot-updated">
+              已更新
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="pl-btn pl-btn--secondary pl-btn--sm text-xs shrink-0"
+            data-testid="audit-monitor-snapshot-requery"
+            onClick={() => void requeryMonitorSnapshot()}
+            disabled={monitorSnapshotRequeryPending}
+          >
+            {monitorSnapshotRequeryPending ? "正在重新查询…" : "重新查询"}
+          </button>
+        </div>
+      ) : null}
+
+      {monitorSnapshotBlocked && monitorSnapshotBlockedText ? (
+        <div
+          className="pl-notice pl-notice--error text-sm"
+          role="alert"
+          data-testid="audit-monitor-snapshot-error"
+        >
+          {monitorSnapshotBlockedText}
+        </div>
+      ) : null}
+
+      {monitorSnapshotRequeryError ? (
+        <div
+          className="pl-notice pl-notice--error text-sm"
+          role="alert"
+          data-testid="audit-monitor-snapshot-requery-error"
+        >
+          {monitorSnapshotRequeryError}
+        </div>
+      ) : null}
+
+      {monitorSnapshotUnboundNotice && !monitorSnapshotPresent ? (
+        <div
+          className="pl-notice text-xs"
+          role="status"
+          data-testid="audit-monitor-snapshot-unbound-notice"
+        >
+          已解除固定统计范围绑定，当前为普通查询。
+        </div>
+      ) : null}
 
       {toolFilterMismatch ? (
         <div
@@ -3709,7 +4122,9 @@ export function Audit() {
       ) : null}
 
       {/* 400/503 error from the active list query — not silently retried, filters preserved */}
-      {activeQueryError instanceof ApiError && TRACE_QUERY_ERROR_CODES.has(activeQueryError.code) ? (
+      {activeQueryError instanceof ApiError
+        && TRACE_QUERY_ERROR_CODES.has(activeQueryError.code)
+        && !monitorSnapshotBlocked ? (
         <div
           className="pl-notice pl-notice--error text-sm flex flex-wrap items-center gap-3"
           role="alert"
@@ -3730,7 +4145,7 @@ export function Audit() {
         </div>
       ) : null}
 
-      {paginationExpired ? (
+      {paginationExpired && !monitorSnapshotBlocked ? (
         <div
           className="pl-notice pl-notice--warning text-sm flex flex-wrap items-center gap-3"
           role="status"
@@ -3749,7 +4164,9 @@ export function Audit() {
       ) : null}
 
       {/* 400/503 error from summary query shown in-panel */}
-      {callsSummaryQuery.error instanceof ApiError ? (
+      {callsSummaryQuery.error instanceof ApiError
+        && !monitorSnapshotBlocked
+        && !monitorSnapshotPresent ? (
         <div
           className="pl-notice pl-notice--warning text-sm"
           role="status"
@@ -3761,7 +4178,7 @@ export function Audit() {
         </div>
       ) : null}
 
-      {effectiveWindow?.defaulted ? (
+      {effectiveWindow?.defaulted && !monitorSnapshotBlocked ? (
         <div
           className="text-xs text-fg-muted flex flex-wrap items-center gap-2"
           data-testid="audit-effective-window-notice"
@@ -3771,7 +4188,7 @@ export function Audit() {
         </div>
       ) : null}
 
-      {exportPrompt ? (
+      {exportPrompt && !monitorSnapshotBlocked ? (
         <div className="pl-notice flex flex-wrap items-center gap-3 text-xs" data-testid="audit-export-pagination-notice">
           {exportPrompt.largeFile ? (
             <span data-testid="audit-export-large-file-note">文件较大，已交由浏览器下载</span>
@@ -3790,6 +4207,7 @@ export function Audit() {
                 resolveHref={resolveNextPageExportHref}
                 validateDownloadHeaders={validateFilterExportHeaders}
                 onDownloadRejected={handleExportRejected}
+                onDownloadFailed={handleExportDownloadFailed}
                 onDownloaded={handleCallsExportDownloaded}
               >
                 下载下一页
@@ -3906,6 +4324,8 @@ export function Audit() {
             className={`pl-segmented-control-item${timePreset === preset ? " pl-segmented-control-item--active" : ""}`}
             data-testid={`audit-time-preset-${preset}`}
             aria-pressed={timePreset === preset}
+            disabled={monitorSnapshotPresent}
+            title={monitorSnapshotPresent ? "固定统计范围不可修改时间，请使用「重新查询」" : undefined}
             onClick={() => applyTimePreset(preset)}
           >
             {TIME_PRESET_LABELS[preset]}
@@ -3922,6 +4342,8 @@ export function Audit() {
               type="button"
               className="pl-inline-link notranslate"
               translate="no"
+              disabled={monitorSnapshotPresent}
+              title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
               onClick={() => updateParam("tokenHashPrefix", "")}
               aria-label="清除 Token 筛选"
             >
@@ -3935,12 +4357,16 @@ export function Audit() {
           placeholder="Agent 名称或 ID"
           aria-label="按 Agent 名称或 ID 筛选"
           value={userMirror.value}
+          disabled={monitorSnapshotPresent}
+          title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
           onChange={(e) => applyMirroredText(userMirror, e.target.value, "user")}
         />
         <select
           className="pl-input w-28"
           aria-label="结果状态"
           value={outcome}
+          disabled={monitorSnapshotPresent}
+          title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
           onChange={(e) => updateParam("outcome", e.target.value)}
         >
           <option value="">全部状态</option>
@@ -3954,6 +4380,8 @@ export function Audit() {
             aria-label="问询种类"
             data-testid="audit-inquiry-kind-filter"
             value={inquiryKind === "management" ? "" : inquiryKind}
+            disabled={monitorSnapshotPresent}
+            title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
             onChange={(e) => updateParam("inquiryKind", e.target.value)}
           >
             <option value="">管理相关</option>
@@ -3968,6 +4396,8 @@ export function Audit() {
             aria-label="访问等级"
             data-testid="audit-access-grade-filter"
             value={accessGrade === "exclude_connect" ? "" : accessGrade}
+            disabled={monitorSnapshotPresent}
+            title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
             onChange={(e) => updateParam("accessGrade", e.target.value)}
           >
             <option value="all">全部</option>
@@ -3988,6 +4418,8 @@ export function Audit() {
           aria-label="统一搜索"
           data-testid="audit-key-search"
           value={unifiedSearchMirror.value}
+          disabled={monitorSnapshotPresent}
+          title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
           onChange={(e) => applyUnifiedSearch(e.target.value)}
         />
         {/* Hidden time inputs kept for test compatibility and custom mode */}
@@ -4003,6 +4435,8 @@ export function Audit() {
           aria-label="开始时间"
           data-testid="audit-since"
           value={since}
+          disabled={monitorSnapshotPresent}
+          title={monitorSnapshotPresent ? "固定统计范围不可修改时间，请使用「重新查询」" : undefined}
           onChange={(e) => {
             setSince(e.target.value);
             setPage(0);
@@ -4017,6 +4451,8 @@ export function Audit() {
           aria-label="结束时间"
           data-testid="audit-until"
           value={until}
+          disabled={monitorSnapshotPresent}
+          title={monitorSnapshotPresent ? "固定统计范围不可修改时间，请使用「重新查询」" : undefined}
           onChange={(e) => {
             setUntil(e.target.value);
             setPage(0);
@@ -4057,8 +4493,9 @@ export function Audit() {
               <select
                 className="pl-input w-40"
                 value={turnSource}
-                title={TURN_SOURCE_FILTER_TITLE}
+                title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : TURN_SOURCE_FILTER_TITLE}
                 aria-label="来源类型"
+                disabled={monitorSnapshotPresent}
                 onChange={(e) => updateParam("turnSource", e.target.value)}
               >
                 <option value="">全部来源</option>
@@ -4073,6 +4510,8 @@ export function Audit() {
                 value={callSource}
                 aria-label="调用来源"
                 data-testid="audit-call-source-filter"
+                disabled={monitorSnapshotPresent}
+                title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
                 onChange={(e) => setCallSource(e.target.value)}
               >
                 <option value="">全部来源</option>
@@ -4090,6 +4529,8 @@ export function Audit() {
                 aria-label="事件 ID"
                 data-testid="audit-event-id-filter"
                 value={eventIdMirror.value}
+                disabled={monitorSnapshotPresent}
+                title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
                 onChange={(e) => applyMirroredText(eventIdMirror, e.target.value)}
               />
               <input
@@ -4098,6 +4539,8 @@ export function Audit() {
                 placeholder="工具名"
                 aria-label="按工具名筛选"
                 value={toolMirror.value}
+                disabled={monitorSnapshotPresent}
+                title={monitorSnapshotPresent ? "固定统计范围已包含工具与匹配方式，请使用「重新查询」" : undefined}
                 onChange={(e) => applyToolText(e.target.value)}
               />
               <select
@@ -4105,7 +4548,8 @@ export function Audit() {
                 aria-label="工具匹配方式"
                 data-testid="audit-tool-mode"
                 value={toolModeSelectValue}
-                disabled={!tool.trim()}
+                disabled={!tool.trim() || monitorSnapshotPresent}
+                title={monitorSnapshotPresent ? "固定统计范围已包含工具与匹配方式，请使用「重新查询」" : undefined}
                 onChange={(e) => setToolMode(e.target.value as ToolSearchMode)}
               >
                 {rawToolMode && !explicitToolMode ? (
@@ -4125,6 +4569,8 @@ export function Audit() {
                 placeholder="Session ID"
                 aria-label="按 Session ID 筛选"
                 value={sessionIdMirror.value}
+                disabled={monitorSnapshotPresent}
+                title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
                 onChange={(e) => applyMirroredText(sessionIdMirror, e.target.value, "sessionId")}
               />
               <input
@@ -4133,6 +4579,8 @@ export function Audit() {
                 placeholder="访问 IP"
                 value={clientIpMirror.value}
                 aria-label="访问 IP"
+                disabled={monitorSnapshotPresent}
+                title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
                 onChange={(e) => applyMirroredText(clientIpMirror, e.target.value, "clientIp")}
               />
               <input
@@ -4141,10 +4589,17 @@ export function Audit() {
                 placeholder="最近设备名"
                 value={deviceNameMirror.value}
                 aria-label="最近设备名"
+                disabled={monitorSnapshotPresent}
+                title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
                 onChange={(e) => applyMirroredText(deviceNameMirror, e.target.value, "deviceName")}
               />
               <label className="flex items-center gap-2 text-sm text-fg-muted">
-                <input type="checkbox" checked={includeProtocol} onChange={(e) => updateParam("includeProtocol", e.target.checked ? "true" : "")} />
+                <input
+                  type="checkbox"
+                  checked={includeProtocol}
+                  disabled={monitorSnapshotPresent}
+                  onChange={(e) => updateParam("includeProtocol", e.target.checked ? "true" : "")}
+                />
                 显示协议调用
               </label>
             </>
@@ -4156,11 +4611,18 @@ export function Audit() {
               placeholder="表名"
               aria-label="按表名筛选"
               value={tableSearchMirror.value}
+              disabled={monitorSnapshotPresent}
+              title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
               onChange={(e) => applyMirroredText(tableSearchMirror, e.target.value, "tableSearch")}
             />
           ) : null}
           <label className="flex items-center gap-2 text-sm text-fg-muted">
-            <input type="checkbox" checked={slowOnly} onChange={(e) => updateParam("slowOnly", e.target.checked ? "1" : "")} />
+            <input
+              type="checkbox"
+              checked={slowOnly}
+              disabled={monitorSnapshotPresent}
+              onChange={(e) => updateParam("slowOnly", e.target.checked ? "1" : "")}
+            />
             仅慢于多数请求
           </label>
         </div>
@@ -4183,6 +4645,8 @@ export function Audit() {
                 className={`pl-segmented-control-item${active ? " pl-segmented-control-item--active" : ""}`}
                 data-testid={`audit-access-class-${value}`}
                 aria-pressed={active}
+                disabled={monitorSnapshotPresent}
+                title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
                 onClick={() => updateParam("accessClass", !isDirectLink && value === defaultAccessClass ? "" : value)}
               >
                 {label}
@@ -4202,6 +4666,8 @@ export function Audit() {
                   className={`pl-btn pl-btn--sm ${active ? "pl-btn--secondary" : "pl-btn--ghost"}`}
                   data-testid={`audit-shape-${shape}`}
                   aria-pressed={active}
+                  disabled={monitorSnapshotPresent}
+                  title={monitorSnapshotPresent ? "固定统计范围不可修改筛选，请使用「重新查询」" : undefined}
                   onClick={() => updateParam("shape", active ? "" : shape)}
                 >
                   {TRACE_SHAPE_LABELS[shape]}
@@ -4283,13 +4749,13 @@ export function Audit() {
         );
       })() : null}
 
-      {activeTraceFallback ? (
+      {activeTraceFallback && !monitorSnapshotPresent ? (
         <div className="pl-notice text-xs flex flex-wrap items-center gap-2" data-testid="audit-trace-fallback-notice">
           原访问日志列表仅应用原有筛选，增强筛选和计数暂不可用。
           <button type="button" className="pl-btn pl-btn--secondary pl-btn--sm" data-testid="audit-trace-restore"
             onClick={resetPaginationToFirstPage}>恢复增强列表</button>
         </div>
-      ) : conflictPaused || paginationExpired || (activeQueryError instanceof ApiError && activeQueryError.httpStatus === 503) ? (
+      ) : !monitorSnapshotPresent && (conflictPaused || paginationExpired || (activeQueryError instanceof ApiError && activeQueryError.httpStatus === 503)) ? (
         <div className="pl-notice text-xs flex flex-wrap items-center gap-2">
           {conflictPaused ? "计数冲突，已暂停自动刷新。" : "增强列表暂不可用。"}
           <button type="button" className="pl-btn pl-btn--secondary pl-btn--sm" data-testid="audit-trace-use-legacy"
@@ -4301,24 +4767,28 @@ export function Audit() {
         </div>
       ) : null}
 
-      <TraceCompletenessNotices completeness={activeTraceRead?.completeness} />
+      {!monitorSnapshotBlocked ? (
+        <TraceCompletenessNotices completeness={activeTraceRead?.completeness} />
+      ) : null}
 
-      <TraceFacetPanel
-        facets={facets}
-        stale={conflictPaused}
-        onManualRefresh={resetPaginationToFirstPage}
-        selected={facetSelected}
-        onSelect={handleFacetSelect}
-      />
+      {!monitorSnapshotPresent && !monitorSnapshotBlocked ? (
+        <TraceFacetPanel
+          facets={facets}
+          stale={conflictPaused}
+          onManualRefresh={resetPaginationToFirstPage}
+          selected={facetSelected}
+          onSelect={handleFacetSelect}
+        />
+      ) : null}
 
-      {(tab === "turns" && turnsQuery.data && turnsQuery.isFetching)
-        || (tab === "calls" && callsQuery.data && callsQuery.isFetching) ? (
+      {!monitorSnapshotBlocked && ((tab === "turns" && turnsQuery.data && turnsQuery.isFetching)
+        || (tab === "calls" && callsQuery.data && callsQuery.isFetching)) ? (
         <p className="pl-notice" role="status" data-testid="audit-list-refreshing">
           正在更新访问日志，已显示的内容保持不变。
         </p>
       ) : null}
 
-      {tab === "turns" && !toolFilterMismatch && (
+      {tab === "turns" && !toolFilterMismatch && !monitorSnapshotPresent && (
         <AsyncRegion
           status={asyncStatus(turnsQuery)}
           label="问询记录"
@@ -4460,7 +4930,7 @@ export function Audit() {
         </AsyncRegion>
       )}
 
-      {tab === "calls" && !toolFilterMismatch && (
+      {tab === "calls" && !toolFilterMismatch && !monitorSnapshotBlocked && (
         <AsyncRegion
           status={asyncStatus(callsQuery)}
           label="调用流水"
@@ -4514,6 +4984,13 @@ export function Audit() {
                 </span>
               ) : null}
             </div>
+          ) : monitorSnapshotActive && callsQuery.data ? (
+            <div
+              className="text-xs text-fg-muted"
+              data-testid="audit-primary-status-unavailable"
+            >
+              当前快照未提供主状态汇总统计
+            </div>
           ) : null}
           <section className="pl-data-grid-frame" data-testid="audit-calls-grid-frame">
             <div
@@ -4560,7 +5037,7 @@ export function Audit() {
         </AsyncRegion>
       )}
 
-      {!toolFilterMismatch ? (
+      {!toolFilterMismatch && !monitorSnapshotBlocked && !monitorSnapshotTabMismatch ? (
         <div className="flex justify-between items-center">
           <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0 || auditTextPending || conflictPaused} onClick={() => changeListPage(page - 1)}>
             ‹ 上一页

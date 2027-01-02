@@ -21,6 +21,24 @@
         "reason": "验收 Node 检查函数接口和命令行退出码，仅限仓库治理，不涉及 HTTP、WebUI 或 MCP 运行路径。"
       }
     },
+    "UAT-SUITE-REQ0389-ROLE-SAVE": {
+      "dir": "req0389-role-save",
+      "faces": ["webui", "api", "mcp"],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "角色备注与授权写入，历史混合角色仅在编译时排除未分类项，沿用原有缓存、逐请求鉴权与调度。正常角色和混合角色均核对 MCP 合法、拒绝与恢复计时。"
+      }
+    },
+    "UAT-SUITE-REQ0397-RANKING-SNAPSHOT": {
+      "dir": "req0397-ranking-snapshot",
+      "faces": ["webui", "api"],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "调用监控与访问日志只读下钻、导出，不改变 MCP 问询执行、权限裁决或审计写入。"
+      }
+    },
     "UAT-SUITE-REQ0391-TRACE-CALLS-AUTH-FAILURE-FILTER": {
       "dir": "req0391-trace-calls-auth-failure-filter",
       "faces": ["webui", "api"],

@@ -4,13 +4,15 @@ import {
   callMonitorBucketIndex,
   callMonitorWindow
 } from "../../src/lib/callMonitorWindow.js";
-import { classifyUsage } from "../proxy/usage-classification.js";
 import type { CallMonitorSnapshot } from "../proxy/audit.js";
 import type { CallMonitorJob } from "./call-monitor-client.js";
 import {
-  isMcpAuditChannel,
-  projectAuditToolDisplay
-} from "../mcp/tool-name-projection.js";
+  createMonitorDigest,
+  isMonitorRankingRow,
+  monitorDigestHex,
+  projectionOfMonitorRow,
+  updateMonitorDigest
+} from "./monitor-snapshot-core.js";
 
 // REQ-0328: single SQLite cursor, one read snapshot. Only exact latency
 // samples, bounded tool counters and up to twenty failures survive each row.
@@ -37,28 +39,41 @@ function accessLogColumnNames(database: Database.Database): Set<string> {
   }
 }
 
-function parseJsonObject(value: string | null): Record<string, unknown> | null {
-  if (!value) return null;
+function readMonitorMembershipGeneration(database: Database.Database): number {
   try {
-    const parsed = JSON.parse(value) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? parsed as Record<string, unknown>
-      : null;
+    const row = database
+      .prepare("SELECT value FROM inquiry_serial_meta WHERE key = ?")
+      .get("trace_read_membership_generation_v1") as { value?: string } | undefined;
+    if (!row) return 0;
+    const parsed = Number(row.value);
+    return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : 0;
   } catch {
-    return null;
+    return 0;
   }
 }
 
 export function aggregateCalls(database: Database.Database, job: CallMonitorJob, parentPid: number): CallMonitorSnapshot {
+  // REQ-0397 — watermark and ranking rows must share one SQLite read snapshot.
+  return database.transaction(() => aggregateCallsInTransaction(database, job, parentPid))();
+}
+
+function aggregateCallsInTransaction(database: Database.Database, job: CallMonitorJob, parentPid: number): CallMonitorSnapshot {
   const { range, now, thresholds } = job;
   const slowMs = thresholds.p95LatencyMs;
   const plan = callMonitorWindow(range, now);
+  const maxAccessLogIdRow = database
+    .prepare("SELECT COALESCE(MAX(id), 0) AS m FROM access_log")
+    .get() as { m?: number } | undefined;
+  const maxAccessLogId = Number(maxAccessLogIdRow?.m ?? 0);
+  const membershipGeneration = readMonitorMembershipGeneration(database);
   const columns = [
     "id", "ts", "user_id", "tool", "outcome", "duration_ms", "request_id", "trace_id",
-    "decision_reason", "eval_mark", "args_summary", "ingress_kind", "error_detail"
+    "decision_reason", "eval_mark", "args_summary", "ingress_kind", "error_detail",
+    "primary_status", "tables"
   ];
-  // REQ-0378 F03/F05 — select optional channel / MCP evidence columns only when
-  // the schema has them so legacy DBs keep aggregating without errors.
+  // REQ-0378 F03/F05 / REQ-0397 — select optional channel / MCP evidence and
+  // newer digest columns only when the schema has them so legacy DBs keep
+  // aggregating without errors.
   const available = accessLogColumnNames(database);
   const optionalColumns = [
     "endpoint_id",
@@ -68,20 +83,19 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
     "mcp_mapping_version",
     "mcp_execution_name"
   ] as const;
-  const selectColumns = [
-    ...columns,
-    ...optionalColumns.map((column) => (available.has(column) ? column : `NULL AS ${column}`))
-  ];
+  const selectColumns = [...columns, ...optionalColumns].map((column) =>
+    available.has(column) ? column : `NULL AS ${column}`
+  );
   // octet_length uses SQLite's record metadata for text/blob fields. Reject
   // before an unbounded field can cross into JS, even on excluded records.
   database.function("reject_large_row", () => { throw new MonitorLimitError(); });
-  const bytes = columns.map(c => `coalesce(octet_length(${c}),0)`).join(" + ");
-  const tableCols = new Set(
-    (database.prepare("PRAGMA table_info(access_log)").all() as Array<{ name: string }>).map((c) => c.name)
-  );
+  const guardedColumns = columns.filter((column) => available.has(column));
+  const bytes = guardedColumns.length > 0
+    ? guardedColumns.map((column) => `coalesce(octet_length(${column}),0)`).join(" + ")
+    : "0";
   // REQ-0198 D7: MCP-only call monitor default view excludes channel = 'data_api'.
-  const channelFilter = tableCols.has("channel")
-    ? tableCols.has("endpoint_id")
+  const channelFilter = available.has("channel")
+    ? available.has("endpoint_id")
       ? `AND COALESCE(channel, CASE WHEN endpoint_id IS NULL OR endpoint_id = 'mcp-http' THEN 'mcp' ELSE endpoint_id END) <> 'data_api'`
       : `AND COALESCE(channel, 'mcp') <> 'data_api'`
     : "";
@@ -106,6 +120,8 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
     args_summary: string | null;
     ingress_kind: string | null;
     error_detail: string | null;
+    primary_status: string | null;
+    tables: string | null;
     endpoint_id: string | null;
     channel: string | null;
     mcp_requested_name: string | null;
@@ -130,6 +146,7 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
     canonicalName: string | null;
     capabilityId: string | null;
     recordedTools: Set<string>;
+    digest: ReturnType<typeof createMonitorDigest>;
   }>();
   const recentFailures: CallMonitorSnapshot["recentFailures"] = [];
   let sampleCount = 0;
@@ -140,16 +157,10 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
     // A synchronous iteration defers the IPC disconnect event. Also stop
     // when the OS has reparented this process after a supervisor kill.
     if ((++scanned & 1023) === 0 && process.ppid !== parentPid) throw new Error("parent exited");
-    // REQ-0378 F03/SC-12 — REST / non-MCP endpoints never enter CallMonitor.
-    if (!isMcpAuditChannel(row)) continue;
-    if (classifyUsage({
-      tool: row.tool,
-      outcome: row.outcome,
-      ingressKind: row.ingress_kind,
-      errorDetail: row.error_detail,
-      evalMark: row.eval_mark === 1,
-      args: parseJsonObject(row.args_summary)
-    }) !== "default_usage") continue;
+    // REQ-0378 F03/SC-12 — REST / non-MCP endpoints and non-default usage
+    // never enter CallMonitor. Shared predicate keeps ranking and drilldown
+    // generation identical.
+    if (!isMonitorRankingRow(row as unknown as Record<string, unknown>)) continue;
 
     const index = callMonitorBucketIndex(row.ts, plan);
     const bucket = bucketTotals[index];
@@ -165,7 +176,7 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
     }
 
     // REQ-0378 SC-05 — merge by capability BEFORE sorting/truncating.
-    const proj = projectAuditToolDisplay(row);
+    const proj = projectionOfMonitorRow(row as unknown as Record<string, unknown>);
     const toolKey = proj.displayName;
     let tool = tools.get(toolKey);
     if (!tool) {
@@ -176,7 +187,8 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
         errors: 0,
         canonicalName: proj.canonicalName,
         capabilityId: proj.capabilityId,
-        recordedTools: new Set<string>()
+        recordedTools: new Set<string>(),
+        digest: createMonitorDigest()
       };
       toolBytes += Buffer.byteLength(toolKey);
       if (tools.size >= MAX_TOOLS || toolBytes > MAX_TOOL_BYTES) throw new MonitorLimitError();
@@ -186,6 +198,7 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
       if (tool.capabilityId === null && proj.capabilityId !== null) tool.capabilityId = proj.capabilityId;
     }
     if (typeof row.tool === "string" && row.tool.length > 0) tool.recordedTools.add(row.tool);
+    updateMonitorDigest(tool.digest, row as unknown as Record<string, unknown>);
     tool.calls += 1;
     if (row.outcome === "denied") tool.denied += 1;
     if (row.outcome === "error") tool.errors += 1;
@@ -264,6 +277,22 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
     if (violations.length > 0) status = "warn";
   }
 
+  // REQ-0397 — rank once, then serialize only the top ten groups so
+  // high-cardinality windows cannot blow MAX_BYTES for groups that are never
+  // selectable. Stable sort keeps the existing aggregation order on ties.
+  const rankedTools = [...tools.values()]
+    .sort((a, b) => b.calls - a.calls)
+    .slice(0, 10);
+  const monitorTools: NonNullable<CallMonitorSnapshot["__monitorSnapshot"]>["tools"] =
+    Object.create(null) as NonNullable<CallMonitorSnapshot["__monitorSnapshot"]>["tools"];
+  for (const tool of rankedTools) {
+    monitorTools[tool.tool] = {
+      toolMode: tool.capabilityId ? "capability" : "record",
+      capabilityId: tool.capabilityId,
+      count: tool.calls,
+      digest: monitorDigestHex(tool.digest)
+    };
+  }
   const snapshot: CallMonitorSnapshot = {
     generatedAt: now.toISOString(),
     window: {
@@ -291,24 +320,26 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob,
       slowCalls
     },
     slo: { thresholds, status, violations },
-    topTools: [...tools.values()]
-      .map((tool) => {
-        const recorded = [...tool.recordedTools].sort();
-        const includeRecorded =
-          recorded.length > 0 && !(recorded.length === 1 && recorded[0] === tool.tool);
-        return {
-          tool: tool.tool,
-          calls: tool.calls,
-          errors: tool.errors,
-          denied: tool.denied,
-          canonicalName: tool.canonicalName,
-          capabilityId: tool.capabilityId,
-          ...(includeRecorded ? { recordedTools: recorded } : {})
-        };
-      })
-      .sort((a, b) => b.calls - a.calls)
-      .slice(0, 10),
-    recentFailures
+    topTools: rankedTools.map((tool) => {
+      const recorded = [...tool.recordedTools].sort();
+      const includeRecorded =
+        recorded.length > 0 && !(recorded.length === 1 && recorded[0] === tool.tool);
+      return {
+        tool: tool.tool,
+        calls: tool.calls,
+        errors: tool.errors,
+        denied: tool.denied,
+        canonicalName: tool.canonicalName,
+        capabilityId: tool.capabilityId,
+        ...(includeRecorded ? { recordedTools: recorded } : {})
+      };
+    }),
+    recentFailures,
+    __monitorSnapshot: {
+      maxAccessLogId,
+      membershipGeneration,
+      tools: monitorTools
+    }
   };
   if (Buffer.byteLength(JSON.stringify({ ok: true, data: snapshot })) > MAX_BYTES) {
     throw new MonitorLimitError();

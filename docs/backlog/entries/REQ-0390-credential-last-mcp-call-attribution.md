@@ -7,7 +7,7 @@
 | 类型 | 缺陷／增强（问题验证后降级暂缓） |
 | 优先级 | P2 |
 | 目标版本 | —（0.46.1 待证） · [2027-01-02 规划](../README.md#plan-046-0102) |
-| 阶段 | S1｜问题验证待证（v0.2，暂缓至 0198 合入），未确权，未授权开发 |
+| 阶段 | S1｜问题验证待证（v0.2，0198 已合入，重评后继续暂缓），未确权，未授权开发 |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2027-01-01 委托人授权自 REQ-0378 按 MECE 拆出并由主理人完成问题验证与套件优化。仅文档更新，未授权开发、UAT 或发布。 |
 
 ## 来源与背景
@@ -17,7 +17,7 @@
   1. **390-A（已证实，低概率一致性缺陷）**：同用户 `u1` 配置两张同 19 字符前缀凭据（`sha256:123456789012aaaaaaaa`、`...bbbbbbbb`），写入 `15:10 lucy_query` 与 `15:20 tools/list`。`GET /api/admin/agents/u1` 的 `stats` 已正确标记 `credentialMetricsReason: "token_prefix_collision"`（`usedCredentialsLast7d: null`），但同响应 `tokens[]` 与 `GET /api/admin/tokens` 均未检查 `hasUserTokenPrefixCollision(user)`，将相同的 `last_used`/`last_tool`/`last_business_use` 同时复制给了 `tok-a` 和 `tok-b`。随机 SHA-256 48-bit 前缀在单用户 10 张凭据下碰撞概率约 $1.6\times 10^{-13}$，无现场受损记录，属防御性口径一致问题。
   2. **390-B（反证：跨用户已隔离）**：另一用户 `u2` 持有同前缀凭据 `...cccccccc` 且无审计行，`GET /api/admin/tokens` 返回 `undefined`，跨用户不串数据。
   3. **390-C（反证：协议更新 `last_used` 系既有合同设计；差异在页面漏显 `last_business_use`）**：核对[术语规范 L621–622](../../../webui/docs/00-product-terminology-standard.md)，「最近 MCP 访问（`last_used`）」明确定义为全历史最后一条 `access_log`（含协议请求），「最近业务使用（`last_business_use`）」才是默认用量业务调用。实测 `GET /api/admin/tokens` 已正确返回 `last_business_use: 15:10` 与 `last_used: 15:20 (tools/list)`；仅 `AgentDetail.tsx:1650` 尚未展示 `last_business_use`。此外，REQ-0198 v1.7（`docs/req0198-split`）E6、E30–32 已承接将硬编码「最近 MCP 访问」改为协议中性「最近访问」及协议标签，且 `channel` 列尚未合入主干。
-- **决定**：**待证（降级 P2，暂缓至 REQ-0198 合入后重评）**。理由：原 v0.4 假设的“REST 覆盖 MCP 栏”依赖尚未合入的 REQ-0198 D7，且 0198 已覆盖两页协议标签与「最近访问」改名；已证实的两项本地缺口（碰撞时凭据行未置空、Agent 详情缺「最近业务使用」）均无现场阻断事故。重开条件：REQ-0198 D7 合入主干后复核两页实貌，或出现运维排查 `AgentDetail` 仅见 `tools/list` 的真实诉求。
+- **重评决定**：2027-01-01 委托人指定 REQ-0198 合入后重评。PR #369 已合入（`d870590c3`）。在 `551a4ee47` 静态复核，`Tokens.tsx:365–366,491–493` 已区分最近业务使用与最近访问，`AgentDetail.tsx:1698–1699` 仍仅显示最近访问，`agents.ts:728–736` 与 `tokens.ts:702–712` 仍按前缀取值。保留两个剩余场景，复用凭据页核查活跃度。未新增现场阻断证据，继续 S1/P2 暂缓，出现真实归属争议或清理误判再评估。未运行 UAT，未获开发授权。
 
 ## 任务与依据
 

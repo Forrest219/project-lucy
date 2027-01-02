@@ -59,7 +59,20 @@ import {
 import { getSecurityStore, securityStoreExists, securityStorePath } from "../security/instance.js";
 import { projectionStatus, type ProjectionStatus } from "../security/projector.js";
 import type { SecurityStore } from "../security/store.js";
-import { trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
+import { trustedActorFromRequest } from "../security/request-actor.js";
+import {
+  observerBindingKeyOf,
+  stableStringify,
+  subjectHashOf,
+  traceSubjectHashOf,
+  type TraceObserverBinding
+} from "./audit-observer-binding.js";
+import {
+  monitorSnapshotSelectionOf,
+  verifyMonitorSnapshotRef,
+  type MonitorSnapshotPayload
+} from "../ops/monitor-snapshot.js";
+import type { MonitorSnapshotSelection } from "../ops/monitor-snapshot-core.js";
 import {
   captureIngressLiveSnapshot,
   isTraceReadOwnerAdapterReady,
@@ -200,35 +213,6 @@ function sha256Hex(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function subjectHashOf(subjectId: string): string {
-  return sha256Hex(`trace-read-subject:${subjectId}`).slice(0, 32);
-}
-
-function stableStringify(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map((item) => stableStringify(item)).join(",")}]`;
-  const obj = value as Record<string, unknown>;
-  const keys = Object.keys(obj)
-    .filter((key) => obj[key] !== undefined)
-    .sort();
-  return `{${keys.map((key) => `${JSON.stringify(key)}:${stableStringify(obj[key])}`).join(",")}}`;
-}
-
-// REQ-0378 F05 / S5 — SC-13 review: the observer binding is the whole trusted
-// actor identity that governs read permissions (account, role, auth mode and
-// admin id), not just the admin id. A role or account change invalidates
-// tokens and export cursors issued to the previous identity.
-type TraceObserverBinding = Pick<TrustedActor, "accountUid" | "role" | "authMode" | "actorId">;
-
-function observerBindingKeyOf(observer: TraceObserverBinding): string {
-  return stableStringify({
-    accountUid: observer.accountUid ?? null,
-    role: observer.role ?? null,
-    authMode: observer.authMode,
-    actorId: observer.actorId
-  });
-}
-
 // ─── Canonical filters ──────────────────────────────────────────────────────
 
 const FILTER_PASSTHROUGH_KEYS = [
@@ -305,6 +289,8 @@ function buildCanonicalFilters(
   if (includeProtocolRaw !== undefined) filters.includeProtocol = includeProtocolRaw;
   const includeAuthFailuresRaw = readOptionalString(query, "includeAuthFailures");
   if (includeAuthFailuresRaw !== undefined) filters.includeAuthFailures = includeAuthFailuresRaw;
+  const monitorSnapshotRaw = readOptionalString(query, "monitorSnapshot");
+  if (monitorSnapshotRaw !== undefined) filters.monitorSnapshot = monitorSnapshotRaw;
 
   if (parsedTool.active) {
     filters.tool = parsedTool.input;
@@ -440,6 +426,58 @@ function errorResult(
 }
 
 const okBody = (data: unknown) => ({ ok: true, data });
+
+const MONITOR_SNAPSHOT_ERROR_CODE = "MONITOR_SNAPSHOT_EXPIRED";
+
+function monitorSnapshotExpiredResult(): TraceHandlerResult {
+  return {
+    status: 409,
+    body: traceErrorBody(MONITOR_SNAPSHOT_ERROR_CODE, {
+      message: "调用监控快照已失效，请返回调用监控重新查询",
+      retryable: true
+    })
+  };
+}
+
+type RawMonitorSnapshot =
+  | { present: false }
+  | { present: true; ok: false }
+  | { present: true; ok: true; token: string; payload: MonitorSnapshotPayload };
+
+function readRawMonitorSnapshot(query: Record<string, any>): RawMonitorSnapshot {
+  if (!query || !Object.prototype.hasOwnProperty.call(query, "monitorSnapshot")) {
+    return { present: false };
+  }
+  const raw = query.monitorSnapshot;
+  if (typeof raw !== "string" || raw.length === 0) return { present: true, ok: false };
+  const verified = verifyMonitorSnapshotRef(raw);
+  if (!verified.ok) return { present: true, ok: false };
+  return { present: true, ok: true, token: raw, payload: verified.payload };
+}
+
+function monitorCanonicalFiltersMatch(
+  filters: CanonicalFilters,
+  payload: MonitorSnapshotPayload,
+  token: string
+): boolean {
+  // The Audit page always echoes `includeProtocol=false` for the calls tab;
+  // it is the ranking default scope and never changes the monitored set.
+  const normalized: Record<string, unknown> = { ...filters };
+  if (normalized.includeProtocol === "false" || normalized.includeProtocol === false) {
+    delete normalized.includeProtocol;
+  }
+  const expected: CanonicalFilters = {
+    since: payload.since,
+    until: payload.until,
+    accessClass: "all",
+    tool: payload.tool,
+    toolMode: payload.toolMode,
+    includeAuthFailures: "0",
+    channel: "mcp",
+    monitorSnapshot: token
+  };
+  return stableStringify(normalized) === stableStringify(expected);
+}
 
 // ─── Schema / adapter helpers ───────────────────────────────────────────────
 
@@ -580,6 +618,9 @@ type ReadScope = {
   asOfMs: number;
   asOfIso: string;
   expiresMono?: number;
+  /** REQ-0397 — verified call-monitor snapshot selection for exact drilldown. */
+  monitorSnapshot?: MonitorSnapshotSelection;
+  monitorSnapshotExpiresAt?: number;
 };
 
 function buildTokenPayload(scope: Omit<ReadScope, "token">): TokenPayload {
@@ -673,22 +714,54 @@ async function prepareReadScope(args: {
   hasToken: boolean;
 }): Promise<ScopePreparation> {
   const { view, query, subjectId, hasToken } = args;
+  // REQ-0397 — a monitor snapshot entry is validated before any token check so
+  // tampered windows/params always surface as MONITOR_SNAPSHOT_EXPIRED.
+  const monitorRaw = readRawMonitorSnapshot(query);
+  let monitorPayload: MonitorSnapshotPayload | null = null;
+  let monitorToken: string | null = null;
+  if (monitorRaw.present) {
+    if (view !== "calls" || !monitorRaw.ok) {
+      return { ok: false, result: monitorSnapshotExpiredResult() };
+    }
+    if (monitorRaw.payload.sh !== subjectHashOf(subjectId)) {
+      return { ok: false, result: errorResult(403, TRACE_ERROR_CODES.TOKEN_SUBJECT_MISMATCH) };
+    }
+    const earlyCanonical = buildCanonicalFilters(view, query, { asOfMs: null, fresh: false });
+    if (!earlyCanonical.ok) {
+      return { ok: false, result: errorResult(400, TRACE_ERROR_CODES.QUERY_INVALID) };
+    }
+    const earlyFilters: CanonicalFilters = {
+      ...earlyCanonical.filters,
+      monitorSnapshot: monitorRaw.token
+    };
+    if (!monitorCanonicalFiltersMatch(earlyFilters, monitorRaw.payload, monitorRaw.token)) {
+      return { ok: false, result: monitorSnapshotExpiredResult() };
+    }
+    monitorPayload = monitorRaw.payload;
+    monitorToken = monitorRaw.token;
+  }
   if (!hasToken) {
     const captured = await captureFreshInputs();
     if (!captured.ok) return captured;
     const canonical = buildCanonicalFilters(view, query, { asOfMs: captured.inputs.asOfMs, fresh: true });
     if (!canonical.ok) return { ok: false, result: errorResult(400, TRACE_ERROR_CODES.QUERY_INVALID) };
+    if (monitorPayload && monitorToken) {
+      canonical.filters.monitorSnapshot = monitorToken;
+      if (!monitorCanonicalFiltersMatch(canonical.filters, monitorPayload, monitorToken)) {
+        return { ok: false, result: monitorSnapshotExpiredResult() };
+      }
+    }
     const filterHash = filterHashOf(view, canonical.filters);
     // The watermark audit fields are filled inside the caller's transaction.
     const placeholder: TraceReadWatermark = {
-      maxCallId: 0,
+      maxCallId: monitorPayload ? monitorPayload.maxAccessLogId : 0,
       maxInquiryNo: 0,
       maxAuthFailureId: 0,
       maxLedgerSeq: captured.inputs.maxLedgerSeq,
       sopCursor: 0,
       asOfNow: captured.inputs.asOfIso,
       liveReadSeq: captured.inputs.liveReadSeq,
-      membershipGeneration: 0,
+      membershipGeneration: monitorPayload ? monitorPayload.mg : 0,
       bootId: captured.inputs.bootId,
       issuedAt: captured.inputs.issuedAt,
       expiresAt: captured.inputs.expiresAt
@@ -707,7 +780,13 @@ async function prepareReadScope(args: {
         securityDbPath: captured.inputs.securityDbPath,
         liveOperationIds: captured.inputs.liveOperationIds,
         asOfMs: captured.inputs.asOfMs,
-        asOfIso: captured.inputs.asOfIso
+        asOfIso: captured.inputs.asOfIso,
+        ...(monitorPayload && monitorToken
+          ? {
+              monitorSnapshot: monitorSnapshotSelectionOf(monitorPayload),
+              monitorSnapshotExpiresAt: monitorPayload.exp
+            }
+          : {})
       },
       pendingTokenFields: { expiresMonoMs: captured.inputs.expiresMonoMs, subjectId }
     };
@@ -718,6 +797,16 @@ async function prepareReadScope(args: {
   const ctx = verified.ctx;
   const canonical = buildCanonicalFilters(view, query, { asOfMs: null, fresh: false });
   if (!canonical.ok) return { ok: false, result: errorResult(400, TRACE_ERROR_CODES.QUERY_INVALID) };
+  if (monitorPayload && monitorToken) {
+    canonical.filters.monitorSnapshot = monitorToken;
+    if (!monitorCanonicalFiltersMatch(canonical.filters, monitorPayload, monitorToken)) {
+      return { ok: false, result: monitorSnapshotExpiredResult() };
+    }
+  }
+  const watermark = watermarkFromPayload(ctx.payload);
+  if (monitorPayload && watermark.maxCallId !== monitorPayload.maxAccessLogId) {
+    return { ok: false, result: monitorSnapshotExpiredResult() };
+  }
   return {
     ok: true,
     fresh: false,
@@ -725,7 +814,7 @@ async function prepareReadScope(args: {
       view,
       filters: canonical.filters,
       filterHash: ctx.payload.fh,
-      watermark: watermarkFromPayload(ctx.payload),
+      watermark,
       token: ctx.token,
       subjectId,
       store: ctx.store,
@@ -733,7 +822,13 @@ async function prepareReadScope(args: {
       liveOperationIds: ctx.liveOperationIds,
       asOfMs: ctx.asOfMs,
       asOfIso: ctx.asOfIso,
-      expiresMono: ctx.payload.e
+      expiresMono: ctx.payload.e,
+      ...(monitorPayload && monitorToken
+        ? {
+            monitorSnapshot: monitorSnapshotSelectionOf(monitorPayload),
+            monitorSnapshotExpiresAt: monitorPayload.exp
+          }
+        : {})
     }
   };
 }
@@ -788,7 +883,9 @@ export async function prepareTraceExportReadScope(args: {
 
 /** Re-check expiry / history floor / membership generation before each export read. */
 export function verifyTraceExportScopeState(
-  scope: Pick<TraceExportReadScope, "watermark" | "expiresMono" | "liveOperationIds">,
+  scope: Pick<TraceExportReadScope, "watermark" | "expiresMono" | "liveOperationIds"> & {
+    monitorSnapshotExpiresAt?: number;
+  },
   database?: Database.Database
 ): TraceHandlerResult | null {
   if (!liveFloorStillCovers(scope.watermark.liveReadSeq)) {
@@ -797,24 +894,16 @@ export function verifyTraceExportScopeState(
   if (scope.expiresMono !== undefined && monoNow() >= scope.expiresMono) {
     return errorResult(409, TRACE_ERROR_CODES.VIEW_EXPIRED);
   }
+  if (scope.monitorSnapshotExpiresAt !== undefined && Date.now() > scope.monitorSnapshotExpiresAt) {
+    return monitorSnapshotExpiredResult();
+  }
   if (database && readMembershipGeneration(database) !== scope.watermark.membershipGeneration) {
     return errorResult(409, TRACE_ERROR_CODES.VIEW_INVALIDATED);
   }
   return null;
 }
 
-/**
- * Subject hash for export cursor binding.
- *
- * Legacy exports (the original non-trace path) keep the old actor-id-only
- * subject hash: pass the admin/actor id string. Trace reads and the trace
- * export path bind the full observer identity (`accountUid`, `role`,
- * `authMode`, `actorId`) via the prepared subject key or an actor object.
- */
-export function traceSubjectHashOf(subject: string | TraceObserverBinding): string {
-  if (typeof subject === "string") return subjectHashOf(subject);
-  return subjectHashOf(observerBindingKeyOf(subject));
-}
+export { traceSubjectHashOf };
 
 // Bound export continuation cursor envelope (HMAC-signed with the same
 // per-process secret as read tokens; distinct prefix so legacy base64url
@@ -1243,6 +1332,9 @@ function mapTraceCoreErrorOutcome(outcome: TraceCoreOutcome): TraceHandlerResult
   if (outcome.kind === "record_not_found") {
     return errorResult(404, TRACE_ERROR_CODES.RECORD_NOT_FOUND);
   }
+  if (outcome.kind === "monitor_snapshot_expired") {
+    return monitorSnapshotExpiredResult();
+  }
   return errorResult(503, TRACE_ERROR_CODES.READ_UNAVAILABLE);
 }
 
@@ -1280,6 +1372,7 @@ async function runTraceCoreWithPermit(
     stepEventId?: number | null;
     facet?: string;
     maxRows?: number;
+    monitorSnapshot?: MonitorSnapshotSelection;
   }
 ): Promise<{ ok: true; outcome: TraceCoreOutcome } | { ok: false; result: TraceHandlerResult }> {
   const deadline = performance.now() + 3000;
@@ -1419,6 +1512,9 @@ export async function handleTraceTurnsList(input: {
   const { query, database, request } = input;
   const subject = resolveSubject(request);
   if (!subject.ok) return unauthorized();
+  if (Object.prototype.hasOwnProperty.call(query, "monitorSnapshot")) {
+    return monitorSnapshotExpiredResult();
+  }
   const limit = parsePositiveLimit(query.limit, 50, 500);
   const offset = parseNonNegativeInt(query.offset, 0, Number.MAX_SAFE_INTEGER);
   if (limit === null || offset === null) return errorResult(400, TRACE_ERROR_CODES.QUERY_INVALID);
@@ -1499,6 +1595,9 @@ export async function handleTraceCallsList(input: {
 
   const traceDetail = query.traceDetail;
   const wantsStep = traceDetail !== undefined;
+  if (wantsStep && Object.prototype.hasOwnProperty.call(query, "monitorSnapshot")) {
+    return monitorSnapshotExpiredResult();
+  }
   if (wantsStep) {
     const eventId = String(query.eventId ?? "").trim();
     const includeAuthFailures = String(query.includeAuthFailures ?? "");
@@ -1548,7 +1647,8 @@ export async function handleTraceCallsList(input: {
       token,
       wantsStep,
       stepEventId,
-      maxRows
+      maxRows,
+      monitorSnapshot: scope.monitorSnapshot
     });
   } else {
     const executed = await runTraceCoreWithPermit(request, subject.subjectId, {
@@ -1570,7 +1670,8 @@ export async function handleTraceCallsList(input: {
       offset,
       wantsStep,
       stepEventId,
-      maxRows
+      maxRows,
+      monitorSnapshot: scope.monitorSnapshot
     });
     if (!executed.ok) return executed.result;
     outcome = executed.outcome;
@@ -1588,6 +1689,9 @@ export async function handleTraceFacets(input: {
   const { query, database, request } = input;
   const subject = resolveSubject(request);
   if (!subject.ok) return unauthorized();
+  if (Object.prototype.hasOwnProperty.call(query, "monitorSnapshot")) {
+    return monitorSnapshotExpiredResult();
+  }
   const viewRaw = query.view;
   if (viewRaw !== "turns" && viewRaw !== "calls") {
     return errorResult(400, TRACE_ERROR_CODES.QUERY_INVALID);

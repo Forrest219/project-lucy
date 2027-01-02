@@ -65,10 +65,41 @@ const ROW_GUARDED_ROLE: YamlRole = {
       row_access: "scoped", row_policy: { predicates: [{ field: "tenant_id", op: "eq", value: 1 }] } }]
   }
 };
+// REQ-0389 — split-WAL 备注入口的字面量保真夹具。
+const SPLIT_OPS_WIKI_ROLE: YamlRole = {
+  description: "Original ops wiki",
+  permission_model_version: 2,
+  allow: {
+    connections: ["warehouse"],
+    tableSelectors: [
+      { connection: "warehouse", schema: "fin", names: ["fin_ledger"], row_access: "all" }
+    ],
+    tools: ["sl_validate", "wiki_search"],
+    ops: [
+      { tools: ["gov_semantic_publish"], asset_kinds: ["semantic", "publish"], connections: ["warehouse"] }
+    ]
+  }
+};
+const SPLIT_UNKNOWN_TOOL_ROLE: YamlRole = {
+  description: "Original unknown",
+  permission_model_version: 2,
+  allow: {
+    connections: ["warehouse"],
+    tableSelectors: [
+      { connection: "warehouse", schema: "fin", names: ["fin_ledger"], row_access: "all" }
+    ],
+    tools: ["lucy_query", "unknown_custom_x"]
+  }
+};
 
 const IMPORTED_DOCUMENT = {
   defaults: { deny_tools: ["sql_execution"] },
-  roles: { analyst: ANALYST_ROLE, row_guarded: ROW_GUARDED_ROLE },
+  roles: {
+    analyst: ANALYST_ROLE,
+    row_guarded: ROW_GUARDED_ROLE,
+    ops_wiki: SPLIT_OPS_WIKI_ROLE,
+    unknown_role: SPLIT_UNKNOWN_TOOL_ROLE
+  },
   users: [{ id: "agent-1", name: "Agent One", role: "analyst", enabled: true, tokens: [] }]
 };
 
@@ -95,7 +126,25 @@ let staged: {
 beforeEach(async () => {
   projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-split-wal-patch-"));
   await mkdir(path.join(projectRoot, "webui", "config"), { recursive: true });
-  await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: {}\n", "utf8");
+  await mkdir(path.join(projectRoot, "semantic-layer", "warehouse", "_schema"), { recursive: true });
+  await writeFile(
+    path.join(projectRoot, "ktx.yaml"),
+    `connections:
+  warehouse:
+    driver: mysql
+    enabled_tables:
+      - fin.fin_ledger
+`,
+    "utf8"
+  );
+  await writeFile(
+    path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml"),
+    `tables:
+  fin_ledger:
+    table: fin.fin_ledger
+`,
+    "utf8"
+  );
   // 真实剖面拓扑：WAL 权威由既有 access.yaml 迁移而来，迁移源文件可能仍在盘上；
   // divergence/absence 用例分别让这份旧文件过期或缺席——读路径仍必须以 WAL 为准。
   await writeFile(
@@ -116,7 +165,9 @@ beforeEach(async () => {
     documentMetadata: { defaults: { deny_tools: ["sql_execution"] } },
     roles: [
       { id: "analyst", enabled: true, spec: ANALYST_ROLE as unknown as Record<string, unknown> },
-      { id: "row_guarded", enabled: true, spec: ROW_GUARDED_ROLE as unknown as Record<string, unknown> }
+      { id: "row_guarded", enabled: true, spec: ROW_GUARDED_ROLE as unknown as Record<string, unknown> },
+      { id: "ops_wiki", enabled: true, spec: SPLIT_OPS_WIKI_ROLE as unknown as Record<string, unknown> },
+      { id: "unknown_role", enabled: true, spec: SPLIT_UNKNOWN_TOOL_ROLE as unknown as Record<string, unknown> }
     ],
     agents: [{ id: "agent-1", enabled: true, bindings: { name: "Agent One", role: "analyst" } }],
     tokens: [], rowPolicyTemplates: [], revokedTokens: [], deps
@@ -454,6 +505,115 @@ describe("REQ-0171 T09 split-WAL description-only Role PATCH (route level)", () 
       const analyst = (list.json().data.roles as { id: string; description: string }[])
         .find((row) => row.id === "analyst");
       expect(analyst?.description).toBe("Original description");
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("REQ-0389 split-WAL 专用备注入口 — 字面量保真与并发/保护", () => {
+  it("仅改备注保存成功，proposedYaml 与落盘角色保留 gov_semantic_publish 及 tools 顺序", async () => {
+    const app = buildServer({
+      splitReadOnlyTest: true,
+      splitWalRoleWrite: staged.port,
+      accessWriteStatusWalLookup: createWalReceiptStatusLookup(staged.sql.db)
+    });
+    await app.ready();
+    try {
+      const before = await getRole(app, "ops_wiki");
+      expect(before.statusCode, before.payload).toBe(200);
+      expect(before.json().data.role.allow).toEqual(SPLIT_OPS_WIKI_ROLE.allow);
+      const version = before.json().data.version as string;
+      expect(version).toMatch(/^wal-1-/);
+
+      const dry = await patchRole(app, "ops_wiki", { dryRun: true, patch: { description: "Split renamed" } });
+      expect(dry.statusCode, dry.payload).toBe(200);
+      const proposedYaml = dry.json().data.proposedYaml as string;
+      expect(proposedYaml).toContain("gov_semantic_publish");
+      expect(proposedYaml).not.toContain("ops_semantic_publish");
+      const opsWikiStart = proposedYaml.indexOf("ops_wiki:");
+      expect(opsWikiStart).toBeGreaterThanOrEqual(0);
+      expect(proposedYaml.indexOf("- sl_validate", opsWikiStart))
+        .toBeLessThan(proposedYaml.indexOf("- wiki_search", opsWikiStart));
+      expect(staged.events).toEqual([]);
+
+      const committed = await patchRole(app, "ops_wiki", {
+        dryRun: false,
+        version,
+        patch: { description: "Split renamed" }
+      });
+      expect(committed.statusCode, committed.payload).toBe(200);
+      expect(committed.json().data).toMatchObject({
+        status: "committed", written: true, persisted: true, runtimeAck: true, policyRev: 2
+      });
+      const committedRole = committed.json().data.role as { description?: string; allow?: unknown };
+      expect(committedRole.description).toBe("Split renamed");
+      expect(committedRole.allow).toEqual(SPLIT_OPS_WIKI_ROLE.allow);
+
+      const after = await getRole(app, "ops_wiki");
+      expect(after.statusCode, after.payload).toBe(200);
+      expect(after.json().data.role.description).toBe("Split renamed");
+      expect(after.json().data.role.allow).toEqual(SPLIT_OPS_WIKI_ROLE.allow);
+      expect(after.json().data.role.allow.tools).toEqual(["sl_validate", "wiki_search"]);
+
+      const storedSpecRaw = staged.sql.db.prepare("SELECT spec FROM roles WHERE role_id = 'ops_wiki'")
+        .pluck().get() as string;
+      const storedSpec = JSON.parse(storedSpecRaw) as { description?: string; allow?: unknown };
+      expect(storedSpec.description).toBe("Split renamed");
+      expect(storedSpec.allow).toEqual(SPLIT_OPS_WIKI_ROLE.allow);
+      expect(storedSpecRaw).toContain("gov_semantic_publish");
+      expect(storedSpecRaw).not.toContain("ops_semantic_publish");
+
+      // 陈旧版本提交 409，不写入、不自动重试。
+      const eventsAfterCommit = [...staged.events];
+      const stale = await patchRole(app, "ops_wiki", {
+        dryRun: false,
+        version,
+        patch: { description: "stale write" }
+      });
+      expect(stale.statusCode).toBe(409);
+      expect(stale.json().error.code).toBe("VERSION_CONFLICT");
+      expect(staged.events).toEqual(eventsAfterCommit);
+      expect((await getRole(app, "ops_wiki")).json().data.role.description).toBe("Split renamed");
+
+      // 专用入口仍拒绝任何 patch.allow（含残缺 {} 与显式编辑）。
+      const withAllow = await patchRole(app, "ops_wiki", {
+        dryRun: false,
+        version: (await getRole(app, "ops_wiki")).json().data.version,
+        patch: { description: "x", allow: {} }
+      });
+      expect(withAllow.statusCode).toBe(400);
+      expect(withAllow.json().error.message).toBe("patch.allow is not editable");
+      expect(staged.events).toEqual(eventsAfterCommit);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("含历史未分类工具的备注保存原样保留 allow 字面量", async () => {
+    const app = buildServer({
+      splitReadOnlyTest: true,
+      splitWalRoleWrite: staged.port,
+      accessWriteStatusWalLookup: createWalReceiptStatusLookup(staged.sql.db)
+    });
+    await app.ready();
+    try {
+      const before = await getRole(app, "unknown_role");
+      expect(before.statusCode, before.payload).toBe(200);
+      const version = before.json().data.version as string;
+      const res = await patchRole(app, "unknown_role", {
+        dryRun: false,
+        version,
+        patch: { description: "Unknown renamed" }
+      });
+      expect(res.statusCode, res.payload).toBe(200);
+      const after = await getRole(app, "unknown_role");
+      expect(after.json().data.role.description).toBe("Unknown renamed");
+      expect(after.json().data.role.allow).toEqual(SPLIT_UNKNOWN_TOOL_ROLE.allow);
+      expect(after.json().data.role.allow.tools).toEqual(["lucy_query", "unknown_custom_x"]);
+      const storedSpecRaw = staged.sql.db.prepare("SELECT spec FROM roles WHERE role_id = 'unknown_role'")
+        .pluck().get() as string;
+      expect(storedSpecRaw).toContain("unknown_custom_x");
     } finally {
       await app.close();
     }

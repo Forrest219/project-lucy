@@ -695,7 +695,9 @@ export async function analyzeAccessWriteNarrowing(
   } else if (scope?.kind === "all") {
     for (const user of before.users ?? []) candidateUsers.add(user.id);
   }
-  for (const userId of roleConfigSubjects(before, after)) candidateUsers.add(userId);
+  // narrowingScopeBetweenAsync already folds roleConfigSubjectsAsync into
+  // scope.agentIds (or returns null when it is empty); re-running the sync
+  // scan here only repeated the whole-Role walk on every write.
   const tokenHashes = scope?.kind === "subjects" ? scope.tokenHashes : [];
   if (candidateUsers.size === 0) {
     return { scope, guard: tokenHashes.length

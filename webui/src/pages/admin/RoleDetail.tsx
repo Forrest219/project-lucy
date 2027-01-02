@@ -45,6 +45,7 @@ import { RolePermissionReviewDrawer } from "../../components/RolePermissionRevie
 import {
   buildTableAllow,
   derivePermissionImpact,
+  isDescriptionOnlyDraftChange,
   partitionGrantableTools,
   permissionTableKey,
   BUSINESS_QA_PRESET,
@@ -140,6 +141,14 @@ type ReviewSnapshot = {
   payload?: RoleWritePayload;
   roleId?: string;
   version?: string;
+  /** REQ-0389 SC-01 — 仅备注变更时预演与真写都省略 patch.allow。 */
+  descriptionOnly?: boolean;
+  /**
+   * REQ-0389 SC-03 — 基线带 baseObjectVersion（普通/全量 WAL）：沿用对象版本
+   * 并发模式（RACS 预演绑定、operationId、行策略确认）。缺少时为旧端/专用备注入口，
+   * 走 version CAS 且不发送行策略确认。
+   */
+  objectMode?: boolean;
   racs?: RacsPreviewBinding;
   diff: string;
   proposedYaml: string;
@@ -810,6 +819,19 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       }),
     [toolsQuery.data]
   );
+  /**
+   * REQ-0389 E7 / SC-04 — 历史未分类工具（目录未映射，服务端分类表无法识别）。
+   * 仅作边界提示，绝不改写草稿，也不替代运行时 ACL fail-closed。
+   * 优先使用角色详情服务端基于原件给出的名单（目录投影 503 时仍可用）；
+   * 旧端无该字段时保留前端按目录推断的兼容回退。
+   */
+  const unclassifiedTools = useMemo(() => {
+    if (Array.isArray(detail?.unclassifiedTools)) return detail.unclassifiedTools;
+    if (!toolIndex.hasCapabilityMetadata) return [];
+    return groupToolsByCapability(draft.tools, toolIndex)
+      .filter((group) => group.isUnmapped)
+      .flatMap((group) => group.recordedKeys);
+  }, [detail?.unclassifiedTools, draft.tools, toolIndex]);
   const connectionCandidates = connectionsQuery.data?.connections ?? [];
   const connectionIds = useMemo(() => connectionCandidates.map((connection) => connection.id), [connectionCandidates]);
   // REQ-0151 — 候选表 /tables 仅在「可访问的表」需要编辑候选时启用；概览挂载与
@@ -1025,6 +1047,13 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       return;
     }
     if (classified.kind === "auth" || classified.kind === "rate_limited" || classified.kind === "other") {
+      // REQ-0389 E4 — 服务端 400（如合法授权仍含未分类工具、残缺载荷）保留草稿并
+      // 在原面板给出原因与刷新/重预览恢复入口，不退化为只弹一次 toast。
+      if (classified.kind === "other" && classified.code === "BAD_REQUEST" && mode === "edit") {
+        setReview(null);
+        setWriteRecoveryError(classified);
+        return;
+      }
       if (!(error instanceof ApiError && (error.data as { status?: string } | undefined)?.status)) {
         toast.error(classified.userMessage);
       } else {
@@ -1068,19 +1097,31 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     }
   }
 
+  function patchBasis() {
+    return draftBaselineRef.current?.roleId === roleId ? draftBaselineRef.current : detail;
+  }
+
   function patchDryRunBody(vars: {
     dryRun: boolean;
     payload: RoleWritePayload;
     version?: string;
+    descriptionOnly?: boolean;
     rowPolicyConfirmation?: RowPolicyPreviewConfirmation | null;
   }): Record<string, unknown> {
     const { description, allow } = vars.payload;
+    const descriptionOnly = vars.descriptionOnly === true;
+    const basis = patchBasis();
     const body: Record<string, unknown> = {
       dryRun: vars.dryRun,
-      patch: { description, allow },
-      rowPolicyConfirmation: vars.rowPolicyConfirmation ?? undefined
+      // REQ-0389 SC-01 — 授权未变更时仅发 patch.description，不附带 patch.allow；
+      // 不重建权威原件（服务端按当前原件校验并保留原 allow 字面量）。
+      patch: descriptionOnly ? { description } : { description, allow }
     };
-    const basis = draftBaselineRef.current?.roleId === roleId ? draftBaselineRef.current : detail;
+    // REQ-0389 SC-03 — 仅改备注沿用既有行策略确认；专用备注入口只接受无行策略
+    // 角色（draftCarriesRowPolicy 为 false 时该字段本就为 null，不会出现在载荷中）。
+    if (vars.rowPolicyConfirmation) {
+      body.rowPolicyConfirmation = vars.rowPolicyConfirmation;
+    }
     if (mode === "edit" && basis?.baseObjectVersion) {
       body.baseObjectVersion = basis.baseObjectVersion;
     } else if (basis?.version || vars.version) {
@@ -1158,6 +1199,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       dryRun: boolean;
       payload: RoleWritePayload;
       version?: string;
+      descriptionOnly?: boolean;
+      objectMode?: boolean;
       racs?: RacsPreviewBinding;
       operationId?: string;
       draftHash: string;
@@ -1165,7 +1208,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       rowPolicyConfirmation?: RowPolicyPreviewConfirmation | null;
     }) => {
       let body = patchDryRunBody(vars);
-      if (!vars.dryRun && vars.racs && vars.operationId) {
+      // REQ-0389 SC-03 — 对象版本模式沿用既有 RACS 预演绑定与 operationId；
+      // 专用备注入口/旧端（无 baseObjectVersion）只走 version，绝不注入 baseObjectVersion。
+      const racsBinds = Boolean(vars.racs && vars.operationId) && !(vars.descriptionOnly && !vars.objectMode);
+      if (!vars.dryRun && vars.racs && vars.operationId && racsBinds) {
         writeActionRef.current = "save";
         body = buildRacsWriteBody(vars.racs, vars.operationId, body);
       }
@@ -1179,6 +1225,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
           draftHash: vars.draftHash,
           payload: vars.payload,
           version: preview.version ?? vars.version,
+          descriptionOnly: vars.descriptionOnly === true,
+          objectMode: vars.objectMode === true,
           racs: extractRacsPreviewBinding(preview),
           diff: preview.diff,
           proposedYaml: preview.proposedYaml,
@@ -1313,6 +1361,16 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       }
       return;
     }
+    let descriptionOnly = false;
+    if (mode === "edit") {
+      // REQ-0389 SC-01 — 无法判定基线/草稿属于同一版本时保留草稿并要求重新加载，
+      // 禁止退化为回传整份 allow。判定只看授权字段，不用 UI 过滤后的工具重建原件。
+      if (!baseline.roleId || baseline.roleId !== draft.roleId) {
+        toast.error("无法判定授权是否变更，请重新加载角色详情后再保存。");
+        return;
+      }
+      descriptionOnly = isDescriptionOnlyDraftChange(baseline, draft);
+    }
     const payload = serializeDraft(draft);
     if (draft.wikiPresetEdits) {
       if (!canManageConfigCopy || mode !== "edit" || detail?.source !== "yaml") {
@@ -1350,7 +1408,15 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     const draftHash = rolePermissionDraftHash(draft);
     if (mode === "create") createMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
     else if (mode === "copy") copyMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
-    else patchMutation.mutate({ dryRun: true, payload, version: detail?.version, draftHash, impact });
+    else patchMutation.mutate({
+      dryRun: true,
+      payload,
+      version: detail?.version,
+      descriptionOnly,
+      objectMode: mode === "edit" && Boolean(patchBasis()?.baseObjectVersion),
+      draftHash,
+      impact
+    });
   }
 
   async function confirmReview() {
@@ -1430,6 +1496,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       patchMutation.mutate({
         ...common,
         version: review.version,
+        descriptionOnly: review.descriptionOnly === true,
+        objectMode: review.objectMode === true,
         racs: review.racs,
         operationId
       });
@@ -1874,6 +1942,16 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                 </p>
               ) : null}
               {rejectedTools.length > 0 ? <div className="rounded-md border border-warning-strong bg-warning-soft p-3 text-sm text-warning-strong">旧配置包含 {rejectedTools.length} 个系统禁止工具，保存时将移除。</div> : null}
+              {unclassifiedTools.length > 0 ? (
+                <div
+                  className="rounded-md border border-warning-strong bg-warning-soft p-3 text-sm text-warning-strong"
+                  data-testid="role-unclassified-tools-warning"
+                >
+                  包含历史未分类工具：{" "}
+                  <span className="notranslate" translate="no">{unclassifiedTools.join("、")}</span>
+                  。仅修改备注保存时会原样保留授权且不会放行这些工具执行；显式修改授权后如仍未移除，服务端将拒绝保存。
+                </div>
+              ) : null}
               <RoleToolGrants candidates={toolsQuery.data?.tools ?? []} capabilities={toolsQuery.data?.capabilities} mappingVersion={toolsQuery.data?.mappingVersion ?? null} candidatesLoading={toolsNeeded && toolsQuery.isLoading} value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} disabled={isReadOnlyTemplate} />
               {toolsQuery.isError ? <><p className="text-xs text-warning-strong">工具候选暂不可用，可手工填写工具 ID。</p><TagInput value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} placeholder="输入工具 ID 后回车" /></> : null}
                 </>
@@ -1923,6 +2001,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         open={Boolean(review)}
         impact={review?.impact ?? impact}
         assistantChanges={review?.kind === "delete" ? undefined : changes}
+        descriptionOnly={review?.kind === "patch" && review.descriptionOnly === true}
+        unclassifiedTools={unclassifiedTools}
         diff={review?.diff ?? ""}
         proposedYaml={review?.proposedYaml}
         controlPlaneCopy={review?.kind === "copy" && (review.payload?.allow.ops?.length ?? 0) > 0

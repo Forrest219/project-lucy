@@ -1,40 +1,22 @@
+import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import request from "supertest";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildServer } from "../index.js";
 
-const ORIGINAL_ROOT = process.env.KTX_PROJECT_ROOT;
+const webui = fileURLToPath(new URL("../../", import.meta.url));
+const probe = fileURLToPath(new URL("./fixtures/req0316-role-write-probe.ts", import.meta.url));
+const PROBE_MARKER = "REQ-0316_ROLE_WRITE_RESULT ";
 const tempDirs: string[] = [];
 
 afterEach(async () => {
-  if (ORIGINAL_ROOT === undefined) delete process.env.KTX_PROJECT_ROOT;
-  else process.env.KTX_PROJECT_ROOT = ORIGINAL_ROOT;
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop();
     if (dir) await rm(dir, { recursive: true, force: true });
   }
 });
-
-async function measureLoopDelay(work: () => Promise<void>): Promise<number> {
-  let maxDelayMs = 0;
-  let last = performance.now();
-  const timer = setInterval(() => {
-    const now = performance.now();
-    const delay = now - last - 10;
-    maxDelayMs = Math.max(maxDelayMs, delay);
-    last = now;
-  }, 10);
-  try {
-    await work();
-    await new Promise<void>((resolve) => setImmediate(resolve));
-    await new Promise<void>((resolve) => setTimeout(resolve, 20));
-  } finally {
-    clearInterval(timer);
-  }
-  return maxDelayMs;
-}
 
 function largeAccessYaml(): string {
   const lines = ["users: []", "roles:"];
@@ -73,28 +55,50 @@ describe("REQ-0316 role writes must not stall the event loop", () => {
     await mkdir(path.join(projectRoot, ".ktx-ui"), { recursive: true });
     await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: {}\n", "utf8");
     await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), yaml, "utf8");
-    process.env.KTX_PROJECT_ROOT = projectRoot;
-    process.env.LUCY_CONTENT_ROOT = ".";
 
-    const app = buildServer();
-    await app.ready();
-    // Vitest starts the diagnostic collector immediately onReady, unlike
-    // production. Finish that tick before measuring the first real role POST.
-    const diagnostics = (app as { diagnosticSnapshot?: { waitUntilIdle(): Promise<void> } }).diagnosticSnapshot;
-    await diagnostics?.waitUntilIdle();
-    let status = 0;
-    const delayMs = await measureLoopDelay(async () => {
-      const res = await request(app.server)
-        .post("/api/admin/roles")
-        .send({
-          dryRun: false,
-          roleId: "wiki_only",
-          role: { allow: { tools: ["wiki_search", "wiki_read"] } }
-        });
-      status = res.status;
-    });
-    await app.close();
-    expect(status).toBe(200);
-    expect(delayMs).toBeLessThan(50);
+    // Keep the 128KiB+ fixture, Vitest transforms and test heap off the measured
+    // event loop. A single fresh Node process builds the real server, waits for
+    // its diagnostic tick and runs the same first real role POST on its main thread.
+    let stdout: string;
+    let stderr: string;
+    try {
+      ({ stdout, stderr } = await promisify(execFile)(process.execPath, ["--import", "tsx", probe], {
+        cwd: webui,
+        env: {
+          ...process.env,
+          KTX_PROJECT_ROOT: projectRoot,
+          LUCY_CONTENT_ROOT: ".",
+          LUCY_AUDIT_DB: path.join(projectRoot, ".ktx-ui", "audit.sqlite"),
+          // Reproduce webui/test/setup.ts defaults without loading Vitest there.
+          LUCY_DEPLOYMENT_MODE: process.env.LUCY_DEPLOYMENT_MODE || "development",
+          LUCY_WEBUI_AUTH: process.env.LUCY_WEBUI_AUTH ?? "off"
+        },
+        timeout: 50_000,
+        maxBuffer: 8 * 1024 * 1024
+      }));
+    } catch (error) {
+      const failure = error as { message?: string; stdout?: string; stderr?: string };
+      throw new Error(
+        `role-write probe failed: ${failure.message ?? String(error)}\n` +
+        `stdout:\n${failure.stdout ?? ""}\nstderr:\n${failure.stderr ?? ""}`
+      );
+    }
+    const line = stdout.split(/\r?\n/).find((entry) => entry.startsWith(PROBE_MARKER));
+    expect(line, `missing probe result marker\nstdout:\n${stdout}\nstderr:\n${stderr}`).toBeDefined();
+    const result = JSON.parse(line!.slice(PROBE_MARKER.length));
+    console.info("REQ-0316 role write heartbeat", result);
+    expect(result.authMode).toBe("open");
+    expect(result.status).toBe(200);
+    expect(result.ticks).toBeGreaterThan(0);
+    expect(result.maxDelayBeforeFinalGapMs).toBeLessThanOrEqual(result.maxDelayMs);
+    expect(Math.max(result.maxDelayBeforeFinalGapMs, result.trailingGapMs)).toBeCloseTo(result.maxDelayMs, 5);
+    expect(result.persisted.bytes).toBeGreaterThan(128 * 1024);
+    expect(result.persisted.roleCount).toBe(401);
+    expect(result.persisted.originalRoleCount).toBe(400);
+    expect(result.persisted.wikiOnlyTools).toEqual(["wiki_read", "wiki_search"]);
+    expect(result.maxDelayMs, line!.trim()).toBeLessThan(50);
+    const peak = result.peakWindow;
+    expect(peak.postMs + peak.drainMs).toBeCloseTo(peak.wallMs, 5);
+    expect(Math.max(0, peak.wallMs - 10)).toBeCloseTo(result.maxDelayMs, 5);
   }, 60_000);
 });

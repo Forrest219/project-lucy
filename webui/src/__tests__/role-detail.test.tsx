@@ -228,8 +228,8 @@ describe("RoleDetail Spec 150", () => {
     expect(calls[1]!.body.role).toEqual(calls[0]!.body.role);
   });
 
-  it("omits permission_model_version from an edit patch", async () => {
-    let patchBody: { patch?: Record<string, unknown> } | undefined;
+  it("omits permission_model_version and allow from a description-only edit patch", async () => {
+    let patchBody: { patch?: Record<string, unknown>; version?: string } | undefined;
     installFetch(makeRole(), (url, init) => {
       if (url === "/api/admin/roles/analyst" && init?.method === "PATCH") {
         patchBody = JSON.parse(String(init.body));
@@ -243,7 +243,9 @@ describe("RoleDetail Spec 150", () => {
     expect(patchBody?.patch).toBeDefined();
     expect(patchBody?.patch).not.toHaveProperty("permission_model_version");
     expect(patchBody?.patch?.description).toBe("Changed");
-    expect(patchBody?.patch?.allow).toBeDefined();
+    // REQ-0389 SC-01 — 仅改备注不携带 patch.allow；普通入口沿用 version。
+    expect(patchBody?.patch).toEqual({ description: "Changed" });
+    expect(patchBody?.version).toBe("v-detail");
   });
 
   it("invalidates a preview after the Drawer is closed and the draft changes", async () => {
@@ -341,7 +343,12 @@ describe("RoleDetail Spec 150", () => {
     await waitFor(() => expect(applyButton).toBeEnabled());
     fireEvent.click(applyButton);
     expect(await screen.findByText("已配置 4 条条件")).toBeInTheDocument();
-    // 只改说明制造一次真实保存；行策略载荷必须与服务端读回逐字节一致。
+    // REQ-0389 SC-01 — 未改动行策略仅改备注时不再提交 allow；这里再改一个工具
+    // 制造真实授权变更，验证读回标量随 allow 载荷逐字节保留。
+    fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
+    const catalogTool = await screen.findByRole("checkbox", { name: "lucy_catalog" });
+    await waitFor(() => expect(catalogTool).toBeEnabled());
+    fireEvent.click(catalogTool);
     fireEvent.click(screen.getByRole("tab", { name: /概览/ }));
     fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "Changed" } });
     fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
@@ -1105,5 +1112,537 @@ describe("REQ-0151 v1.5 — 调度门闩／mcp-tools 推迟／骨架（CR P1-2�
     await waitFor(() => expect(pending["context-access"]).toBeDefined());
     // detail 就绪＋门闩两帧后骨架在位（不含已就绪正文）
     expect(screen.getByTestId("role-context-access-skeleton")).toBeInTheDocument();
+  });
+});
+
+// REQ-0389 角色保存无损与非授权编辑隔离（前端侧：SC-01、SC-03 三入口、E4/E5/E7）。
+describe("REQ-0389 角色保存无损（前端最小载荷与边界提示）", () => {
+  function makeLosslessRole(overrides: Partial<RoleDetailType> = {}): RoleDetailType {
+    return makeRole({
+      version: "v-lossless",
+      baseObjectVersion: "role/analyst@deadbeef",
+      role: {
+        description: "Analyst role",
+        allow: {
+          connections: ["mysql-aliyun"],
+          tableSelectors: [
+            { connection: "mysql-aliyun", schema: "dataforai", names: ["superstore_orders"], row_access: "all" },
+          ],
+          tools: ["sl_validate", "wiki_search", "lucy_query"],
+          ops: [{ tools: ["gov_semantic_publish"], asset_kinds: ["semantic"], connections: ["mysql-aliyun"] }],
+        },
+      },
+      ...overrides,
+    });
+  }
+
+  it("SC-01 对象版本模式仅改备注：只发 patch.description，沿用 baseObjectVersion、RACS 预演绑定与 operationId", async () => {
+    const bodies: any[] = [];
+    installFetch(makeLosslessRole(), (url, init) => {
+      if (url === "/api/admin/roles/analyst" && init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body));
+        bodies.push(body);
+        if (body.dryRun) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                diff: "- description: Analyst role\n+ description: 只改备注",
+                proposedYaml: "roles:\n  analyst:\n    description: 只改备注",
+                version: "v-lossless",
+                baseObjectVersion: "role/analyst@deadbeef",
+                previewToken: "pt-lossless",
+                compileInputsDigest: "digest-lossless",
+              },
+            })
+          );
+        }
+        return new Response(JSON.stringify({ ok: true, data: { written: true, status: "committed", runtimeAck: true } }));
+      }
+    });
+    renderAt("/admin/roles/analyst");
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "只改备注" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    const drawer = await screen.findByTestId("role-permission-review-drawer");
+    expect(await within(drawer).findByTestId("role-review-description-only")).toHaveTextContent("仅更新备注");
+    expect(within(drawer).getByTestId("role-diff").textContent).toBe(
+      "- description: Analyst role\n+ description: 只改备注"
+    );
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]!.dryRun).toBe(true);
+    expect(bodies[0]!.patch).toEqual({ description: "只改备注" });
+    expect(bodies[0]!.patch).not.toHaveProperty("allow");
+    expect(bodies[0]!.baseObjectVersion).toBe("role/analyst@deadbeef");
+    expect(bodies[0]!).not.toHaveProperty("version");
+    expect(bodies[0]!).not.toHaveProperty("rowPolicyConfirmation");
+
+    fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1]!.dryRun).toBe(false);
+    expect(bodies[1]!.patch).toEqual({ description: "只改备注" });
+    expect(bodies[1]!.patch).not.toHaveProperty("allow");
+    expect(bodies[1]!.baseObjectVersion).toBe("role/analyst@deadbeef");
+    expect(bodies[1]!.previewToken).toBe("pt-lossless");
+    expect(bodies[1]!.compileInputsDigest).toBe("digest-lossless");
+    expect(typeof bodies[1]!.operationId).toBe("string");
+    expect(bodies[1]!.operationId.length).toBeGreaterThan(0);
+    expect(bodies[1]!).not.toHaveProperty("version");
+    expect(bodies[1]!).not.toHaveProperty("rowPolicyConfirmation");
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  });
+
+  it("SC-03 对象版本模式保留行策略确认：仅改备注的真写仍沿用 rowPolicyConfirmation", async () => {
+    const bodies: any[] = [];
+    let previewCalls = 0;
+    const confirmation = {
+      vocabularyVersion: "v0.25-row-policy-confirmation-1",
+      candidateDigest: "candidate-1",
+      baseAccessVersion: "access-1",
+      basePolicyVersion: "policy-1",
+      compileInputsDigest: "inputs-1",
+      impactDigest: "impact-1",
+      affectedTables: [{ connectionId: "mysql-aliyun", schema: "dataforai", sourceName: "superstore_orders" }],
+      affectedAgentIds: ["zhangsan"],
+    };
+    const role = makeRole({
+      version: "v-scoped",
+      baseObjectVersion: "role/analyst@scoped",
+      role: {
+        description: "Analyst role",
+        allow: {
+          connections: ["mysql-aliyun"],
+          tableSelectors: [
+            {
+              connection: "mysql-aliyun",
+              schema: "dataforai",
+              names: ["superstore_orders"],
+              row_access: "scoped",
+              row_policy: { predicates: [{ field: "region", op: "eq", value: "East" }] },
+            },
+          ],
+          tools: ["lucy_query"],
+        },
+      },
+    });
+    installFetch(role, (url, init) => {
+      if (url === "/api/admin/roles/preview-row-policy") {
+        previewCalls += 1;
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: { ok: true, candidateDigest: "candidate-1", basePolicyVersion: "policy-1", confirmation, tables: [] },
+          })
+        );
+      }
+      if (url === "/api/admin/roles/analyst" && init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body));
+        bodies.push(body);
+        if (body.dryRun) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                diff: "- description: Analyst role\n+ description: 改备注",
+                proposedYaml: "roles: {}",
+                version: "v-scoped",
+                baseObjectVersion: "role/analyst@scoped",
+                previewToken: "pt-scoped",
+              },
+            })
+          );
+        }
+        return new Response(JSON.stringify({ ok: true, data: { written: true, status: "committed", runtimeAck: true } }));
+      }
+    });
+    const { client } = renderAt("/admin/roles/analyst");
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "改备注" } });
+    await waitFor(() => expect(previewCalls).toBeGreaterThan(0));
+    // 等行策略确认进入 React Query 状态后再发起保存。
+    await waitFor(() =>
+      expect(
+        client
+          .getQueryCache()
+          .findAll({ queryKey: ["row-policy-preview"] })
+          .some((query) => (query.state.data as { confirmation?: unknown } | undefined)?.confirmation)
+      ).toBe(true)
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "保存权限配置" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    const drawer = await screen.findByTestId("role-permission-review-drawer");
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]!.patch).toEqual({ description: "改备注" });
+    expect(bodies[0]!.baseObjectVersion).toBe("role/analyst@scoped");
+    fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1]!.patch).toEqual({ description: "改备注" });
+    expect(bodies[1]!.baseObjectVersion).toBe("role/analyst@scoped");
+    expect(bodies[1]!.previewToken).toBe("pt-scoped");
+    expect(typeof bodies[1]!.operationId).toBe("string");
+    expect(bodies[1]!.rowPolicyConfirmation).toEqual(confirmation);
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  });
+
+  it("SC-03 专用备注入口对照（GET 省略 baseObjectVersion）：白名单只收 dryRun/version/patch.description，预演与真写均成功", async () => {
+    const bodies: any[] = [];
+    const badRequest = (message: string) =>
+      new Response(JSON.stringify({ ok: false, error: { code: "BAD_REQUEST", message } }), { status: 400 });
+    installFetch(makeLosslessRole({ version: "wal-1-aaaa", baseObjectVersion: undefined }), (url, init) => {
+      if (url !== "/api/admin/roles/analyst" || init?.method !== "PATCH") return undefined;
+      const body = JSON.parse(String(init.body));
+      bodies.push(body);
+      for (const key of Object.keys(body)) {
+        if (!["dryRun", "version", "operationId", "patch"].includes(key)) {
+          return badRequest(`body.${key} is not editable`);
+        }
+      }
+      for (const key of Object.keys(body.patch ?? {})) {
+        if (key !== "description") return badRequest(`patch.${key} is not editable`);
+      }
+      if (body.dryRun === false && typeof body.version !== "string") return badRequest("version is required");
+      if (body.dryRun !== false) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              diff: "- description: Analyst role\n+ description: 专用入口备注",
+              proposedYaml: "roles: {}",
+              version: "wal-1-aaaa",
+              policyRev: 1,
+            },
+          })
+        );
+      }
+      return new Response(JSON.stringify({ ok: true, data: { written: true, status: "committed", runtimeAck: true } }));
+    });
+    renderAt("/admin/roles/analyst");
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "专用入口备注" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    const drawer = await screen.findByTestId("role-permission-review-drawer");
+    fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[0]!.version).toBe("wal-1-aaaa");
+    expect(bodies[0]!.patch).toEqual({ description: "专用入口备注" });
+    expect(bodies[1]!.version).toBe("wal-1-aaaa");
+    expect(bodies[1]!.patch).toEqual({ description: "专用入口备注" });
+    expect(bodies[1]!).not.toHaveProperty("baseObjectVersion");
+    expect(bodies[1]!).not.toHaveProperty("rowPolicyConfirmation");
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  });
+
+  it("SC-03 陈旧版本 409：不写入不自动重试，保留草稿并出现刷新恢复入口", async () => {
+    const bodies: any[] = [];
+    installFetch(makeLosslessRole(), (url, init) => {
+      if (url === "/api/admin/roles/analyst" && init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body));
+        bodies.push(body);
+        if (body.dryRun) {
+          return new Response(
+            JSON.stringify({ ok: true, data: { diff: "+ 冲突备注", proposedYaml: "roles: {}", version: "v-lossless" } })
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            ok: false,
+            error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" },
+          }),
+          { status: 409 }
+        );
+      }
+    });
+    renderAt("/admin/roles/analyst");
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "冲突备注" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    const drawer = await screen.findByTestId("role-permission-review-drawer");
+    fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+    await waitFor(() => expect(screen.queryByTestId("role-permission-review-drawer")).not.toBeInTheDocument());
+    const panel = await screen.findByTestId("access-write-recovery-panel");
+    expect(panel).toHaveTextContent("配置已变化");
+    expect(screen.getByTestId("access-write-refresh-current")).toBeInTheDocument();
+    expect(screen.getByLabelText("说明")).toHaveValue("冲突备注");
+    expect(bodies.map((body) => body.dryRun)).toEqual([true, false]);
+  });
+
+  it("E4 残缺载荷 400：保留草稿并给出刷新恢复入口", async () => {
+    installFetch(makeLosslessRole(), (url, init) => {
+      if (url === "/api/admin/roles/analyst" && init?.method === "PATCH") {
+        return new Response(
+          JSON.stringify({
+            ok: false,
+            error: {
+              code: "BAD_REQUEST",
+              message: "allow.tools contains forbidden tool (tool_unclassified:unknown_custom_x)",
+            },
+          }),
+          { status: 400 }
+        );
+      }
+    });
+    renderAt("/admin/roles/analyst");
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "保留草稿" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    const panel = await screen.findByTestId("access-write-recovery-panel");
+    expect(panel).toHaveTextContent("unknown_custom_x");
+    expect(screen.getByTestId("access-write-refresh-current")).toBeInTheDocument();
+    expect(screen.getByLabelText("说明")).toHaveValue("保留草稿");
+    expect(screen.queryByTestId("role-permission-review-drawer")).not.toBeInTheDocument();
+  });
+
+  it("授权变更时仍发送完整 allow 与对象版本，且不出现仅更新备注提示", async () => {
+    const bodies: any[] = [];
+    installFetch(makeLosslessRole(), (url, init) => {
+      if (url === "/api/admin/roles/analyst" && init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body));
+        bodies.push(body);
+        if (body.dryRun) {
+          return new Response(
+            JSON.stringify({ ok: true, data: { diff: "+ allow", proposedYaml: "roles: {}", version: "v-lossless" } })
+          );
+        }
+        return new Response(JSON.stringify({ ok: true, data: { written: true, status: "committed", runtimeAck: true } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tools");
+    const catalogCheckbox = await screen.findByRole("checkbox", { name: "lucy_catalog" });
+    await waitFor(() => expect(catalogCheckbox).toBeEnabled());
+    fireEvent.click(catalogCheckbox);
+    fireEvent.click(screen.getByRole("tab", { name: "概览" }));
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "改了工具也改备注" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    const drawer = await screen.findByTestId("role-permission-review-drawer");
+    expect(within(drawer).queryByTestId("role-review-description-only")).not.toBeInTheDocument();
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]!.patch.allow).toBeDefined();
+    expect(bodies[0]!.patch.allow.tools).toContain("lucy_catalog");
+    expect(bodies[0]!.baseObjectVersion).toBe("role/analyst@deadbeef");
+    expect(bodies[0]!).not.toHaveProperty("version");
+    fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1]!.patch.allow.tools).toContain("lucy_catalog");
+    expect(bodies[1]!.baseObjectVersion).toBe("role/analyst@deadbeef");
+  });
+
+  it("SC-04/E7 历史未分类工具提示边界且仅改备注保留原授权（不发 allow）", async () => {
+    const bodies: any[] = [];
+    const role = makeRole({
+      version: "v-unknown",
+      role: {
+        description: "历史工具角色",
+        allow: {
+          connections: ["mysql-aliyun"],
+          tableSelectors: [{ connection: "mysql-aliyun", schema: "dataforai", names: ["superstore_orders"] }],
+          tools: ["lucy_query", "unknown_custom_x"],
+        },
+      },
+    });
+    installFetch(role, (url, init) => {
+      if (url === "/api/admin/mcp-tools") {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              tools: [
+                {
+                  name: "lucy_query",
+                  globalDenied: false,
+                  canonicalName: "data_query_run",
+                  capabilityId: "cap.data.query.run",
+                  domain: "data",
+                  legacyAliases: ["lucy_query"],
+                },
+                { name: "unknown_custom_x", globalDenied: false },
+              ],
+              capabilities: [
+                {
+                  capabilityId: "cap.data.query.run",
+                  canonicalName: "data_query_run",
+                  title: "受控语义查询",
+                  domain: "data",
+                  toolClass: "DataPlane",
+                  legacyAliases: ["lucy_query"],
+                  allKnownNames: ["data_query_run", "lucy_query"],
+                },
+              ],
+              mappingVersion: "2027-01-01.v1",
+              supportedToolModes: ["capability", "request", "record"],
+            },
+          })
+        );
+      }
+      if (url === "/api/admin/roles/analyst" && init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body));
+        bodies.push(body);
+        if (body.dryRun) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                diff: "- description: 历史工具角色\n+ description: 仅备注",
+                proposedYaml: "roles: {}",
+                version: "v-unknown",
+              },
+            })
+          );
+        }
+        return new Response(JSON.stringify({ ok: true, data: { written: true, status: "committed", runtimeAck: true } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tools");
+    const warning = await screen.findByTestId("role-unclassified-tools-warning");
+    expect(warning).toHaveTextContent("unknown_custom_x");
+    expect(warning).toHaveTextContent("原样保留");
+    // 合法历史别名 lucy_query 映射到 data_query_run，不得误报为未分类工具；原键提示照常显示。
+    expect(warning).not.toHaveTextContent("lucy_query");
+    expect(screen.getAllByText(/原键 lucy_query/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("tab", { name: "概览" }));
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "仅备注" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    const drawer = await screen.findByTestId("role-permission-review-drawer");
+    expect(await within(drawer).findByTestId("role-review-unclassified-tools")).toHaveTextContent(
+      "unknown_custom_x"
+    );
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]!.patch).toEqual({ description: "仅备注" });
+    expect(bodies[0]!.patch).not.toHaveProperty("allow");
+    fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1]!.patch).toEqual({ description: "仅备注" });
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  });
+
+  it("SC-04 合法历史别名（capabilities.legacyAliases）不误报为未分类工具", async () => {
+    const role = makeRole({
+      version: "v-alias",
+      role: {
+        description: "别名角色",
+        allow: {
+          connections: ["mysql-aliyun"],
+          tableSelectors: [{ connection: "mysql-aliyun", schema: "dataforai", names: ["superstore_orders"] }],
+          tools: ["sl_validate", "ops_semantic_publish"],
+          ops: [{ tools: ["gov_semantic_publish"], asset_kinds: ["semantic"], connections: ["mysql-aliyun"] }],
+        },
+      },
+    });
+    installFetch(role, (url) => {
+      if (url === "/api/admin/mcp-tools") {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              tools: [
+                { name: "sl_validate", globalDenied: false, canonicalName: "gov_semantic_validate", capabilityId: "cap.gov.semantic.validate", legacyAliases: ["sl_validate"] },
+                { name: "ops_semantic_publish", globalDenied: false, canonicalName: "gov_semantic_publish", capabilityId: "cap.gov.semantic.publish", legacyAliases: ["ops_semantic_publish"] },
+              ],
+              capabilities: [
+                {
+                  capabilityId: "cap.gov.semantic.validate",
+                  canonicalName: "gov_semantic_validate",
+                  title: "语义层定义校验",
+                  domain: "governance",
+                  toolClass: "ControlPlane",
+                  legacyAliases: ["sl_validate"],
+                  allKnownNames: ["gov_semantic_validate", "sl_validate"],
+                },
+                {
+                  capabilityId: "cap.gov.semantic.publish",
+                  canonicalName: "gov_semantic_publish",
+                  title: "整批发布已交接的语义资产",
+                  domain: "governance",
+                  toolClass: "ControlPlane",
+                  legacyAliases: ["ops_semantic_publish"],
+                  allKnownNames: ["gov_semantic_publish", "ops_semantic_publish"],
+                },
+              ],
+              mappingVersion: "2027-01-01.v1",
+              supportedToolModes: ["capability", "request", "record"],
+            },
+          })
+        );
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tools");
+    await waitFor(() => expect(screen.getAllByText(/原键 sl_validate/).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText(/原键 ops_semantic_publish/).length).toBeGreaterThan(0));
+    expect(screen.queryByTestId("role-unclassified-tools-warning")).not.toBeInTheDocument();
+  });
+
+  it("E7 /api/admin/mcp-tools 503：角色详情 unclassifiedTools 字段仍驱动历史未分类提示与确认抽屉", async () => {
+    const bodies: any[] = [];
+    const role = makeRole({
+      version: "v-e7-503",
+      unclassifiedTools: ["unknown_custom_x"],
+      role: {
+        description: "历史工具角色",
+        allow: {
+          connections: ["mysql-aliyun"],
+          tableSelectors: [{ connection: "mysql-aliyun", schema: "dataforai", names: ["superstore_orders"] }],
+          tools: ["lucy_query", "unknown_custom_x"],
+        },
+      },
+    });
+    installFetch(role, (url, init) => {
+      if (url === "/api/admin/mcp-tools") {
+        return new Response(
+          JSON.stringify({ ok: false, error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置读取暂不可用" } }),
+          { status: 503 }
+        );
+      }
+      if (url === "/api/admin/roles/analyst" && init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body));
+        bodies.push(body);
+        if (body.dryRun) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                diff: "- description: 历史工具角色\n+ description: 仅备注",
+                proposedYaml: "roles: {}",
+                version: "v-e7-503",
+              },
+            })
+          );
+        }
+        return new Response(JSON.stringify({ ok: true, data: { written: true, status: "committed", runtimeAck: true } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tools");
+    const warning = await screen.findByTestId("role-unclassified-tools-warning");
+    expect(warning).toHaveTextContent("unknown_custom_x");
+    expect(warning).not.toHaveTextContent("lucy_query");
+    fireEvent.click(screen.getByRole("tab", { name: "概览" }));
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "仅备注" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    const drawer = await screen.findByTestId("role-permission-review-drawer");
+    expect(await within(drawer).findByTestId("role-review-unclassified-tools")).toHaveTextContent(
+      "unknown_custom_x"
+    );
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]!.patch).toEqual({ description: "仅备注" });
+    expect(bodies[0]!.patch).not.toHaveProperty("allow");
+  });
+
+  it("E7 详情 unclassifiedTools 为空时目录 503 也不误报已知别名", async () => {
+    const role = makeRole({
+      version: "v-e7-empty",
+      unclassifiedTools: [],
+      role: {
+        description: "别名角色",
+        allow: {
+          connections: ["mysql-aliyun"],
+          tableSelectors: [{ connection: "mysql-aliyun", schema: "dataforai", names: ["superstore_orders"] }],
+          tools: ["sl_validate", "ops_semantic_publish"],
+        },
+      },
+    });
+    installFetch(role, (url) => {
+      if (url === "/api/admin/mcp-tools") {
+        return new Response(
+          JSON.stringify({ ok: false, error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置读取暂不可用" } }),
+          { status: 503 }
+        );
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tools");
+    await screen.findByTestId("role-tools-field");
+    await waitFor(() => expect(screen.queryByTestId("role-unclassified-tools-warning")).not.toBeInTheDocument());
   });
 });

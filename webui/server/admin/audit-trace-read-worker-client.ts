@@ -17,6 +17,7 @@ import type {
   TraceFreshWatermarkSeed
 } from "./audit-inquiry-trace-query-core.js";
 import type { TraceReadView, TraceReadWatermark } from "../../src/lib/audit-inquiry-trace-contract.js";
+import type { MonitorSnapshotSelection } from "../ops/monitor-snapshot-core.js";
 
 export class AuditTraceReadTimeoutError extends Error {
   code = "AUDIT_TRACE_READ_TIMEOUT";
@@ -61,6 +62,7 @@ export type AuditTraceReadWorkerInput = {
   stepEventId?: number | null;
   facet?: string;
   maxRows?: number;
+  monitorSnapshot?: MonitorSnapshotSelection;
 };
 
 export type AuditTraceReadWorkerHandle = {

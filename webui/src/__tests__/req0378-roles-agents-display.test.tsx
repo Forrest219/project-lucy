@@ -519,7 +519,7 @@ function renderRoleDetail(path: string) {
 }
 
 describe("REQ-0378 RoleDetail SC-06 — display projection leaves save payload byte-identical", () => {
-  it("opening/switching tabs keeps draft clean and saving description keeps exact allow.tools", async () => {
+  it("opening/switching tabs keeps draft clean and saving description omits patch.allow", async () => {
     const originalTools = [
       "lucy_query",
       "data_query_run",
@@ -623,9 +623,9 @@ describe("REQ-0378 RoleDetail SC-06 — display projection leaves save payload b
 
     const patch = patchBodies[0]!.patch as { description?: string; allow?: { tools?: string[] } };
     expect(patch.description).toBe("Updated description");
-    expect(patch.allow?.tools).toEqual(originalTools);
-    // Byte-for-byte identical serialization (order and raw spelling preserved).
-    expect(JSON.stringify(patch.allow?.tools)).toBe(JSON.stringify(originalTools));
+    // REQ-0389 SC-01 — 仅改备注不提交 patch.allow；展示投影不得重建权威原件，
+    // 原始 allow.tools（含别名/顺序/自定义键）由服务端按原件保留。
+    expect(patch).not.toHaveProperty("allow");
     // Raw YAML diff stays verbatim.
     expect(within(drawer).getByTestId("role-diff").textContent).toBe(
       "+ description: Updated description"

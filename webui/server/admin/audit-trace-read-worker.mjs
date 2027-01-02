@@ -71,7 +71,8 @@ async function runJob(job, requireClosed) {
         token: job.token,
         wantsStep: job.wantsStep === true,
         stepEventId: job.stepEventId ?? null,
-        maxRows: job.maxRows
+        maxRows: job.maxRows,
+        monitorSnapshot: job.monitorSnapshot
       });
     }
     if (job.kind === "facets") {

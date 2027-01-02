@@ -52,6 +52,12 @@ import { hydrateTimeoutDiagnostics } from "../proxy/timeout-diagnostics.js";
 import { canonicalAuditJson } from "../proxy/audit-privacy.js";
 import { INGRESS_SETTLE_GRACE_MS, resolveIngressDeliveryTerminal } from "../proxy/ingress-reconcile.js";
 import { shouldIncludeAuthFailures } from "./audit-auth-failure-filter.js";
+import {
+  MonitorSnapshotExpiredError,
+  isMonitorSnapshotExpiredError,
+  scanMonitorSnapshotRows,
+  type MonitorSnapshotSelection
+} from "../ops/monitor-snapshot-core.js";
 import { readMembershipGeneration } from "./audit-inquiry-serial.js";
 import { inquiryKindMatches, inquiryKindOfTurn, parseInquiryKindFilter } from "./audit-inquiry-kind.js";
 import {
@@ -2926,6 +2932,7 @@ export type TraceCoreOutcome =
   | { kind: "window_too_large"; result: { status: number; body: unknown } }
   | { kind: "view_invalidated" }
   | { kind: "record_not_found" }
+  | { kind: "monitor_snapshot_expired" }
   | { kind: "read_unavailable" };
 
 export type TraceFreshWatermarkSeed = {
@@ -2975,6 +2982,9 @@ function mapCoreError(error: unknown): TraceCoreOutcome {
   if ((error as { __traceNotFound?: boolean })?.__traceNotFound) {
     return { kind: "record_not_found" };
   }
+  if (isMonitorSnapshotExpiredError(error)) {
+    return { kind: "monitor_snapshot_expired" };
+  }
   if (error instanceof TraceUnavailableError) {
     return { kind: "read_unavailable" };
   }
@@ -2987,17 +2997,37 @@ function resolveCoreWatermark(
     fresh: boolean;
     watermark: TraceReadWatermark;
     freshSeed?: TraceFreshWatermarkSeed;
+    monitorSnapshot?: MonitorSnapshotSelection;
   }
 ): TraceReadWatermark {
   if (input.fresh) {
     const seed = input.freshSeed;
     if (!seed) throw new Error("fresh trace read requires a watermark seed");
+    const currentGeneration = readMembershipGeneration(database);
+    if (input.monitorSnapshot) {
+      if (currentGeneration !== input.monitorSnapshot.membershipGeneration) {
+        throw Object.assign(new Error("generation_changed"), { __traceConflict: true });
+      }
+      return buildWatermarkFromFresh({
+        maxCallId: input.monitorSnapshot.maxAccessLogId,
+        maxInquiryNo: readMaxInquiryNo(database),
+        maxAuthFailureId: readMaxId(database, "auth_failure_log"),
+        sopCursor: readSopCursor(database),
+        membershipGeneration: currentGeneration,
+        maxLedgerSeq: seed.maxLedgerSeq,
+        bootId: seed.bootId,
+        liveReadSeq: seed.liveReadSeq,
+        asOfIso: seed.asOfIso,
+        issuedAt: seed.issuedAt,
+        expiresAt: seed.expiresAt
+      });
+    }
     return buildWatermarkFromFresh({
       maxCallId: readMaxId(database, "access_log"),
       maxInquiryNo: readMaxInquiryNo(database),
       maxAuthFailureId: readMaxId(database, "auth_failure_log"),
       sopCursor: readSopCursor(database),
-      membershipGeneration: readMembershipGeneration(database),
+      membershipGeneration: currentGeneration,
       maxLedgerSeq: seed.maxLedgerSeq,
       bootId: seed.bootId,
       liveReadSeq: seed.liveReadSeq,
@@ -3009,6 +3039,9 @@ function resolveCoreWatermark(
   const currentGeneration = readMembershipGeneration(database);
   if (currentGeneration !== input.watermark.membershipGeneration) {
     throw Object.assign(new Error("generation_changed"), { __traceConflict: true });
+  }
+  if (input.monitorSnapshot && input.watermark.maxCallId !== input.monitorSnapshot.maxAccessLogId) {
+    throw new MonitorSnapshotExpiredError("monitor snapshot watermark mismatch");
   }
   return input.watermark;
 }
@@ -3847,6 +3880,8 @@ export function runTraceTurnsQueryCore(input: TraceTurnsQueryInput): TraceCoreOu
 export type TraceCallsQueryInput = TraceTurnsQueryInput & {
   wantsStep: boolean;
   stepEventId: number | null;
+  /** REQ-0397 — verified call-monitor snapshot selection (exact ranking set). */
+  monitorSnapshot?: MonitorSnapshotSelection;
 };
 
 type CallsResultContext = {
@@ -4160,6 +4195,49 @@ function runCallsStream(
   };
 }
 
+/**
+ * REQ-0397 — exact ranking-set drilldown. Replays the call-monitor predicate,
+ * verifies the bound count + set digest, and pages in stable `ts DESC, id DESC`
+ * order with no standalone auth-failure merge.
+ */
+function runMonitorCallsQuery(
+  ctx: CallsResultContext,
+  selection: MonitorSnapshotSelection,
+  args: { limit: number; offset: number }
+): AnyRow {
+  const { database, filters, watermark, scope, asOfIso, reader } = ctx;
+  const scanned = scanMonitorSnapshotRows(database, selection, {
+    kind: "offset",
+    offset: args.offset,
+    limit: args.limit
+  });
+  const pageRows = scanned.rows as AnyRow[];
+  const enriched = enrichCallRows(database, pageRows, watermark, scope, undefined);
+  const callEntries = mapCallsPage(database, enriched.lites, enriched.rows, asOfIso);
+  const ps = countPrimaryStatusesFromAggregates(scanned.groups);
+  const summary = emptyCallsSummary();
+  summary.protocolCalls = 0;
+  summary.businessCalls = scanned.count;
+  summary.deniedCalls = scanned.deniedCalls;
+  summary.dataBearingCalls = scanned.dataBearingCalls;
+  summary.primaryStatus = ps.counts;
+  summary.primaryStatusClosed = ps.closed;
+  summary.legacyOutcome = ps.legacyOutcomeCounts;
+  const total = scanned.count;
+  return {
+    total,
+    totalExact: true,
+    partialScan: false,
+    hasMore: args.offset + enriched.rows.length < total,
+    entries: callEntries,
+    authFailureCount: 0,
+    projection: projectionStatusSafe(database, reader),
+    summary,
+    traceRead: callsTraceRead(ctx),
+    ...buildTraceToolResponseMeta(filters)
+  };
+}
+
 export function runTraceCallsQueryCore(input: TraceCallsQueryInput): TraceCoreOutcome {
   const {
     database,
@@ -4174,14 +4252,16 @@ export function runTraceCallsQueryCore(input: TraceCallsQueryInput): TraceCoreOu
     offset,
     token,
     wantsStep,
-    stepEventId
+    stepEventId,
+    monitorSnapshot
   } = input;
   try {
     const computed = database.transaction(() => {
       const watermark = resolveCoreWatermark(database, {
         fresh,
         watermark: input.watermark,
-        freshSeed
+        freshSeed,
+        monitorSnapshot
       });
       const ctx: CallsResultContext = {
         database,
@@ -4195,6 +4275,7 @@ export function runTraceCallsQueryCore(input: TraceCallsQueryInput): TraceCoreOu
         fresh
       };
       if (wantsStep) return runCallsStep(ctx, stepEventId);
+      if (monitorSnapshot) return runMonitorCallsQuery(ctx, monitorSnapshot, { limit, offset });
       const hasDeliveryStateFilter = typeof filters.deliveryState === "string" && filters.deliveryState;
       if (hasDeliveryStateFilter) return runCallsStream(ctx, { limit, offset });
       return runCallsFastPath(ctx, { limit, offset });

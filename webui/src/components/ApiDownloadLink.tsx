@@ -19,6 +19,11 @@ type ApiDownloadLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"
   validateDownloadHeaders?: (headers: DownloadApiFileHeaders | undefined) => string | null;
   /** Called when a download was refused by header validation. */
   onDownloadRejected?: (message: string) => void;
+  /** Called when the in-page download failed, with the HTTP status when available. */
+  onDownloadFailed?: (
+    result: Extract<DownloadApiFileResult, { ok: false }>,
+    href: string
+  ) => void;
   /** Called after a successful in-page download (not unguarded native/modifier clicks). */
   onDownloaded?: (
     result: Extract<DownloadApiFileResult, { ok: true }>,
@@ -48,6 +53,7 @@ export function ApiDownloadLink(props: ApiDownloadLinkProps) {
     resolveHref,
     validateDownloadHeaders,
     onDownloadRejected,
+    onDownloadFailed,
     onDownloaded,
     onClick,
     onAuxClick,
@@ -80,6 +86,7 @@ export function ApiDownloadLink(props: ApiDownloadLinkProps) {
       );
       if (!result.ok) {
         if (result.headerRejected) onDownloadRejected?.(result.message);
+        onDownloadFailed?.(result, target);
         toast.error(`${failurePrefix}：${result.message}`);
         return;
       }

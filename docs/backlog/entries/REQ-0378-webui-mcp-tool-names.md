@@ -46,11 +46,11 @@
 
 ### 拆出项
 
-| 需求 | 内容 | 机理 |
+| 需求 | 内容 | 当前决定 |
 |---|---|---|
-| [REQ-0389](REQ-0389-role-save-lossless-authorization-intent.md) | 角色保存无损与非授权编辑隔离 | 问题验证：转向收窄（P1 待排），4 项保存无损缺口已实测证实 |
-| [REQ-0390](REQ-0390-credential-last-mcp-call-attribution.md) | 凭据最近业务使用与前缀碰撞归属 | 问题验证：待证暂缓（P2 待排），等待 REQ-0198 合入后重评 |
-| [REQ-0397](REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md) | 调用监控下钻快照一致与鉴权失败合并口径（Trace 401 已由主干 REQ-0391 先行修复） | 问题验证：继续（P1 待排），下钻 1 小时偏差与复合事件键待跟进 |
+| [REQ-0389](REQ-0389-role-save-lossless-authorization-intent.md) | 角色保存无损与非授权编辑隔离 | S5，v0.46.0 非核心缺陷修复，保留原授权 |
+| [REQ-0390](REQ-0390-credential-last-mcp-call-attribution.md) | 凭据最近业务使用与前缀碰撞归属 | S1 / P2，REQ-0198 合入后已重评，继续暂缓 |
+| [REQ-0397](REQ-0397-ranking-drilldown-snapshot-and-auth-failure-scope.md) | 调用监控下钻快照一致与鉴权失败合并口径（Trace 401 已由主干 REQ-0391 先行修复） | S5，v0.46.0 非核心缺陷修复，固定排行下钻与可比导出范围 |
 
 ## 非目标与边界
 

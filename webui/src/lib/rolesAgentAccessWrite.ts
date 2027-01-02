@@ -181,7 +181,9 @@ export function classifyRolesAgentWriteError(error: unknown): ClassifiedRolesAge
         requestId: error.requestId
       };
     }
-    if (error.code === "VERSION_CONFLICT" && conflictKind === "object_version") {
+    if (error.code === "VERSION_CONFLICT" && conflictKind !== "target_changed") {
+      // REQ-0389 SC-03 — legacy/split-WAL 版本冲突（无 conflictKind）与对象版本
+      // 冲突同样进入恢复面板：保留草稿、提供刷新/重预览入口，不自动重试。
       return {
         kind: "conflict_object_version",
         userMessage: MSG_OBJECT_CHANGED,
