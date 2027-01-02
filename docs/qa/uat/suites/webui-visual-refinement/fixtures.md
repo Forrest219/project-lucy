@@ -16,4 +16,4 @@
 
 名册级对照与第四项策略请求分开。在隔离前台以无搜索、无本页条件且真实响应结构的零记录页模拟未配置，区分有创建权限与无权限或无页访问权。对有数据的首载延迟响应，再单独阻断名册请求直至手动重试出现，放行后验证三行恢复。清空缓存再测首载，保留已有数据另测刷新失败。标记注入点，只证明前台呈现；真实身份与权限仍须用相应账号核验。
 
-使用 Owner 与无名册权限的真实登录对照，直达 /admin/agents?new=1 也检查。另注入 healthy=false、mcpProxyCircuitOpen=true、degradedGlobal=false、degradedAgents=[]，仍显示独立代理告警，不推导个人策略结论。
+先记录职责模式。使用 Owner 与已确认无名册权限的真实登录对照（legacy 下 Ops 可有权，不可代替拒绝样例），直达 /admin/agents?new=1 也检查。另注入 healthy=false、mcpProxyCircuitOpen=true、degradedGlobal=false、degradedAgents=[]，仍显示独立代理告警，不推导个人策略结论。
