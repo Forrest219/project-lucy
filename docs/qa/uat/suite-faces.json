@@ -39,6 +39,15 @@
         "reason": "调用监控与访问日志只读下钻、导出，不改变 MCP 问询执行、权限裁决或审计写入。"
       }
     },
+    "UAT-SUITE-REQ0392-IDENTITY-CACHE": {
+      "dir": "req0392-identity-cache",
+      "faces": ["api", "mcp"],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "共享鉴权缓存涉及并发读取和授权生效。关联 SIMPLE_WARM、DENIAL_NO_QUERY_WARM 及合法恢复，另验冷读合并、固定快照协议和五档凭据规模。"
+      }
+    },
     "UAT-SUITE-REQ0391-TRACE-CALLS-AUTH-FAILURE-FILTER": {
       "dir": "req0391-trace-calls-auth-failure-filter",
       "faces": ["webui", "api"],

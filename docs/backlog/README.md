@@ -21,10 +21,10 @@
 | 核心 · 治理配置 | [REQ-0402 v0.7](ops-authoring-0460-scope.md) · 仅接入 Lucy Ops MCP，自动使用六类配置作者能力 | Claude Code、Codex CLI 无预装自然请求及纯 MCP 独立预览。核对拒绝、恢复与问数对照。历史套件名中的 0375 不占用当前指标缺陷编号 |
 | 非核心 · 问数 | REQ-0179 握手身份、REQ-0376 权限自查、REQ-030-098 主动采用业务上下文 | 保留纯 MCP 主路径与 030-098 的发现项。REQ-030-113 沿用既有收口，030-114 已解绑 |
 | 非核心 · 治理与诊断 | REQ-0374 一期容量探查与软提示、REQ-0378 工具名称、REQ-0391 鉴权失败筛选、REQ-0400 访问关系图 | 仅跟踪已合入范围，保留原验收边界。容量硬阻断与豁免另排 |
-| 工程改进 | REQ-0392 凭据索引与冷加载合并 | 按单测和容器基准核对，保留 S4.1，无独立功能 Spec |
+| 工程改进 | REQ-0392 凭据索引与冷加载合并 | 已补专项合同，S5，保留非核心工程项归属 |
 | 非核心 · 角色与监控 | [#372](https://github.com/Forrest219/project-lucy/pull/372) · REQ-0389 角色保存无损、REQ-0397 排行下钻一致 | 2027-01-02 委托人批准纳入本版并更新 PR。两项分支 S5，须完成差异复验和 CI，合并另行确认 |
 
-以 main `415fef600` 为基线。目标列原十项移出 0143、0199、0116，补列 0374 一期、0400、0392，再纳入 0389、0397，共 **12 项随版跟踪**（2 核心、9 非核心功能、1 工程项）。11 份独立功能 Spec 已超过 5 项容量提示线，不再增加大型功能。未核定剩余人周，不沿用旧整包估算。
+以 main `415fef600` 为基线。目标列原十项移出 0143、0199、0116，补列 0374 一期、0400、0392，再纳入 0389、0397，共 **12 项随版跟踪**（2 核心、9 非核心功能、1 工程项）。11 份功能 Spec 加 1 份工程专项 Spec，已超过 5 项容量提示线，不再增加大型功能。未核定剩余人周，不沿用旧整包估算。
 
 两项核心各自阻断发版。按[测试台](../qa/uat/INDEX.md)保留原判，整版候选另核组合回归、纯 MCP、发布级 UAT-MIP、target-3m 和控制面压力。若授权写入造成当前主路径不可用，停止放行；0143 历史缺证另行跟进。功能收口不代表已完成发布取证。
 
@@ -179,7 +179,7 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 | v0.46.0 | REQ-0378 | 补列 | v0.46.0 | 补登记[已批准的工具名称统一](#req0378-scope)，保持原边界，不重复计入拆出项。 |
 | v0.46.0 | REQ-0374 | 补列 | v0.46.0 | [现行规划](#plan-046-0102) · 一期仅容量探查与软提示。 |
 | v0.46.0 | REQ-0400 | 补列 | v0.46.0 | [现行规划](#plan-046-0102) · 仅随版跟踪访问关系图已合入范围。 |
-| v0.46.0 | REQ-0392 | 补列 | v0.46.0 | [现行规划](#plan-046-0102) · 仅工程项 S4.1，无独立功能 Spec。 |
+| v0.46.0 | REQ-0392 | 补列 | v0.46.0 | [现行规划](#plan-046-0102) · 工程项 S5，补齐鉴权缓存专项合同。 |
 | v0.46.0 | REQ-0391 | 补列 | v0.46.0 | 2027-01-01 委托人批准保留并挂 `v0.46.0`（同列车非核心缺陷修复，预估 ≤ 0.5 人周；列车独立 Spec 增至 8 项，超出 5 项容量提示线但不改核心分母与 `REQ-0198` 唯一功能阻断项地位）；同日完成终稿确权（v1.0）、Claude Code 落地、独立 CR 与隔离 Docker `lean` + 前台 Chrome 6/6 UAT PASS，推进至 S5 功能合同收口（[收口记录](../reviews/2027-01-01-req0391-s5-closure-record.md)；≠ 可上线） |
 | v0.46.0 | REQ-0376 | 补列 | v0.46.0 | 2026-12-31 委托人指定与 REQ-0179 统筹。[当前身份自查](entries/REQ-0376-self-identity.md)已完成四轮独立终审定稿（v1.1），同日获开发授权，2027-01-01 功能合同收口（S5），不改变核心分母及 0.46.0 Preview 开发周期 |
 | v0.45.0 | REQ-030-099 | 补列 | v0.45.0 | 从 v0.41.0 顺延，A 类工程修复和 B 类升级复验归入同列车非核心，C 类仅归档。保留正式性能验收阻断，见[续办范围](#mip-045) |
@@ -242,7 +242,7 @@ B0 当日仅批准文档复审、合入与台账同步。S2，UAT NOT RUN。未�
 | REQ-0396 | — | 概念 | P2（占位，不入既有核心分母） | 指标类型与粒度校验、REST 目录对齐 | S0｜ | —（0.48.x 及以后评估） | [正文](entries/REQ-0396-metric-type-grain-validation-and-rest-catalog.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
 | REQ-0395 | — | 概念 | P1（占位，不入既有核心分母） | 指标与 MCP 问数的连通优化 | S0｜ | —（0.47.x 迭代候选） | [正文](entries/REQ-0395-metric-query-connectivity.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
 | REQ-0394 | — | 概念 | P1（占位，不入既有核心分母） | 指标多绑定与组件指标 | S0｜ | —（0.48.x 及以后评估） | [正文](entries/REQ-0394-metric-multi-binding-and-components.md) · [路线图](../roadmap/lucy-20270101-metric-capability-roadmap.md) |
-| REQ-0392 | — | 性能与稳定性优化 | P1（不入既有核心分母） | 大规模 Agent／凭据下 `identity.ts` O(1) 哈希索引缓存与冷加载并发合并 | S4.1｜ | v0.46.0 | [正文](entries/REQ-0392-identity-token-index-and-singleflight.md)；2027-01-01 委托人批准入池并授权直接实施与 `2C/4Gi` 容器实测（无独立 Spec；工程单测＋容器基准出口；≠ 可上线） |
+| REQ-0392 | — | 性能与稳定性优化 | P1（不入既有核心分母） | 大规模 Agent／凭据下 `identity.ts` O(1) 哈希索引缓存与冷加载并发合并 | S5｜ | v0.46.0 | [正文](entries/REQ-0392-identity-token-index-and-singleflight.md) · [Spec](../specs/lucy-20270102-req0392-identity-cache-spec.md) · [Plan](../plans/lucy-20270102-req0392-identity-cache-plan.md) · [UAT](../qa/uat/suites/req0392-identity-cache/suite.md) · [收口记录](../reviews/2027-01-02-req0392-review.md) |
 | REQ-0391 | — | 缺陷 | P1（不入既有核心分母） | 访问日志 Trace 路径按调用维度筛选泄漏鉴权失败（含 401）记录修复 | S5｜ | v0.46.0 | [正文](entries/REQ-0391-trace-calls-auth-failure-filter-parity.md) · [Spec](../specs/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-spec.md) · [Plan](../plans/lucy-20270101-req0391-trace-calls-auth-failure-filter-parity-plan.md) · [终审与确权](../reviews/2027-01-01-req0391-codex-independent-review.md) · [UAT](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/suite.md)（[2027-01-01 PASS](../qa/uat/suites/req0391-trace-calls-auth-failure-filter/runs/2027-01-01-antigravity-lean-uat.md)） · [收口](../reviews/2027-01-01-req0391-s5-closure-record.md) |
 | REQ-0388 | — | 体验观察 | 待评估，不入既有核心分母 | 区域追问中 Agent 生成未声明的聚合排序短名 | S0｜ | — | [正文](entries/REQ-0388-region-followup-aggregate-sort-key.md)（2027-01-01 PR #355 补齐既有问数指导与工具说明文案后反序对照 6/6 PASS，暂不独立立项） · [主干与候选对照](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-attribution.md) · [受控负载复验](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-controlled.md) · [配对 60 轮与存量归因](../qa/uat/suites/self-identity/runs/2027-01-01-req0376-paired60.md) |
 | REQ-0386 | — | 需求 | 待 F6 资格确认后决定优先级和版本 | 受控明细分页与批量对账 | S1｜ | —（0.48.0 候选，待 F6） | [正文](entries/REQ-0386-rest-semantic-paging.md) · [Spec](../specs/lucy-20261231-rest-semantic-paging-spec.md) · [Plan](../plans/lucy-20261231-rest-semantic-paging-plan.md) · [UAT](../qa/uat/suites/rest-semantic-paging/suite.md) · [拆分裁定](#req0198-split) · v0.1 待复审，NOT RUN |

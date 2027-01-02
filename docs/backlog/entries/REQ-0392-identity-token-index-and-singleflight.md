@@ -7,8 +7,12 @@
 | 类型 | `性能与稳定性优化`（单进程默认代理鉴权路径 O(N) 扫描收敛与冷加载防雪崩） |
 | 优先级 | `P1`（不入既有核心分母） |
 | 目标版本 | v0.46.0 · [2027-01-02 规划](../README.md#plan-046-0102) |
-| 阶段 | `S4.1`（2027-01-01 委托人批准入池并授权直接实施 `identity.ts` 索引缓存优化与 `2C/4Gi` 容器对照复验；工程单测与容器基准已跑，未走独立 Spec／业务 UAT，≠ 可上线） |
-| 授权边界 | 2027-01-01 委托人明示确认 `2+3`（`2C/4Gi` 容器实测 + 入池并直接实施 `identity.ts` 索引缓存优化）；仅限 `webui/server/proxy/identity.ts`、配对单测与需求池登记，不改对外协议、错误码、ACL 语义、WebUI 或导航 IA |
+| 阶段 | S5｜v1.0 功能合同已收口 · [专项复验](../../qa/uat/suites/req0392-identity-cache/runs/2027-01-02.md) |
+| 授权边界 | 2027-01-02 委托人批准先验收、再按实修复并推进 S5，单独提 PR，暂不合并。原授权为 2027-01-01 委托人明示确认 `2+3`（`2C/4Gi` 容器实测 + 入池并直接实施 `identity.ts` 索引缓存优化）；仅限 `webui/server/proxy/identity.ts`、配对单测与需求池登记，不改对外协议、错误码、ACL 语义、WebUI 或导航 IA |
+
+## 2027-01-02 收口
+
+原工程出口为单测和容器基准，先实施后补合同。补验发现强读与普通读并发、旧格式快照协议元数据两处问题，修复提交 `2ac55c826`，T01–T10 通过。保留下方原始基准与当时决策。
 
 ## 来源与背景
 
@@ -53,4 +57,4 @@
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 相关已有合同：[REQ-0266](REQ-0266-access-config-cache-and-wide-role-latency.md)（授权配置缓存失效）· [REQ-0316](REQ-0316-runtime-stall-watchdog-and-telemetry-hygiene.md)（大 `access.yaml` 离主线程解析）
-- 配对 Spec / Plan：轻量内部性能优化，无独立 Spec（工程单测 + `2C/4Gi` 容器前后对照基准出口）
+- [Spec](../../specs/lucy-20270102-req0392-identity-cache-spec.md) · [Plan](../../plans/lucy-20270102-req0392-identity-cache-plan.md) · [UAT](../../qa/uat/suites/req0392-identity-cache/suite.md) · [收口记录](../../reviews/2027-01-02-req0392-review.md)
