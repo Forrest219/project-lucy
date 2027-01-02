@@ -131,6 +131,7 @@ export function CaseEditor() {
   const targetKey = JSON.stringify([mode, domain, sourceId]);
   const navigate = useNavigate();
   const sourceQuery = useQuery({
+    retry: false,
     queryKey: ["eval", "case", domain, sourceId],
     queryFn: () => apiGet<EvalCase>(`/api/eval/cases/${encodeURIComponent(domain)}/${encodeURIComponent(sourceId)}`),
     refetchOnMount: "always",

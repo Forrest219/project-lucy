@@ -97,6 +97,7 @@ export function RunDetail() {
   const eventSourceRef = useRef<EventSource | null>(null);
 
   const runQuery = useQuery({
+    retry: false,
     queryKey: ["eval", "run", runId],
     queryFn: () => apiGet<EvalRunWithResults>(`/api/eval/runs/${runId}`),
     refetchInterval: sseFinished ? false : undefined
