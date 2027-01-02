@@ -190,23 +190,22 @@ export async function resolveAccessConfigPath(): Promise<string> {
 
 async function loadConfig(options: { fresh?: boolean } = {}): Promise<AccessConfig> {
   const now = Date.now();
-  const entryGeneration = options.fresh ? ++configCacheGeneration : configCacheGeneration;
-  if (options.fresh) {
-    inflightLoad = null;
-  }
+  // A forced read starts a new generation before the first await. Ordinary
+  // callers must not see the old cache while that generation is loading.
+  if (options.fresh) invalidateAccessConfigCache();
+  const entryGeneration = configCacheGeneration;
   const configPath = await resolveAccessConfigPath();
+  const generation = options.fresh ? entryGeneration : configCacheGeneration;
   if (!options.fresh && configCache && configCachePath === configPath && now - configLoadedAt < CACHE_TTL) {
     return configCache;
   }
   if (
-    !options.fresh &&
     inflightLoad &&
     inflightLoad.configPath === configPath &&
-    inflightLoad.generation === configCacheGeneration
+    inflightLoad.generation === generation
   ) {
     return inflightLoad.promise;
   }
-  const generation = options.fresh ? entryGeneration : configCacheGeneration;
   const loadPromise = (async (): Promise<AccessConfig> => {
     let content: string;
     try {
@@ -246,7 +245,7 @@ async function loadConfig(options: { fresh?: boolean } = {}): Promise<AccessConf
     return validated;
   })();
   const entry = { configPath, generation, promise: loadPromise };
-  inflightLoad = options.fresh ? null : entry;
+  if (generation === configCacheGeneration) inflightLoad = entry;
   try {
     return await loadPromise;
   } finally {
@@ -440,6 +439,21 @@ type BuiltTokenIndex = {
   ambiguousHashes: Set<string>;
 };
 
+// Copy only identity metadata, never the original credential material.
+function snapshotTokenMetadata(token: UserToken): UserToken {
+  return {
+    label: token.label,
+    created: token.created,
+    expires_at: token.expires_at instanceof Date ? new Date(token.expires_at) : token.expires_at,
+    device_name: token.device_name,
+    actor_id: token.actor_id,
+    actor_kind: token.actor_kind,
+    eval_mark: token.eval_mark,
+    ...(token.protocols !== undefined ? { protocols: [...token.protocols] } : {}),
+    ...(token.protocols_corrupted ? { protocols_corrupted: true } : {})
+  };
+}
+
 function buildTokenIndex(
   config: AccessConfig,
   cloneTokens: boolean
@@ -468,19 +482,7 @@ function buildTokenIndex(
           continue;
         }
         if (!hashEntry) {
-          indexedToken = cloneTokens
-            ? {
-                label: token.label,
-                created: token.created,
-                expires_at: token.expires_at instanceof Date ? new Date(token.expires_at) : token.expires_at,
-                device_name: token.device_name,
-                actor_id: token.actor_id,
-                actor_kind: token.actor_kind,
-                eval_mark: token.eval_mark,
-                ...(token.protocols !== undefined ? { protocols: [...token.protocols] } : {}),
-                ...(token.protocols_corrupted ? { protocols_corrupted: true } : {})
-              }
-            : token;
+          indexedToken = cloneTokens ? snapshotTokenMetadata(token) : token;
           hashEntry = { userId, workloadClass, recordKey, token: indexedToken, legacyOnly: false };
         }
         tokenIndex.set(normalized, hashEntry);
@@ -491,19 +493,7 @@ function buildTokenIndex(
         if (existing) {
           if (existing.recordKey !== recordKey) ambiguousHashes.add(legacyHash);
         } else {
-          const tok =
-            indexedToken ??
-            (cloneTokens
-              ? {
-                  label: token.label,
-                  created: token.created,
-                  expires_at: token.expires_at instanceof Date ? new Date(token.expires_at) : token.expires_at,
-                  device_name: token.device_name,
-                  actor_id: token.actor_id,
-                  actor_kind: token.actor_kind,
-                  eval_mark: token.eval_mark
-                }
-              : token);
+          const tok = indexedToken ?? (cloneTokens ? snapshotTokenMetadata(token) : token);
           tokenIndex.set(legacyHash, { userId, workloadClass, recordKey, token: tok, legacyOnly: true });
         }
       }
