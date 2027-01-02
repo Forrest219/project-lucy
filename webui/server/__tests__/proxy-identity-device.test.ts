@@ -181,7 +181,38 @@ describe("identifyRequestDetailed", () => {
     if (!second.ok) expect(second.reason).toBe("token_unrecognized");
   });
 
-  it("REQ-0392: matches uppercase, bare-hex, object-hash, duplicate first-match, and rebuilds index on primeAccessConfigCache", async () => {
+  it("REQ-0392: preserves legacy protocol scope and corruption state in confirmed snapshots", async () => {
+    const { createConfirmedBearerResolver } = await import("../proxy/identity");
+    const protocols = ["data_api"];
+    const resolve = createConfirmedBearerResolver({
+      users: [{ id: "agent", tokens: [
+        { label: "limited", value: "legacy-limited", protocols },
+        { label: "invalid", value: "legacy-invalid", protocols_corrupted: true }
+      ] }]
+    }, []);
+    protocols.push("mcp");
+    await expect(resolve("Bearer legacy-limited")).resolves.toMatchObject({
+      ok: true, identity: { protocols: ["data_api"] }
+    });
+    await expect(resolve("Bearer legacy-invalid")).resolves.toMatchObject({
+      ok: false, reason: "token_protocols_corrupted"
+    });
+  });
+
+  it.each([false, true])("REQ-0392: ordinary reads join an explicit refresh (warm=%s)", async (warm) => {
+    const { getAccessConfig, primeAccessConfigCache } = await import("../proxy/identity");
+    const { readEntryPerfCounters, resetEntryPerfCounters } = await import("../entry-performance-timing");
+    const file = path.join(projectRoot, "webui", "config", "access.yaml");
+    await writeFile(file, "users: [{id: updated}]");
+    if (warm) primeAccessConfigCache({ users: [{ id: "previous", tokens: [] }] }, file);
+    resetEntryPerfCounters();
+    const [fresh, ordinary] = await Promise.all([getAccessConfig({ fresh: true }), getAccessConfig()]);
+    expect(fresh.users[0].id).toBe("updated");
+    expect(ordinary).toBe(fresh);
+    expect(readEntryPerfCounters().accessReads).toBe(1);
+  });
+
+  it("REQ-0392: matches uppercase, bare-hex, object-hash, rejects cross-record ambiguity, and rebuilds index on primeAccessConfigCache", async () => {
     const upperTok = "u".repeat(48);
     const bareTok = "r".repeat(48);
     const objTok = "o".repeat(48);
