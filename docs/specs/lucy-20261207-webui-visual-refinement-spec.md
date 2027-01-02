@@ -1,19 +1,31 @@
-# Lucy 0.45 WebUI 28 入口视觉精修 Spec
+# Lucy 0.46.5 WebUI 28 入口视觉精修 Spec
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Spec（功能合同）／**v0.3** |
-| 日期 / 目标版本 | 2026-12-27（初稿 2026-12-07；v0.2 确权 2026-12-25）／`v0.45.x` |
+| 文档类型 / 版本 | Spec（功能合同）／**v0.4** |
+| 日期 / 目标版本 | 2027-01-02（初稿 2026-12-07；v0.2 确权 2026-12-25）／`v0.46.5` |
 | 功能编号 / 优先级 | `REQ-0214`（伞形子项 4/4）／`P1` |
-| 前置基座 | [REQ-0214 1/4 设计基座 v0.2 S5](lucy-20261207-ux-foundation-and-tokens-spec.md) · [REQ-0214 2/4 壳层与原语 v0.3 S5](lucy-20261207-global-shell-and-primitives-spec.md) · [REQ-0214 3/4 旅程体验 v0.3 S1](lucy-20261207-journey-ux-unification-spec.md) |
+| 前置基座 | [REQ-0214 1/4 设计基座 v0.2 S5](lucy-20261207-ux-foundation-and-tokens-spec.md) · [REQ-0214 2/4 壳层与原语 v0.3 S5](lucy-20261207-global-shell-and-primitives-spec.md) · [REQ-0214 3/4 旅程体验 v0.4 S1](lucy-20261207-journey-ux-unification-spec.md) |
 | 台账号 | 无 |
 | 阶段 | **S1** |
-| 状态 | S1｜v0.3 合同已按 2026-12-27 委托人批准刷新，目标推迟至 `v0.45.x`。2026-12-25 独立终审只覆盖 v0.2。待再确权；未获 S3 开发授权；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
-| 授权边界 | 本条当前只维护文档合同。不得修改运行代码、导航 IA、设计系统正文或页面实现。v0.2 的 2026-12-25 终稿确权不自动覆盖 v0.3。未来施工须另获 S2 再确权与委托人 S3 开发授权 |
+| 状态 | S1｜v0.4 按 2027-01-02 批准修订，目标候选 `v0.46.5`。待再确权，未获 S3 开发授权。UAT NOT RUN，≠ 功能合同收口，≠ 可上线 |
+| 适用域 | 产品取舍、架构、WebUI |
+| 对齐依据 | [愿景](../governance/vision.md) §1、§5、§6 · [架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [设计系统](../../webui/docs/design-system/README.md) |
+| 架构对齐 | AR-05 |
+| 设计章节 | [按钮](../../webui/docs/design-system/10-components-button.md) · [统计](../../webui/docs/design-system/12-components-metric-card.md) · [状态](../../webui/docs/design-system/16-patterns-states.md) · [布局](../../webui/docs/design-system/20-patterns-page-layout.md) |
+| 授权边界 | 仅批准 B0／B1 设计系统文档、样板方向和合同修订。历史 S2 不覆盖 v0.4。未获本版 S2 与独立 S3 授权前不得改运行代码或页面实现。导航 IA 冻结，调整须另批。 |
 | 夹具与验证边界 | 最低充分档 **lean**（复用已有 Docker 卷与真实浏览器 1440×900／1280×800，水位引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)） |
 | 需求来源 | [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) · [0.45 UX/UI Roadmap](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) |
 | 配对 Plan | [lucy-20261207-webui-visual-refinement-plan.md](../plans/lucy-20261207-webui-visual-refinement-plan.md) |
 | 测试台 | [`UAT-SUITE-WEBUI-VISUAL-REFINEMENT`](../qa/uat/suites/webui-visual-refinement/suite.md) **NOT RUN**；本 Spec 不主张 UAT PASS。九页定点修复见 [`UAT-SUITE-REQ0214-UI-INTERACTIONS`](../qa/uat/suites/req0214-ui-interactions/suite.md)，不得代替本套件 |
+
+## 产品取舍
+
+任务：治理人员查找对象、核对异常、返回原筛选结果，运维和管理人员能够识别数据范围与不可用原因。
+
+取舍：保留风险摘要及恢复入口，低频说明按需展开。接受多一次展开操作，避免展开说明挤走名册。保持既有权限、统计口径、纯 MCP 及导航路径。
+
+可验证结果：同夹具 Agent 名册首行在 320px 内，筛选为零不混用全局总量，编辑后返回仍定位原对象。缺失对象不得进入可提交的编辑态，正常用户仍可新建。跨页行为按 3/4、视觉指标按 4/4 分别验收。
 
 ## 闭口层级
 
@@ -61,7 +73,13 @@ New terms:
 - 逐页 Plan 补齐交互合同、元素清单与浏览器验证。
 - 视觉精修中发现的新模式先补设计系统章节，再落代码。
 - `REQ-030-045` 的 UXR-01～15 须先完成批次裁决；该 Spec 仍为 S1，本条不得自行扩裁。
-- `v0.45.x` 具体补丁号开线前，本条不进入 S3。
+- `v0.46.5` 范围单开线前，本条不进入 S3。
+
+## 本版验收补充
+
+[审计证据与样板](../reviews/2027-01-02-req0214-ux0465/README.md)仅是改前参照。对应 UAT-VR-06（SC-01／SC-02／SC-03／SC-04／SC-05／SC-06），按[设计系统](../../webui/docs/design-system/README.md)验收。1280×800 同一三行样例，首条数据行顶边距视口顶部 ≤320px 且三条完整。展开修复不推移背景名册，关闭归还焦点。总量、活跃、调用、异常均可查口径，时间窗只改变相关字段。已禁用无匹配仅一处清除，保留本页范围。1440×900 复核长名称、状态不拆字、操作可达。
+
+范围只含前端展示和交互，不新增接口、改变权限或统计口径。资源 2C/4Gi，lean 小夹具。B0 不替代 Day-0、完整旅程或改后验收。
 
 ## 交互合同豁免
 
@@ -127,7 +145,7 @@ New terms:
 1. 同一分组内，同类页面使用同一页面骨架与同一动作层级。
 2. 页头动作 ≤ 3，同一 action group 至多一个 primary。
 3. 表格统一 `pl-data-grid`；不在表格外再套横向滚动层。
-4. 指标卡统一 `MetricCard`；同类页面 KPI 数量与顺序一致。
+4. 独立指标卡使用 `MetricCard`。管理列表可采用第 12 章紧凑摘要，保留各项口径及键盘帮助。
 5. 空态必须在面板内写明原因，并给出可执行下一步。
 6. 辅助文字与状态色达到设计基座的可读性要求。
 7. 长 ID／哈希值不得被裁切；需要换行或可访问滚动容器。
@@ -163,6 +181,7 @@ New terms:
 
 | 版本 | 变更 |
 |---|---|
+| v0.4 | 2027-01-02：按委托人批准承接 B0 审计、B1 样板与 v0.46.5 候选计划。保留 S1、NOT RUN。 |
 | v0.3 | 2026-12-27：委托人批准刷新合同，并将本条余量推迟至 `v0.45.x`。校准 28 入口、S5 前置、3/4 v0.3 S1、UXR 开工门、九页边界与 SC-08 分母；登记 `UAT-SUITE-WEBUI-VISUAL-REFINEMENT` 为 NOT RUN。阶段回到 S1，待再确权；未获 S3。 |
 | v0.2 登记校准 | 2026-12-27：前置基座改为 1/4 S5、2/4 v0.3 S5、3/4 S2。该行只校准登记，随后被 v0.3 刷新取代为现值。 |
 | v0.2 | 2026-12-25：Batch 3 终稿确权（S2）；按当时 `navigation.ts` 将 27 入口校准为 28 入口；独立对抗评审 `PASS WITH MINOR`（零 Major）。该确权只覆盖 v0.2。 |

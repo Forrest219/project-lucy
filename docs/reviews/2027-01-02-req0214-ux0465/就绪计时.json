@@ -1,0 +1,2139 @@
+[
+  {
+    "title": "系统概览",
+    "url": "/overview",
+    "width": 1280,
+    "mark": "检查 MCP 接入",
+    "ms": 149,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/project",
+        5,
+        200
+      ],
+      [
+        "/api/sources",
+        6,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        11,
+        200
+      ],
+      [
+        "/api/diff-summary",
+        10,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        12,
+        200
+      ],
+      [
+        "/api/eval/runs/summary",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        10,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "调用监控",
+    "url": "/ops/calls",
+    "width": 1280,
+    "mark": "暂无排行数据",
+    "ms": 88,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        9,
+        200
+      ],
+      [
+        "/api/ops/call-monitor",
+        167,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "使用概况",
+    "url": "/admin/usage",
+    "width": 1280,
+    "mark": "活跃 0",
+    "ms": 101,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/admin/governance/overview",
+        14,
+        200
+      ],
+      [
+        "/api/admin/governance/agents",
+        16,
+        200
+      ],
+      [
+        "/api/admin/governance/tokens",
+        14,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "运维步骤",
+    "url": "/admin/ops-steps",
+    "width": 1280,
+    "mark": "已结束",
+    "ms": 85,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/admin/ops-steps",
+        15,
+        200
+      ],
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "连接概览",
+    "url": "/connections",
+    "width": 1280,
+    "mark": "维护启用表范围",
+    "ms": 133,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        25,
+        200
+      ],
+      [
+        "/api/branding",
+        13,
+        200
+      ],
+      [
+        "/api/project",
+        10,
+        200
+      ],
+      [
+        "/api/sources",
+        13,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        10,
+        200
+      ],
+      [
+        "/api/catalog/reloads",
+        11,
+        200
+      ],
+      [
+        "/api/catalog/reloads",
+        5,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        5,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/live-schemas",
+        11,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/discovery",
+        14,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/table-diff",
+        15,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "启用表范围",
+    "url": "/connections/enabled-tables",
+    "width": 1280,
+    "mark": "ops_agents",
+    "ms": 87,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        3,
+        200
+      ],
+      [
+        "/api/connections",
+        7,
+        200
+      ],
+      [
+        "/api/sources",
+        8,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/tables",
+        4,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "语义资产",
+    "url": "/catalog",
+    "width": 1280,
+    "mark": "ops_agents",
+    "ms": 102,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        15,
+        200
+      ],
+      [
+        "/api/sources",
+        16,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/catalog-navigation-event",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "业务 Wiki",
+    "url": "/wiki",
+    "width": 1280,
+    "mark": "lucy-ops",
+    "ms": 116,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        8,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        14,
+        200
+      ],
+      [
+        "/api/wiki",
+        19,
+        200
+      ],
+      [
+        "/api/sources",
+        11,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "业务 Skill",
+    "url": "/skills",
+    "width": 1280,
+    "mark": "ops-questioning",
+    "ms": 101,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/skills",
+        10,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "指标清单",
+    "url": "/metrics",
+    "width": 1280,
+    "mark": "还没有登记业务指标",
+    "ms": 90,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        13,
+        200
+      ],
+      [
+        "/api/branding",
+        3,
+        200
+      ],
+      [
+        "/api/metrics/health",
+        5,
+        200
+      ],
+      [
+        "/api/metrics",
+        5,
+        200
+      ],
+      [
+        "/api/metrics/binding-options",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "发布工作台",
+    "url": "/publish/workbench",
+    "width": 1280,
+    "mark": "待发布变更",
+    "ms": 69,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        11,
+        200
+      ],
+      [
+        "/api/diff",
+        167,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        8,
+        200
+      ],
+      [
+        "/api/sources",
+        9,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "发布记录",
+    "url": "/publish/history",
+    "width": 1280,
+    "mark": "暂无发布记录",
+    "ms": 119,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        38,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        30,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        34,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "评测用例",
+    "url": "/eval/cases",
+    "width": 1280,
+    "mark": "未找到评测域",
+    "ms": 102,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        10,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "运行历史",
+    "url": "/eval/runs",
+    "width": 1280,
+    "mark": "暂无评测域",
+    "ms": 90,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        4,
+        200
+      ],
+      [
+        "/api/eval/runs",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "趋势监控",
+    "url": "/eval/monitor",
+    "width": 1280,
+    "mark": "暂无评测域",
+    "ms": 88,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        7,
+        200
+      ],
+      [
+        "/api/eval/monitor/config",
+        6,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "现场提问",
+    "url": "/eval/field-questions",
+    "width": 1280,
+    "mark": "暂无现场提问",
+    "ms": 71,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/eval/field-questions",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "安全评测候选",
+    "url": "/eval/security-candidates",
+    "width": 1280,
+    "mark": "暂无安全评测候选",
+    "ms": 85,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/eval/security-candidates",
+        4,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        6,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "Agent",
+    "url": "/admin/agents",
+    "width": 1280,
+    "mark": "demo_agent",
+    "ms": 155,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/admin/agents",
+        75,
+        200
+      ],
+      [
+        "/api/auth/status",
+        14,
+        200
+      ],
+      [
+        "/api/branding",
+        51,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        8,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "Token 凭据",
+    "url": "/admin/tokens",
+    "width": 1280,
+    "mark": "demo_agent",
+    "ms": 70,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/admin/tokens",
+        13,
+        200
+      ],
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "角色权限",
+    "url": "/admin/roles",
+    "width": 1280,
+    "mark": "sqlite_full",
+    "ms": 70,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/admin/roles",
+        16,
+        200
+      ],
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        4,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "行权限视图",
+    "url": "/admin/row-policies",
+    "width": 1280,
+    "mark": "ops_agents",
+    "ms": 87,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/admin/row-policy/views/tables",
+        23,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/filter-options",
+        23,
+        200
+      ],
+      [
+        "/api/auth/status",
+        15,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/tables",
+        29,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/filter-options",
+        29,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "访问关系图",
+    "url": "/admin/access-map",
+    "width": 1280,
+    "mark": "结果不完整",
+    "ms": 89,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/admin/access-map",
+        13,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "访问日志",
+    "url": "/admin/audit",
+    "width": 1280,
+    "mark": "暂无问询记录",
+    "ms": 92,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/admin/diagnostics/runtime-summary",
+        17,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        17,
+        200
+      ],
+      [
+        "/api/admin/audit/turns",
+        15,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        5,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        6,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        7,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        9,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "MCP 调试台",
+    "url": "/admin/mcp-playground",
+    "width": 1280,
+    "mark": "east_agent",
+    "ms": 87,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        14,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        11,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        10,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "配置审计",
+    "url": "/admin/config-audit",
+    "width": 1280,
+    "mark": "bootstrap",
+    "ms": 101,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/admin/config-audit",
+        9,
+        200
+      ],
+      [
+        "/api/admin/config-audit",
+        7,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "品牌外观",
+    "url": "/admin/branding",
+    "width": 1280,
+    "mark": "侧栏品牌区",
+    "ms": 91,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        19,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "登录账户",
+    "url": "/admin/accounts",
+    "width": 1280,
+    "mark": "ux_owner",
+    "ms": 89,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/admin/admins/duty-policy",
+        8,
+        200
+      ],
+      [
+        "/api/admin/admins",
+        4,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        6,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "版本信息",
+    "url": "/admin/version",
+    "width": 1280,
+    "mark": "fab155",
+    "ms": 87,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/health",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "登录",
+    "url": "/login",
+    "width": 1280,
+    "mark": "#login-password",
+    "ms": 55,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/auth/status",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "公开接入",
+    "url": "/start",
+    "width": 1280,
+    "mark": "让 AI Agent",
+    "ms": 77,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/public/start",
+        6,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "帮助",
+    "url": "/help",
+    "width": 1280,
+    "mark": "更好地提问",
+    "ms": 81,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/version",
+        3,
+        200
+      ],
+      [
+        "/api/help/nav",
+        5,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "系统概览",
+    "url": "/overview",
+    "width": 1440,
+    "mark": "检查 MCP 接入",
+    "ms": 103,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        13,
+        200
+      ],
+      [
+        "/api/project",
+        12,
+        200
+      ],
+      [
+        "/api/sources",
+        13,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        11,
+        200
+      ],
+      [
+        "/api/diff-summary",
+        8,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        9,
+        200
+      ],
+      [
+        "/api/eval/runs/summary",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "调用监控",
+    "url": "/ops/calls",
+    "width": 1440,
+    "mark": "暂无排行数据",
+    "ms": 88,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/ops/call-monitor",
+        128,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "使用概况",
+    "url": "/admin/usage",
+    "width": 1440,
+    "mark": "活跃 0",
+    "ms": 87,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/admin/governance/overview",
+        10,
+        200
+      ],
+      [
+        "/api/admin/governance/agents",
+        10,
+        200
+      ],
+      [
+        "/api/admin/governance/tokens",
+        9,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "运维步骤",
+    "url": "/admin/ops-steps",
+    "width": 1440,
+    "mark": "已结束",
+    "ms": 69,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/admin/ops-steps",
+        12,
+        200
+      ],
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "连接概览",
+    "url": "/connections",
+    "width": 1440,
+    "mark": "维护启用表范围",
+    "ms": 88,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/project",
+        6,
+        200
+      ],
+      [
+        "/api/sources",
+        9,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        7,
+        200
+      ],
+      [
+        "/api/catalog/reloads",
+        9,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        3,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/live-schemas",
+        9,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/discovery",
+        10,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/table-diff",
+        12,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "启用表范围",
+    "url": "/connections/enabled-tables",
+    "width": 1440,
+    "mark": "ops_agents",
+    "ms": 89,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/connections",
+        4,
+        200
+      ],
+      [
+        "/api/sources",
+        5,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/tables",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "语义资产",
+    "url": "/catalog",
+    "width": 1440,
+    "mark": "ops_agents",
+    "ms": 88,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/sources",
+        6,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/catalog-navigation-event",
+        4,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "业务 Wiki",
+    "url": "/wiki",
+    "width": 1440,
+    "mark": "lucy-ops",
+    "ms": 91,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        11,
+        200
+      ],
+      [
+        "/api/wiki",
+        11,
+        200
+      ],
+      [
+        "/api/sources",
+        9,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "业务 Skill",
+    "url": "/skills",
+    "width": 1440,
+    "mark": "ops-questioning",
+    "ms": 82,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/skills",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "指标清单",
+    "url": "/metrics",
+    "width": 1440,
+    "mark": "还没有登记业务指标",
+    "ms": 88,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/metrics/health",
+        3,
+        200
+      ],
+      [
+        "/api/metrics",
+        3,
+        200
+      ],
+      [
+        "/api/metrics/binding-options",
+        6,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "发布工作台",
+    "url": "/publish/workbench",
+    "width": 1440,
+    "mark": "待发布变更",
+    "ms": 86,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        20,
+        200
+      ],
+      [
+        "/api/diff",
+        240,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        17,
+        200
+      ],
+      [
+        "/api/sources",
+        17,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "发布记录",
+    "url": "/publish/history",
+    "width": 1440,
+    "mark": "暂无发布记录",
+    "ms": 88,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        10,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        8,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        9,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "评测用例",
+    "url": "/eval/cases",
+    "width": 1440,
+    "mark": "未找到评测域",
+    "ms": 74,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "运行历史",
+    "url": "/eval/runs",
+    "width": 1440,
+    "mark": "暂无评测域",
+    "ms": 89,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        4,
+        200
+      ],
+      [
+        "/api/eval/runs",
+        4,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "趋势监控",
+    "url": "/eval/monitor",
+    "width": 1440,
+    "mark": "暂无评测域",
+    "ms": 106,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        21,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        4,
+        200
+      ],
+      [
+        "/api/eval/monitor/config",
+        4,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "现场提问",
+    "url": "/eval/field-questions",
+    "width": 1440,
+    "mark": "暂无现场提问",
+    "ms": 103,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        9,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/eval/field-questions",
+        10,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "安全评测候选",
+    "url": "/eval/security-candidates",
+    "width": 1440,
+    "mark": "暂无安全评测候选",
+    "ms": 119,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        8,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/eval/security-candidates",
+        3,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        4,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "Agent",
+    "url": "/admin/agents",
+    "width": 1440,
+    "mark": "demo_agent",
+    "ms": 120,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/admin/agents",
+        60,
+        200
+      ],
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        42,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "Token 凭据",
+    "url": "/admin/tokens",
+    "width": 1440,
+    "mark": "demo_agent",
+    "ms": 86,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/admin/tokens",
+        21,
+        200
+      ],
+      [
+        "/api/auth/status",
+        11,
+        200
+      ],
+      [
+        "/api/branding",
+        14,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "角色权限",
+    "url": "/admin/roles",
+    "width": 1440,
+    "mark": "sqlite_full",
+    "ms": 124,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/admin/roles",
+        17,
+        200
+      ],
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        41,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        7,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "行权限视图",
+    "url": "/admin/row-policies",
+    "width": 1440,
+    "mark": "ops_agents",
+    "ms": 104,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/admin/row-policy/views/tables",
+        29,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/filter-options",
+        31,
+        200
+      ],
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        15,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "访问关系图",
+    "url": "/admin/access-map",
+    "width": 1440,
+    "mark": "结果不完整",
+    "ms": 138,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/admin/access-map",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "访问日志",
+    "url": "/admin/audit",
+    "width": 1440,
+    "mark": "暂无问询记录",
+    "ms": 104,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        3,
+        200
+      ],
+      [
+        "/api/admin/diagnostics/runtime-summary",
+        8,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        11,
+        200
+      ],
+      [
+        "/api/admin/audit/turns",
+        15,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        5,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        10,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        5,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        6,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        7,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "MCP 调试台",
+    "url": "/admin/mcp-playground",
+    "width": 1440,
+    "mark": "east_agent",
+    "ms": 87,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        10,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        6,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        7,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "配置审计",
+    "url": "/admin/config-audit",
+    "width": 1440,
+    "mark": "bootstrap",
+    "ms": 87,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        2,
+        200
+      ],
+      [
+        "/api/branding",
+        3,
+        200
+      ],
+      [
+        "/api/admin/config-audit",
+        7,
+        200
+      ],
+      [
+        "/api/admin/config-audit",
+        6,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "品牌外观",
+    "url": "/admin/branding",
+    "width": 1440,
+    "mark": "侧栏品牌区",
+    "ms": 70,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "登录账户",
+    "url": "/admin/accounts",
+    "width": 1440,
+    "mark": "ux_owner",
+    "ms": 85,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/admin/admins/duty-policy",
+        6,
+        200
+      ],
+      [
+        "/api/admin/admins",
+        3,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        3,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "版本信息",
+    "url": "/admin/version",
+    "width": 1440,
+    "mark": "fab155",
+    "ms": 72,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/health",
+        2,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "登录",
+    "url": "/login",
+    "width": 1440,
+    "mark": "#login-password",
+    "ms": 54,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/auth/status",
+        2,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "公开接入",
+    "url": "/start",
+    "width": 1440,
+    "mark": "让 AI Agent",
+    "ms": 70,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/public/start",
+        4,
+        200
+      ]
+    ]
+  },
+  {
+    "title": "帮助",
+    "url": "/help",
+    "width": 1440,
+    "mark": "更好地提问",
+    "ms": 71,
+    "focus": true,
+    "visible": "visible",
+    "api": [
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/version",
+        3,
+        200
+      ],
+      [
+        "/api/help/nav",
+        8,
+        200
+      ]
+    ]
+  }
+]

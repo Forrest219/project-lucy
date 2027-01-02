@@ -1,0 +1,6152 @@
+{
+  "10": {
+    "title": "指标清单",
+    "url": "/metrics",
+    "chrome": "159.0.8154.113",
+    "ms": 49,
+    "path": "/metrics",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "指标清单"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        20,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/metrics/health",
+        9,
+        200
+      ],
+      [
+        "/api/metrics",
+        8,
+        200
+      ],
+      [
+        "/api/metrics/binding-options",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "指标清单\n统一登记业务指标口径、同义词、负责人与语义层绑定关系，替代零散表格维护。\n共 0 条\n已认证 0 条\n已绑表 0 条\n导入 Excel / CSV\n新建指标\n还没有登记业务指标\n可以先新建一条纯业务口径草稿，或通过 Excel / CSV 模板批量导入现有指标字典。\n新建第一个指标\n导入 Excel / CSV",
+    "errors": []
+  },
+  "11": {
+    "title": "发布工作台",
+    "url": "/publish/workbench",
+    "chrome": "159.0.8154.113",
+    "ms": 25,
+    "path": "/publish/workbench",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1284,
+    "h1": [
+      "发布工作台"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        17,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        14,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        32,
+        200
+      ],
+      [
+        "/api/diff",
+        201,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        60,
+        200
+      ],
+      [
+        "/api/sources",
+        25,
+        200
+      ]
+    ],
+    "links": [
+      "/publish/history"
+    ],
+    "text": "发布工作台\n审阅并校验语义与 Wiki 变更，同步索引后使其对 Agent 生效。\n刷新\n更多\n尚未同步索引并生效，纯明细查询暂不可用\n\n存在尚未同步生效的语义变更，纯明细查询按保护策略暂不可用。请由管理员在低并发时段执行「同步索引并生效」；系统不会自动恢复。\n\n同步索引并生效\n\n待发布变更\n\n16 个待同步文件\n\n本批一并同步 16 项（不可分文件勾选）。\n\n语义资产 · 12\n\n新增\nsemantic-layer/lucy-ops/ops_access_paths.yaml\nlucy-ops/main/ops_access_paths\n新增\nsemantic-layer/lucy-ops/ops_agent_activity.yaml\nlucy-ops/main/ops_agent_activity\n新增\nsemantic-layer/lucy-ops/ops_agents.yaml\nlucy-ops/main/ops_agents\n新增\nsemantic-layer/lucy-ops/ops_call_tables.yaml\nlucy-ops/main/ops_call_tables\n新增\nsemantic-layer/lucy-ops/ops_calls.yaml\nlucy-ops/main/ops_calls\n新增\nsemantic-layer/lucy-ops/ops_edge_signals.yaml\nlucy-ops/main/ops_edge_signals\n新增\nsemantic-layer/lucy-ops/ops_grant_paths.yaml\nlucy-ops/main/ops_grant_paths\n新增\nsemantic-layer/lucy-ops/ops_map_meta.yaml\nlucy-ops/main/ops_map_meta\n新增\nsemantic-layer/lucy-ops/ops_map_nodes.yaml\nlucy-ops/main/ops_map_nodes\n新增\nsemantic-layer/lucy-ops/ops_question_kpi_agents.yaml\nlucy-ops/main/ops_que",
+    "errors": []
+  },
+  "12": {
+    "title": "发布记录",
+    "url": "/publish/history",
+    "chrome": "159.0.8154.113",
+    "ms": 29,
+    "path": "/publish/history",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "发布记录"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        12,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        14,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        13,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "发布记录\n查看历次语义发布的变更范围、执行结果与操作记录。\n导出 CSV\n纯明细查询处于保护性拦截\nprotected_blocked\n\n带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。\n\n已知发布阻塞来源 0 个。本代明细直读尚未核验。\n\n基线/服务代次：0 / —\n连接（已加载/配置/未知）：0/0/0\n自检时间（selfCheckCheckedAt）：2027-01-02T15:36:13.567Z\n历史核验时间（verificationCheckedAt）：—\n上次真实重载（reloadFinishedAt）：—\n重新只读自检\n重新确认代次并同步索引\n时间\n全部时间\n近 24 小时\n近 7 天\n近 30 天\n—\n全部触发方式\nWebUI 发布\n助手发布\nWebUI 强制重建索引\n整批恢复\n全部重建索引状态\n成功\n失败\n进行中\n未执行\n共 0 条\n\n当前筛选下暂无发布记录。",
+    "errors": []
+  },
+  "13": {
+    "title": "评测用例",
+    "url": "/eval/cases",
+    "chrome": "159.0.8154.113",
+    "ms": 42,
+    "path": "/eval/cases",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "评测用例"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        8,
+        200
+      ],
+      [
+        "/api/branding",
+        15,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        14,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "评测用例\n管理数据问答与语义质量的评测用例及预期结果。\n未找到评测域\n请确认 evals/ 目录下有对应的 cases yaml 文件。",
+    "errors": []
+  },
+  "14": {
+    "title": "运行历史",
+    "url": "/eval/runs",
+    "chrome": "159.0.8154.113",
+    "ms": 33,
+    "path": "/eval/runs",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "运行历史"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        8,
+        200
+      ],
+      [
+        "/api/branding",
+        11,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        12,
+        200
+      ],
+      [
+        "/api/eval/runs",
+        9,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "运行历史\n查看评测运行记录、通过率、结果明细与失败诊断。\n服务器运行\n\n暂无评测域。请先配置评测域，再使用「服务器运行」。\n\n全部评测域\n暂无 run 记录\n还没有评测运行记录。",
+    "errors": []
+  },
+  "15": {
+    "title": "趋势监控",
+    "url": "/eval/monitor",
+    "chrome": "159.0.8154.113",
+    "ms": 28,
+    "path": "/eval/monitor",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "趋势监控"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        7,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        8,
+        200
+      ],
+      [
+        "/api/eval/monitor/config",
+        8,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "趋势监控\n监控评测通过率、失败集中度与质量漂移趋势。\n刷新\n评测域\n7d\n30d\n90d\n暂无评测域。请先配置评测域并运行评测，再查看趋势。",
+    "errors": []
+  },
+  "16": {
+    "title": "现场提问",
+    "url": "/eval/field-questions",
+    "chrome": "159.0.8154.113",
+    "ms": 31,
+    "path": "/eval/field-questions",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "现场提问"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/eval/field-questions",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "现场提问\n从访问日志里反复出现、且不是权限拒绝的业务问法。收成用例前要补问法。\n刷新\n暂无现场提问\n访问日志里还没有反复出现、且不是权限拒绝的业务问法。有候选后可在此收成评测用例。",
+    "errors": []
+  },
+  "17": {
+    "title": "安全评测候选",
+    "url": "/eval/security-candidates",
+    "chrome": "159.0.8154.113",
+    "ms": 33,
+    "path": "/eval/security-candidates",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "安全评测候选"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        14,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        7,
+        200
+      ],
+      [
+        "/api/eval/security-candidates",
+        8,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        14,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "安全评测候选\n从访问拒绝日志中提取权限与数据隔离场景，审定后转为安全评测用例。\n抽取候选\n0 个候选\n暂无安全评测候选\n点击「抽取候选」可读取最近最多 200 条符合条件的访问拒绝记录。若仍为空，请到访问日志调整时间范围和结果筛选，核对拒绝记录。\n选择候选后审定或生成 Diff",
+    "errors": []
+  },
+  "18": {
+    "title": "Agent",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 55,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": 629,
+    "api": [
+      [
+        "/api/admin/agents",
+        59,
+        200
+      ],
+      [
+        "/api/auth/status",
+        26,
+        200
+      ],
+      [
+        "/api/branding",
+        19,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        46,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/sqlite_full",
+      "/admin/agents/demo_agent",
+      "/admin/roles/sqlite_east",
+      "/admin/agents/east_agent",
+      "/admin/roles/sqlite_none",
+      "/admin/agents/none_agent"
+    ],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:36:20\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 30 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 30 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n2\n需修复角色或配置\n查看修复说明\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\nsqlite_east\nsqlite_full\nsqlite_none\n近 30 天活跃\n全部\n有业务调用\n仅连接\n闲置\n本页 3 条 / 筛选后共 3 条\n显示名/用户 ID\n\t角色\tToken\t\n近 30 天业务调用量\n\t\n最近业务使用\n\t操作\n\nSQLite Demo Full Agent\ndemo_agent\n\t\nsqlite_full\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo East Agent\neast_agent\n\t\nsqlite_east\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo Overreach Probe\nnone_agent\n\t\nsqlite_none\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n显示 1–3 / 3",
+    "errors": []
+  },
+  "19": {
+    "title": "Token 凭据",
+    "url": "/admin/tokens",
+    "chrome": "159.0.8154.113",
+    "ms": 82,
+    "path": "/admin/tokens",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "Token 凭据"
+    ],
+    "firstRow": 406,
+    "api": [
+      [
+        "/api/admin/tokens",
+        110,
+        200
+      ],
+      [
+        "/api/auth/status",
+        33,
+        200
+      ],
+      [
+        "/api/branding",
+        78,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/tokens/new",
+      "/admin/agents/demo_agent",
+      "/admin/agents/east_agent",
+      "/admin/agents/none_agent"
+    ],
+    "text": "Token 凭据\n全局查看、签发与定向吊销 Agent 访问凭据。推荐一台客户端安装使用一个 Token。\n签发新\nToken\n可用 Token\nⓘ\n3\n全系统共配置 3 个\n近 7 天业务活跃 Token\nⓘ\n0\n按业务调用判定\n30 天内到期\nⓘ\n0\n无近期到期\n已过期 / 停用\nⓘ\n0\n可续期或吊销\n/\n全部 Agent\nSQLite Demo Full Agent (demo_agent)\nSQLite Demo East Agent (east_agent)\nSQLite Demo Overreach Probe (none_agent)\n全部状态\n可用\n已过期\nAgent 已停用\n筛选后共 3 条凭据\nToken 标签 / 备注\n\t所属 Agent\t接入协议\tToken 核对提示\t生效角色\t\n最近业务使用\n\t\n过期时间\n\t操作\n\np0-sqlite-demo-full\n可用\n创建于 2026-12-05\n\t\nSQLite Demo Full Agent\ndemo_agent\n\t\nMCP\n\t无核对提示\t\nsqlite_full\n\t\n未访问\n\t存量永不过期，需轮换\t\n日志\n续期\n\n\np0-sqlite-demo-east\n可用\n创建于 2026-12-05\n\t\nSQLite Demo East Agent\neast_agent\n\t\nMCP\n\t无核对提示\t\nsqlite_east\n\t\n未访问\n\t存量永不过期，需轮换\t\n日志\n续期\n\n\np0-sqlite-demo-none\n可用\n创建于 2026-12-05\n\t\nSQLite Demo Overreach Probe\nnone_agent\n\t\nMCP\n\t无核对提示\t\nsqlite_none\n\t\n未访问\n\t存量永不过期，需轮换\t\n日志\n续期\n显示 1–3 / 3",
+    "errors": []
+  },
+  "20": {
+    "title": "角色权限",
+    "url": "/admin/roles",
+    "chrome": "159.0.8154.113",
+    "ms": 34,
+    "path": "/admin/roles",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1436,
+    "h1": [
+      "角色权限"
+    ],
+    "firstRow": 431,
+    "api": [
+      [
+        "/api/admin/roles",
+        29,
+        200
+      ],
+      [
+        "/api/auth/status",
+        8,
+        200
+      ],
+      [
+        "/api/branding",
+        17,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        9,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        21,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/new",
+      "/admin/roles/sqlite_full",
+      "/admin/roles/sqlite_east",
+      "/admin/roles/sqlite_none",
+      "/admin/roles/lucy_admin",
+      "/admin/roles/lucy_ops_reader"
+    ],
+    "text": "角色权限\n管理授权角色（给 Agent 的权限包）：数据库连接、数据表与 MCP 工具授权范围。站点角色（Admin／Ops）在登录账户页配置，二者不是同一概念。\n新建 Role\nRole 总数\nⓘ\n5\n正式 Role（不含参考模板）\n使用中\nⓘ\n3\n至少 1 个 Agent 引用\n未引用\nⓘ\n1\n正式 Role 暂无 Agent 绑定\n解析异常\nⓘ\n3\n正式 Role 权限解析失败\n\n有 3 个正式 Role 解析异常，可通过筛选「待修复」查看。\n\n全部正式 Role\n使用中\n待修复\n未引用\n参考模板\n高级筛选\n序号\t角色 ID / 说明\t状态 / 来源\t数据范围\tMCP 工具\t引用 Agent\t配置写入时间\t操作\n1\t\nsqlite_full\nSQLite demo full-access agent (frozen fixture truth)\n\t\n正式\n待修复\n使用中\n\t0 个 source · 1 个 conn\t\n7 个能力 · 7 个配置项\ndata_catalog_list\ndata_query_run\ndata_schema_get\ndata_query_explain\ndata_session_begin\nwiki_search\nwiki_get\n\t1 个(SQLite Demo Full Agent)\t2027-01-02 23:35\t\n编辑\n\n2\t\nsqlite_east\nSQLite demo row-policy agent (region = East only)\n\t\n正式\n待修复\n使用中\n\t0 个 source · 1 个 conn\t\n4 个能力 · 4 个配置项\ndata_catalog_list\ndata_query_run\ndata_schema_get\ndata_query_explain\n\t1 个(SQLite Demo East Agent)\t2027-01-02 23:35\t\n编辑\n\n3\t\nsqlite_none\nSQLite demo overreach probe (no data tables)\n\t\n正式\n使用中\n\t0 个 source · 0 个 conn\t\n3 个能力 · 3 个配置项\nwiki_search\nwi",
+    "errors": []
+  },
+  "21": {
+    "title": "行权限视图",
+    "url": "/admin/row-policies",
+    "chrome": "159.0.8154.113",
+    "ms": 47,
+    "path": "/admin/row-policies",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1314,
+    "h1": [
+      "行权限视图"
+    ],
+    "firstRow": 471,
+    "api": [
+      [
+        "/api/admin/row-policy/views/tables",
+        43,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/filter-options",
+        41,
+        200
+      ],
+      [
+        "/api/auth/status",
+        24,
+        200
+      ],
+      [
+        "/api/branding",
+        17,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/tables",
+        17,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/filter-options",
+        14,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        11,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/row-policy-templates",
+      "/admin/roles"
+    ],
+    "text": "行权限视图\n按表查看实际生效的行约束。\n快照\n配置行权限\n行策略模板\n连接\n全部连接\nlucy-ops\nSchema\n全部 Schema\nmain\n表\n角色\nAgent\n全部表\n仅受限表\n\n本页只读。修改请到 角色权限。\n\n快照部分可用 · 3 条解析失败\n表清单\n筛选后共 12 张表\n表\t角色数\tAgent 数\t有效行授予\nops_access_paths\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_agent_activity\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_agents\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_call_tables\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_calls\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_edge_signals\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_grant_paths\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_map_meta\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_map_nodes\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_question_kpi_agents\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_table_adoption\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_tokens\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\n显示 1–12 / 12\n\n选择左侧一张表，查看实际生效的行约束。",
+    "errors": []
+  },
+  "22": {
+    "title": "访问关系图",
+    "url": "/admin/access-map",
+    "chrome": "159.0.8154.113",
+    "ms": 36,
+    "path": "/admin/access-map",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "访问关系图"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/admin/access-map",
+        448,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        46,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/config-audit",
+      "/admin/agents"
+    ],
+    "text": "访问关系图\n授权路径与窗口内实际访问对照。\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n对照访问日志\n2 个 Agent 授权未能解析，结果不完整。授权余量与闲置清单暂停判定，缺失的当前授权需核查；已取得快照证据的结论保留。前往配置审计\n关系图\n数据表\n进入允许调用 0\n\n尚无 Agent 授权关系。\n\n当前窗口内无授权且无访问；请到授权配置入口添加 Agent 授权。\n\n前往 Agent 凭据\n\n关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接\n\n窗口起止：2026-12-26T15:36:25.846Z ~ 2027-01-02T15:36:25.846Z\n\n快照：不适用（无可评估路径） · 按访问路径去重低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\n授权部分缺失：授权余量与闲置清单暂停判定，缺失的当前授权需核查；已取得快照证据的结论保留。\n\nconfig 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+    "errors": []
+  },
+  "23": {
+    "title": "访问日志",
+    "url": "/admin/audit",
+    "chrome": "159.0.8154.113",
+    "ms": 31,
+    "path": "/admin/audit",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1160,
+    "h1": [
+      "访问日志"
+    ],
+    "firstRow": 904,
+    "api": [
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        12,
+        200
+      ],
+      [
+        "/api/admin/diagnostics/runtime-summary",
+        19,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        22,
+        200
+      ],
+      [
+        "/api/admin/audit/turns",
+        402,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        13,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        15,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        10,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        10,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        11,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        10,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        6,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "访问日志\n按问询和工具调用追溯 Agent 访问行为、权限裁决与执行耗时。\n暂停刷新\n导出\n导出审计证据包\n正式完整导出\n问询记录\n调用流水\n问询记录按一次用户问询聚合，适合查看整体结果、涉及数据表和慢调用概况。\n字段说明\n查看审计口径\n近 1 小时\n近 24 小时\n近 7 天\n近 30 天\n今日\n自定义\n全部状态\n成功\n错误\n拒绝\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n时间\n高级筛选\n全部\n交互式\n集成\n探针\n未分类\n先失败后成功\n全部失败\n预算终止\n截断交付\n筛选计数\n接入类别\ninteractive\n0\nintegration\n0\nprobe\n0\nunclassified\n0\n结果类别\nok\n0\nerror\n0\ndenied\n0\nbudget_stop\n0\nunknown\n0\n工具\n原文状态\nreported\n0\nunreported\n0\nsuppressed\n0\nlegacy\n0\n是否截断\ntrue\n0\nfalse\n0\nunknown\n0\nSQL 是否发往数据库\nyes\n0\nno\n0\nunknown\n0\nnot_applicable\n0\n执行结果\nok\n0\nfailed\n0\nnot_executed\n0\nunknown\n0\nnot_applicable\n0\n交付终态\ndelivered\n0\nfailed\n0\ninterrupted\n0\npending\n0\nunknown\n0\n共 0 条\n真实问询 0 · 未上报问询 0 · 会话访问 0\n未上报原文时按会话保留问询。\n序号\t问询 ID\t开始时间\t问询时长\tAgent\t客户端\t会话 ID\t问询种类\t问询摘要\t关联调用数\t预算终止次数\t涉及数据表\t结果\t来源\n暂无问询记录\n‹ 上一页\n1 / 1\n下一页 ›\n运行时诊断\n无异常记录",
+    "errors": []
+  },
+  "24": {
+    "title": "MCP 调试台",
+    "url": "/admin/mcp-playground",
+    "chrome": "159.0.8154.113",
+    "ms": 25,
+    "path": "/admin/mcp-playground",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "MCP 调试台"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        10,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        8,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        7,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "MCP 调试台\n检查这个 Agent 能不能连上，或者能不能查某张表。\nAgent\n选择 Agent\nSQLite Demo Full Agent (demo_agent)\nSQLite Demo East Agent (east_agent)\nSQLite Demo Overreach Probe (none_agent)",
+    "errors": []
+  },
+  "25": {
+    "title": "配置审计",
+    "url": "/admin/config-audit",
+    "chrome": "159.0.8154.113",
+    "ms": 29,
+    "path": "/admin/config-audit",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "配置审计"
+    ],
+    "firstRow": 343,
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ],
+      [
+        "/api/admin/config-audit",
+        3,
+        200
+      ],
+      [
+        "/api/admin/config-audit",
+        4,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "配置审计\n查看各类配置与内容资产的写入记录、变更内容和操作者。\n导出 CSV\n已提交\n失败\n待定\n已回滚\n全部状态\n时间\n全部时间\n近 24 小时\n近 7 天\n近 30 天\n—\n全部资产域\n访问治理\n语义 YAML\n业务 Wiki\n评测\n发布\n全部变更类型\n创建 Agent\nAgent 信息变更\n删除 Agent\n创建角色\n角色变更\n删除角色\n行权限变更\n创建 Token\n续期 Token\n吊销 Token\n启用表范围更新\n新增 Schema\n移除 Schema\n新建连接\n编辑连接\n删除连接\n表语义保存\n表语义导入\n新建 Wiki\n编辑 Wiki\n上传新建 Wiki\n上传覆盖 Wiki\n恢复 Wiki 版本\n移动 Wiki\n评测用例保存\n评测套件导入\n安全评测候选晋级\n语义资产发布\n1–1 / 共 1 条\n序号\t时间\t操作者\t来源\t资产域\t变更类型\t目标\t文件路径\t写入状态\n1\t2027/1/2 23:35:51\tux_owner\twebui_admin_auth\t访问治理\tadmin_bootstrap\tux_owner\twebui/config/admins.yaml\t已提交\n‹ 上一页\n1 / 1\n下一页 ›",
+    "errors": []
+  },
+  "26": {
+    "title": "品牌外观",
+    "url": "/admin/branding",
+    "chrome": "159.0.8154.113",
+    "ms": 23,
+    "path": "/admin/branding",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 934,
+    "h1": [
+      "品牌外观"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "系统设置\n品牌外观\n配置客户 Logo、产品简称、产品名称、副标题与客户端配置标识。\n客户 Logo\n\n支持 PNG / JPEG / GIF，最大 512 KB。不支持 SVG / WebP。超尺寸不会自动裁切，请缩小后再传。\n\nL\n\n当前 Logo\n\n当前使用默认字母标识\n\n选择客户 Logo 文件\n上传\nLogo\n恢复默认\nLogo\n产品名称与副标题\n\n当前使用默认品牌占位。留空保存即可恢复默认。\n\n产品简称\n\n默认值：Lucy\n\n产品名称\n\n默认值：Lucy WebUI\n\n副标题\n\n默认值：可信 Agent 数据层\n\n客户端配置标识\n\n连接名前缀为 2–32 位小写字母、数字或连字符。留空时从自定义产品名或标题生成，无法生成时使用 semantic。通用连接名为 semantic-data-agent。\n\n当前没有待保存的更改\n\n保存品牌文案\n预览\n\n输入时实时更新，保存后应用到实际界面。\n\n侧栏品牌区\nL\nLucy WebUI\n可信 Agent 数据层\n登录页\nL\nLucy WebUI",
+    "errors": []
+  },
+  "27": {
+    "title": "登录账户",
+    "url": "/admin/accounts",
+    "chrome": "159.0.8154.113",
+    "ms": 25,
+    "path": "/admin/accounts",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1089,
+    "h1": [
+      "登录账户"
+    ],
+    "firstRow": 209,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        9,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        11,
+        200
+      ],
+      [
+        "/api/admin/admins/duty-policy",
+        18,
+        200
+      ],
+      [
+        "/api/admin/admins",
+        14,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        4,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles",
+      "/admin/agents"
+    ],
+    "text": "登录账户\n管理 WebUI 登录账户的站点角色（Admin／Ops）。站点角色管登录与高危发权；授权角色在「角色权限」页配置，二者不是同一概念。\n新建账户\n站点角色 vs 授权角色\n帮助：站点角色 vs 授权角色\n概念\t管什么\t入口\n站点角色\t谁能登录、能做哪些治理（Admin／Ops；Explorer通常无登录账户）\t本页登录账户\n授权角色\t给 Agent 的权限包（问数范围、全启用表、配置助手能力等）\t角色权限\n\nExplorer ≠ Tableau Explorer；问数 Agent／配置助手是能力称呼，不是第四站点档。旧称 Consumer 已弃用。\n\n当前为需登录模式：站点角色仅 Admin（所有者）与 Ops（运维）两档；高危发权与账户治理走所有者路径，日常治理走运维路径。不为 Explorer／全启用表／配置助手新增登录枚举。\n\n职责与委托\n\n先分配登录账户的工作范围，再按需委托助手。业务问数另在角色权限中配置。\n\n尚未启用职责隔离。分配后请预检，再决定是否启用。 · 当前版本 0\n\n启用后无法直接关闭。所有登录账户（含所有者）都将无法上传或恢复知识文档、新建连接、发布语义资产等。仍需这些操作时，请保留现状。\n\n查看将停用的全部操作（73）\n核对现有助手及问数职责（3）\n登录账户 \n选择启用中的账户\nux_owner\n工作任务 \n系统运维 · 查看运行状态\n系统运维 · 查看诊断摘要\n知识治理 · 查看文档\n知识治理 · 更新正文\n指标治理 · 浏览字典\n指标治理 · 查看详情\n指标治理 · 查看健康\n指标治理 · 新建草稿\n指标治理 · 编辑草稿\n指标治理 · 批量导入草稿\n指标治理 · 调整绑定\n指标治理 · 认证\n指标治理 · 取消认证\n指标治理 · 维护已认证指标\n指标治理 · 废弃\n指标治理 · 恢复为草稿\n指标治理 · 维护已废弃指标\n指标治理 · 移动或重命名\n指标治理 · 删除\n指标治理 · 查阅操作回执\n指标治理 · 列出候选来源\n指标治理 · 查看绑定来源\n受托核对 · 授权角色\n受托核对 · 行策略\n受托核对 · 助手身份\n受托核对 · 凭证状态\n系统运维 · 主动检查连接\n系统运维 · 重载执行层（仅所有者）\n系统运维 · 查看界",
+    "errors": []
+  },
+  "28": {
+    "title": "版本信息",
+    "url": "/admin/version",
+    "chrome": "159.0.8154.113",
+    "ms": 26,
+    "path": "/admin/version",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "版本信息"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        11,
+        200
+      ],
+      [
+        "/api/health",
+        6,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "系统设置\n版本信息\n产品版本\n0.46.0\nPreview\n构建提交\nfab155ff5a54\n复制\n随包 KTX 版本\n0.16.0",
+    "errors": []
+  },
+  "29": {
+    "title": "登录",
+    "url": "/login",
+    "chrome": "159.0.8154.113",
+    "ms": 4582,
+    "path": "/login",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/branding",
+        16,
+        200
+      ],
+      [
+        "/api/auth/status",
+        10,
+        200
+      ]
+    ],
+    "links": [
+      "/start"
+    ],
+    "text": "L\nLucy WebUI\n可信 Agent 数据层\n登录账户\n密码\n登录\n\n无法登录？ 查看系统手册 · 接入首页",
+    "errors": []
+  },
+  "30": {
+    "title": "公开接入",
+    "url": "/start",
+    "chrome": "159.0.8154.113",
+    "ms": 78,
+    "path": "/start",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 4589,
+    "h1": [
+      "让 AI Agent 安全连接 Lucy 数据与语义"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/branding",
+        17,
+        200
+      ],
+      [
+        "/api/public/start",
+        19,
+        200
+      ]
+    ],
+    "links": [
+      "/api/help/llms.txt"
+    ],
+    "text": "Lucy\nMCP\n·\nAgent 自接入入口\n让 AI Agent 安全连接 Lucy 数据与语义\n\n可信 Agent 数据层。 无需翻找复杂文档，只需一段标准 HTTP JSON-RPC 配置，即可让你的 Agent 按权限完成找表、读口径、取聚合结果与明细核验。\n\n开始配置\n浏览能力\nHTTP JSON-RPC\n标准 MCP 传输协议\nBearer Token\n按身份最小权限授权\n受控只读问数\n禁止任意完整 SQL\nsemantic-data-agent · mcp.json\nBearer\nClaude Code\nCodex\nHermes\n通用 MCP\n{\n  \"mcpServers\": {\n    \"semantic-data-agent\": {\n      \"type\": \"http\",\n      \"url\": \"http://127.0.0.1:7879/mcp\",\n      \"headers\": {\n        \"Authorization\": \"Bearer <LUCY_AGENT_TOKEN>\"\n      }\n    }\n  }\n}\n标准工作流\ndata_catalog_list → data_schema_get → data_query_run\n快速开始\n准备与核验\n\n三步完成接入自检。本页面不代持 Token，也不代发真实 MCP 请求。\n\n1\n准备凭据与客户端\n\n向管理员申请绑定相应角色的个人或 Agent Token，并确认你的客户端支持 HTTP JSON-RPC（如 Claude Code、Codex、Hermes 或 Cursor）。\n\n2\n填入本实例地址与配置\n\n在下方「Agent 接入」区域复制只含占位符 <LUCY_AGENT_TOKEN> 的配置片段，本地替换为你自己的真实 Token。\n\n3\n由客户端完成握手自检\n\n重启或刷新客户端的 MCP 连接，调用 data_catalog_list 确认能看到获准访问的数据目录，即表示接入通畅。\n\n核心能力\n能力概览\n\n围绕可信问数设计的现行规范工具集。实际可调用工具集合以当次身份授权与 tools/list 返回为准。\n\ndata_catalog_list找表与发现\n列出已",
+    "errors": []
+  },
+  "31": {
+    "title": "帮助",
+    "url": "/help",
+    "chrome": "159.0.8154.113",
+    "ms": 58,
+    "path": "/help",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 976,
+    "h1": [
+      "系统手册"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/branding",
+        11,
+        200
+      ],
+      [
+        "/api/version",
+        5,
+        200
+      ],
+      [
+        "/api/help/nav",
+        19,
+        200
+      ],
+      [
+        "/api/auth/status",
+        2,
+        200
+      ]
+    ],
+    "links": [
+      "/help/asking-better",
+      "/help/glossary",
+      "/help/metric-catalog",
+      "/help/business-wiki",
+      "/help/quick-start",
+      "/help/data-access-connections",
+      "/help/access-governance",
+      "/help/row-level-policy",
+      "/help/semantic-publish",
+      "/help/tools",
+      "/help/troubleshooting",
+      "/help/ai-resources",
+      "/help/faq-quick-reference",
+      "/help/system-overview",
+      "/help/onboarding-guide",
+      "/help/semantic-layer",
+      "/help/business-skill",
+      "/help/yaml-delivery-standard",
+      "/help/runtime-status-checklist",
+      "/help/role-list-preview",
+      "/help/mcp-session-upstream",
+      "/help/quality-evaluation",
+      "/help/mcp-integration",
+      "/help/configuration-reference",
+      "/help/handbook-baseline"
+    ],
+    "text": "系统手册\n从业务问数到客户端接入，查找操作步骤和问题解答。\n/\n业务问数与口径理解\n更好地提问\n术语表\n指标清单\n业务 Wiki\n管理员部署与权限治理\n快速上手\n数据连接\n权限\n行策略\n语义发布\nAgent / 客户端接入\n客户端接入\n可用工具\n接入自检\n技术问答\n高频任务\n忘记管理员密码\n排查故障\nAI 文档接口\n系统架构图\n文档流转图\n常见问题速查\n查看全部问题\n开发者\n在哪里新建数据库连接？\n数据库密码应该放在哪里？\n刷新目录后去哪里看表？\n管理员\n站点角色与授权角色有何不同？\n如何开通不同用户的权限？\n如何导出问询记录与调用流水？\n接入协作者\nMCP 返回 401 是什么原因？\n一次问询如何得到结果？\n为什么看不到刚启用的表？\n完整目录",
+    "errors": []
+  },
+  "32": {
+    "title": "连接测试",
+    "url": "/connections/test",
+    "chrome": "159.0.8154.113",
+    "ms": 28,
+    "path": "/connections/test",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "连通测试"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/connections",
+        3,
+        200
+      ],
+      [
+        "/api/project",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ]
+    ],
+    "links": [
+      "/connections"
+    ],
+    "text": "连通测试\n测试数据库连通性，验证凭据、网络与驱动配置是否正确。\n/data/lucy\n\n也可以在连接概览中对单个连接执行测试。 如需核对连接配置，请前往 连接概览。\n\n选择连接\nlucy-ops\n重新测试连接\n尚未测试",
+    "errors": []
+  },
+  "33": {
+    "title": "签发",
+    "url": "/admin/tokens/new",
+    "chrome": "159.0.8154.113",
+    "ms": 26,
+    "path": "/admin/tokens/new",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "签发新 Token"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ],
+      [
+        "/api/admin/tokens",
+        7,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        9,
+        200
+      ],
+      [
+        "/api/project",
+        7,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/tokens"
+    ],
+    "text": "‹ 返回\nToken\n凭据\n签发新 Token\n推荐一台客户端安装使用一个 Token。一旦关闭生成页面，将无法再看到 token 明文。请立即复制保存。\n所属 Agent *\n请选择 Agent\nSQLite Demo Full Agent (demo_agent)\nSQLite Demo East Agent (east_agent)\nSQLite Demo Overreach Probe (none_agent)\nToken 标签 *\n设备名备注（可选）\n仅用于管理员标识设备或用途（如：张三的 MacBook），不参与权限校验。可留空。\n接入协议 *\nMCP\n语义数据 API\n签发后不可修改；变更须签发新 Token 并吊销旧 Token。\n当前部署未启用独立数据面（split）与完整 WAL 权威模式，语义数据 API 未开放。\n过期时间（必填）\n快捷预设\n30 天\n90 天\n180 天\n1 年\n取消\n生成 Token",
+    "errors": []
+  },
+  "34": {
+    "title": "新建角色",
+    "url": "/admin/roles/new",
+    "chrome": "159.0.8154.113",
+    "ms": 30,
+    "path": "/admin/roles/new",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 807,
+    "h1": [
+      "新建 Role"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/connections",
+        7,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles"
+    ],
+    "text": "‹ 返回角色权限\n新建 Role\n新建授权角色（给 Agent 的权限包），不是站点角色。按表、MCP 工具和行级策略分别配置，最后一次确认并保存。\n基本信息\n可访问的表0\n允许的 MCP 工具11\n行级策略（可选）0\n用途说明\n本页创建的是授权角色，绑定到 Agent 后决定问数／配置能力；不是登录账户上的站点角色。\n不可把站点三档（Admin／Ops／Explorer）当作授权角色在本向导勾选。\nExplorer 是站点成员档（通常无 WebUI 登录），默认只用显式数据面授权；≠ Tableau Explorer。旧称 Consumer 已弃用。\n全启用表是覆盖当前全部业务已启用表的宽只读授权角色模板（旧称 Platform Explorer），不是第四站点角色，也不是 Admin。\n问数 Agent／配置助手是按有效授权展示的能力称呼，不是站点档。\n授权角色标识\n供 Agent 引用的技术标识；仅字母、数字、下划线和连字符，最多 64 位。\n说明\n配置助手任务（已选 0 项）\n\n已默认启用业务问答工具，请选择可访问的表；如需调整工具，可前往“允许的 MCP 工具”。\n\n生效边界摘要\n允许的连接\n0\n可访问的表\n0\nMCP 工具\n11\n限定行表\n0\n\n权限扩大 · 受影响 Agent 0 个",
+    "errors": []
+  },
+  "35": {
+    "title": "模板",
+    "url": "/admin/row-policy-templates",
+    "chrome": "159.0.8154.113",
+    "ms": 25,
+    "path": "/admin/row-policy-templates",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "行策略模板"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/admin/row-policy/templates",
+        9,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "行策略模板\n把重复的静态行条件抽成可复用的模板；模板与内联条件在同一选择器内取交集。\n快照\n模板列表\n\n还没有行策略模板。\n\n模板详情\n\n选择一个模板查看逐表可用性与引用清单。\n\n新建模板\n模板名\n说明\n谓词\n等于\n属于\n添加谓词\n预演\n正式保存\n清空\n\n先执行一次预演，查看影响表、Agent 与策略摘要变化后再保存。\n\n删除\n\n删除前必须先预演：模板仍被角色引用时，主操作不可用。\n\n预演删除\n正式删除\n编辑选中模板",
+    "errors": []
+  },
+  "36": {
+    "title": "授权摘要",
+    "url": "/admin/authorization-summary",
+    "chrome": "159.0.8154.113",
+    "ms": 24,
+    "path": "/admin/authorization-summary",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "授权摘要"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        2,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "授权摘要\n说清该主体可以访问哪些表、使用哪些工具、行边界是什么。\n\n缺少查询参数：请在地址里带上 kind 与 id。",
+    "errors": []
+  },
+  "37": {
+    "title": "日志对账",
+    "url": "/admin/audit-reconciliation",
+    "chrome": "159.0.8154.113",
+    "ms": 28,
+    "path": "/admin/audit-reconciliation",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1046,
+    "h1": [
+      "审计对账 · 使用概况"
+    ],
+    "firstRow": 409,
+    "api": [
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/admin/audit/reconciliation/usage",
+        77,
+        200
+      ],
+      [
+        "/api/admin/audit/reconciliation/usage",
+        40,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/audit"
+    ],
+    "text": "审计对账 · 使用概况\nToken 对账、完整使用明细与差异集合。不可观测的量显示原因，不显示 0。\n导出对账证据包\n返回访问日志\n近 24 小时\n近 7 天\n近 30 天\n账本上界 S = 6 · 快照 18c9d3d8826465444cfa9c0aed69d5d7e1e9683bfcf9a4bf78cef2367497ac83 · 单位 tool_call\nToken 对账\n配置数（已下发凭证）\n3\n启用 3 · 停用 0 · 过期 0\n活跃数（窗口内有独立工具调用）\n0\n工具调用 0 · 已排除协议事件 0\n活跃率\n0.0%\nN=0 / D=3\n差异集合\n差异类型\t规模\t身份（最多 20 个）\t原因\n已配置未活跃\t3\tsha256:5a9e03ac7f05, sha256:5b5a19e045f0, sha256:c244dea99710\tno_tool_call_in_window\n活跃但当前配置不可见\t0\t—\t—\n已停用或已删除\t0\t—\t—\n身份未核验\t0\t—\t—\n完整使用明细\n时间\t工具\t问询 ID\tToken 身份\t身份来源\t协议事件\n\n本窗口没有可展示的使用明细\n请调整时间范围或工具筛选条件后重试\n已返回 0 / 匹配 0 · 已到末页\n表排行（完整表身份）\n复制全文\n本窗口没有可核验的完整表身份\n单问询对账",
+    "errors": []
+  },
+  "38": {
+    "title": "日志来源",
+    "url": "/admin/audit-sources",
+    "chrome": "159.0.8154.113",
+    "ms": 24,
+    "path": "/admin/audit",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1160,
+    "h1": [
+      "访问日志"
+    ],
+    "firstRow": 904,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        11,
+        200
+      ],
+      [
+        "/api/admin/diagnostics/runtime-summary",
+        8,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        15,
+        200
+      ],
+      [
+        "/api/admin/audit/turns",
+        17,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        11,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        7,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        6,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        10,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        6,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        9,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "访问日志\n按问询和工具调用追溯 Agent 访问行为、权限裁决与执行耗时。\n暂停刷新\n导出\n导出审计证据包\n正式完整导出\n问询记录\n调用流水\n问询记录按一次用户问询聚合，适合查看整体结果、涉及数据表和慢调用概况。\n字段说明\n查看审计口径\n近 1 小时\n近 24 小时\n近 7 天\n近 30 天\n今日\n自定义\n全部状态\n成功\n错误\n拒绝\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n时间\n高级筛选\n全部\n交互式\n集成\n探针\n未分类\n先失败后成功\n全部失败\n预算终止\n截断交付\n筛选计数\n接入类别\ninteractive\n0\nintegration\n0\nprobe\n0\nunclassified\n0\n结果类别\nok\n0\nerror\n0\ndenied\n0\nbudget_stop\n0\nunknown\n0\n工具\n原文状态\nreported\n0\nunreported\n0\nsuppressed\n0\nlegacy\n0\n是否截断\ntrue\n0\nfalse\n0\nunknown\n0\nSQL 是否发往数据库\nyes\n0\nno\n0\nunknown\n0\nnot_applicable\n0\n执行结果\nok\n0\nfailed\n0\nnot_executed\n0\nunknown\n0\nnot_applicable\n0\n交付终态\ndelivered\n0\nfailed\n0\ninterrupted\n0\npending\n0\nunknown\n0\n共 0 条\n真实问询 0 · 未上报问询 0 · 会话访问 0\n未上报原文时按会话保留问询。\n序号\t问询 ID\t开始时间\t问询时长\tAgent\t客户端\t会话 ID\t问询种类\t问询摘要\t关联调用数\t预算终止次数\t涉及数据表\t结果\t来源\n暂无问询记录\n‹ 上一页\n1 / 1\n下一页 ›\n运行时诊断\n无异常记录",
+    "errors": []
+  },
+  "39": {
+    "title": "无匹配",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 851,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/admin/agents",
+        51,
+        200
+      ],
+      [
+        "/api/auth/status",
+        29,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        8,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        21,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:37:03\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 30 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 30 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n0\n当前无此异常\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\n近 30 天活跃\n全部\n有业务调用\n仅连接\n闲置\n清除筛选\n本页 0 条 / 筛选后共 0 条\n\n未找到符合条件的 Agent\n\n清除筛选\n共 0 条",
+    "errors": []
+  },
+  "40": {
+    "title": "清除后",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 76,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": 629,
+    "api": [
+      [
+        "/api/admin/agents",
+        51,
+        200
+      ],
+      [
+        "/api/auth/status",
+        29,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        8,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        21,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/sqlite_full",
+      "/admin/agents/demo_agent",
+      "/admin/roles/sqlite_east",
+      "/admin/agents/east_agent",
+      "/admin/roles/sqlite_none",
+      "/admin/agents/none_agent"
+    ],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:37:03\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 30 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 30 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n2\n需修复角色或配置\n查看修复说明\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\nsqlite_east\nsqlite_full\nsqlite_none\n近 30 天活跃\n全部\n有业务调用\n仅连接\n闲置\n本页 3 条 / 筛选后共 3 条\n显示名/用户 ID\n\t角色\tToken\t\n近 30 天业务调用量\n\t\n最近业务使用\n\t操作\n\nSQLite Demo Full Agent\ndemo_agent\n\t\nsqlite_full\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo East Agent\neast_agent\n\t\nsqlite_east\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo Overreach Probe\nnone_agent\n\t\nsqlite_none\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n显示 1–3 / 3",
+    "errors": []
+  },
+  "41": {
+    "title": "新建 Agent",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 43,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": 629,
+    "api": [
+      [
+        "/api/admin/agents",
+        51,
+        200
+      ],
+      [
+        "/api/auth/status",
+        29,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        8,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        21,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        27,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        23,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/sqlite_full",
+      "/admin/agents/demo_agent",
+      "/admin/roles/sqlite_east",
+      "/admin/agents/east_agent",
+      "/admin/roles/sqlite_none",
+      "/admin/agents/none_agent"
+    ],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:37:03\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 30 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 30 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n2\n需修复角色或配置\n查看修复说明\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\nsqlite_east\nsqlite_full\nsqlite_none\n近 30 天活跃\n全部\n有业务调用\n仅连接\n闲置\n本页 3 条 / 筛选后共 3 条\n显示名/用户 ID\n\t角色\tToken\t\n近 30 天业务调用量\n\t\n最近业务使用\n\t操作\n\nSQLite Demo Full Agent\ndemo_agent\n\t\nsqlite_full\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo East Agent\neast_agent\n\t\nsqlite_east\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo Overreach Probe\nnone_agent\n\t\nsqlite_none\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n显示 1–3 / 3",
+    "errors": []
+  },
+  "42": {
+    "title": "对象详情",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 48,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": 629,
+    "api": [
+      [
+        "/api/admin/agents",
+        51,
+        200
+      ],
+      [
+        "/api/auth/status",
+        29,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        8,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        21,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        27,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        23,
+        200
+      ],
+      [
+        "/api/admin/agents/demo_agent",
+        15,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/sqlite_full",
+      "/admin/agents/demo_agent",
+      "/admin/roles/sqlite_east",
+      "/admin/agents/east_agent",
+      "/admin/roles/sqlite_none",
+      "/admin/agents/none_agent"
+    ],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:37:03\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 30 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 30 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n2\n需修复角色或配置\n查看修复说明\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\nsqlite_east\nsqlite_full\nsqlite_none\n近 30 天活跃\n全部\n有业务调用\n仅连接\n闲置\n本页 3 条 / 筛选后共 3 条\n显示名/用户 ID\n\t角色\tToken\t\n近 30 天业务调用量\n\t\n最近业务使用\n\t操作\n\nSQLite Demo Full Agent\ndemo_agent\n\t\nsqlite_full\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo East Agent\neast_agent\n\t\nsqlite_east\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo Overreach Probe\nnone_agent\n\t\nsqlite_none\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n显示 1–3 / 3",
+    "errors": []
+  },
+  "43": {
+    "title": "编辑 Agent",
+    "url": "/admin/agents/demo_agent",
+    "chrome": "159.0.8154.113",
+    "ms": 31,
+    "path": "/admin/agents/demo_agent",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1519,
+    "h1": [
+      "SQLite Demo Full Agent"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        3,
+        200
+      ],
+      [
+        "/api/admin/agents/demo_agent",
+        14,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        9,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        2,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        17,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/agents",
+      "/admin/roles/sqlite_full",
+      "/admin/roles"
+    ],
+    "text": "‹ 返回\nAgent\nSQLite Demo Full Agent\n编辑显示名、备注或启用状态后可一步保存；变更角色需确认变更 diff。Cmd+S / Ctrl+S 保存。\n在 MCP 调试台试调\n变更历史\n删除\n\n有 Agent 暂时不能查数\n\nSQLite Demo Full Agent：角色 sqlite_full 没有对应到已发布的数据表。打开该角色，把连接和表改成语义资产里仍然存在的对象，然后保存。\n去修改角色\n\n保存成功后，这条提示会消失。\n\n基本信息\nToken\n权限预览\n变更预览\n用户 ID（不可改）\ndemo_agent\n显示名\n备注\n状态\n启用\n角色\n管理角色 →\n角色\n已选 1 个角色\n清空\nsqlite_full\n×\n平铺\n按前缀分组\n按连接分组\n仅看已选 (1)\n全选当前可见\n业务角色（4/4）\nsqlite_full\n· 待修复\n0 表 · SQLite demo full-access agent (frozen fixture truth)\nsqlite_east\n· 待修复\n0 表 · SQLite demo row-policy agent (region = East only)\nsqlite_none\n0 表 · SQLite demo overreach probe (no data tables)\nlucy_ops_reader\n12 表 · 平台用量分析（授权角色，非站点角色；旧称运维问数角色）：只读访问平台用量连接（lucy-ops）的调用流水与可问治理面源，可查看生成 SQL。与全启用表正交，不并入 lucy_admin。\n全启用表\nlucy_admin\n全启用表\n· 待修复\n全启用表（兼容旧称 Platform Explorer／平台探索）：当前全部业务已启用表只读问数，不含平台用量；属授权角色模板，不是站点 Admin／不是第四站点角色。新启用表随目录自动生效。\n所选角色待修复，不能保存\n个人行限制\nconstraints\nⓘ\n添加行限制\n\n当前角色没有已授权的表，不能添加个人行限制。\n\n未设置",
+    "errors": []
+  },
+  "44": {
+    "title": "权限",
+    "url": "/admin/agents/demo_agent?tab=permissions",
+    "chrome": "159.0.8154.113",
+    "ms": 32,
+    "path": "/admin/agents/demo_agent",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 910,
+    "h1": [
+      "SQLite Demo Full Agent"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/admin/agents/demo_agent",
+        20,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        13,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        8,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        5,
+        200
+      ],
+      [
+        "/api/admin/authorization-summary/agent/demo_agent",
+        13,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/agents",
+      "/admin/roles/sqlite_full"
+    ],
+    "text": "‹ 返回\nAgent\nSQLite Demo Full Agent\n编辑显示名、备注或启用状态后可一步保存；变更角色需确认变更 diff。Cmd+S / Ctrl+S 保存。\n在 MCP 调试台试调\n变更历史\n删除\n\n有 Agent 暂时不能查数\n\nSQLite Demo Full Agent：角色 sqlite_full 没有对应到已发布的数据表。打开该角色，把连接和表改成语义资产里仍然存在的对象，然后保存。\n去修改角色\n\n保存成功后，这条提示会消失。\n\n基本信息\nToken\n权限预览\n变更预览\n授权摘要\n\n授权摘要当前不可用：授权配置当前不可用。这不代表该主体没有权限，只代表当前读不到可证明的授权结果。\n\nrole_resolution_failed：role_resolution_failed:sqlite_full\n关联页面\n访问关系图\n技术详情\n\n下方权限仅表示配置范围，不是实际会话的 tools/list 清单；本次会话未核验。\n\n当前角色\nsqlite_full\nrole_resolution_failed:sqlite_full\n数据能力\n\n当前权限无法解析。请先迁移到有效角色。",
+    "errors": []
+  },
+  "45": {
+    "title": "签发给指定对象",
+    "url": "/admin/agents/demo_agent/tokens/new",
+    "chrome": "159.0.8154.113",
+    "ms": 28,
+    "path": "/admin/agents/demo_agent/tokens/new",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "为 demo_agent 创建新 Token"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/admin/tokens",
+        15,
+        200
+      ],
+      [
+        "/api/project",
+        8,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/agents/demo_agent"
+    ],
+    "text": "‹ 返回\nAgent\n详情\n为 demo_agent 创建新 Token\n推荐一台客户端安装使用一个 Token。一旦关闭生成页面，将无法再看到 token 明文。请立即复制保存。\nToken 标签 *\n设备名备注（可选）\n仅用于管理员标识设备或用途（如：张三的 MacBook），不参与权限校验。可留空。\n接入协议 *\nMCP\n语义数据 API\n签发后不可修改；变更须签发新 Token 并吊销旧 Token。\n当前部署未启用独立数据面（split）与完整 WAL 权威模式，语义数据 API 未开放。\n过期时间（必填）\n快捷预设\n30 天\n90 天\n180 天\n1 年\n取消\n生成 Token",
+    "errors": []
+  },
+  "46": {
+    "title": "角色详情",
+    "url": "/admin/roles/sqlite_full",
+    "chrome": "159.0.8154.113",
+    "ms": 35,
+    "path": "/admin/roles/sqlite_full",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 819,
+    "h1": [
+      "sqlite_full"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        15,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/admin/roles/sqlite_full",
+        18,
+        200
+      ],
+      [
+        "/api/connections",
+        6,
+        200
+      ],
+      [
+        "/api/admin/authorization-summary/role/sqlite_full",
+        11,
+        200
+      ],
+      [
+        "/api/admin/roles/sqlite_full/context-access",
+        13,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles"
+    ],
+    "text": "‹ 返回角色权限\nsqlite_full\n正式 Role\n1 个\nAgent\n引用\n删除 Role\n\n无法删除：仍被 Agent「SQLite Demo Full Agent」引用。请先解除该 Agent 的引用后再删除。\n\n概览\n可访问的表2\n允许的 MCP 工具7\n行级策略（可选）0\n使用情况\n授权摘要\n\n授权摘要当前不可用：授权配置当前不可用。这不代表该主体没有权限，只代表当前读不到可证明的授权结果。\n\nrole_resolution_failed：role_resolution_failed:sqlite_full\n关联页面\n访问关系图\n技术详情\n授权角色标识\n供 Agent 引用的技术标识；仅字母、数字、下划线和连字符，最多 64 位。\n说明\n配置助手任务（已选 0 项）\n生效边界摘要\n允许的连接\n1\n可访问的表\n2\nMCP 工具\n7\n限定行表\n0\n\n范围未变化 · 受影响 Agent 1 个\n\n角色 sqlite_full 没有对应到已发布的数据表。打开该角色，把连接和表改成语义资产里仍然存在的对象，然后保存。\n\n上下文可见范围（只读）\n\n业务 Wiki：可发现 0 / 可读取 0\n业务 Skill：可发现 0 / 可读取 0\n\n对象授权只在 Wiki / Skill 编辑页修改；通道由「允许的 MCP 工具」决定。",
+    "errors": []
+  },
+  "47": {
+    "title": "表编辑",
+    "url": "/catalog/lucy-ops/main/ops_agents",
+    "chrome": "159.0.8154.113",
+    "ms": 42,
+    "path": "/catalog/lucy-ops/main/ops_agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1372,
+    "h1": [
+      "ops_agents"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        10,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/sources/lucy-ops/main/ops_agents",
+        25,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ],
+      [
+        "/api/sources/lucy-ops/main/ops_agents",
+        68,
+        200
+      ]
+    ],
+    "links": [
+      "/catalog"
+    ],
+    "text": "‹ 返回语义资产\nops_agents\n连接：\nlucy-ops\nSchema：\nmain\n导入 YAML\n导出 YAML\n校验\n保存\n尚未同步索引并生效，纯明细查询暂不可用\n\n存在尚未同步生效的语义变更，纯明细查询按保护策略暂不可用。请由管理员在低并发时段执行「同步索引并生效」；系统不会自动恢复。\n\n同步索引并生效\n\n在线编辑\n\n基础语义\n字段\n7 字段\n指标\n3 指标\n分群\n0 分群\n关联\n0 关联\n表描述\n物理注释 (DB)\n\n配置 Agent 人口（治理投影快照行）。\n\nAI 建议描述\n采纳 AI 描述\n\nOne row per configured Agent from access.yaml for a governance snapshot (`snapshot_id`). Population is the configured Agent set (including disabled). Use `agent_count` for Q1 configured Agent population; sum `available_token_count` for available Token population. Never answer `count(distinct token_label)` as a Token population. Filter by `snapshot_id` is injected by the proxy; do not invent zeros when the governance snapshot is unready.\n\n人工描述 (HUMAN)\n行粒度\nOVERLAY\nsnapshot_id\n×\nagent_id\n×\nagent_id\nPK\nsnapshot_id\nPK\nagent_name\navailable_token_count\nconfigured_token_count\nenabled\nrole_id\n\n变更审阅\n\n有未保存修改\n影响文件 1\n未知 YAML Key 0\n导入来源\n未导入\n影响文件\n1\n本次变更\n1 个影响文件\n\n暂无业务语义变更。\n\n影响文件\nsemantic-layer/luc",
+    "errors": []
+  },
+  "48": {
+    "title": "关联编辑",
+    "url": "/joins/lucy-ops/main/ops_agents",
+    "chrome": "159.0.8154.113",
+    "ms": 28,
+    "path": "/catalog/lucy-ops/main/ops_agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1171,
+    "h1": [
+      "ops_agents"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/sources/lucy-ops/main/ops_agents",
+        23,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        7,
+        200
+      ],
+      [
+        "/api/joins/candidates",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        7,
+        200
+      ],
+      [
+        "/api/sources/lucy-ops/main/ops_agents",
+        51,
+        200
+      ]
+    ],
+    "links": [
+      "/catalog"
+    ],
+    "text": "‹ 返回语义资产\nops_agents\n连接：\nlucy-ops\nSchema：\nmain\n导入 YAML\n导出 YAML\n校验\n保存\n尚未同步索引并生效，纯明细查询暂不可用\n\n存在尚未同步生效的语义变更，纯明细查询按保护策略暂不可用。请由管理员在低并发时段执行「同步索引并生效」；系统不会自动恢复。\n\n同步索引并生效\n\n在线编辑\n\n基础语义\n字段\n7 字段\n指标\n3 指标\n分群\n0 分群\n关联\n0 关联\n\n关联\n\nOVERLAY\n\n关联声明表间连接方式，支撑跨表问答与分析。正式关系写入 overlay；候选关系先保存在 sidecar。候选来自字段名启发式，不是强语义推断。\n\n已确认关系\n\n当前表还没有正式关联关系。\n\n候选关系\n\n以下候选由字段名启发式生成或来自 sidecar，仅供人工确认，不代表已验证的业务关联。\n\nsnapshots\nops_agents.snapshot_id = snapshots.snapshot_id\n多对一\n保留为候选\n标记为不采用\n确认写入语义层\nagents\nops_agents.agent_id = agents.agent_id\n多对一\n保留为候选\n标记为不采用\n确认写入语义层\nroles\nops_agents.role_id = roles.role_id\n多对一\n保留为候选\n标记为不采用\n确认写入语义层\n\n变更审阅\n\n有未保存修改\n影响文件 1\n未知 YAML Key 0\n导入来源\n未导入\n影响文件\n1\n本次变更\n1 个影响文件\n\n暂无业务语义变更。\n\n影响文件\nsemantic-layer/lucy-ops/ops_agents.yaml\nYAML Diff\nYAML\n校验\n\nYAML Diff\n\nIndex: semantic-layer/lucy-ops/ops_agents.yaml\n===================================================================\n--- semantic-layer/lucy-ops/ops_agents.yaml\tcurrent\n+++ semantic-layer/lucy-ops/ops_agents.yaml\tprop",
+    "errors": []
+  },
+  "49": {
+    "title": "授权摘要（带对象）",
+    "url": "/admin/authorization-summary?kind=agent&id=demo_agent",
+    "chrome": "159.0.8154.113",
+    "ms": 35,
+    "path": "/admin/authorization-summary",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "授权摘要"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/admin/authorization-summary/agent/demo_agent",
+        18,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "授权摘要\n说清该主体可以访问哪些表、使用哪些工具、行边界是什么。\n\n授权摘要当前不可用：授权配置当前不可用。这不代表该主体没有权限，只代表当前读不到可证明的授权结果。\n\nrole_resolution_failed：role_resolution_failed:sqlite_full\n关联页面\n访问关系图\n技术详情",
+    "errors": []
+  },
+  "50": {
+    "title": "手册正文",
+    "url": "/help/asking-better",
+    "chrome": "159.0.8154.113",
+    "ms": 62,
+    "path": "/help/asking-better",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 3285,
+    "h1": [
+      "系统手册"
+    ],
+    "firstRow": 819,
+    "api": [
+      [
+        "/api/branding",
+        20,
+        200
+      ],
+      [
+        "/api/version",
+        11,
+        200
+      ],
+      [
+        "/api/help/nav",
+        10,
+        200
+      ],
+      [
+        "/api/help/pages/asking-better",
+        5,
+        200
+      ],
+      [
+        "/api/auth/status",
+        5,
+        200
+      ]
+    ],
+    "links": [
+      "/help/faq-quick-reference",
+      "/help/system-overview",
+      "/help/quick-start",
+      "/help/asking-better",
+      "/help/onboarding-guide",
+      "/help/data-access-connections",
+      "/help/semantic-layer",
+      "/help/business-wiki",
+      "/help/business-skill",
+      "/help/metric-catalog",
+      "/help/semantic-publish",
+      "/help/yaml-delivery-standard",
+      "/help/runtime-status-checklist",
+      "/help/access-governance",
+      "/help/role-list-preview",
+      "/help/row-level-policy",
+      "/help/mcp-session-upstream",
+      "/help/quality-evaluation",
+      "/help/tools",
+      "/help/mcp-integration",
+      "/help/configuration-reference",
+      "/help/glossary",
+      "/help/troubleshooting",
+      "/help/handbook-baseline",
+      "/help/ai-resources",
+      "/api/help/pages/asking-better.md"
+    ],
+    "text": "系统手册\n/\n快速开始\n系统手册\n/\n快速开始\n常见问题速查\n系统概述与架构拓扑\n快速上手\n更好提问与常见任务\n接入向导\n数据与语义\n数据接入 · 连接 / Schema / 表范围\n业务上下文 · 语义层\n业务上下文 · Wiki\n业务上下文 · 业务 Skill\n业务上下文 · 指标清单\n语义发布 · 发布工作台与发布记录\nYAML 规范与交付验收\n运行与治理\n运行状态 · 系统概览与上线检查\n访问治理 · 角色 / Agent / Token\n访问治理 · 角色列表与权限预览\n访问治理 · 行级策略\n访问治理 · MCP 会话与上游连接\n质量评测\n接入与参考\n客户端接入矩阵\nAgent / 客户端接入指南\n配置与环境变量速查\n术语表\nFAQ 与排障指南\n文档基线与版本说明\nAI 文档接口\nAI Resources · Agent 文档接入\n快速开始\n复制 Markdown\n.md\n更好提问与常见任务\n\n好问题会把 Lucy 从「回答机器」变成「分析伙伴」。问题越接近业务决策，Lucy 越容易选择正确口径、维度和解释方式；但具体口径仍以语义层、指标清单与来源注脚为准，问题描述不能替代标准定义。本节给出可复用的提问规则、会议场景与任务模板。\n\n7.1 五条提问规则\n说清时间范围：最近 30 天、2023–2026、当前快照。\n说清指标：销售额、订单数、利润率、客户数等。\n说清维度：按区域、品类、客户细分、年份等拆解。\n说清判断目标：找最高／最低、异常、差异来源或改善优先级。\n要求说明口径和限制：让回答附上使用的官方指标名、数据基准截止时间，以及是否走字典外探索。\n7.2 从模糊到可验证\n不要这样问\t改成这样问\n销售怎么样？\t按年份和区域比较 2023–2026 年销售额、订单数和利润率，指出需要复盘的区域。\n客户好不好？\t按客户细分比较总利润和利润率，并解释规模与效率的差异。\n折扣是不是太高？\t用加权平均折扣率按品类排序，并说明是否影响利润率。\n7.3 四个高频会议场景\n场景\t问法要点\n老板问：这个数到底是多少？\t说清指标名、时间范围和筛选条件，并要求回答使用的官方指标名和数据基准截止时间。\n团队争：问题到底出在哪？\t指定拆解维度（区域、品类、年份、客户类型等），让",
+    "errors": []
+  },
+  "51": {
+    "title": "评测域",
+    "url": "/eval/cases/superstore",
+    "chrome": "159.0.8154.113",
+    "ms": 26,
+    "path": "/eval/cases/superstore",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "评测用例"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        5,
+        200
+      ],
+      [
+        "/api/eval/cases/superstore",
+        4,
+        500
+      ],
+      [
+        "/api/eval/runs",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        17,
+        200
+      ],
+      [
+        "/api/eval/cases/superstore",
+        3,
+        500
+      ]
+    ],
+    "links": [],
+    "text": "评测用例\n管理数据问答与语义质量的评测用例及预期结果。\n未找到评测域\n请确认 evals/ 目录下有对应的 cases yaml 文件。",
+    "errors": []
+  },
+  "52": {
+    "title": "新建用例",
+    "url": "/eval/cases/superstore/new",
+    "chrome": "159.0.8154.113",
+    "ms": 37,
+    "path": "/eval/cases/superstore/new",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 944,
+    "h1": [
+      "新建评测用例"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        8,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "‹ 返回评测用例\n新建评测用例\n预览 Diff\n保存\n元数据\n问题 & 期望\nSQL 断言\n工具断言\n结果断言\n关联 & 上下文\nYAML 预览\nRaw JSON\nCase ID *\ncase_type\nsingle_turn\nmulti_turn\n评测域（只读）\nskill_version\nsemantic_version\nmodel_id\nsnapshot_date\ncoverage\n— 未设置 —\nbasic\nanti_pattern\nedge\nfallback\nmulti_turn\npath\nnotes",
+    "errors": []
+  },
+  "53": {
+    "title": "用例详情缺失",
+    "url": "/eval/cases/superstore/uxmissing",
+    "chrome": "159.0.8154.113",
+    "ms": 26,
+    "path": "/eval/cases/superstore/uxmissing",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/eval/cases/superstore/uxmissing",
+        5,
+        500
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        11,
+        200
+      ],
+      [
+        "/api/eval/cases/superstore/uxmissing",
+        12,
+        500
+      ]
+    ],
+    "links": [],
+    "text": "正在加载评测用例…",
+    "errors": []
+  },
+  "54": {
+    "title": "运行详情缺失",
+    "url": "/eval/runs/uxmissing",
+    "chrome": "159.0.8154.113",
+    "ms": 34,
+    "path": "/eval/runs/uxmissing",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        13,
+        200
+      ],
+      [
+        "/api/eval/runs/uxmissing",
+        4,
+        404
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "正在加载评测运行详情…",
+    "errors": []
+  },
+  "55": {
+    "title": "登录表单",
+    "url": "/login",
+    "chrome": "159.0.8154.113",
+    "ms": 4591,
+    "path": "/login",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/branding",
+        9,
+        200
+      ],
+      [
+        "/api/auth/status",
+        4,
+        200
+      ]
+    ],
+    "links": [
+      "/start"
+    ],
+    "text": "L\nLucy WebUI\n可信 Agent 数据层\n登录账户\n密码\n登录\n\n无法登录？ 查看系统手册 · 接入首页",
+    "errors": []
+  },
+  "56": {
+    "title": "评测域延时复看",
+    "url": "/eval/cases/superstore",
+    "chrome": "159.0.8154.113",
+    "ms": 9545,
+    "path": "/eval/cases/superstore",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "评测用例"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        9,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        7,
+        200
+      ],
+      [
+        "/api/eval/cases/superstore",
+        7,
+        500
+      ],
+      [
+        "/api/eval/runs",
+        6,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ],
+      [
+        "/api/eval/cases/superstore",
+        17,
+        500
+      ],
+      [
+        "/api/eval/cases/superstore",
+        7,
+        500
+      ],
+      [
+        "/api/eval/cases/superstore",
+        7,
+        500
+      ]
+    ],
+    "links": [],
+    "text": "评测用例\n管理数据问答与语义质量的评测用例及预期结果。\n未找到评测域\n请确认 evals/ 目录下有对应的 cases yaml 文件。",
+    "errors": []
+  },
+  "58": {
+    "title": "用例详情缺失延时复看",
+    "url": "/eval/cases/superstore/uxmissing",
+    "chrome": "159.0.8154.113",
+    "ms": 9542,
+    "path": "/eval/cases/superstore/uxmissing",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 924,
+    "h1": [
+      ""
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        9,
+        200
+      ],
+      [
+        "/api/branding",
+        12,
+        200
+      ],
+      [
+        "/api/eval/cases/superstore/uxmissing",
+        6,
+        500
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        12,
+        200
+      ],
+      [
+        "/api/eval/cases/superstore/uxmissing",
+        14,
+        500
+      ],
+      [
+        "/api/eval/cases/superstore/uxmissing",
+        7,
+        500
+      ],
+      [
+        "/api/eval/cases/superstore/uxmissing",
+        22,
+        500
+      ]
+    ],
+    "links": [],
+    "text": "‹ 返回评测用例\n复制\n预览 Diff\n保存\n元数据\n问题 & 期望\nSQL 断言\n工具断言\n结果断言\n关联 & 上下文\nYAML 预览\nRaw JSON\nCase ID\ncase_type\nsingle_turn\nmulti_turn\n评测域（只读）\nskill_version\nsemantic_version\nmodel_id\nsnapshot_date\ncoverage\n— 未设置 —\nbasic\nanti_pattern\nedge\nfallback\nmulti_turn\npath\nnotes",
+    "errors": []
+  },
+  "59": {
+    "title": "运行详情缺失延时复看",
+    "url": "/eval/runs/uxmissing",
+    "chrome": "159.0.8154.113",
+    "ms": 9551,
+    "path": "/eval/runs/uxmissing",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        8,
+        200
+      ],
+      [
+        "/api/branding",
+        15,
+        200
+      ],
+      [
+        "/api/eval/runs/uxmissing",
+        7,
+        404
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        14,
+        200
+      ],
+      [
+        "/api/eval/runs/uxmissing",
+        24,
+        404
+      ],
+      [
+        "/api/eval/runs/uxmissing",
+        3,
+        404
+      ],
+      [
+        "/api/eval/runs/uxmissing",
+        6,
+        404
+      ]
+    ],
+    "links": [],
+    "text": "评测运行详情加载失败：Run uxmissing not found\n\n重试",
+    "errors": []
+  },
+  "60": {
+    "title": "本页已禁用",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 43,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 824,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/admin/agents",
+        76,
+        200
+      ],
+      [
+        "/api/auth/status",
+        47,
+        200
+      ],
+      [
+        "/api/branding",
+        18,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        7,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        17,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:38:40\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 30 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 30 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n2\n需修复角色或配置\n查看修复说明\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\nsqlite_east\nsqlite_full\nsqlite_none\n近 30 天活跃\n全部\n有业务调用\n仅连接\n闲置\n清除筛选\n本页 0 条 / 筛选后共 3 条（状态/角色/活跃度筛选项仅作用于本页）\n\n未找到符合条件的 Agent\n\n清除筛选\n显示 1–3 / 3",
+    "errors": []
+  },
+  "61": {
+    "title": "切到近7天",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 55,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": 629,
+    "api": [
+      [
+        "/api/admin/agents",
+        76,
+        200
+      ],
+      [
+        "/api/auth/status",
+        47,
+        200
+      ],
+      [
+        "/api/branding",
+        18,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        7,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        17,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        30,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/sqlite_full",
+      "/admin/agents/demo_agent",
+      "/admin/roles/sqlite_east",
+      "/admin/agents/east_agent",
+      "/admin/roles/sqlite_none",
+      "/admin/agents/none_agent"
+    ],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:38:40\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 7 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 7 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n2\n需修复角色或配置\n查看修复说明\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\nsqlite_east\nsqlite_full\nsqlite_none\n近 7 天活跃\n全部\n有业务调用\n仅连接\n闲置\n本页 3 条 / 筛选后共 3 条\n显示名/用户 ID\n\t角色\tToken\t\n近 7 天业务调用量\n\t\n最近业务使用\n\t操作\n\nSQLite Demo Full Agent\ndemo_agent\n\t\nsqlite_full\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo East Agent\neast_agent\n\t\nsqlite_east\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo Overreach Probe\nnone_agent\n\t\nsqlite_none\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n显示 1–3 / 3",
+    "errors": []
+  },
+  "62": {
+    "title": "更多操作",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 32,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": 629,
+    "api": [
+      [
+        "/api/admin/agents",
+        76,
+        200
+      ],
+      [
+        "/api/auth/status",
+        47,
+        200
+      ],
+      [
+        "/api/branding",
+        18,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        7,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        17,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        30,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/sqlite_full",
+      "/admin/agents/demo_agent",
+      "/admin/roles/sqlite_east",
+      "/admin/agents/east_agent",
+      "/admin/roles/sqlite_none",
+      "/admin/agents/none_agent"
+    ],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:38:40\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 7 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 7 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n2\n需修复角色或配置\n查看修复说明\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\nsqlite_east\nsqlite_full\nsqlite_none\n近 7 天活跃\n全部\n有业务调用\n仅连接\n闲置\n本页 3 条 / 筛选后共 3 条\n显示名/用户 ID\n\t角色\tToken\t\n近 7 天业务调用量\n\t\n最近业务使用\n\t操作\n\nSQLite Demo Full Agent\ndemo_agent\n\t\nsqlite_full\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n查看权限\n查看日志\n\n\nSQLite Demo East Agent\neast_agent\n\t\nsqlite_east\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo Overreach Probe\nnone_agent\n\t\nsqlite_none\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n显示 1–3 / 3",
+    "errors": []
+  },
+  "63": {
+    "title": "Token",
+    "url": "/admin/agents/demo_agent",
+    "chrome": "159.0.8154.113",
+    "ms": 76,
+    "path": "/admin/agents/demo_agent",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "SQLite Demo Full Agent"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        10,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/admin/agents/demo_agent",
+        24,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        19,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        9,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/agents",
+      "/admin/roles/sqlite_full",
+      "/admin/agents/demo_agent/tokens/new"
+    ],
+    "text": "‹ 返回\nAgent\nSQLite Demo Full Agent\n编辑显示名、备注或启用状态后可一步保存；变更角色需确认变更 diff。Cmd+S / Ctrl+S 保存。\n在 MCP 调试台试调\n变更历史\n删除\n\n有 Agent 暂时不能查数\n\nSQLite Demo Full Agent：角色 sqlite_full 没有对应到已发布的数据表。打开该角色，把连接和表改成语义资产里仍然存在的对象，然后保存。\n去修改角色\n\n保存成功后，这条提示会消失。\n\n基本信息\nToken\n权限预览\n变更预览\n\n当前活跃 token：1 个。可按设备或客户端吊销。已吊销的凭据可在变更历史中查询。\n\n+ 生成新\nToken\np0-sqlite-demo-full\n活跃\nMCP\n创建 2026-12-05 · 最近访问 尚未访问\n安全信息 / 技术详情\n续期\n撤销\nToken",
+    "errors": []
+  },
+  "64": {
+    "title": "权限预览",
+    "url": "/admin/agents/demo_agent",
+    "chrome": "159.0.8154.113",
+    "ms": 31,
+    "path": "/admin/agents/demo_agent",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 910,
+    "h1": [
+      "SQLite Demo Full Agent"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        10,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/admin/agents/demo_agent",
+        24,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        19,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        9,
+        200
+      ],
+      [
+        "/api/admin/authorization-summary/agent/demo_agent",
+        30,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        25,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/agents",
+      "/admin/roles/sqlite_full"
+    ],
+    "text": "‹ 返回\nAgent\nSQLite Demo Full Agent\n编辑显示名、备注或启用状态后可一步保存；变更角色需确认变更 diff。Cmd+S / Ctrl+S 保存。\n在 MCP 调试台试调\n变更历史\n删除\n\n有 Agent 暂时不能查数\n\nSQLite Demo Full Agent：角色 sqlite_full 没有对应到已发布的数据表。打开该角色，把连接和表改成语义资产里仍然存在的对象，然后保存。\n去修改角色\n\n保存成功后，这条提示会消失。\n\n基本信息\nToken\n权限预览\n变更预览\n授权摘要\n\n授权摘要当前不可用：授权配置当前不可用。这不代表该主体没有权限，只代表当前读不到可证明的授权结果。\n\nrole_resolution_failed：role_resolution_failed:sqlite_full\n关联页面\n访问关系图\n技术详情\n\n下方权限仅表示配置范围，不是实际会话的 tools/list 清单；本次会话未核验。\n\n当前角色\nsqlite_full\nrole_resolution_failed:sqlite_full\n数据能力\n\n当前权限无法解析。请先迁移到有效角色。",
+    "errors": []
+  },
+  "65": {
+    "title": "变更预览",
+    "url": "/admin/agents/demo_agent",
+    "chrome": "159.0.8154.113",
+    "ms": 39,
+    "path": "/admin/agents/demo_agent",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "SQLite Demo Full Agent"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        10,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/admin/agents/demo_agent",
+        24,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        19,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        9,
+        200
+      ],
+      [
+        "/api/admin/authorization-summary/agent/demo_agent",
+        30,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        25,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/agents",
+      "/admin/roles/sqlite_full"
+    ],
+    "text": "‹ 返回\nAgent\nSQLite Demo Full Agent\n编辑显示名、备注或启用状态后可一步保存；变更角色需确认变更 diff。Cmd+S / Ctrl+S 保存。\n在 MCP 调试台试调\n变更历史\n删除\n\n有 Agent 暂时不能查数\n\nSQLite Demo Full Agent：角色 sqlite_full 没有对应到已发布的数据表。打开该角色，把连接和表改成语义资产里仍然存在的对象，然后保存。\n去修改角色\n\n保存成功后，这条提示会消失。\n\n基本信息\nToken\n权限预览\n变更预览\n\n在其他标签页编辑后，可点「查看变更 diff」审阅，或保存角色 / 强制约束变更时在确认框中查看 diff。",
+    "errors": []
+  },
+  "66": {
+    "title": "维护启用表范围",
+    "url": "/connections",
+    "chrome": "159.0.8154.113",
+    "ms": 88,
+    "path": "/connections/enabled-tables",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 919,
+    "h1": [
+      "启用表范围"
+    ],
+    "firstRow": 329,
+    "api": [
+      [
+        "/api/auth/status",
+        16,
+        200
+      ],
+      [
+        "/api/branding",
+        23,
+        200
+      ],
+      [
+        "/api/project",
+        18,
+        200
+      ],
+      [
+        "/api/sources",
+        21,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        24,
+        200
+      ],
+      [
+        "/api/catalog/reloads",
+        24,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/live-schemas",
+        15,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/discovery",
+        17,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/table-diff",
+        18,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/test",
+        612,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ],
+      [
+        "/api/connections",
+        5,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/tables",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ]
+    ],
+    "links": [
+      "/catalog/lucy-ops/main/ops_access_paths",
+      "/catalog/lucy-ops/main/ops_agent_activity",
+      "/catalog/lucy-ops/main/ops_agents",
+      "/catalog/lucy-ops/main/ops_call_tables",
+      "/catalog/lucy-ops/main/ops_calls",
+      "/catalog/lucy-ops/main/ops_edge_signals",
+      "/catalog/lucy-ops/main/ops_grant_paths",
+      "/catalog/lucy-ops/main/ops_map_meta",
+      "/catalog/lucy-ops/main/ops_map_nodes",
+      "/catalog/lucy-ops/main/ops_question_kpi_agents",
+      "/catalog/lucy-ops/main/ops_table_adoption",
+      "/catalog/lucy-ops/main/ops_tokens"
+    ],
+    "text": "启用表范围\n配置各连接进入语义层的表范围，并审阅保存前变更。\n搜索\n连接筛选\n全部连接\nlucy-ops\nSchema 筛选\n全部 Schema\nmain\n状态筛选\n全部\n未启用\n已启用，待补语义\n已启用，语义完成\n已选 12/12 张表\n全选\n反选\n选择\t表名 (Table)\t字段数\t状态\t操作\n连接：lucy-ops · Schema：main（共 12 张表）\n\n\t\nops_access_paths\n\t7 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_agent_activity\n\t4 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_agents\n\t7 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_call_tables\n\t15 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_calls\n\t12 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_edge_signals\n\t9 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_grant_paths\n\t8 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_map_meta\n\t17 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_map_nodes\n\t7 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_question_kpi_agents\n\t8 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_table_adoption\n\t10 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_tokens\n\t5 个\t已启用，语义完成\t查看语义 ↗",
+    "errors": []
+  },
+  "67": {
+    "title": "查看语义 ↗",
+    "url": "/connections/enabled-tables",
+    "chrome": "159.0.8154.113",
+    "ms": 46,
+    "path": "/catalog/lucy-ops/main/ops_access_paths",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1352,
+    "h1": [
+      "ops_access_paths"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/connections",
+        3,
+        200
+      ],
+      [
+        "/api/sources",
+        5,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/tables",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        2,
+        200
+      ],
+      [
+        "/api/sources/lucy-ops/main/ops_access_paths",
+        16,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ],
+      [
+        "/api/sources/lucy-ops/main/ops_access_paths",
+        36,
+        200
+      ]
+    ],
+    "links": [
+      "/catalog"
+    ],
+    "text": "‹ 返回语义资产\nops_access_paths\n连接：\nlucy-ops\nSchema：\nmain\n导入 YAML\n导出 YAML\n校验\n保存\n尚未同步索引并生效，纯明细查询暂不可用\n\n存在尚未同步生效的语义变更，纯明细查询按保护策略暂不可用。请由管理员在低并发时段执行「同步索引并生效」；系统不会自动恢复。\n\n同步索引并生效\n\n在线编辑\n\n基础语义\n字段\n7 字段\n指标\n1 指标\n分群\n0 分群\n关联\n0 关联\n表描述\n物理注释 (DB)\n\n访问路径（治理投影，同源 access-map builder）。\n\nAI 建议描述\n采纳 AI 描述\n\nAccess paths from buildAccessMap pathRefs.access (allow outcomes in window). Deny does not create an access path. Token focus may narrow this set.\n\n人工描述 (HUMAN)\n行粒度\nOVERLAY\nsnapshot_id\n×\npath_key\n×\npath_key\nPK\nsnapshot_id\nPK\nagent_id\nconnection_id\nrole_id\nschema_name\nsource_name\n\n变更审阅\n\n有未保存修改\n影响文件 1\n未知 YAML Key 0\n导入来源\n未导入\n影响文件\n1\n本次变更\n1 个影响文件\n\n暂无业务语义变更。\n\n影响文件\nsemantic-layer/lucy-ops/ops_access_paths.yaml\nYAML Diff\nYAML\n校验\n\nYAML Diff\n\nIndex: semantic-layer/lucy-ops/ops_access_paths.yaml\n===================================================================\n--- semantic-layer/lucy-ops/ops_access_paths.yaml\tcurrent\n+++ semantic-layer/lucy-ops/ops_access_paths.yaml\tpropos",
+    "errors": []
+  },
+  "68": {
+    "title": "lucy-ops",
+    "url": "/wiki",
+    "chrome": "159.0.8154.113",
+    "ms": 78,
+    "path": "/wiki",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 847,
+    "h1": [
+      "业务 Wiki"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        13,
+        200
+      ],
+      [
+        "/api/wiki",
+        14,
+        200
+      ],
+      [
+        "/api/sources",
+        9,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "业务 Wiki\n管理业务口径、指标说明与分析指引等业务文档。\n上传 Markdown\n新建文档\n目录\nlucy-ops\n2 篇\n\n当前目录 wiki/lucy-ops · 2 篇\n\n全部\n无人可见\n指定角色\n所有角色可见\n授权异常\n缺少读取通道\n批量管理权限\nMD\n运维问数扩展细则：统计＋活态探针、lucy_ops_diagnose 诊断覆盖率、业务用量与不含控制面调用榜显式名单。\nwiki/lucy-ops/ops-questioning-diagnostics-and-boards.md\n无人可见\n1 个角色\nMD\n运维问数连接（lucy-ops）：调用流水、可问治理面、MECE 五档、近窗未访问、表活跃率、日历窗、图≠论述、旧 Role 须显式扩权。\nwiki/lucy-ops/ops-questioning.md\n无人可见\n1 个角色",
+    "errors": []
+  },
+  "69": {
+    "title": "ops-questioning",
+    "url": "/skills",
+    "chrome": "159.0.8154.113",
+    "ms": 56,
+    "path": "/skills",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 3314,
+    "h1": [
+      "业务 Skill"
+    ],
+    "firstRow": 901,
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/skills",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ],
+      [
+        "/api/skills/lucy-ops/ops-questioning",
+        5,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "业务 Skill\n统一查看、编辑和预检受治理的业务 Skill 资产。\n新建 Skill\n领域与 Skill\n3\n全部 Skill\n3\n▾\nlucy-ops\n3\nasset-authoring\nops-questioning\nops-questioning-diagnostics\n返回治理总览\n业务 SKILL\n运维问数\nlucy-ops/ops-questioning\n编辑\n删除 Skill\n已发布\n版本 1.2.0\n校验通过\nSKILL URI\nlucy-skill://lucy-ops/ops-questioning\n文件路径\nskills/lucy-ops/ops-questioning.md\n可访问角色\nlucy_ops_reader\n负责人\n未指定\n触发词\n谁被拒绝、生成 SQL、哪张表被问得最多、活跃 Agent、调用流水、裁决原因、有效 Agent、配置 Agent、可用 Token、沉默、连续 N 天未访问、窗口无记录、窗口仅连接、窗口轻量业务未问、窗口查数未问、窗口问询活跃、正式问询、真实问询、闲置授权、需复核、确凿越权、授权路径、访问路径、原始调用、近窗未访问、表活跃率、访问关系图、治理投影快照\n前置依赖\n语义源：lucy-ops.ops_calls、lucy-ops.ops_call_tables、lucy-ops.ops_agents、lucy-ops.ops_tokens、lucy-ops.ops_agent_activity、lucy-ops.ops_question_kpi_agents、lucy-ops.ops_grant_paths、lucy-ops.ops_access_paths、lucy-ops.ops_edge_signals、lucy-ops.ops_map_nodes、lucy-ops.ops_map_meta、lucy-ops.ops_table_adoption\nWiki 文档：lucy-ops/ops-questioning.md\n\n本连接只读当前实例审计热库。源分三类：\n\n类\t源\t说明\n旧源 W0\tops_calls、ops_call_tables\t调用流水；不接受 gov.*；无 snapshot\n治理源 W1",
+    "errors": []
+  },
+  "70": {
+    "title": "新建指标",
+    "url": "/metrics",
+    "chrome": "159.0.8154.113",
+    "ms": 87,
+    "path": "/metrics",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "指标清单"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        9,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/metrics/health",
+        7,
+        200
+      ],
+      [
+        "/api/metrics",
+        6,
+        200
+      ],
+      [
+        "/api/metrics/binding-options",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        12,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "指标清单\n统一登记业务指标口径、同义词、负责人与语义层绑定关系，替代零散表格维护。\n共 0 条\n已认证 0 条\n已绑表 0 条\n导入 Excel / CSV\n新建指标\n还没有登记业务指标\n可以先新建一条纯业务口径草稿，或通过 Excel / CSV 模板批量导入现有指标字典。\n新建第一个指标\n导入 Excel / CSV",
+    "errors": []
+  },
+  "71": {
+    "title": "更多",
+    "url": "/publish/workbench",
+    "chrome": "159.0.8154.113",
+    "ms": 71,
+    "path": "/publish/workbench",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1284,
+    "h1": [
+      "发布工作台"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        17,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        13,
+        200
+      ],
+      [
+        "/api/diff",
+        177,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        12,
+        200
+      ],
+      [
+        "/api/sources",
+        11,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [
+      "/publish/history"
+    ],
+    "text": "发布工作台\n审阅并校验语义与 Wiki 变更，同步索引后使其对 Agent 生效。\n刷新\n更多\n全量重建索引\n\n清空后重建，较慢；日常请用「同步索引」。\n\n尚未同步索引并生效，纯明细查询暂不可用\n\n存在尚未同步生效的语义变更，纯明细查询按保护策略暂不可用。请由管理员在低并发时段执行「同步索引并生效」；系统不会自动恢复。\n\n同步索引并生效\n\n待发布变更\n\n16 个待同步文件\n\n本批一并同步 16 项（不可分文件勾选）。\n\n语义资产 · 12\n\n新增\nsemantic-layer/lucy-ops/ops_access_paths.yaml\nlucy-ops/main/ops_access_paths\n新增\nsemantic-layer/lucy-ops/ops_agent_activity.yaml\nlucy-ops/main/ops_agent_activity\n新增\nsemantic-layer/lucy-ops/ops_agents.yaml\nlucy-ops/main/ops_agents\n新增\nsemantic-layer/lucy-ops/ops_call_tables.yaml\nlucy-ops/main/ops_call_tables\n新增\nsemantic-layer/lucy-ops/ops_calls.yaml\nlucy-ops/main/ops_calls\n新增\nsemantic-layer/lucy-ops/ops_edge_signals.yaml\nlucy-ops/main/ops_edge_signals\n新增\nsemantic-layer/lucy-ops/ops_grant_paths.yaml\nlucy-ops/main/ops_grant_paths\n新增\nsemantic-layer/lucy-ops/ops_map_meta.yaml\nlucy-ops/main/ops_map_meta\n新增\nsemantic-layer/lucy-ops/ops_map_nodes.yaml\nlucy-ops/main/ops_map_nodes\n新增\nsemantic-layer/lucy-ops/ops_question_kpi_age",
+    "errors": []
+  },
+  "72": {
+    "title": "30d",
+    "url": "/eval/monitor",
+    "chrome": "159.0.8154.113",
+    "ms": 65,
+    "path": "/eval/monitor",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "趋势监控"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        4,
+        200
+      ],
+      [
+        "/api/eval/monitor/config",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "趋势监控\n监控评测通过率、失败集中度与质量漂移趋势。\n刷新\n评测域\n7d\n30d\n90d\n暂无评测域。请先配置评测域并运行评测，再查看趋势。",
+    "errors": []
+  },
+  "73": {
+    "title": "界面使用",
+    "url": "/admin/usage",
+    "chrome": "159.0.8154.113",
+    "ms": 61,
+    "path": "/admin/usage",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 801,
+    "h1": [
+      "使用概况"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        3,
+        200
+      ],
+      [
+        "/api/admin/governance/overview",
+        4,
+        200
+      ],
+      [
+        "/api/admin/governance/agents",
+        4,
+        200
+      ],
+      [
+        "/api/admin/governance/tokens",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/overview",
+        12,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "使用概况\n查看 WebUI 近 24 小时或近 7 天的页面访问、访问账户与菜单使用。\n统计时间：刚刚\n24 小时\n7 天\n数据访问\n界面使用\n近 7 天页面访问\nⓘ\n136\n近 7 天访问账户\nⓘ\n1\n近 7 天活跃菜单\nⓘ\n28\n\n另有 2 次页面打开未能对应到已知页面。\n\n分组访问 · 近 7 天\n\n看哪些侧栏分组被打开，含尚未访问的分组。\n\n访问治理\n40 (30%)\n质量评测\n27 (20%)\n业务上下文\n22 (17%)\n运行状态\n16 (12%)\n数据接入\n12 (9%)\n系统设置\n8 (6%)\n语义发布\n7 (5%)\n菜单访问排行 · 近 7 天\n\n看哪些菜单被打开最多。深层页面计入所属菜单。\n\nAgent\n10 (8%)\n评测用例\n9 (7%)\n语义资产\n7 (5%)\n连接概览\n6 (5%)\n启用表范围\n6 (5%)\n运行历史\n6 (5%)\n访问日志\n5 (4%)\n角色权限\n5 (4%)\n趋势监控\n5 (4%)\n使用概况\n5 (4%)\n业务 Skill\n5 (4%)\n业务 Wiki\n5 (4%)\n指标清单\n5 (4%)\n安全评测候选\n4 (3%)\n调用监控\n4 (3%)\n发布记录\n4 (3%)\n访问关系图\n4 (3%)\n配置审计\n4 (3%)\n系统概览\n4 (3%)\n行权限视图\n4 (3%)\nMCP 调试台\n4 (3%)\nToken 凭据\n4 (3%)\n登录账户\n3 (2%)\n发布工作台\n3 (2%)\n品牌外观\n3 (2%)\n现场提问\n3 (2%)\n运维步骤\n3 (2%)\n版本信息\n2 (2%)\n页面访问排行 · 近 7 天\n\n看哪些页面被打开最多，含尚未访问的页面。\n\n评测用例\n6 (4%)\n启用表范围\n6 (4%)\nAgent\n6 (4%)\n访问日志\n5 (4%)\n连接概览\n5 (4%)\n趋势监控\n5 (4%)\n使用概况\n5 (4%)\n业务 Skill\n5 (4%)\n业务 Wiki\n5 (4%)\n指标清单\n5 (4%)\n安全评测候选\n4 (3%)\n调用监控\n4 (3%)\n发布记录\n4 (3%)\n访问关系图\n4 (3%)\n配置审计\n4 (3%)\n系统概览\n4 (3%)\n语义资产\n4 (3%)\n运行历史\n4 (3%)\nMCP 调试台\n4 (3%)\n表",
+    "errors": []
+  },
+  "74": {
+    "title": "调用流水",
+    "url": "/admin/audit",
+    "chrome": "159.0.8154.113",
+    "ms": 73,
+    "path": "/admin/audit",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1123,
+    "h1": [
+      "访问日志"
+    ],
+    "firstRow": 867,
+    "api": [
+      [
+        "/api/auth/status",
+        10,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/admin/diagnostics/runtime-summary",
+        18,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        19,
+        200
+      ],
+      [
+        "/api/admin/audit/turns",
+        22,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        15,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        7,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        11,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        6,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        7,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        14,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        14,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        9,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ],
+      [
+        "/api/admin/audit",
+        12,
+        200
+      ],
+      [
+        "/api/admin/audit",
+        180,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        13,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        11,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        7,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        12,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        14,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        27,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        26,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        10,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "访问日志\n按问询和工具调用追溯 Agent 访问行为、权限裁决与执行耗时。\n暂停刷新\n导出\n导出审计证据包\n正式完整导出\n问询记录\n调用流水\n调用流水按一次工具调用展开，适合排查权限裁决、生成 SQL、访问上下文和单次耗时。\n字段说明\n查看审计口径\n近 1 小时\n近 24 小时\n近 7 天\n近 30 天\n今日\n自定义\n全部状态\n成功\n错误\n拒绝\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\n时间\n高级筛选\n全部\n交互式\n集成\n探针\n未分类\n筛选计数\n接入类别\ninteractive\n0\nintegration\n0\nprobe\n0\nunclassified\n0\n结果类别\nok\n0\nerror\n0\ndenied\n0\nbudget_stop\n0\nunknown\n0\n工具\n原文状态\nreported\n0\nunreported\n0\nsuppressed\n0\nlegacy\n0\n是否截断\ntrue\n0\nfalse\n0\nunknown\n0\nSQL 是否发往数据库\nyes\n0\nno\n0\nunknown\n0\nnot_applicable\n0\n执行结果\nok\n0\nfailed\n0\nnot_executed\n0\nunknown\n0\nnot_applicable\n0\n交付终态\ndelivered\n0\nfailed\n0\ninterrupted\n0\npending\n0\nunknown\n0\n共 0 条\n主状态：\n执行成功 0\n执行失败 0\n已拒绝 0\n预算终止 0\n已取消 0\n超时 0\n结果未定 0\n未知 0\n旧 outcome（legacy）：无\n序号\t时间\t事件 ID\t问询 ID\t访问等级\t动作\t意图\t状态\t耗时\t裁决原因\n暂无记录\n‹ 上一页\n1 / 1\n下一页 ›\n运行时诊断\n无异常记录",
+    "errors": []
+  },
+  "75": {
+    "title": "#role-advanced-filters-toggle",
+    "url": "/admin/roles",
+    "chrome": "159.0.8154.113",
+    "ms": 49,
+    "path": "/admin/roles",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1516,
+    "h1": [
+      "角色权限"
+    ],
+    "firstRow": 511,
+    "api": [
+      [
+        "/api/admin/roles",
+        18,
+        200
+      ],
+      [
+        "/api/auth/status",
+        11,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        17,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/new",
+      "/admin/roles/sqlite_full",
+      "/admin/roles/sqlite_east",
+      "/admin/roles/sqlite_none",
+      "/admin/roles/lucy_admin",
+      "/admin/roles/lucy_ops_reader"
+    ],
+    "text": "角色权限\n管理授权角色（给 Agent 的权限包）：数据库连接、数据表与 MCP 工具授权范围。站点角色（Admin／Ops）在登录账户页配置，二者不是同一概念。\n新建 Role\nRole 总数\nⓘ\n5\n正式 Role（不含参考模板）\n使用中\nⓘ\n3\n至少 1 个 Agent 引用\n未引用\nⓘ\n1\n正式 Role 暂无 Agent 绑定\n解析异常\nⓘ\n3\n正式 Role 权限解析失败\n\n有 3 个正式 Role 解析异常，可通过筛选「待修复」查看。\n\n全部正式 Role\n使用中\n待修复\n未引用\n参考模板\n收起高级\n全部连接\n*\nlucy-ops\nsqlite-demo\n全部 MCP 工具\ndata_catalog_list\ndata_detail_fetch\ndata_query_explain\ndata_query_run\ndata_schema_get\ndata_session_begin\ndata_session_continue\ndata_template_run\ngov_semantic_validate\nmetric_get\nmetric_search\nskill_get\nskill_search\nwiki_get\nwiki_search\n序号\t角色 ID / 说明\t状态 / 来源\t数据范围\tMCP 工具\t引用 Agent\t配置写入时间\t操作\n1\t\nsqlite_full\nSQLite demo full-access agent (frozen fixture truth)\n\t\n正式\n待修复\n使用中\n\t0 个 source · 1 个 conn\t\n7 个能力 · 7 个配置项\ndata_catalog_list\ndata_query_run\ndata_schema_get\ndata_query_explain\ndata_session_begin\nwiki_search\nwiki_get\n\t1 个(SQLite Demo Full Agent)\t2027-01-02 23:35\t\n编辑\n\n2\t\nsqlite_east\nSQLite demo row-policy agent (region = East only)\n\t\n正式\n待修复\n使用中\n\t0 个 s",
+    "errors": []
+  },
+  "76": {
+    "title": "ops_agents",
+    "url": "/admin/row-policies",
+    "chrome": "159.0.8154.113",
+    "ms": 65,
+    "path": "/admin/row-policies",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1314,
+    "h1": [
+      "行权限视图"
+    ],
+    "firstRow": 471,
+    "api": [
+      [
+        "/api/admin/row-policy/views/tables",
+        28,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/filter-options",
+        29,
+        200
+      ],
+      [
+        "/api/auth/status",
+        15,
+        200
+      ],
+      [
+        "/api/branding",
+        9,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/tables",
+        15,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/filter-options",
+        15,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/table",
+        41,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/row-policy-templates",
+      "/admin/roles",
+      "/admin/roles/lucy_ops_reader",
+      "/admin/roles/lucy_admin",
+      "/admin/roles/sqlite_east",
+      "/admin/roles/sqlite_full",
+      "/admin/roles/sqlite_none"
+    ],
+    "text": "行权限视图\n按表查看实际生效的行约束。\n快照\n配置行权限\n行策略模板\n连接\n全部连接\nlucy-ops\nSchema\n全部 Schema\nmain\n表\n角色\nAgent\n全部表\n仅受限表\n\n本页只读。修改请到 角色权限。\n\n快照部分可用 · 3 条解析失败\n表清单\n筛选后共 12 张表\n表\t角色数\tAgent 数\t有效行授予\nops_access_paths\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_agent_activity\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_agents\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_call_tables\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_calls\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_edge_signals\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_grant_paths\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_map_meta\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_map_nodes\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_question_kpi_agents\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_table_adoption\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_tokens\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\n显示 1–12 / 12\n单表详情\nlucy-ops/main/ops_agents\n复制\n行约束可判定\n目录已加载\n有效行授予\n\n来源角色：lucy_ops_reader\n\n行权限：全部行\n\n同一张表上，多个角色的行授权取并集，并集可能比任意单个角色更宽；个人行限制在其上再收窄。\n\n角色贡献\n参与并集\nlucy_ops_reader\n行权限：全部行\n授权摘要\n不授予该表\nlucy_admin\n不授予该表\n授权摘要\nsqlite_east\n不授予该表",
+    "errors": []
+  },
+  "77": {
+    "title": "@",
+    "url": "/admin/mcp-playground",
+    "chrome": "159.0.8154.113",
+    "ms": 30,
+    "path": "/admin/mcp-playground",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "MCP 调试台"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        17,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        14,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        8,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "MCP 调试台\n检查这个 Agent 能不能连上，或者能不能查某张表。\nAgent\n选择 Agent\nSQLite Demo Full Agent (demo_agent)\nSQLite Demo East Agent (east_agent)\nSQLite Demo Overreach Probe (none_agent)\n\nRolesqlite_full\n\n检查什么\n检查能不能连上\n检查能不能查某张表",
+    "errors": []
+  },
+  "78": {
+    "title": "近 7 天",
+    "url": "/ops/calls",
+    "chrome": "159.0.8154.113",
+    "ms": 55,
+    "path": "/ops/calls",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "调用监控"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/ops/call-monitor",
+        169,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ],
+      [
+        "/api/ops/call-monitor",
+        116,
+        200
+      ]
+    ],
+    "links": [
+      "/overview"
+    ],
+    "text": "调用监控\n准实时查看 MCP 工具调用量、成败与请求时效。\n刷新\n近 1 小时\n近 24 小时\n近 7 天\n近 30 天\n每 30 秒刷新\n近 7 天调用量\nⓘ\n—\n所选范围内无数据\n成功率\nⓘ\n—\n所选范围内无数据\n错误率\nⓘ\n—\n所选范围内无数据\n拒绝率\nⓘ\n—\n所选范围内无数据\n多数请求耗时（P95）\nⓘ\n—\n所选范围内无数据\n慢于多数请求\nⓘ\n—\n所选范围内无数据\n\n问询慢标记自 2026-10-12 起生效。data_query_run（兼容旧名 lucy_query）达到 5 秒，或问询墙钟达到 120 秒，记入问询慢标记。\n\n当前窗口暂无 MCP 业务调用。可先到 系统概览 检查接入状态。\n\n工具调用排行 · 近 7 天\n\n暂无排行数据\n\n最近失败与拒绝\n查看错误\n查看拒绝\n\n暂无失败或拒绝记录",
+    "errors": []
+  },
+  "79": {
+    "title": "数据表",
+    "url": "/admin/access-map",
+    "chrome": "159.0.8154.113",
+    "ms": 62,
+    "path": "/admin/access-map",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "访问关系图"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/admin/access-map",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ],
+      [
+        "/api/admin/access-map",
+        17,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/config-audit"
+    ],
+    "text": "访问关系图\n授权路径与窗口内实际访问对照。\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n对照访问日志\n2 个 Agent 授权未能解析，结果不完整。授权余量与闲置清单暂停判定，缺失的当前授权需核查；已取得快照证据的结论保留。前往配置审计\n关系图\n数据表\n进入允许调用 0\n\n关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接\n\n窗口起止：2026-12-26T15:39:48.970Z ~ 2027-01-02T15:39:48.970Z\n\n快照：不适用（无可评估路径） · 按访问路径去重低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\n授权部分缺失：授权余量与闲置清单暂停判定，缺失的当前授权需核查；已取得快照证据的结论保留。\n\nconfig 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e\n\n当前窗口与筛选下没有调用明细。可调整统计窗口、问询种类或访问等级后再看。",
+    "errors": []
+  },
+  "80": {
+    "title": "查看修复说明",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 65,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1210,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": 939,
+    "api": [
+      [
+        "/api/admin/agents",
+        30,
+        200
+      ],
+      [
+        "/api/auth/status",
+        11,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        2,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/agents/demo_agent",
+      "/admin/roles/sqlite_full",
+      "/admin/agents/east_agent",
+      "/admin/roles/sqlite_east",
+      "/admin/roles/sqlite_none",
+      "/admin/agents/none_agent"
+    ],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:39:49\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 30 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 30 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n2\n需修复角色或配置\n收起修复说明\nSQLite Demo Full Agent：角色 sqlite_full 没有对应到已发布的数据表。打开该角色，把连接和表改成语义资产里仍然存在的对象，然后保存。\n打开这个\nAgent\n去修改角色\nSQLite Demo East Agent：角色 sqlite_east 没有对应到已发布的数据表。打开该角色，把连接和表改成语义资产里仍然存在的对象，然后保存。\n打开这个\nAgent\n去修改角色\n\n保存成功后，这条提示会消失。\n\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\nsqlite_east\nsqlite_full\nsqlite_none\n近 30 天活跃\n全部\n有业务调用\n仅连接\n闲置\n本页 3 条 / 筛选后共 3 条\n显示名/用户 ID\n\t角色\tToken\t\n近 30 天业务调用量\n\t\n最近业务使用\n\t操作\n\nSQLite Demo Full Agent\ndemo_agent\n\t\nsqlite_full\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo East Agent\neast_agent\n\t\nsqlite_east\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo Overreach Probe\nnone_agent\n\t\nsqlite_none\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n显示 1–3 / 3",
+    "errors": []
+  },
+  "81": {
+    "title": "!",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 941,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 826,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": 673,
+    "api": [
+      [
+        "/api/admin/agents",
+        15,
+        200
+      ],
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        2,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        7,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/sqlite_east",
+      "/admin/agents/east_agent"
+    ],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:39:49\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 30 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 30 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n1\n需修复角色或配置\n查看修复说明\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\nsqlite_east\n近 30 天活跃\n全部\n有业务调用\n仅连接\n闲置\n清除筛选\n本页 1 条 / 筛选后共 1 条\n显示名/用户 ID\n\t角色\tToken\t\n近 30 天业务调用量\n\t\n最近业务使用\n\t操作\n\nSQLite Demo East Agent\neast_agent\n\t\nsqlite_east\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n显示 1–1 / 1",
+    "errors": []
+  },
+  "83": {
+    "title": "新建账户",
+    "url": "/admin/accounts",
+    "chrome": "159.0.8154.113",
+    "ms": 80,
+    "path": "/admin/accounts",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1089,
+    "h1": [
+      "登录账户"
+    ],
+    "firstRow": 209,
+    "api": [
+      [
+        "/api/auth/status",
+        2,
+        200
+      ],
+      [
+        "/api/branding",
+        9,
+        200
+      ],
+      [
+        "/api/admin/admins/duty-policy",
+        18,
+        200
+      ],
+      [
+        "/api/admin/admins",
+        10,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        8,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        7,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles",
+      "/admin/agents"
+    ],
+    "text": "登录账户\n管理 WebUI 登录账户的站点角色（Admin／Ops）。站点角色管登录与高危发权；授权角色在「角色权限」页配置，二者不是同一概念。\n新建账户\n站点角色 vs 授权角色\n帮助：站点角色 vs 授权角色\n概念\t管什么\t入口\n站点角色\t谁能登录、能做哪些治理（Admin／Ops；Explorer通常无登录账户）\t本页登录账户\n授权角色\t给 Agent 的权限包（问数范围、全启用表、配置助手能力等）\t角色权限\n\nExplorer ≠ Tableau Explorer；问数 Agent／配置助手是能力称呼，不是第四站点档。旧称 Consumer 已弃用。\n\n当前为需登录模式：站点角色仅 Admin（所有者）与 Ops（运维）两档；高危发权与账户治理走所有者路径，日常治理走运维路径。不为 Explorer／全启用表／配置助手新增登录枚举。\n\n职责与委托\n\n先分配登录账户的工作范围，再按需委托助手。业务问数另在角色权限中配置。\n\n尚未启用职责隔离。分配后请预检，再决定是否启用。 · 当前版本 0\n\n启用后无法直接关闭。所有登录账户（含所有者）都将无法上传或恢复知识文档、新建连接、发布语义资产等。仍需这些操作时，请保留现状。\n\n查看将停用的全部操作（73）\n核对现有助手及问数职责（3）\n登录账户 \n选择启用中的账户\nux_owner\n工作任务 \n系统运维 · 查看运行状态\n系统运维 · 查看诊断摘要\n知识治理 · 查看文档\n知识治理 · 更新正文\n指标治理 · 浏览字典\n指标治理 · 查看详情\n指标治理 · 查看健康\n指标治理 · 新建草稿\n指标治理 · 编辑草稿\n指标治理 · 批量导入草稿\n指标治理 · 调整绑定\n指标治理 · 认证\n指标治理 · 取消认证\n指标治理 · 维护已认证指标\n指标治理 · 废弃\n指标治理 · 恢复为草稿\n指标治理 · 维护已废弃指标\n指标治理 · 移动或重命名\n指标治理 · 删除\n指标治理 · 查阅操作回执\n指标治理 · 列出候选来源\n指标治理 · 查看绑定来源\n受托核对 · 授权角色\n受托核对 · 行策略\n受托核对 · 助手身份\n受托核对 · 凭证状态\n系统运维 · 主动检查连接\n系统运维 · 重载执行层（仅所有者）\n系统运维 · 查看界",
+    "errors": []
+  },
+  "84": {
+    "title": "更好地提问",
+    "url": "/help",
+    "chrome": "159.0.8154.113",
+    "ms": 71,
+    "path": "/help/asking-better",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 3285,
+    "h1": [
+      "系统手册"
+    ],
+    "firstRow": 819,
+    "api": [
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/version",
+        5,
+        200
+      ],
+      [
+        "/api/help/nav",
+        5,
+        200
+      ],
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/help/pages/asking-better",
+        4,
+        200
+      ],
+      [
+        "/api/auth/status",
+        4,
+        200
+      ]
+    ],
+    "links": [
+      "/help/faq-quick-reference",
+      "/help/system-overview",
+      "/help/quick-start",
+      "/help/asking-better",
+      "/help/onboarding-guide",
+      "/help/data-access-connections",
+      "/help/semantic-layer",
+      "/help/business-wiki",
+      "/help/business-skill",
+      "/help/metric-catalog",
+      "/help/semantic-publish",
+      "/help/yaml-delivery-standard",
+      "/help/runtime-status-checklist",
+      "/help/access-governance",
+      "/help/role-list-preview",
+      "/help/row-level-policy",
+      "/help/mcp-session-upstream",
+      "/help/quality-evaluation",
+      "/help/tools",
+      "/help/mcp-integration",
+      "/help/configuration-reference",
+      "/help/glossary",
+      "/help/troubleshooting",
+      "/help/handbook-baseline",
+      "/help/ai-resources",
+      "/api/help/pages/asking-better.md"
+    ],
+    "text": "系统手册\n/\n快速开始\n系统手册\n/\n快速开始\n常见问题速查\n系统概述与架构拓扑\n快速上手\n更好提问与常见任务\n接入向导\n数据与语义\n数据接入 · 连接 / Schema / 表范围\n业务上下文 · 语义层\n业务上下文 · Wiki\n业务上下文 · 业务 Skill\n业务上下文 · 指标清单\n语义发布 · 发布工作台与发布记录\nYAML 规范与交付验收\n运行与治理\n运行状态 · 系统概览与上线检查\n访问治理 · 角色 / Agent / Token\n访问治理 · 角色列表与权限预览\n访问治理 · 行级策略\n访问治理 · MCP 会话与上游连接\n质量评测\n接入与参考\n客户端接入矩阵\nAgent / 客户端接入指南\n配置与环境变量速查\n术语表\nFAQ 与排障指南\n文档基线与版本说明\nAI 文档接口\nAI Resources · Agent 文档接入\n快速开始\n复制 Markdown\n.md\n更好提问与常见任务\n\n好问题会把 Lucy 从「回答机器」变成「分析伙伴」。问题越接近业务决策，Lucy 越容易选择正确口径、维度和解释方式；但具体口径仍以语义层、指标清单与来源注脚为准，问题描述不能替代标准定义。本节给出可复用的提问规则、会议场景与任务模板。\n\n7.1 五条提问规则\n说清时间范围：最近 30 天、2023–2026、当前快照。\n说清指标：销售额、订单数、利润率、客户数等。\n说清维度：按区域、品类、客户细分、年份等拆解。\n说清判断目标：找最高／最低、异常、差异来源或改善优先级。\n要求说明口径和限制：让回答附上使用的官方指标名、数据基准截止时间，以及是否走字典外探索。\n7.2 从模糊到可验证\n不要这样问\t改成这样问\n销售怎么样？\t按年份和区域比较 2023–2026 年销售额、订单数和利润率，指出需要复盘的区域。\n客户好不好？\t按客户细分比较总利润和利润率，并解释规模与效率的差异。\n折扣是不是太高？\t用加权平均折扣率按品类排序，并说明是否影响利润率。\n7.3 四个高频会议场景\n场景\t问法要点\n老板问：这个数到底是多少？\t说清指标名、时间范围和筛选条件，并要求回答使用的官方指标名和数据基准截止时间。\n团队争：问题到底出在哪？\t指定拆解维度（区域、品类、年份、客户类型等），让",
+    "errors": []
+  },
+  "85": {
+    "title": "回退",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 46,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": 629,
+    "api": [
+      [
+        "/api/admin/agents",
+        21,
+        200
+      ],
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        13,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        6,
+        200
+      ],
+      [
+        "/api/admin/agents/east_agent",
+        18,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        12,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/sqlite_full",
+      "/admin/agents/demo_agent",
+      "/admin/roles/sqlite_east",
+      "/admin/agents/east_agent",
+      "/admin/roles/sqlite_none",
+      "/admin/agents/none_agent"
+    ],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:39:57\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 30 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 30 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n2\n需修复角色或配置\n查看修复说明\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\nsqlite_east\nsqlite_full\nsqlite_none\n近 30 天活跃\n全部\n有业务调用\n仅连接\n闲置\n本页 3 条 / 筛选后共 3 条\n显示名/用户 ID\n\t角色\tToken\t\n近 30 天业务调用量\n\t\n最近业务使用\n\t操作\n\nSQLite Demo Full Agent\ndemo_agent\n\t\nsqlite_full\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo East Agent\neast_agent\n\t\nsqlite_east\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo Overreach Probe\nnone_agent\n\t\nsqlite_none\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n显示 1–3 / 3",
+    "errors": []
+  },
+  "01": {
+    "title": "系统概览",
+    "url": "/overview",
+    "chrome": "159.0.8154.113",
+    "ms": 46,
+    "path": "/overview",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 935,
+    "h1": [
+      "系统概览"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        13,
+        200
+      ],
+      [
+        "/api/branding",
+        22,
+        200
+      ],
+      [
+        "/api/project",
+        19,
+        200
+      ],
+      [
+        "/api/sources",
+        26,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        37,
+        200
+      ],
+      [
+        "/api/diff-summary",
+        34,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        37,
+        200
+      ],
+      [
+        "/api/eval/runs/summary",
+        22,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        13,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/mcp-playground",
+      "/publish/workbench",
+      "/eval/monitor"
+    ],
+    "text": "系统概览\n确认系统可用，处理当前待办。\n系统概览数据已就绪\n上次更新：刚刚\n刷新首页数据\n系统异常\n\n系统异常：MCP 未就绪，请检查 Endpoint 配置。\n\n检查 MCP 接入 ↗\n打开 MCP 调试台 ↗\n纯明细查询处于保护性拦截\nprotected_blocked\n\n带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。\n\n已知发布阻塞来源 0 个。本代明细直读尚未核验。\n\n查看诊断详情\n重新只读自检\n重新确认代次并同步索引\n待处理事项\n\n语义缺口、待发布变更、评测缺口。点击任一项进入处理页面。\n\n2 项\n待处理\n存在 16 个待发布文件\n\n当前有 16 个语义变更尚未发布\n\n影响：变更尚未进入 KTX 索引 · 证据来源：语义发布\n\n打开发布工作台 ↗\n提醒\n近 30 天无评测数据\n\n尚未检测到近 30 天评测运行记录\n\n影响：缺少质量回归基线 · 证据来源：质量评测\n\n查看趋势监控 ↗\nMCP 接入\nEndpoint\n:\nhttp://127.0.0.1:7879/mcp\n复制\nMCP\n配置\n查看配置\n打开 MCP 调试台\n当前为本地开发 fallback，不可用于客户交付。请配置 LUCY_PUBLIC_MCP_URL 为 Agent 可达的对外 MCP Endpoint（须与宿主发布端口或反向代理 URL 一致）。本地开发仍可复制下方配置，但部署就绪不计完成。",
+    "errors": []
+  },
+  "02": {
+    "title": "调用监控",
+    "url": "/ops/calls",
+    "chrome": "159.0.8154.113",
+    "ms": 31,
+    "path": "/ops/calls",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "调用监控"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        18,
+        200
+      ],
+      [
+        "/api/ops/call-monitor",
+        129,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [
+      "/overview"
+    ],
+    "text": "调用监控\n准实时查看 MCP 工具调用量、成败与请求时效。\n刷新\n近 1 小时\n近 24 小时\n近 7 天\n近 30 天\n每 30 秒刷新\n近 24 小时调用量\nⓘ\n—\n所选范围内无数据\n成功率\nⓘ\n—\n所选范围内无数据\n错误率\nⓘ\n—\n所选范围内无数据\n拒绝率\nⓘ\n—\n所选范围内无数据\n多数请求耗时（P95）\nⓘ\n—\n所选范围内无数据\n慢于多数请求\nⓘ\n—\n所选范围内无数据\n\n问询慢标记自 2026-10-12 起生效。data_query_run（兼容旧名 lucy_query）达到 5 秒，或问询墙钟达到 120 秒，记入问询慢标记。\n\n当前窗口暂无 MCP 业务调用。可先到 系统概览 检查接入状态。\n\n工具调用排行 · 近 24 小时\n\n暂无排行数据\n\n最近失败与拒绝\n查看错误\n查看拒绝\n\n暂无失败或拒绝记录",
+    "errors": []
+  },
+  "03": {
+    "title": "使用概况",
+    "url": "/admin/usage",
+    "chrome": "159.0.8154.113",
+    "ms": 27,
+    "path": "/admin/usage",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1186,
+    "h1": [
+      "使用概况"
+    ],
+    "firstRow": 599,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/admin/governance/overview",
+        17,
+        200
+      ],
+      [
+        "/api/admin/governance/agents",
+        13,
+        200
+      ],
+      [
+        "/api/admin/governance/tokens",
+        19,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        17,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/audit-reconciliation"
+    ],
+    "text": "使用概况\n查看 Agent、Token 和数据表近 24 小时或近 7 天的活跃率与调用排行。\n统计时间：刚刚\n24 小时\n7 天\n数据访问\n界面使用\n\n调用是否报错、被拒绝或变慢，到调用监控查看。 打开调用监控\n\nAgent 资产与活跃\nⓘ\n活跃 0 / 3\n活跃率 0%\nToken 凭据与活跃\nⓘ\n配置 3 · 活跃 0\n活跃率 0%\n授权表与活跃\nⓘ\n活跃 0 / 14\n活跃率 0%\nToken 差异明细：已配置未活跃 · 活跃但当前配置不可见 · 已停用或已删除 · 身份未核验。「活跃数 > 配置数」不自动等于数据异常。\n打开审计对账 · 使用概况\n近 7 天真实问询\nⓘ\n0\n0 个 Agent 有问询或未上报查数\n近 7 天未上报查数会话\nⓘ\n0\n近 7 天仅连接会话\nⓘ\n0\n近 7 天浏览未问会话\nⓘ\n0\n按日问询\n日期\t真实问询\t未上报查数会话\t仅连接会话\t浏览未问会话\n2026-12-26 未覆盖全天\t0\t0\t0\t0\n2026-12-27\t0\t0\t0\t0\n2026-12-28\t0\t0\t0\t0\n2026-12-29\t0\t0\t0\t0\n2026-12-30\t0\t0\t0\t0\n2026-12-31\t0\t0\t0\t0\n2027-01-01\t0\t0\t0\t0\n2027-01-02 未覆盖全天\t0\t0\t0\t0\nAgent 调用排行 · 近 7 天\n\n看哪些 Agent 调用最多，便于发现主力与闲置。\n\n近 7 天暂无调用\n\nToken 调用排行 · 近 7 天\n\n仅含当前配置 Token；百分比按本排行合计，未配置或历史凭证不在排行内。\n\n近 7 天暂无调用\n\n表调用排行 · 近 7 天\n\n看哪些表被访问最多，便于评估授权与热度。\n\n近 7 天暂无调用",
+    "errors": []
+  },
+  "04": {
+    "title": "运维步骤",
+    "url": "/admin/ops-steps",
+    "chrome": "159.0.8154.113",
+    "ms": 25,
+    "path": "/admin/ops-steps",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 1250,
+    "h1": [
+      "运维步骤"
+    ],
+    "firstRow": 778,
+    "api": [
+      [
+        "/api/admin/ops-steps",
+        10,
+        200
+      ],
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        9,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "运维步骤\n按操作号查看进行中、已结束的运维步骤及写入降级。\n刷新\n记录写入状态\n\n丢行计数只统计当前进程；历史截断与残行隔离不计入丢行。\n\n标准输出：未报告写入失败；丢行 0 行。\n文件副本：可写；丢行 0 行。\n格式化：丢行 0 行。\n全部状态\n进行中\n已结束\n上次进程未完成\n清除筛选\n历史筛选后共 5 条；当前页显示 5 个步骤实例\n进行中\n\n共 0 个步骤实例\n\n当前筛选条件下没有进行中的步骤。\n已结束\n\n共 5 个步骤实例\n\n操作号\t操作名\t步骤名\t进入时间\t步骤时长\t状态\t结果\t原因码\nops_33f0b379a2a04db4c22033b1c280cbc2\tdiagnostic_collect\tread_project\t2027/1/2 23:35:37\t8.415469999999914 毫秒\t已结束\t成功\t—\nops_33f0b379a2a04db4c22033b1c280cbc2\tdiagnostic_collect\tread_ktx_yaml\t2027/1/2 23:35:37\t1.24842499999977 毫秒\t已结束\t成功\t—\nops_33f0b379a2a04db4c22033b1c280cbc2\tdiagnostic_collect\tread_catalog_reloads\t2027/1/2 23:35:37\t1.0418399999998655 毫秒\t已结束\t成功\t—\nops_33f0b379a2a04db4c22033b1c280cbc2\tdiagnostic_collect\tprobe_execution\t2027/1/2 23:35:37\t0.9368809999996301 毫秒\t已结束\t成功\t—\nops_33f0b379a2a04db4c22033b1c280cbc2\tdiagnostic_collect\tread_reload_state\t2027/1/2 23:35:37\t1.8158870000006573 毫秒\t已结束\t成功\t—\n显示 1–5 / 5",
+    "errors": []
+  },
+  "05": {
+    "title": "连接概览",
+    "url": "/connections",
+    "chrome": "159.0.8154.113",
+    "ms": 50,
+    "path": "/connections",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 800,
+    "h1": [
+      "连接概览"
+    ],
+    "firstRow": 490,
+    "api": [
+      [
+        "/api/auth/status",
+        19,
+        200
+      ],
+      [
+        "/api/branding",
+        19,
+        200
+      ],
+      [
+        "/api/project",
+        17,
+        200
+      ],
+      [
+        "/api/sources",
+        22,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        20,
+        200
+      ],
+      [
+        "/api/catalog/reloads",
+        21,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/live-schemas",
+        23,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/discovery",
+        25,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/table-diff",
+        28,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/test",
+        844,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "连接概览\n查看已接入的数据库，确认能否连上，并选择可以查询的表。\n新建连接\n启动接入向导\n数据连接\nⓘ\n1\n1 个 Schema\n缺 Manifest 的 Schema\nⓘ\n0\n1 个 Schema 中 1 个已有 Manifest\n已发现的表\nⓘ\n12\n来自 1 个 Schema\n未启用表\nⓘ\n0\n可查询 12 / 已发现 12 张表\n运维问数连接\nlucy-ops\nSQLite\n偏慢\n· 833 ms\n· 23:36\n预期只读\n上次刷新：\n2027-01-02 23:35\n接入进度 · 第 4 步\n更多\n地址：\n未声明 Host\n数据库：\n/data/lucy/.ktx-ui/audit.sqlite\n\nSchema\n\n添加 Schema\nSchema\tManifest 状态\t库内表数\t已发现表数\t已启用表数\t持续感知\t操作\n\nmain\n\t已存在\t44 张表\t12 张表\t12 张表\t\n—\n持续感知未开启\n\t\n维护启用表范围\n更多",
+    "errors": []
+  },
+  "06": {
+    "title": "启用表范围",
+    "url": "/connections/enabled-tables",
+    "chrome": "159.0.8154.113",
+    "ms": 31,
+    "path": "/connections/enabled-tables",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 919,
+    "h1": [
+      "启用表范围"
+    ],
+    "firstRow": 329,
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/connections",
+        8,
+        200
+      ],
+      [
+        "/api/sources",
+        9,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/tables",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [
+      "/catalog/lucy-ops/main/ops_access_paths",
+      "/catalog/lucy-ops/main/ops_agent_activity",
+      "/catalog/lucy-ops/main/ops_agents",
+      "/catalog/lucy-ops/main/ops_call_tables",
+      "/catalog/lucy-ops/main/ops_calls",
+      "/catalog/lucy-ops/main/ops_edge_signals",
+      "/catalog/lucy-ops/main/ops_grant_paths",
+      "/catalog/lucy-ops/main/ops_map_meta",
+      "/catalog/lucy-ops/main/ops_map_nodes",
+      "/catalog/lucy-ops/main/ops_question_kpi_agents",
+      "/catalog/lucy-ops/main/ops_table_adoption",
+      "/catalog/lucy-ops/main/ops_tokens"
+    ],
+    "text": "启用表范围\n配置各连接进入语义层的表范围，并审阅保存前变更。\n搜索\n连接筛选\n全部连接\nlucy-ops\nSchema 筛选\n全部 Schema\nmain\n状态筛选\n全部\n未启用\n已启用，待补语义\n已启用，语义完成\n已选 12/12 张表\n全选\n反选\n选择\t表名 (Table)\t字段数\t状态\t操作\n连接：lucy-ops · Schema：main（共 12 张表）\n\n\t\nops_access_paths\n\t7 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_agent_activity\n\t4 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_agents\n\t7 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_call_tables\n\t15 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_calls\n\t12 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_edge_signals\n\t9 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_grant_paths\n\t8 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_map_meta\n\t17 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_map_nodes\n\t7 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_question_kpi_agents\n\t8 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_table_adoption\n\t10 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_tokens\n\t5 个\t已启用，语义完成\t查看语义 ↗",
+    "errors": []
+  },
+  "07": {
+    "title": "语义资产",
+    "url": "/catalog",
+    "chrome": "159.0.8154.113",
+    "ms": 37,
+    "path": "/catalog",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 940,
+    "h1": [
+      "语义资产"
+    ],
+    "firstRow": 380,
+    "api": [
+      [
+        "/api/auth/status",
+        9,
+        200
+      ],
+      [
+        "/api/branding",
+        11,
+        200
+      ],
+      [
+        "/api/sources",
+        9,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/catalog-navigation-event",
+        10,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ]
+    ],
+    "links": [
+      "/catalog/lucy-ops/main/ops_access_paths",
+      "/catalog/lucy-ops/main/ops_agent_activity",
+      "/catalog/lucy-ops/main/ops_agents",
+      "/catalog/lucy-ops/main/ops_call_tables",
+      "/catalog/lucy-ops/main/ops_calls",
+      "/catalog/lucy-ops/main/ops_edge_signals",
+      "/catalog/lucy-ops/main/ops_grant_paths",
+      "/catalog/lucy-ops/main/ops_map_meta",
+      "/catalog/lucy-ops/main/ops_map_nodes",
+      "/catalog/lucy-ops/main/ops_question_kpi_agents",
+      "/catalog/lucy-ops/main/ops_table_adoption",
+      "/catalog/lucy-ops/main/ops_tokens"
+    ],
+    "text": "语义资产\n管理表、字段、指标、分群与关联等结构化语义资产。\n连接 / Schema\n全部连接\n12 张表\n▸\nlucy-ops\n12 张表\n搜索\n/\n启用范围\n已启用\n语义状态\n全部状态\n12 条结果\n已选择 0 张表\n选择全部筛选结果\n批量下载\n批量校验\n导入语义资产包\n权限生效状态待确认\n选择\n\t\n表名\n\t语义状态\t结构\tAgent 引用\t\n语义更新时间\n\t操作\n连接：lucy-ops · Schema：main（共 12 张表）\n\n\t\nops_access_paths\n已完成\t字段 7 / 关联 0 / 指标 1\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_agent_activity\n已完成\t字段 4 / 关联 0 / 指标 2\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_agents\n已完成\t字段 7 / 关联 0 / 指标 3\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_call_tables\n已完成\t字段 15 / 关联 0 / 指标 4\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_calls\n已完成\t字段 12 / 关联 0 / 指标 4\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_edge_signals\n已完成\t字段 9 / 关联 0 / 指标 2\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_grant_paths\n已完成\t字段 8 / 关联 0 / 指标 1\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_map_meta\n已完成\t字段 17 / 关联 0 / 指标 6\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_map_nodes\n已完成\t字段 7 / 关联 0 / 指标 1\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_question_kpi_agents\n已完成\t字段 8 / 关联 0 / 指标 2\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_table_adoption\n已完成\t字段 1",
+    "errors": []
+  },
+  "08": {
+    "title": "业务 Wiki",
+    "url": "/wiki",
+    "chrome": "159.0.8154.113",
+    "ms": 34,
+    "path": "/wiki",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 847,
+    "h1": [
+      "业务 Wiki"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        8,
+        200
+      ],
+      [
+        "/api/branding",
+        17,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        50,
+        200
+      ],
+      [
+        "/api/wiki",
+        53,
+        200
+      ],
+      [
+        "/api/sources",
+        32,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        12,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "业务 Wiki\n管理业务口径、指标说明与分析指引等业务文档。\n上传 Markdown\n新建文档\n目录\nlucy-ops\n2 篇\n\n从左侧选择目录或文档\n\n选择 Wiki 目录后，将在此列出该目录下的 Markdown 文档。",
+    "errors": []
+  },
+  "09": {
+    "title": "业务 Skill",
+    "url": "/skills",
+    "chrome": "159.0.8154.113",
+    "ms": 26,
+    "path": "/skills",
+    "focus": true,
+    "visible": "visible",
+    "w": 1280,
+    "h": 800,
+    "overflow": 0,
+    "height": 847,
+    "h1": [
+      "业务 Skill"
+    ],
+    "firstRow": 310,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/skills",
+        12,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "业务 Skill\n统一查看、编辑和预检受治理的业务 Skill 资产。\n新建 Skill\n领域与 Skill\n3\n全部 Skill\n3\n▾\nlucy-ops\n3\nasset-authoring\nops-questioning\nops-questioning-diagnostics\n治理范围\nSkill 治理总览\n\n全部领域 · 3 个 Skill\n\n状态\n全部\n草稿\n已发布\n已停用\n校验状态\n全部\n校验通过\n校验未通过\n名称\t域\t状态\t版本\t负责人\t校验结果\n\nasset-authoring\n资产编写与上下文容量自查指引\n\tlucy-ops\t已发布\t1.0.0\t未指定\t校验通过\n\nops-questioning-diagnostics\n运维问数扩展细则：混合问题、故障诊断与榜名\n\tlucy-ops\t已发布\t1.0.0\t未指定\t校验通过\n\nops-questioning\n运维问数\n\tlucy-ops\t已发布\t1.2.0\t未指定\t校验通过\n显示 1–3 / 3\n上一页\n下一页",
+    "errors": []
+  },
+  "w01": {
+    "title": "系统概览",
+    "url": "/overview",
+    "chrome": "159.0.8154.113",
+    "ms": 31,
+    "path": "/overview",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 935,
+    "h1": [
+      "系统概览"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        9,
+        200
+      ],
+      [
+        "/api/project",
+        5,
+        200
+      ],
+      [
+        "/api/sources",
+        8,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        18,
+        200
+      ],
+      [
+        "/api/diff-summary",
+        15,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        20,
+        200
+      ],
+      [
+        "/api/eval/runs/summary",
+        7,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        10,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/mcp-playground",
+      "/publish/workbench",
+      "/eval/monitor"
+    ],
+    "text": "系统概览\n确认系统可用，处理当前待办。\n系统概览数据已就绪\n上次更新：刚刚\n刷新首页数据\n系统异常\n\n系统异常：MCP 未就绪，请检查 Endpoint 配置。\n\n检查 MCP 接入 ↗\n打开 MCP 调试台 ↗\n纯明细查询处于保护性拦截\nprotected_blocked\n\n带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。\n\n已知发布阻塞来源 0 个。本代明细直读尚未核验。\n\n查看诊断详情\n重新只读自检\n重新确认代次并同步索引\n待处理事项\n\n语义缺口、待发布变更、评测缺口。点击任一项进入处理页面。\n\n2 项\n待处理\n存在 16 个待发布文件\n\n当前有 16 个语义变更尚未发布\n\n影响：变更尚未进入 KTX 索引 · 证据来源：语义发布\n\n打开发布工作台 ↗\n提醒\n近 30 天无评测数据\n\n尚未检测到近 30 天评测运行记录\n\n影响：缺少质量回归基线 · 证据来源：质量评测\n\n查看趋势监控 ↗\nMCP 接入\nEndpoint\n:\nhttp://127.0.0.1:7879/mcp\n复制\nMCP\n配置\n查看配置\n打开 MCP 调试台\n当前为本地开发 fallback，不可用于客户交付。请配置 LUCY_PUBLIC_MCP_URL 为 Agent 可达的对外 MCP Endpoint（须与宿主发布端口或反向代理 URL 一致）。本地开发仍可复制下方配置，但部署就绪不计完成。",
+    "errors": []
+  },
+  "w02": {
+    "title": "调用监控",
+    "url": "/ops/calls",
+    "chrome": "159.0.8154.113",
+    "ms": 30,
+    "path": "/ops/calls",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "调用监控"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/ops/call-monitor",
+        130,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [
+      "/overview"
+    ],
+    "text": "调用监控\n准实时查看 MCP 工具调用量、成败与请求时效。\n刷新\n近 1 小时\n近 24 小时\n近 7 天\n近 30 天\n每 30 秒刷新\n近 24 小时调用量\nⓘ\n—\n所选范围内无数据\n成功率\nⓘ\n—\n所选范围内无数据\n错误率\nⓘ\n—\n所选范围内无数据\n拒绝率\nⓘ\n—\n所选范围内无数据\n多数请求耗时（P95）\nⓘ\n—\n所选范围内无数据\n慢于多数请求\nⓘ\n—\n所选范围内无数据\n\n问询慢标记自 2026-10-12 起生效。data_query_run（兼容旧名 lucy_query）达到 5 秒，或问询墙钟达到 120 秒，记入问询慢标记。\n\n当前窗口暂无 MCP 业务调用。可先到 系统概览 检查接入状态。\n\n工具调用排行 · 近 24 小时\n\n暂无排行数据\n\n最近失败与拒绝\n查看错误\n查看拒绝\n\n暂无失败或拒绝记录",
+    "errors": []
+  },
+  "w03": {
+    "title": "使用概况",
+    "url": "/admin/usage",
+    "chrome": "159.0.8154.113",
+    "ms": 35,
+    "path": "/admin/usage",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 1158,
+    "h1": [
+      "使用概况"
+    ],
+    "firstRow": 571,
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/admin/governance/overview",
+        18,
+        200
+      ],
+      [
+        "/api/admin/governance/agents",
+        20,
+        200
+      ],
+      [
+        "/api/admin/governance/tokens",
+        21,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        18,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/audit-reconciliation"
+    ],
+    "text": "使用概况\n查看 Agent、Token 和数据表近 24 小时或近 7 天的活跃率与调用排行。\n统计时间：刚刚\n24 小时\n7 天\n数据访问\n界面使用\n\n调用是否报错、被拒绝或变慢，到调用监控查看。 打开调用监控\n\nAgent 资产与活跃\nⓘ\n活跃 0 / 3\n活跃率 0%\nToken 凭据与活跃\nⓘ\n配置 3 · 活跃 0\n活跃率 0%\n授权表与活跃\nⓘ\n活跃 0 / 14\n活跃率 0%\nToken 差异明细：已配置未活跃 · 活跃但当前配置不可见 · 已停用或已删除 · 身份未核验。「活跃数 > 配置数」不自动等于数据异常。\n打开审计对账 · 使用概况\n近 7 天真实问询\nⓘ\n0\n0 个 Agent 有问询或未上报查数\n近 7 天未上报查数会话\nⓘ\n0\n近 7 天仅连接会话\nⓘ\n0\n近 7 天浏览未问会话\nⓘ\n0\n按日问询\n日期\t真实问询\t未上报查数会话\t仅连接会话\t浏览未问会话\n2026-12-26 未覆盖全天\t0\t0\t0\t0\n2026-12-27\t0\t0\t0\t0\n2026-12-28\t0\t0\t0\t0\n2026-12-29\t0\t0\t0\t0\n2026-12-30\t0\t0\t0\t0\n2026-12-31\t0\t0\t0\t0\n2027-01-01\t0\t0\t0\t0\n2027-01-02 未覆盖全天\t0\t0\t0\t0\nAgent 调用排行 · 近 7 天\n\n看哪些 Agent 调用最多，便于发现主力与闲置。\n\n近 7 天暂无调用\n\nToken 调用排行 · 近 7 天\n\n仅含当前配置 Token；百分比按本排行合计，未配置或历史凭证不在排行内。\n\n近 7 天暂无调用\n\n表调用排行 · 近 7 天\n\n看哪些表被访问最多，便于评估授权与热度。\n\n近 7 天暂无调用",
+    "errors": []
+  },
+  "w04": {
+    "title": "运维步骤",
+    "url": "/admin/ops-steps",
+    "chrome": "159.0.8154.113",
+    "ms": 33,
+    "path": "/admin/ops-steps",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 1660,
+    "h1": [
+      "运维步骤"
+    ],
+    "firstRow": 738,
+    "api": [
+      [
+        "/api/admin/ops-steps",
+        16,
+        200
+      ],
+      [
+        "/api/auth/status",
+        8,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        7,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "运维步骤\n按操作号查看进行中、已结束的运维步骤及写入降级。\n刷新\n记录写入状态\n\n丢行计数只统计当前进程；历史截断与残行隔离不计入丢行。\n\n标准输出：未报告写入失败；丢行 0 行。\n文件副本：可写；丢行 0 行。\n格式化：丢行 0 行。\n全部状态\n进行中\n已结束\n上次进程未完成\n清除筛选\n历史筛选后共 15 条；当前页显示 15 个步骤实例\n进行中\n\n共 0 个步骤实例\n\n当前筛选条件下没有进行中的步骤。\n已结束\n\n共 15 个步骤实例\n\n操作号\t操作名\t步骤名\t进入时间\t步骤时长\t状态\t结果\t原因码\nops_33f0b379a2a04db4c22033b1c280cbc2\tdiagnostic_collect\tread_project\t2027/1/2 23:35:37\t8.415469999999914 毫秒\t已结束\t成功\t—\nops_33f0b379a2a04db4c22033b1c280cbc2\tdiagnostic_collect\tread_ktx_yaml\t2027/1/2 23:35:37\t1.24842499999977 毫秒\t已结束\t成功\t—\nops_33f0b379a2a04db4c22033b1c280cbc2\tdiagnostic_collect\tread_catalog_reloads\t2027/1/2 23:35:37\t1.0418399999998655 毫秒\t已结束\t成功\t—\nops_33f0b379a2a04db4c22033b1c280cbc2\tdiagnostic_collect\tprobe_execution\t2027/1/2 23:35:37\t0.9368809999996301 毫秒\t已结束\t成功\t—\nops_33f0b379a2a04db4c22033b1c280cbc2\tdiagnostic_collect\tread_reload_state\t2027/1/2 23:35:37\t1.8158870000006573 毫秒\t已结束\t成功\t—\nops_4148dda59169a6bb569109573c3a0833\tdiagnostic_collect\tread_project\t2027/1/2 23:36:17\t39.39",
+    "errors": []
+  },
+  "w05": {
+    "title": "连接概览",
+    "url": "/connections",
+    "chrome": "159.0.8154.113",
+    "ms": 30,
+    "path": "/connections",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "连接概览"
+    ],
+    "firstRow": 474,
+    "api": [
+      [
+        "/api/auth/status",
+        10,
+        200
+      ],
+      [
+        "/api/branding",
+        11,
+        200
+      ],
+      [
+        "/api/project",
+        9,
+        200
+      ],
+      [
+        "/api/sources",
+        16,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        14,
+        200
+      ],
+      [
+        "/api/catalog/reloads",
+        11,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/live-schemas",
+        11,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/discovery",
+        11,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/table-diff",
+        13,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/test",
+        743,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "连接概览\n查看已接入的数据库，确认能否连上，并选择可以查询的表。\n新建连接\n启动接入向导\n数据连接\nⓘ\n1\n1 个 Schema\n缺 Manifest 的 Schema\nⓘ\n0\n1 个 Schema 中 1 个已有 Manifest\n已发现的表\nⓘ\n12\n来自 1 个 Schema\n未启用表\nⓘ\n0\n可查询 12 / 已发现 12 张表\n运维问数连接\nlucy-ops\nSQLite\n偏慢\n· 737 ms\n· 23:37\n预期只读\n上次刷新：\n2027-01-02 23:35\n接入进度 · 第 4 步\n更多\n地址：\n未声明 Host\n数据库：\n/data/lucy/.ktx-ui/audit.sqlite\n\nSchema\n\n添加 Schema\nSchema\tManifest 状态\t库内表数\t已发现表数\t已启用表数\t持续感知\t操作\n\nmain\n\t已存在\t44 张表\t12 张表\t12 张表\t\n—\n持续感知未开启\n\t\n维护启用表范围\n更多",
+    "errors": []
+  },
+  "w06": {
+    "title": "启用表范围",
+    "url": "/connections/enabled-tables",
+    "chrome": "159.0.8154.113",
+    "ms": 30,
+    "path": "/connections/enabled-tables",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "启用表范围"
+    ],
+    "firstRow": 283,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/connections",
+        5,
+        200
+      ],
+      [
+        "/api/sources",
+        7,
+        200
+      ],
+      [
+        "/api/connections/lucy-ops/tables",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        9,
+        200
+      ]
+    ],
+    "links": [
+      "/catalog/lucy-ops/main/ops_access_paths",
+      "/catalog/lucy-ops/main/ops_agent_activity",
+      "/catalog/lucy-ops/main/ops_agents",
+      "/catalog/lucy-ops/main/ops_call_tables",
+      "/catalog/lucy-ops/main/ops_calls",
+      "/catalog/lucy-ops/main/ops_edge_signals",
+      "/catalog/lucy-ops/main/ops_grant_paths",
+      "/catalog/lucy-ops/main/ops_map_meta",
+      "/catalog/lucy-ops/main/ops_map_nodes",
+      "/catalog/lucy-ops/main/ops_question_kpi_agents",
+      "/catalog/lucy-ops/main/ops_table_adoption",
+      "/catalog/lucy-ops/main/ops_tokens"
+    ],
+    "text": "启用表范围\n配置各连接进入语义层的表范围，并审阅保存前变更。\n搜索\n连接筛选\n全部连接\nlucy-ops\nSchema 筛选\n全部 Schema\nmain\n状态筛选\n全部\n未启用\n已启用，待补语义\n已启用，语义完成\n已选 12/12 张表\n全选\n反选\n选择\t表名 (Table)\t字段数\t状态\t操作\n连接：lucy-ops · Schema：main（共 12 张表）\n\n\t\nops_access_paths\n\t7 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_agent_activity\n\t4 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_agents\n\t7 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_call_tables\n\t15 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_calls\n\t12 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_edge_signals\n\t9 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_grant_paths\n\t8 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_map_meta\n\t17 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_map_nodes\n\t7 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_question_kpi_agents\n\t8 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_table_adoption\n\t10 个\t已启用，语义完成\t查看语义 ↗\n\n\t\nops_tokens\n\t5 个\t已启用，语义完成\t查看语义 ↗",
+    "errors": []
+  },
+  "w07": {
+    "title": "语义资产",
+    "url": "/catalog",
+    "chrome": "159.0.8154.113",
+    "ms": 39,
+    "path": "/catalog",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 963,
+    "h1": [
+      "语义资产"
+    ],
+    "firstRow": 372,
+    "api": [
+      [
+        "/api/auth/status",
+        11,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/sources",
+        8,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/catalog-navigation-event",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        9,
+        200
+      ]
+    ],
+    "links": [
+      "/catalog/lucy-ops/main/ops_access_paths",
+      "/catalog/lucy-ops/main/ops_agent_activity",
+      "/catalog/lucy-ops/main/ops_agents",
+      "/catalog/lucy-ops/main/ops_call_tables",
+      "/catalog/lucy-ops/main/ops_calls",
+      "/catalog/lucy-ops/main/ops_edge_signals",
+      "/catalog/lucy-ops/main/ops_grant_paths",
+      "/catalog/lucy-ops/main/ops_map_meta",
+      "/catalog/lucy-ops/main/ops_map_nodes",
+      "/catalog/lucy-ops/main/ops_question_kpi_agents",
+      "/catalog/lucy-ops/main/ops_table_adoption",
+      "/catalog/lucy-ops/main/ops_tokens"
+    ],
+    "text": "语义资产\n管理表、字段、指标、分群与关联等结构化语义资产。\n连接 / Schema\n全部连接\n12 张表\n▸\nlucy-ops\n12 张表\n搜索\n/\n启用范围\n已启用\n语义状态\n全部状态\n12 条结果\n已选择 0 张表\n选择全部筛选结果\n批量下载\n批量校验\n导入语义资产包\n权限生效状态待确认\n选择\n\t\n表名\n\t语义状态\t结构\tAgent 引用\t\n语义更新时间\n\t操作\n连接：lucy-ops · Schema：main（共 12 张表）\n\n\t\nops_access_paths\n已完成\t字段 7 / 关联 0 / 指标 1\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_agent_activity\n已完成\t字段 4 / 关联 0 / 指标 2\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_agents\n已完成\t字段 7 / 关联 0 / 指标 3\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_call_tables\n已完成\t字段 15 / 关联 0 / 指标 4\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_calls\n已完成\t字段 12 / 关联 0 / 指标 4\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_edge_signals\n已完成\t字段 9 / 关联 0 / 指标 2\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_grant_paths\n已完成\t字段 8 / 关联 0 / 指标 1\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_map_meta\n已完成\t字段 17 / 关联 0 / 指标 6\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_map_nodes\n已完成\t字段 7 / 关联 0 / 指标 1\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_question_kpi_agents\n已完成\t字段 8 / 关联 0 / 指标 2\t—\t2027-01-02 23:35\t\n维护语义 ↗\n\n\n\t\nops_table_adoption\n已完成\t字段 1",
+    "errors": []
+  },
+  "w08": {
+    "title": "业务 Wiki",
+    "url": "/wiki",
+    "chrome": "159.0.8154.113",
+    "ms": 32,
+    "path": "/wiki",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 947,
+    "h1": [
+      "业务 Wiki"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        3,
+        200
+      ],
+      [
+        "/api/admin/roles",
+        9,
+        200
+      ],
+      [
+        "/api/wiki",
+        12,
+        200
+      ],
+      [
+        "/api/sources",
+        8,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        15,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "业务 Wiki\n管理业务口径、指标说明与分析指引等业务文档。\n上传 Markdown\n新建文档\n目录\nlucy-ops\n2 篇\n\n从左侧选择目录或文档\n\n选择 Wiki 目录后，将在此列出该目录下的 Markdown 文档。",
+    "errors": []
+  },
+  "w09": {
+    "title": "业务 Skill",
+    "url": "/skills",
+    "chrome": "159.0.8154.113",
+    "ms": 26,
+    "path": "/skills",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 947,
+    "h1": [
+      "业务 Skill"
+    ],
+    "firstRow": 294,
+    "api": [
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/skills",
+        6,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "业务 Skill\n统一查看、编辑和预检受治理的业务 Skill 资产。\n新建 Skill\n领域与 Skill\n3\n全部 Skill\n3\n▾\nlucy-ops\n3\nasset-authoring\nops-questioning\nops-questioning-diagnostics\n治理范围\nSkill 治理总览\n\n全部领域 · 3 个 Skill\n\n状态\n全部\n草稿\n已发布\n已停用\n校验状态\n全部\n校验通过\n校验未通过\n名称\t域\t状态\t版本\t负责人\t校验结果\n\nasset-authoring\n资产编写与上下文容量自查指引\n\tlucy-ops\t已发布\t1.0.0\t未指定\t校验通过\n\nops-questioning-diagnostics\n运维问数扩展细则：混合问题、故障诊断与榜名\n\tlucy-ops\t已发布\t1.0.0\t未指定\t校验通过\n\nops-questioning\n运维问数\n\tlucy-ops\t已发布\t1.2.0\t未指定\t校验通过\n显示 1–3 / 3\n上一页\n下一页",
+    "errors": []
+  },
+  "w10": {
+    "title": "指标清单",
+    "url": "/metrics",
+    "chrome": "159.0.8154.113",
+    "ms": 47,
+    "path": "/metrics",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "指标清单"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        4,
+        200
+      ],
+      [
+        "/api/metrics/health",
+        6,
+        200
+      ],
+      [
+        "/api/metrics",
+        4,
+        200
+      ],
+      [
+        "/api/metrics/binding-options",
+        6,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "指标清单\n统一登记业务指标口径、同义词、负责人与语义层绑定关系，替代零散表格维护。\n共 0 条\n已认证 0 条\n已绑表 0 条\n导入 Excel / CSV\n新建指标\n还没有登记业务指标\n可以先新建一条纯业务口径草稿，或通过 Excel / CSV 模板批量导入现有指标字典。\n新建第一个指标\n导入 Excel / CSV",
+    "errors": []
+  },
+  "w11": {
+    "title": "发布工作台",
+    "url": "/publish/workbench",
+    "chrome": "159.0.8154.113",
+    "ms": 31,
+    "path": "/publish/workbench",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 1124,
+    "h1": [
+      "发布工作台"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        9,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        10,
+        200
+      ],
+      [
+        "/api/diff",
+        252,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        8,
+        200
+      ],
+      [
+        "/api/sources",
+        8,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ]
+    ],
+    "links": [
+      "/publish/history"
+    ],
+    "text": "发布工作台\n审阅并校验语义与 Wiki 变更，同步索引后使其对 Agent 生效。\n刷新\n更多\n尚未同步索引并生效，纯明细查询暂不可用\n\n存在尚未同步生效的语义变更，纯明细查询按保护策略暂不可用。请由管理员在低并发时段执行「同步索引并生效」；系统不会自动恢复。\n\n同步索引并生效\n\n待发布变更\n\n16 个待同步文件\n\n本批一并同步 16 项（不可分文件勾选）。\n\n语义资产 · 12\n\n新增\nsemantic-layer/lucy-ops/ops_access_paths.yaml\nlucy-ops/main/ops_access_paths\n新增\nsemantic-layer/lucy-ops/ops_agent_activity.yaml\nlucy-ops/main/ops_agent_activity\n新增\nsemantic-layer/lucy-ops/ops_agents.yaml\nlucy-ops/main/ops_agents\n新增\nsemantic-layer/lucy-ops/ops_call_tables.yaml\nlucy-ops/main/ops_call_tables\n新增\nsemantic-layer/lucy-ops/ops_calls.yaml\nlucy-ops/main/ops_calls\n新增\nsemantic-layer/lucy-ops/ops_edge_signals.yaml\nlucy-ops/main/ops_edge_signals\n新增\nsemantic-layer/lucy-ops/ops_grant_paths.yaml\nlucy-ops/main/ops_grant_paths\n新增\nsemantic-layer/lucy-ops/ops_map_meta.yaml\nlucy-ops/main/ops_map_meta\n新增\nsemantic-layer/lucy-ops/ops_map_nodes.yaml\nlucy-ops/main/ops_map_nodes\n新增\nsemantic-layer/lucy-ops/ops_question_kpi_agents.yaml\nlucy-ops/main/ops_que",
+    "errors": []
+  },
+  "w12": {
+    "title": "发布记录",
+    "url": "/publish/history",
+    "chrome": "159.0.8154.113",
+    "ms": 36,
+    "path": "/publish/history",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "发布记录"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/semantic-assets/publish-authority",
+        25,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        18,
+        200
+      ],
+      [
+        "/api/semantic-assets/releases",
+        19,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        7,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "发布记录\n查看历次语义发布的变更范围、执行结果与操作记录。\n导出 CSV\n纯明细查询处于保护性拦截\nprotected_blocked\n\n带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。\n\n已知发布阻塞来源 0 个。本代明细直读尚未核验。\n\n基线/服务代次：0 / —\n连接（已加载/配置/未知）：0/0/0\n自检时间（selfCheckCheckedAt）：2027-01-02T15:37:37.998Z\n历史核验时间（verificationCheckedAt）：—\n上次真实重载（reloadFinishedAt）：—\n重新只读自检\n重新确认代次并同步索引\n时间\n全部时间\n近 24 小时\n近 7 天\n近 30 天\n—\n全部触发方式\nWebUI 发布\n助手发布\nWebUI 强制重建索引\n整批恢复\n全部重建索引状态\n成功\n失败\n进行中\n未执行\n共 0 条\n\n当前筛选下暂无发布记录。",
+    "errors": []
+  },
+  "w13": {
+    "title": "评测用例",
+    "url": "/eval/cases",
+    "chrome": "159.0.8154.113",
+    "ms": 34,
+    "path": "/eval/cases",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "评测用例"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        21,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        27,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "评测用例\n管理数据问答与语义质量的评测用例及预期结果。\n未找到评测域\n请确认 evals/ 目录下有对应的 cases yaml 文件。",
+    "errors": []
+  },
+  "w14": {
+    "title": "运行历史",
+    "url": "/eval/runs",
+    "chrome": "159.0.8154.113",
+    "ms": 32,
+    "path": "/eval/runs",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "运行历史"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        6,
+        200
+      ],
+      [
+        "/api/eval/runs",
+        5,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "运行历史\n查看评测运行记录、通过率、结果明细与失败诊断。\n服务器运行\n\n暂无评测域。请先配置评测域，再使用「服务器运行」。\n\n全部评测域\n暂无 run 记录\n还没有评测运行记录。",
+    "errors": []
+  },
+  "w15": {
+    "title": "趋势监控",
+    "url": "/eval/monitor",
+    "chrome": "159.0.8154.113",
+    "ms": 28,
+    "path": "/eval/monitor",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "趋势监控"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/eval/domains",
+        7,
+        200
+      ],
+      [
+        "/api/eval/monitor/config",
+        7,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "趋势监控\n监控评测通过率、失败集中度与质量漂移趋势。\n刷新\n评测域\n7d\n30d\n90d\n暂无评测域。请先配置评测域并运行评测，再查看趋势。",
+    "errors": []
+  },
+  "w16": {
+    "title": "现场提问",
+    "url": "/eval/field-questions",
+    "chrome": "159.0.8154.113",
+    "ms": 26,
+    "path": "/eval/field-questions",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "现场提问"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/eval/field-questions",
+        2,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "现场提问\n从访问日志里反复出现、且不是权限拒绝的业务问法。收成用例前要补问法。\n刷新\n暂无现场提问\n访问日志里还没有反复出现、且不是权限拒绝的业务问法。有候选后可在此收成评测用例。",
+    "errors": []
+  },
+  "w17": {
+    "title": "安全评测候选",
+    "url": "/eval/security-candidates",
+    "chrome": "159.0.8154.113",
+    "ms": 27,
+    "path": "/eval/security-candidates",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "安全评测候选"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        3,
+        200
+      ],
+      [
+        "/api/branding",
+        5,
+        200
+      ],
+      [
+        "/api/eval/security-candidates",
+        3,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        6,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        2,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "安全评测候选\n从访问拒绝日志中提取权限与数据隔离场景，审定后转为安全评测用例。\n抽取候选\n0 个候选\n暂无安全评测候选\n点击「抽取候选」可读取最近最多 200 条符合条件的访问拒绝记录。若仍为空，请到访问日志调整时间范围和结果筛选，核对拒绝记录。\n选择候选后审定或生成 Diff",
+    "errors": []
+  },
+  "w18": {
+    "title": "Agent",
+    "url": "/admin/agents",
+    "chrome": "159.0.8154.113",
+    "ms": 28,
+    "path": "/admin/agents",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "Agent"
+    ],
+    "firstRow": 629,
+    "api": [
+      [
+        "/api/admin/agents",
+        21,
+        200
+      ],
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        10,
+        200
+      ],
+      [
+        "/api/admin/policy-runtime",
+        4,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/sqlite_full",
+      "/admin/agents/demo_agent",
+      "/admin/roles/sqlite_east",
+      "/admin/agents/east_agent",
+      "/admin/roles/sqlite_none",
+      "/admin/agents/none_agent"
+    ],
+    "text": "Agent\n管理 Agent 身份、角色、Token 及数据访问边界。\n刷新\n新建 Agent\n近 7 天\n近 14 天\n近 30 天\n\n统计时间：2027/1/2 23:37:45\n\n权限生效状态待确认\nAgent 总数\nⓘ\n3\n已配置实例（含未启用）\n近 30 天活跃 Agent\nⓘ\n0\n仅按业务调用判定\n近 30 天业务调用量\nⓘ\n0\n排除协议事件与评测探针\n暂时不能查数\nⓘ\n2\n需修复角色或配置\n查看修复说明\n搜索\n/\n当前状态\n全部状态\n已启用\n已禁用\n角色\n全部角色\n未绑定角色\nsqlite_east\nsqlite_full\nsqlite_none\n近 30 天活跃\n全部\n有业务调用\n仅连接\n闲置\n本页 3 条 / 筛选后共 3 条\n显示名/用户 ID\n\t角色\tToken\t\n近 30 天业务调用量\n\t\n最近业务使用\n\t操作\n\nSQLite Demo Full Agent\ndemo_agent\n\t\nsqlite_full\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo East Agent\neast_agent\n\t\nsqlite_east\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n\n\nSQLite Demo Overreach Probe\nnone_agent\n\t\nsqlite_none\n\t\n可用 1\n配置 1\n\t\n0\n\t未使用\t\n编辑\n显示 1–3 / 3",
+    "errors": []
+  },
+  "w19": {
+    "title": "Token 凭据",
+    "url": "/admin/tokens",
+    "chrome": "159.0.8154.113",
+    "ms": 30,
+    "path": "/admin/tokens",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "Token 凭据"
+    ],
+    "firstRow": 390,
+    "api": [
+      [
+        "/api/admin/tokens",
+        12,
+        200
+      ],
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        6,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/tokens/new",
+      "/admin/agents/demo_agent",
+      "/admin/agents/east_agent",
+      "/admin/agents/none_agent"
+    ],
+    "text": "Token 凭据\n全局查看、签发与定向吊销 Agent 访问凭据。推荐一台客户端安装使用一个 Token。\n签发新\nToken\n可用 Token\nⓘ\n3\n全系统共配置 3 个\n近 7 天业务活跃 Token\nⓘ\n0\n按业务调用判定\n30 天内到期\nⓘ\n0\n无近期到期\n已过期 / 停用\nⓘ\n0\n可续期或吊销\n/\n全部 Agent\nSQLite Demo Full Agent (demo_agent)\nSQLite Demo East Agent (east_agent)\nSQLite Demo Overreach Probe (none_agent)\n全部状态\n可用\n已过期\nAgent 已停用\n筛选后共 3 条凭据\nToken 标签 / 备注\n\t所属 Agent\t接入协议\tToken 核对提示\t生效角色\t\n最近业务使用\n\t\n过期时间\n\t操作\n\np0-sqlite-demo-full\n可用\n创建于 2026-12-05\n\t\nSQLite Demo Full Agent\ndemo_agent\n\t\nMCP\n\t无核对提示\t\nsqlite_full\n\t\n未访问\n\t存量永不过期，需轮换\t\n日志\n续期\n\n\np0-sqlite-demo-east\n可用\n创建于 2026-12-05\n\t\nSQLite Demo East Agent\neast_agent\n\t\nMCP\n\t无核对提示\t\nsqlite_east\n\t\n未访问\n\t存量永不过期，需轮换\t\n日志\n续期\n\n\np0-sqlite-demo-none\n可用\n创建于 2026-12-05\n\t\nSQLite Demo Overreach Probe\nnone_agent\n\t\nMCP\n\t无核对提示\t\nsqlite_none\n\t\n未访问\n\t存量永不过期，需轮换\t\n日志\n续期\n显示 1–3 / 3",
+    "errors": []
+  },
+  "w20": {
+    "title": "角色权限",
+    "url": "/admin/roles",
+    "chrome": "159.0.8154.113",
+    "ms": 30,
+    "path": "/admin/roles",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 1232,
+    "h1": [
+      "角色权限"
+    ],
+    "firstRow": 431,
+    "api": [
+      [
+        "/api/admin/roles",
+        14,
+        200
+      ],
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        9,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        15,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles/new",
+      "/admin/roles/sqlite_full",
+      "/admin/roles/sqlite_east",
+      "/admin/roles/sqlite_none",
+      "/admin/roles/lucy_admin",
+      "/admin/roles/lucy_ops_reader"
+    ],
+    "text": "角色权限\n管理授权角色（给 Agent 的权限包）：数据库连接、数据表与 MCP 工具授权范围。站点角色（Admin／Ops）在登录账户页配置，二者不是同一概念。\n新建 Role\nRole 总数\nⓘ\n5\n正式 Role（不含参考模板）\n使用中\nⓘ\n3\n至少 1 个 Agent 引用\n未引用\nⓘ\n1\n正式 Role 暂无 Agent 绑定\n解析异常\nⓘ\n3\n正式 Role 权限解析失败\n\n有 3 个正式 Role 解析异常，可通过筛选「待修复」查看。\n\n全部正式 Role\n使用中\n待修复\n未引用\n参考模板\n高级筛选\n序号\t角色 ID / 说明\t状态 / 来源\t数据范围\tMCP 工具\t引用 Agent\t配置写入时间\t操作\n1\t\nsqlite_full\nSQLite demo full-access agent (frozen fixture truth)\n\t\n正式\n待修复\n使用中\n\t0 个 source · 1 个 conn\t\n7 个能力 · 7 个配置项\ndata_catalog_list\ndata_query_run\ndata_schema_get\ndata_query_explain\ndata_session_begin\nwiki_search\nwiki_get\n\t1 个(SQLite Demo Full Agent)\t2027-01-02 23:35\t\n编辑\n\n2\t\nsqlite_east\nSQLite demo row-policy agent (region = East only)\n\t\n正式\n待修复\n使用中\n\t0 个 source · 1 个 conn\t\n4 个能力 · 4 个配置项\ndata_catalog_list\ndata_query_run\ndata_schema_get\ndata_query_explain\n\t1 个(SQLite Demo East Agent)\t2027-01-02 23:35\t\n编辑\n\n3\t\nsqlite_none\nSQLite demo overreach probe (no data tables)\n\t\n正式\n使用中\n\t0 个 source · 0 个 conn\t\n3 个能力 · 3 个配置项\nwiki_search\nwi",
+    "errors": []
+  },
+  "w21": {
+    "title": "行权限视图",
+    "url": "/admin/row-policies",
+    "chrome": "159.0.8154.113",
+    "ms": 32,
+    "path": "/admin/row-policies",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 1260,
+    "h1": [
+      "行权限视图"
+    ],
+    "firstRow": 417,
+    "api": [
+      [
+        "/api/admin/row-policy/views/tables",
+        48,
+        200
+      ],
+      [
+        "/api/admin/row-policy/views/filter-options",
+        49,
+        200
+      ],
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        24,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        8,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/row-policy-templates",
+      "/admin/roles"
+    ],
+    "text": "行权限视图\n按表查看实际生效的行约束。\n快照\n配置行权限\n行策略模板\n连接\n全部连接\nlucy-ops\nSchema\n全部 Schema\nmain\n表\n角色\nAgent\n全部表\n仅受限表\n\n本页只读。修改请到 角色权限。\n\n快照部分可用 · 3 条解析失败\n表清单\n筛选后共 12 张表\n表\t角色数\tAgent 数\t有效行授予\nops_access_paths\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_agent_activity\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_agents\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_call_tables\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_calls\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_edge_signals\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_grant_paths\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_map_meta\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_map_nodes\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_question_kpi_agents\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_table_adoption\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\nops_tokens\n\nlucy-ops · main\n\n\t1\t0\t行权限：全部行\n显示 1–12 / 12\n\n选择左侧一张表，查看实际生效的行约束。",
+    "errors": []
+  },
+  "w22": {
+    "title": "访问关系图",
+    "url": "/admin/access-map",
+    "chrome": "159.0.8154.113",
+    "ms": 33,
+    "path": "/admin/access-map",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "访问关系图"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        6,
+        200
+      ],
+      [
+        "/api/admin/access-map",
+        15,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        3,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/config-audit",
+      "/admin/agents"
+    ],
+    "text": "访问关系图\n授权路径与窗口内实际访问对照。\n统计窗口\n近 24 小时\n近 7 天\n近 30 天\nSchema 层\n折叠\n展开\n问询种类\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n访问等级\n全部\n排除连接\n连接\n浏览\n准备\n问询动作\n查数\n运维操作\n未分级\nAgent\n连接\n定位\n对照访问日志\n2 个 Agent 授权未能解析，结果不完整。授权余量与闲置清单暂停判定，缺失的当前授权需核查；已取得快照证据的结论保留。前往配置审计\n关系图\n数据表\n进入允许调用 0\n\n尚无 Agent 授权关系。\n\n当前窗口内无授权且无访问；请到授权配置入口添加 Agent 授权。\n\n前往 Agent 凭据\n\n关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接\n\n窗口起止：2026-12-26T15:37:50.123Z ~ 2027-01-02T15:37:50.123Z\n\n快照：不适用（无可评估路径） · 按访问路径去重低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\n授权部分缺失：授权余量与闲置清单暂停判定，缺失的当前授权需核查；已取得快照证据的结论保留。\n\nconfig 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+    "errors": []
+  },
+  "w23": {
+    "title": "访问日志",
+    "url": "/admin/audit",
+    "chrome": "159.0.8154.113",
+    "ms": 36,
+    "path": "/admin/audit",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 1160,
+    "h1": [
+      "访问日志"
+    ],
+    "firstRow": 904,
+    "api": [
+      [
+        "/api/auth/status",
+        5,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/admin/diagnostics/runtime-summary",
+        21,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        27,
+        200
+      ],
+      [
+        "/api/admin/audit/turns",
+        33,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        7,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        11,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        15,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        17,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        19,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        16,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        8,
+        200
+      ],
+      [
+        "/api/admin/audit/facets",
+        10,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "访问日志\n按问询和工具调用追溯 Agent 访问行为、权限裁决与执行耗时。\n暂停刷新\n导出\n导出审计证据包\n正式完整导出\n问询记录\n调用流水\n问询记录按一次用户问询聚合，适合查看整体结果、涉及数据表和慢调用概况。\n字段说明\n查看审计口径\n近 1 小时\n近 24 小时\n近 7 天\n近 30 天\n今日\n自定义\n全部状态\n成功\n错误\n拒绝\n管理相关\n真实问询\n未上报问询\n会话访问\n全部种类\n时间\n高级筛选\n全部\n交互式\n集成\n探针\n未分类\n先失败后成功\n全部失败\n预算终止\n截断交付\n筛选计数\n接入类别\ninteractive\n0\nintegration\n0\nprobe\n0\nunclassified\n0\n结果类别\nok\n0\nerror\n0\ndenied\n0\nbudget_stop\n0\nunknown\n0\n工具\n原文状态\nreported\n0\nunreported\n0\nsuppressed\n0\nlegacy\n0\n是否截断\ntrue\n0\nfalse\n0\nunknown\n0\nSQL 是否发往数据库\nyes\n0\nno\n0\nunknown\n0\nnot_applicable\n0\n执行结果\nok\n0\nfailed\n0\nnot_executed\n0\nunknown\n0\nnot_applicable\n0\n交付终态\ndelivered\n0\nfailed\n0\ninterrupted\n0\npending\n0\nunknown\n0\n共 0 条\n真实问询 0 · 未上报问询 0 · 会话访问 0\n未上报原文时按会话保留问询。\n序号\t问询 ID\t开始时间\t问询时长\tAgent\t客户端\t会话 ID\t问询种类\t问询摘要\t关联调用数\t预算终止次数\t涉及数据表\t结果\t来源\n暂无问询记录\n‹ 上一页\n1 / 1\n下一页 ›\n运行时诊断\n无异常记录",
+    "errors": []
+  },
+  "w24": {
+    "title": "MCP 调试台",
+    "url": "/admin/mcp-playground",
+    "chrome": "159.0.8154.113",
+    "ms": 26,
+    "path": "/admin/mcp-playground",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "MCP 调试台"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        8,
+        200
+      ],
+      [
+        "/api/admin/agents",
+        26,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        17,
+        200
+      ],
+      [
+        "/api/admin/mcp-runtime/status",
+        18,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        5,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "MCP 调试台\n检查这个 Agent 能不能连上，或者能不能查某张表。\nAgent\n选择 Agent\nSQLite Demo Full Agent (demo_agent)\nSQLite Demo East Agent (east_agent)\nSQLite Demo Overreach Probe (none_agent)",
+    "errors": []
+  },
+  "w25": {
+    "title": "配置审计",
+    "url": "/admin/config-audit",
+    "chrome": "159.0.8154.113",
+    "ms": 29,
+    "path": "/admin/config-audit",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "配置审计"
+    ],
+    "firstRow": 343,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        11,
+        200
+      ],
+      [
+        "/api/admin/config-audit",
+        9,
+        200
+      ],
+      [
+        "/api/admin/config-audit",
+        9,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "配置审计\n查看各类配置与内容资产的写入记录、变更内容和操作者。\n导出 CSV\n已提交\n失败\n待定\n已回滚\n全部状态\n时间\n全部时间\n近 24 小时\n近 7 天\n近 30 天\n—\n全部资产域\n访问治理\n语义 YAML\n业务 Wiki\n评测\n发布\n全部变更类型\n创建 Agent\nAgent 信息变更\n删除 Agent\n创建角色\n角色变更\n删除角色\n行权限变更\n创建 Token\n续期 Token\n吊销 Token\n启用表范围更新\n新增 Schema\n移除 Schema\n新建连接\n编辑连接\n删除连接\n表语义保存\n表语义导入\n新建 Wiki\n编辑 Wiki\n上传新建 Wiki\n上传覆盖 Wiki\n恢复 Wiki 版本\n移动 Wiki\n评测用例保存\n评测套件导入\n安全评测候选晋级\n语义资产发布\n1–1 / 共 1 条\n序号\t时间\t操作者\t来源\t资产域\t变更类型\t目标\t文件路径\t写入状态\n1\t2027/1/2 23:35:51\tux_owner\twebui_admin_auth\t访问治理\tadmin_bootstrap\tux_owner\twebui/config/admins.yaml\t已提交\n‹ 上一页\n1 / 1\n下一页 ›",
+    "errors": []
+  },
+  "w26": {
+    "title": "品牌外观",
+    "url": "/admin/branding",
+    "chrome": "159.0.8154.113",
+    "ms": 47,
+    "path": "/admin/branding",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 914,
+    "h1": [
+      "品牌外观"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        6,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        4,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "系统设置\n品牌外观\n配置客户 Logo、产品简称、产品名称、副标题与客户端配置标识。\n客户 Logo\n\n支持 PNG / JPEG / GIF，最大 512 KB。不支持 SVG / WebP。超尺寸不会自动裁切，请缩小后再传。\n\nL\n\n当前 Logo\n\n当前使用默认字母标识\n\n选择客户 Logo 文件\n上传\nLogo\n恢复默认\nLogo\n产品名称与副标题\n\n当前使用默认品牌占位。留空保存即可恢复默认。\n\n产品简称\n\n默认值：Lucy\n\n产品名称\n\n默认值：Lucy WebUI\n\n副标题\n\n默认值：可信 Agent 数据层\n\n客户端配置标识\n\n连接名前缀为 2–32 位小写字母、数字或连字符。留空时从自定义产品名或标题生成，无法生成时使用 semantic。通用连接名为 semantic-data-agent。\n\n当前没有待保存的更改\n\n保存品牌文案\n预览\n\n输入时实时更新，保存后应用到实际界面。\n\n侧栏品牌区\nL\nLucy WebUI\n可信 Agent 数据层\n登录页\nL\nLucy WebUI",
+    "errors": []
+  },
+  "w27": {
+    "title": "登录账户",
+    "url": "/admin/accounts",
+    "chrome": "159.0.8154.113",
+    "ms": 31,
+    "path": "/admin/accounts",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 1073,
+    "h1": [
+      "登录账户"
+    ],
+    "firstRow": 209,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        9,
+        200
+      ],
+      [
+        "/api/admin/admins/duty-policy",
+        17,
+        200
+      ],
+      [
+        "/api/admin/admins",
+        9,
+        200
+      ],
+      [
+        "/api/admin/mcp-tools",
+        8,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        8,
+        200
+      ]
+    ],
+    "links": [
+      "/admin/roles",
+      "/admin/agents"
+    ],
+    "text": "登录账户\n管理 WebUI 登录账户的站点角色（Admin／Ops）。站点角色管登录与高危发权；授权角色在「角色权限」页配置，二者不是同一概念。\n新建账户\n站点角色 vs 授权角色\n帮助：站点角色 vs 授权角色\n概念\t管什么\t入口\n站点角色\t谁能登录、能做哪些治理（Admin／Ops；Explorer通常无登录账户）\t本页登录账户\n授权角色\t给 Agent 的权限包（问数范围、全启用表、配置助手能力等）\t角色权限\n\nExplorer ≠ Tableau Explorer；问数 Agent／配置助手是能力称呼，不是第四站点档。旧称 Consumer 已弃用。\n\n当前为需登录模式：站点角色仅 Admin（所有者）与 Ops（运维）两档；高危发权与账户治理走所有者路径，日常治理走运维路径。不为 Explorer／全启用表／配置助手新增登录枚举。\n\n职责与委托\n\n先分配登录账户的工作范围，再按需委托助手。业务问数另在角色权限中配置。\n\n尚未启用职责隔离。分配后请预检，再决定是否启用。 · 当前版本 0\n\n启用后无法直接关闭。所有登录账户（含所有者）都将无法上传或恢复知识文档、新建连接、发布语义资产等。仍需这些操作时，请保留现状。\n\n查看将停用的全部操作（73）\n核对现有助手及问数职责（3）\n登录账户 \n选择启用中的账户\nux_owner\n工作任务 \n系统运维 · 查看运行状态\n系统运维 · 查看诊断摘要\n知识治理 · 查看文档\n知识治理 · 更新正文\n指标治理 · 浏览字典\n指标治理 · 查看详情\n指标治理 · 查看健康\n指标治理 · 新建草稿\n指标治理 · 编辑草稿\n指标治理 · 批量导入草稿\n指标治理 · 调整绑定\n指标治理 · 认证\n指标治理 · 取消认证\n指标治理 · 维护已认证指标\n指标治理 · 废弃\n指标治理 · 恢复为草稿\n指标治理 · 维护已废弃指标\n指标治理 · 移动或重命名\n指标治理 · 删除\n指标治理 · 查阅操作回执\n指标治理 · 列出候选来源\n指标治理 · 查看绑定来源\n受托核对 · 授权角色\n受托核对 · 行策略\n受托核对 · 助手身份\n受托核对 · 凭证状态\n系统运维 · 主动检查连接\n系统运维 · 重载执行层（仅所有者）\n系统运维 · 查看界",
+    "errors": []
+  },
+  "w28": {
+    "title": "版本信息",
+    "url": "/admin/version",
+    "chrome": "159.0.8154.113",
+    "ms": 27,
+    "path": "/admin/version",
+    "focus": true,
+    "visible": "visible",
+    "w": 1440,
+    "h": 900,
+    "overflow": 0,
+    "height": 900,
+    "h1": [
+      "版本信息"
+    ],
+    "firstRow": null,
+    "api": [
+      [
+        "/api/auth/status",
+        4,
+        200
+      ],
+      [
+        "/api/branding",
+        7,
+        200
+      ],
+      [
+        "/api/health",
+        3,
+        200
+      ],
+      [
+        "/api/admin/ui-usage/page-view",
+        7,
+        200
+      ]
+    ],
+    "links": [],
+    "text": "系统设置\n版本信息\n产品版本\n0.46.0\nPreview\n构建提交\nfab155ff5a54\n复制\n随包 KTX 版本\n0.16.0",
+    "errors": []
+  }
+}
